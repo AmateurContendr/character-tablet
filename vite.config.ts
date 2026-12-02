@@ -25,6 +25,8 @@ export default defineConfig({
   base: './',
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   plugins: [
+    // index.html's <title> comes from src/config.ts so the app name lives in one place.
+    { name: 'app-name-title', transformIndexHtml: (html: string) => html.replace('%APP_NAME%', APP_NAME) },
     preloadFonts(['cinzel-latin-700-normal', 'cinzel-latin-600-normal', 'eb-garamond-latin-400-normal']),
     react(),
     tailwindcss(),

@@ -21,7 +21,7 @@ async function seed(page: import('@playwright/test').Page) {
 
 for (const theme of ['parchment', 'candlelit'] as const) {
   test(`no WCAG A/AA violations (${theme})`, async ({ page }) => {
-    await page.addInitScript((t) => localStorage.setItem('companion.theme', t), theme);
+    await page.addInitScript((t) => localStorage.setItem('character-tablet.theme', t), theme);
     const base = await seed(page);
     for (const path of ['/#/', '/#/reference', '/#/settings', '/#/about', `${base}/play`, `${base}/sheet`, `${base}/spells`, `${base}/gear`, `${base}/features`, `${base}/level-up`]) {
       await page.goto(path.startsWith('/') ? path : path);

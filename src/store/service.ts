@@ -46,7 +46,7 @@ export class CharacterService {
     if (clock) this.clockPromise = Promise.resolve(clock);
     if (typeof BroadcastChannel !== 'undefined') {
       try {
-        this.channel = new BroadcastChannel('companion-changes');
+        this.channel = new BroadcastChannel('character-tablet-changes');
         this.channel.onmessage = (e: MessageEvent<string | null>) => this.emit(e.data, false);
       } catch { this.channel = null; }
     }

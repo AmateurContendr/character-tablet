@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 export type ThemeName = 'parchment' | 'candlelit';
-const KEY = 'companion.theme';
+const KEY = 'character-tablet.theme';
 const listeners = new Set<() => void>();
 
 function read(): ThemeName {

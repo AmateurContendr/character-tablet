@@ -3,8 +3,8 @@
 Decisions made autonomously during Run A, newest last within each section.
 
 ## Project setup
-- **Location / name**: repo at `companion/`, package `companion-sheet`, app name from `src/config.ts`
-  (`APP_NAME = "Companion"`, placeholder).
+- **Location / name**: app name "Character Tablet" (short name "Char Tablet" for home screens), package
+  `character-tablet`, both from `src/config.ts`. Renamed from the placeholder "Companion" before first release.
 - **TypeScript 6.0.3** (not 7.x): typescript-eslint 8.74 supports `<6.1`. All dependencies pinned exactly.
 - **Playwright 1.63.0** pinned to match the Chromium preinstalled in the dev container.
 - **Tailwind v4** via `@tailwindcss/vite`; design tokens as CSS variables so both themes share classes.
@@ -12,7 +12,7 @@ Decisions made autonomously during Run A, newest last within each section.
   (GitHub Pages, S3, Netlify). Run B can switch to browser history if the host supports fallbacks.
 - `base: './'` in Vite so the build works from any sub-path.
 - **Source code URL** comes from `VITE_SOURCE_CODE_URL` at build time, with a placeholder default
-  `https://github.com/companion-sheet/companion`. **Set this before deploying** (AGPL §13).
+  `https://github.com/character-tablet/character-tablet`. **Set this before deploying** (AGPL §13).
 - `npm audit` reports moderate advisories in `workbox-build` → `glob` → `minimatch` (build-time only,
   not shipped to users). The suggested fix downgrades vite-plugin-pwa to 1.x; we keep 2.0.0.
 - Service worker uses `registerType: 'prompt'`; an in-app banner offers "Reload" when an update is
@@ -88,7 +88,7 @@ Decisions made autonomously during Run A, newest last within each section.
   LWW ordering sane under clock adjustments.
 - **Schema versioning**: `schemaVersion` on every sheet/bundle; `migrate()` applies registered
   N→N+1 migrations, rejects newer data with a readable message. Dexie's own DB version is separate.
-- **Export format**: `{ format: "companion-character", schemaVersion, characters: [{ sheet, vitals: { base, ops } }] }`.
+- **Export format**: `{ format: "character-tablet-character", schemaVersion, characters: [{ sheet, vitals: { base, ops } }] }`.
   Import merges by id (LWW + op union) or imports as a copy with new ids.
 - **Repository port** `CharacterRepository` with `DexieRepository` (app) and `MemoryRepository` (tests);
   `CharacterService` holds the logic and serializes writes. Changes are broadcast to other tabs with

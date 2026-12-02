@@ -3,7 +3,7 @@ import type { SheetDoc } from '@/model/sheet';
 import type { VitalsOp } from '@/model/vitals';
 import type { CharacterRepository, StoredVitals } from './repository';
 
-class CompanionDb extends Dexie {
+class CharacterTabletDb extends Dexie {
   sheets!: Table<SheetDoc, string>;
   vitals!: Table<StoredVitals, string>;
   ops!: Table<VitalsOp, string>;
@@ -22,9 +22,9 @@ class CompanionDb extends Dexie {
 }
 
 export class DexieRepository implements CharacterRepository {
-  readonly db: CompanionDb;
-  constructor(name = 'companion') {
-    this.db = new CompanionDb(name);
+  readonly db: CharacterTabletDb;
+  constructor(name = 'character-tablet') {
+    this.db = new CharacterTabletDb(name);
   }
   allSheets() { return this.db.sheets.toArray(); }
   getSheet(id: string) { return this.db.sheets.get(id); }

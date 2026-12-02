@@ -1,4 +1,4 @@
-# Companion (placeholder name)
+# Character Tablet
 
 A fast, phone-first, offline-capable character sheet that **works with the 2024 SRD rules**
 (SRD 5.2.1). Installable PWA, no accounts, all data stays on your device.
