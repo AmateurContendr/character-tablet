@@ -37,12 +37,12 @@ typecheck + lint + tests + build passing and a git commit.
       spell DC/attack, weapon attacks, slots, resources, HP; override layer (set / bonus)
 
 ### M4: Character sheet UI, creation flow, custom entries
-- [ ] Character list: create, duplicate, delete (tombstone), import/export JSON
-- [ ] Guided creation: species → background (ASI + origin feat) → class → subclass → level → abilities
-- [ ] Sheet: abilities, saves, skills, combat stats, features, proficiencies, notes
-- [ ] Custom entry editor (species, background, subclass, feature, feat, spell, item) with effects
-      (bonuses, resources, proficiencies), labeled "User-created"
-- [ ] Tap-to-override on every computed value; overridden marker; reset
+- [x] Character list: create, duplicate, delete (tombstone), import/export JSON
+- [x] Guided creation: species → background (ASI + origin feat) → class → subclass → level → abilities
+- [x] Sheet: abilities, saves, skills, combat stats, features, proficiencies, notes
+- [x] Custom entry editor (species, background, subclass, feature, feat, spell, item) with effects
+      (bonuses, resources, proficiencies), labeled "User-created" (spell and item editors are surfaced on the Spells and Gear pages in M5)
+- [x] Tap-to-override on every computed value; overridden marker; reset
 
 ### M5: Play mode, spells, inventory, rests, durability, polish
 - [ ] Play mode: HP/temp/max, damage/heal pad, conditions, exhaustion, death saves, hit dice,

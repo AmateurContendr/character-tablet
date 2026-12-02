@@ -31,6 +31,8 @@ export interface FeatEntry {
   level?: number;
   /** Ability score increases granted by this feat instance (e.g. Ability Score Improvement). */
   asi?: Partial<Record<Ability, number>>;
+  /** Spellcasting ability chosen for feats like Magic Initiate. */
+  ability?: Ability;
   note?: string;
 }
 
