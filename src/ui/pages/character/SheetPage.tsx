@@ -78,7 +78,7 @@ export default function SheetPage() {
                   <button type="button" onClick={() => toggleSave(a)} aria-pressed={sv.proficient}
                     aria-label={`${abilityName(a)} save proficiency: ${sv.proficient ? 'proficient' : 'not proficient'}. Tap to toggle.`}
                     className="min-h-[44px] w-11 shrink-0 rounded-lg border border-rule text-lg">{sv.proficient ? '●' : '○'}</button>
-                  <StatButton stat={sv.stat} label="Save" size="sm" className="flex-1" />
+                  <StatButton stat={sv.stat} label={`${a.toUpperCase()} save`} size="sm" className="flex-1" />
                 </div>
               </div>
             );

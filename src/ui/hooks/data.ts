@@ -1,5 +1,5 @@
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
-import { loadCore, loadMagicItems, loadSpells, type SrdCore, type SrdMagicItem, type SrdSpell } from '@/data/srd';
+import { loadCore, peekCore, loadMagicItems, loadSpells, type SrdCore, type SrdMagicItem, type SrdSpell } from '@/data/srd';
 import type { SheetChange } from '@/model/sheet';
 import type { VitalsOpBody } from '@/model/vitals';
 import { compute, type Computed, type RulesData } from '@/rules/compute';
@@ -9,6 +9,13 @@ import { getService } from '@/ui/services';
 /** Suspends until the SRD core chunk is loaded. */
 export function useCore(): SrdCore {
   return use(loadCore());
+}
+
+/** Non-suspending variant: undefined until the core chunk has loaded (keeps first paint fast). */
+export function useCoreLazy(): SrdCore | undefined {
+  const [core, setCore] = useState<SrdCore | undefined>(peekCore);
+  useEffect(() => { if (!core) void loadCore().then(setCore); }, [core]);
+  return core;
 }
 
 export function useService(): CharacterService {

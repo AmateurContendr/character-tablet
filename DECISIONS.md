@@ -132,3 +132,29 @@ Decisions made autonomously during Run A, newest last within each section.
   snoozed for 7 days. Persistent storage is requested quietly after the first character is created; the
   Home page shows its status and install instructions (iOS Safari Share menu, Android Chrome menu, or the native
   `beforeinstallprompt` button where the browser provides one).
+
+## Play, spells, gear, polish (M5)
+
+- **Play mode layout**: HP block first, death saves appear only at 0 HP, then slots, limited uses,
+  Hit Point Dice, concentration/inspiration, and conditions (active ones shown; full list behind
+  "All conditions" so it doesn't push trackers off screen). Damage / Heal / Temp / rests sit in a
+  fixed bar just above the bottom nav. Damage and heal use a big keypad bottom sheet (2 taps + digits).
+- **Rest dialog** applies recoveries parsed from snapshot text automatically and asks the user for
+  HP and Hit Point Dice regained (the general rest rules aren't in the snapshot). "To max" is a
+  convenience button, not a rule claim.
+- **History/undo** lists the last 30 vitals ops. Undo removes the op and replays (local only; Run B
+  must turn this into compensating ops once an op is synced).
+- **Casting from the spellbook** spends a slot of the chosen level and, for concentration spells,
+  starts concentration in one op batch. No dice are rolled.
+- **Spell filter** defaults to the spell lists (Open5e `classes` field) of the character's
+  spellcasting classes only.
+- **Attunement** is a toggle on items that require it. The app shows the count but doesn't enforce a
+  limit (the limit isn't in the snapshot text).
+- **Performance**: the character service no longer waits for the SRD core chunk (vitals rules are a
+  promise resolved on the first op), the home page is in the main bundle, fonts above the fold are
+  preloaded by a tiny Vite plugin, and the page area reserves a screen of height so the footer
+  doesn't shift. Lighthouse mobile (simulated throttling, local preview): Home 92, Reference 94,
+  New character 95; Accessibility 100; Best practices 100.
+- **Accessibility**: axe-core (WCAG 2.0/2.1 A + AA) runs in the e2e suite on all main screens in both
+  themes. Tappable numbers expose their visible text in the accessible name plus a hidden hint.
+- **Update toast** sits at the top on phones so it never covers the play action bar.

@@ -4,7 +4,7 @@ import { APP_NAME } from '@/config';
 import { isCustomRef } from '@/model/custom';
 import { META_LAST_BACKUP } from '@/store/service';
 import { PageHeader } from '@/ui/components/PageHeader';
-import { useCharacterList, useCore, useMeta, useService } from '@/ui/hooks/data';
+import { useCharacterList, useCoreLazy, useMeta, useService } from '@/ui/hooks/data';
 import { exportCharacters } from '@/ui/download';
 import { DurabilityPanel } from '@/ui/components/Durability';
 
@@ -12,7 +12,7 @@ const DAY = 86_400_000;
 
 export default function HomePage() {
   const list = useCharacterList();
-  const core = useCore();
+  const core = useCoreLazy();
   const svc = useService();
   const navigate = useNavigate();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -20,8 +20,8 @@ export default function HomePage() {
   const [lastBackup] = useMeta<number>(META_LAST_BACKUP);
   const [dismissedAt, setDismissedAt] = useMeta<number>('backupReminderDismissedAt');
 
-  const className = (ref: string) => core.classes.find((c) => c.key === ref)?.name ?? (isCustomRef(ref) ? 'Custom class' : ref);
-  const speciesName = (ref: string | null) => (ref ? core.species.find((s) => s.key === ref)?.name ?? (isCustomRef(ref) ? 'Custom species' : '') : '');
+  const className = (ref: string) => core?.classes.find((c) => c.key === ref)?.name ?? (isCustomRef(ref) ? 'Custom class' : '');
+  const speciesName = (ref: string | null) => (ref ? core?.species.find((s) => s.key === ref)?.name ?? (isCustomRef(ref) ? 'Custom species' : '') : '');
 
   const [now] = useState(() => Date.now());
   const remind = !!list?.length && (!lastBackup || now - lastBackup > 7 * DAY) && (!dismissedAt || now - dismissedAt > 7 * DAY);
@@ -105,7 +105,7 @@ export default function HomePage() {
         </ul>
       )}
 
-      <DurabilityPanel compact />
+      {list !== undefined && <DurabilityPanel compact />}
     </div>
   );
 }

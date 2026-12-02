@@ -77,17 +77,20 @@ export function Shell() {
             </>
           )}
         </nav>
-        <button type="button" className="btn btn-ghost mt-auto justify-start" onClick={toggleTheme} aria-label="Toggle theme">
+        <button type="button" className="btn btn-ghost mt-auto justify-start" onClick={toggleTheme}>
           <Icon name={theme === 'candlelit' ? 'sun' : 'moon'} />
-          {theme === 'candlelit' ? 'Parchment theme' : 'Candlelit theme'}
+          {theme === 'candlelit' ? 'Switch to Parchment theme' : 'Switch to Candlelit theme'}
         </button>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-3 pt-3 pb-28 md:px-6 md:pt-6 md:pb-8" tabIndex={-1}>
-          <Suspense fallback={<p className="p-6 text-ink-soft" role="status">Loading…</p>}>
-            <Outlet />
-          </Suspense>
+          {/* Reserve a screen of height so the footer doesn't jump when lazy content arrives (CLS). */}
+          <div className="min-h-[calc(100dvh-7rem)]">
+            <Suspense fallback={<p className="p-6 text-ink-soft" role="status">Loading…</p>}>
+              <Outlet />
+            </Suspense>
+          </div>
           <Footer />
         </main>
       </div>
@@ -95,8 +98,8 @@ export function Shell() {
       {/* Bottom navigation (phones) */}
       <nav aria-label="Main" className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-card/95 backdrop-blur safe-bottom md:hidden">
         {charId && (
-          <NavLink to="/" className={bottomClass} end aria-label="All characters">
-            <Icon name="home" /> <span>Home</span>
+          <NavLink to="/" className={bottomClass} end>
+            <Icon name="home" /> <span>Home<span className="sr-only"> (all characters)</span></span>
           </NavLink>
         )}
         {primary.map((n) => (

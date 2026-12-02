@@ -39,7 +39,8 @@ export class CharacterService {
 
   constructor(
     private repo: CharacterRepository,
-    private rules: VitalsRules,
+    /** May be a promise so the service (listing, metadata) works before the SRD core chunk loads. */
+    private rulesSource: VitalsRules | Promise<VitalsRules>,
     clock?: Clock,
   ) {
     if (clock) this.clockPromise = Promise.resolve(clock);
@@ -163,15 +164,16 @@ export class CharacterService {
     const bodies = Array.isArray(body) ? body : [body];
     return this.serial(async () => {
       const clock = await this.clock();
+      const rules = await this.rulesSource;
       const ops = bodies.map((b) => makeOp(id, b, clock));
       const stored = await this.repo.getVitals(id) ?? { characterId: id, base: emptyVitals(), state: emptyVitals(), lastTs: 0 };
       await this.repo.addOps(ops);
       let next: StoredVitals;
       if (ops.every((o) => o.ts >= stored.lastTs)) {
-        next = { ...stored, state: ops.reduce((s, o) => applyOp(s, o, this.rules), stored.state), lastTs: Math.max(stored.lastTs, ...ops.map((o) => o.ts)) };
+        next = { ...stored, state: ops.reduce((s, o) => applyOp(s, o, rules), stored.state), lastTs: Math.max(stored.lastTs, ...ops.map((o) => o.ts)) };
       } else {
         const all = await this.repo.getOps(id);
-        next = { ...stored, state: replay(all, this.rules, stored.base), lastTs: Math.max(...all.map((o) => o.ts)) };
+        next = { ...stored, state: replay(all, rules, stored.base), lastTs: Math.max(...all.map((o) => o.ts)) };
       }
       await this.repo.putVitals(next);
       this.emit(id);
@@ -191,11 +193,12 @@ export class CharacterService {
    */
   undo(id: string, opId: string): Promise<VitalsState> {
     return this.serial(async () => {
+      const rules = await this.rulesSource;
       const stored = await this.repo.getVitals(id);
       const ops = (await this.repo.getOps(id)).filter((o) => o.id !== opId);
       await this.repo.replaceOps(id, ops);
       const base = stored?.base ?? emptyVitals();
-      const state = replay(ops, this.rules, base);
+      const state = replay(ops, rules, base);
       await this.repo.putVitals({ characterId: id, base, state, lastTs: ops.reduce((m, o) => Math.max(m, o.ts), 0) });
       this.emit(id);
       return state;
@@ -226,6 +229,7 @@ export class CharacterService {
     const bundles = parseExport(text);
     return this.serial(async () => {
       const clock = await this.clock();
+      const rules = await this.rulesSource;
       const ids: string[] = [];
       for (let b of bundles) {
         const existing = await this.repo.getSheet(b.sheet.id);
@@ -238,7 +242,7 @@ export class CharacterService {
         const prev = target ? await this.repo.getVitals(b.sheet.id) : undefined;
         const base = prev?.base ?? b.vitals.base;
         await this.repo.replaceOps(b.sheet.id, ops);
-        await this.repo.putVitals({ characterId: b.sheet.id, base, state: replay(ops, this.rules, base), lastTs: ops.reduce((m, o) => Math.max(m, o.ts), 0) });
+        await this.repo.putVitals({ characterId: b.sheet.id, base, state: replay(ops, rules, base), lastTs: ops.reduce((m, o) => Math.max(m, o.ts), 0) });
         ids.push(b.sheet.id);
       }
       this.emit(null);

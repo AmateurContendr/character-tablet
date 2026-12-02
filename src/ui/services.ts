@@ -15,6 +15,6 @@ export function vitalsRulesFrom(core: SrdCore): VitalsRules {
 
 let servicePromise: Promise<CharacterService> | undefined;
 export function getService(): Promise<CharacterService> {
-  servicePromise ??= loadCore().then((core) => new CharacterService(new DexieRepository(), vitalsRulesFrom(core)));
+  servicePromise ??= Promise.resolve(new CharacterService(new DexieRepository(), loadCore().then(vitalsRulesFrom)));
   return servicePromise;
 }

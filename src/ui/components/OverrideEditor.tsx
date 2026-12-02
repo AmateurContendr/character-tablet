@@ -93,12 +93,12 @@ export function StatButton({ stat, label, format = 'signed', className = '', siz
       type="button"
       onClick={() => open({ stat, label, format })}
       className={`relative flex min-h-[44px] flex-col items-center justify-center rounded-xl border px-2 py-1.5 ${ov ? 'border-override border-2' : 'border-rule'} bg-card ${className}`}
-      aria-label={`${label}: ${fmt(stat.value, format)}${ov ? ' (overridden)' : ''}. Tap to override.`}
     >
       <span className="text-[0.72rem] font-bold uppercase tracking-wider text-ink-soft">{label}</span>
       <span className={`font-display font-bold leading-tight ${sizes[size]} ${ov ? 'text-override' : ''}`}>{fmt(stat.value, format)}</span>
       {sublabel && <span className="text-xs text-ink-soft">{sublabel}</span>}
       {ov && <span aria-hidden className="absolute right-1 top-0.5 text-xs text-override">✎</span>}
+      <span className="sr-only">{ov ? ' (overridden)' : ''}. Tap to see how it’s calculated or override.</span>
     </button>
   );
 }

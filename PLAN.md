@@ -45,16 +45,16 @@ typecheck + lint + tests + build passing and a git commit.
 - [x] Tap-to-override on every computed value; overridden marker; reset
 
 ### M5: Play mode, spells, inventory, rests, durability, polish
-- [ ] Play mode: HP/temp/max, damage/heal pad, conditions, exhaustion, death saves, hit dice,
+- [x] Play mode: HP/temp/max, damage/heal pad, conditions, exhaustion, death saves, hit dice,
       resources, slots, concentration, short/long rest. Bottom-anchored, large targets
-- [ ] Spellbook: cantrips/known/prepared, slots, detail bottom sheet from snapshot
-- [ ] Inventory: SRD items + custom, equip, attunement, currency, weight
-- [ ] Level-up helper (what changes at next level)
-- [ ] Print-friendly layout
-- [ ] Durability: storage.persist() status, install prompts (iOS/Android), backup reminder +
+- [x] Spellbook: cantrips/known/prepared, slots, detail bottom sheet from snapshot
+- [x] Inventory: SRD items + custom, equip, attunement, currency, weight
+- [x] Level-up helper (what changes at next level)
+- [x] Print-friendly layout
+- [x] Durability: storage.persist() status, install prompts (iOS/Android), backup reminder +
       last-backed-up date, one-tap export per character + all, guest-mode note
-- [ ] Playwright smoke tests (phone + desktop), a11y pass, Lighthouse check
-- [ ] Final report
+- [x] Playwright smoke tests (phone + desktop), a11y pass, Lighthouse check
+- [x] Final report
 
 ## Run B: accounts, sync, campaigns (next run, do NOT start in Run A)
 

@@ -12,6 +12,25 @@ npm run dev
 ```
 See `CLAUDE.md` for project rules and commands, `PLAN.md` for the roadmap.
 
+## What it does
+- Multiple characters: guided creation (species, background with ability increases and origin feat,
+  class, subclass, level, abilities, languages), duplicate, delete with undo, JSON import/export.
+- Auto-calculated sheet (abilities, saves, skills with expertise, AC, initiative, passive Perception,
+  spell DC/attack, weapon attack numbers). Tap any number to see the calculation and override it.
+- One-handed play mode: HP pad, temp HP, conditions, exhaustion, death saves, Hit Point Dice,
+  limited-use features, spell slots, concentration, Short/Long Rest, history with undo.
+- Spellbook, inventory (SRD equipment, magic items, user-created items, attunement, coins, weight),
+  level-up helper, print layout, offline SRD reference browser.
+- User-created species, backgrounds, classes, subclasses, features, feats, spells, and items with
+  structured effects, always labeled "User-created".
+- No dice rolling, no virtual tabletop, no chat: the app shows numbers, you roll your own dice.
+
+## Tests
+```
+npm run check        # typecheck + lint + unit tests + build
+npm run e2e          # Playwright smoke + axe accessibility tests, phone and desktop (after build)
+```
+
 ## Licenses
 - Code: AGPL-3.0 (`LICENSE`).
 - SRD 5.2.1 data in `src/data/srd/snapshot/`: CC-BY-4.0. This work includes material from the
