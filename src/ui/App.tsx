@@ -8,10 +8,15 @@ const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const ReferencePage = lazy(() => import('./pages/ReferencePage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const CreatePage = lazy(() => import('./pages/CreatePage'));
+const CharacterLayout = lazy(() => import('./pages/character/CharacterLayout'));
+const SheetPage = lazy(() => import('./pages/character/SheetPage'));
+const FeaturesPage = lazy(() => import('./pages/character/FeaturesPage'));
+const EditPage = lazy(() => import('./pages/character/EditPage'));
 
 function CharacterIndex() {
   const { id } = useParams();
-  return <Navigate to={`/c/${id}/play`} replace />;
+  return <Navigate to={`/c/${id}/sheet`} replace />;
 }
 
 const router = createHashRouter([
@@ -25,7 +30,17 @@ const router = createHashRouter([
       { path: 'about', element: <AboutPage /> },
       { path: 'legal', element: <AboutPage /> },
       { path: 'privacy', element: <PrivacyPage /> },
-      { path: 'c/:id', element: <CharacterIndex /> },
+      { path: 'new', element: <CreatePage /> },
+      {
+        path: 'c/:id',
+        element: <CharacterLayout />,
+        children: [
+          { index: true, element: <CharacterIndex /> },
+          { path: 'sheet', element: <SheetPage /> },
+          { path: 'features', element: <FeaturesPage /> },
+          { path: 'edit', element: <EditPage /> },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

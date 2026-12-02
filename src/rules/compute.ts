@@ -550,8 +550,9 @@ export function compute(sheet: Sheet, vitals: VitalsState, data: RulesData): Com
     addSource(c.ref, c.name, ability, { cantrips: c.info?.cantrips?.[c.level], prepared: c.info?.preparedSpells?.[c.level] });
   }
   for (const fs of featSpellcasting) {
-    const chosen = sheet.feats[fs.id]?.note && ABILITY_KEYS.find((a) => sheet.feats[fs.id]!.note === a);
-    addSource(`feat:${fs.id}`, fs.label, chosen || fs.options[0]!);
+    const chosen = sheet.feats[fs.id]?.ability;
+    const label = sheet.feats[fs.id]?.note ? `${fs.label} (${sheet.feats[fs.id]!.note})` : fs.label;
+    addSource(`feat:${fs.id}`, label, chosen && fs.options.includes(chosen) ? chosen : fs.options[0]!);
   }
   for (const { effect, source } of effects) if (effect.type === 'spellcasting') addSource(`custom:${slug(source)}`, effect.label || source, effect.ability);
 

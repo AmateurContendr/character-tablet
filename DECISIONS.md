@@ -113,3 +113,22 @@ Decisions made autonomously during Run A, newest last within each section.
 - **Passive scores**: only Passive Perception is computed (the only passive formula in the snapshot).
 - **Rests** restore only what snapshot text states (feature recharge sentences, slot sentences,
   Exhaustion, Temporary HP). HP and Hit Point Dice recovery are entered by the user in the rest dialog.
+
+## UI (M4)
+
+- **Creation wizard** is five steps (species, background, class with level/subclass/skills, abilities, languages).
+  Every step offers "create your own"; custom entries made there are saved into the new character's `custom` collection.
+  The background ability rule (+2/+1 or +1/+1/+1, none above 20) and point-cost table come from `rules` in the snapshot.
+- **Editing writes on blur**, not per keystroke, so each field edit is one LWW register write (cheap to sync in Run B).
+- **Overrides** open in a bottom sheet from any tappable number (`StatButton`) and show the calculation breakdown.
+  Overridden values get an outlined border and a pencil marker; "Reset" deletes the override (tombstone).
+- **Skill proficiency** is a separate 44px circle button (cycles none, proficient, expertise) so tapping the number
+  still opens the override sheet. Save proficiency is toggled the same way.
+- **Feat ability increases**: the feat picker offers per-ability +0/+1/+2 only for feats whose SRD benefit text
+  contains "Increase one/two/your … score"; the user chooses, and the engine doesn't validate against the text.
+- **Deletion** is a tombstone with an immediate "Undo" (calls `restore`). Import always creates copies when the id
+  already exists, so a backup can't silently overwrite edits.
+- **Backup reminder** appears when the last full export is older than 7 days (or there has never been one) and can be
+  snoozed for 7 days. Persistent storage is requested quietly after the first character is created; the
+  Home page shows its status and install instructions (iOS Safari Share menu, Android Chrome menu, or the native
+  `beforeinstallprompt` button where the browser provides one).
