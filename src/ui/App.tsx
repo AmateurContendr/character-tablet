@@ -2,7 +2,7 @@ import { lazy } from 'react';
 import { createHashRouter, Navigate, RouterProvider, useParams } from 'react-router-dom';
 import { Shell } from './layout/Shell';
 
-const HomePage = lazy(() => import('./pages/HomePage'));
+import HomePage from './pages/HomePage';
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
@@ -13,10 +13,15 @@ const CharacterLayout = lazy(() => import('./pages/character/CharacterLayout'));
 const SheetPage = lazy(() => import('./pages/character/SheetPage'));
 const FeaturesPage = lazy(() => import('./pages/character/FeaturesPage'));
 const EditPage = lazy(() => import('./pages/character/EditPage'));
+const PlayPage = lazy(() => import('./pages/character/PlayPage'));
+const SpellsPage = lazy(() => import('./pages/character/SpellsPage'));
+const GearPage = lazy(() => import('./pages/character/GearPage'));
+const LevelUpPage = lazy(() => import('./pages/character/LevelUpPage'));
+const PrintPage = lazy(() => import('./pages/character/PrintPage'));
 
 function CharacterIndex() {
   const { id } = useParams();
-  return <Navigate to={`/c/${id}/sheet`} replace />;
+  return <Navigate to={`/c/${id}/play`} replace />;
 }
 
 const router = createHashRouter([
@@ -36,7 +41,12 @@ const router = createHashRouter([
         element: <CharacterLayout />,
         children: [
           { index: true, element: <CharacterIndex /> },
+          { path: 'play', element: <PlayPage /> },
           { path: 'sheet', element: <SheetPage /> },
+          { path: 'spells', element: <SpellsPage /> },
+          { path: 'gear', element: <GearPage /> },
+          { path: 'level-up', element: <LevelUpPage /> },
+          { path: 'print', element: <PrintPage /> },
           { path: 'features', element: <FeaturesPage /> },
           { path: 'edit', element: <EditPage /> },
         ],

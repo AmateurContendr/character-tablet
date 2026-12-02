@@ -26,7 +26,7 @@ export function UpdatePrompt() {
 
   if (!update && !offlineReady) return null;
   return (
-    <div role="status" className="no-print fixed inset-x-3 bottom-20 z-40 card p-3 md:bottom-4 md:left-auto md:right-4 md:w-96 flex items-center gap-3">
+    <div role="status" className="no-print fixed inset-x-3 top-3 z-40 card p-3 md:top-auto md:bottom-4 md:left-auto md:right-4 md:w-96 flex items-center gap-3">
       <p className="flex-1 text-sm">{update ? 'A new version is available.' : 'Ready to work offline.'}</p>
       {update && <button className="btn btn-primary" onClick={update}>Reload</button>}
       <button className="btn btn-ghost" aria-label="Dismiss" onClick={() => { setUpdate(null); setOfflineReady(false); }}>✕</button>

@@ -29,3 +29,14 @@ manual entry instead.
   can be added as user-defined rows.
 - **Armor penalties** (e.g. Strength requirement effects, untrained armor) are shown as warnings, not
   applied, because the Equipment rule text for them is not in the snapshot.
+- **Attunement limit**: the number of items a creature can be attuned to isn't stated in the
+  snapshot's magic item text, so the app counts attuned items but doesn't enforce a maximum.
+- **Feat ability increases** are picked by the user (the feat picker offers +0/+1/+2 per ability for
+  feats whose text grants increases); the engine doesn't check them against the feat's wording.
+- **Prepared spell limits** come from the class table column; the app shows the count against the
+  limit but doesn't block preparing more.
+
+## Scope (Run A)
+- No accounts, sync, campaigns, or DM view (planned for Run B, see `PLAN.md`).
+- No dice rolling, virtual tabletop, or AI chat (by design).
+- The source code URL in `src/config.ts` is a placeholder until `VITE_SOURCE_CODE_URL` is set at build time.
