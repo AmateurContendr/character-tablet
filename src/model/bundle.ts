@@ -9,7 +9,7 @@ import { migrate, MigrationError, type Json } from './migrations';
 import { CURRENT_SCHEMA_VERSION, materializeSheet, type SheetDoc } from './sheet';
 import { emptyVitals, type VitalsOp, type VitalsState } from './vitals';
 
-export const EXPORT_FORMAT = 'companion-character';
+export const EXPORT_FORMAT = 'character-tablet-character';
 
 export interface CharacterBundle {
   schemaVersion: number;

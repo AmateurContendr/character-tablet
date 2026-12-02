@@ -2,8 +2,8 @@
  * Single place for the app's identity. Rename the app by changing APP_NAME / APP_SHORT_NAME only.
  * Must not contain any Wizards of the Coast trademark (see CLAUDE.md legal rule 6).
  */
-export const APP_NAME = 'Companion';
-export const APP_SHORT_NAME = 'Companion';
+export const APP_NAME = 'Character Tablet';
+export const APP_SHORT_NAME = 'Char Tablet';
 export const APP_DESCRIPTION =
   'A fast, phone-first character sheet that works with the 2024 SRD rules. Unofficial fan tool.';
 
@@ -13,7 +13,7 @@ export const APP_DESCRIPTION =
  */
 export const SOURCE_CODE_URL: string =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SOURCE_CODE_URL) ||
-  'https://github.com/companion-sheet/companion';
+  'https://github.com/character-tablet/character-tablet';
 
 export const APP_VERSION = '0.1.0';
 

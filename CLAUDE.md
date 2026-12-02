@@ -1,6 +1,6 @@
 # CLAUDE.md: working rules for this repository
 
-"Companion" (placeholder name, set in `src/config.ts`) is an open-source, mobile-first,
+"Character Tablet" (name set in `src/config.ts`) is an open-source, mobile-first,
 offline-capable PWA character sheet that works with the 2024 SRD rules (SRD 5.2.1).
 
 At the start of every milestone: re-read this file and `PLAN.md`. `PLAN.md` is the source of truth
