@@ -3,3 +3,20 @@
 Things the app cannot do automatically because the content is not in the SRD 5.2.1 snapshot (or
 because of scope). Per CLAUDE.md rule 3, nothing here is filled in from memory; the app supports
 manual entry instead.
+
+## Missing from the SRD 5.2.1 snapshot (Open5e `srd-2024`)
+- **Rules Glossary** is not in Open5e's `srd-2024` rules. Consequences:
+  - **Carrying capacity** formula is not available. The sheet shows total carried weight and lets
+    the user enter their carrying capacity manually.
+  - **Short/Long Rest procedures** (what a rest restores in general) are not available as text. Rest
+    buttons only apply recoveries stated in snapshot text: class feature recharge sentences, spell
+    slot / Pact Magic recharge sentences, Exhaustion ("Finishing a Long Rest removes 1 ... level"),
+    and Temporary Hit Points ("last until ... you finish a Long Rest"). Restoring HP and Hit Point
+    Dice on a rest is a user choice in the rest dialog (manual amounts), not an automatic rule.
+  - Glossary definitions (e.g. "Unarmed Strike", "Speed") are not shown in the reference.
+- **Skills, abilities, languages** exist only as tables inside rules text (parsed from there).
+- **Spell lists per class** come from each spell's `classes` field (Open5e), not from a separate
+  SRD "Spell Lists" section.
+- **Weapon Mastery** properties are shown as text; the app doesn't track which masteries a character
+  has chosen beyond a free-text note.
+- **Images/illustrations**: none are included.

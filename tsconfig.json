@@ -15,6 +15,7 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "types": ["vite/client", "vite-plugin-pwa/client", "node"],
     "paths": { "@/*": ["./src/*"] }

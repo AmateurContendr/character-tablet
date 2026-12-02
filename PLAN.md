@@ -16,14 +16,14 @@ typecheck + lint + tests + build passing and a git commit.
 - [x] `src/config.ts` single app-name constant
 
 ### M2: SRD snapshot, data module, tests
-- [ ] `scripts/snapshot-srd.mjs`: fetch only `srd-2024`, strict per-entry document filter, trim, write JSON
-- [ ] Commit snapshot JSON + `meta.json` (fetch date, counts, source)
-- [ ] `src/data/srd` typed interface (classes, subclasses, species, backgrounds, feats, spells,
+- [x] `scripts/snapshot-srd.mjs`: fetch only `srd-2024`, strict per-entry document filter, trim, write JSON
+- [x] Commit snapshot JSON + `meta.json` (fetch date, counts, source)
+- [x] `src/data/srd` typed interface (classes, subclasses, species, backgrounds, feats, spells,
       weapons, armor, items, magic items, creatures, conditions, rules, parsed tables)
-- [ ] Completeness test (12 classes / 12 subclasses / 9 species / 4 backgrounds / 17 feats + non-empty
+- [x] Completeness test (12 classes / 12 subclasses / 9 species / 4 backgrounds / 17 feats + non-empty
       spells, equipment, magic items, creatures, conditions)
-- [ ] "No other document" test (fails if any entry is not `srd-2024`)
-- [ ] Record Open5e findings in DECISIONS.md / KNOWN_LIMITATIONS.md
+- [x] "No other document" test (fails if any entry is not `srd-2024`)
+- [x] Record Open5e findings in DECISIONS.md / KNOWN_LIMITATIONS.md
 
 ### M3: Character model, migrations, operation layer, rules engine
 - [ ] Character schema with `schemaVersion`; migration framework + tests
