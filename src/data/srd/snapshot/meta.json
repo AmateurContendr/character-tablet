@@ -1,0 +1,26 @@
+{
+  "source": "Open5e API v2",
+  "sourceUrl": "https://api.open5e.com/v2/documents/srd-2024/",
+  "documentKey": "srd-2024",
+  "documentName": "System Reference Document 5.2",
+  "documentTitle": "System Reference Document 5.2.1",
+  "publisher": "Wizards of the Coast",
+  "license": "CC-BY-4.0",
+  "fetchedAt": "2026-12-02T22:07:23.011Z",
+  "counts": {
+    "classes": 24,
+    "species": 9,
+    "backgrounds": 4,
+    "feats": 17,
+    "spells": 339,
+    "weapons": 38,
+    "armor": 13,
+    "items": 203,
+    "magicitems": 760,
+    "creatures": 331,
+    "rulesets": 11,
+    "weaponproperties": 17,
+    "services": 30,
+    "conditions": 15
+  }
+}
