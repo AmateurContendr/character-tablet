@@ -37,6 +37,10 @@ export interface RulesTables {
   fixedHitPointsPerLevel: Record<string, number>;
   /** SRD › Multiclassing › Spellcasting › Multiclass Spellcaster table: level → slots[1..9]. */
   multiclassSlots: Record<number, number[]>;
+  /** SRD › Multiclassing › Spellcasting › Spell Slots: which classes count fully / by half (round up). */
+  multiclassCasterClasses: { full: string[]; half: string[] };
+  /** SRD › Proficiency › "the Expertise feature ... doubles the Proficiency Bonus for certain ability checks". */
+  expertiseMultiplier: number;
   /** SRD › Character Creation › Choose Languages. */
   languages: { standard: string[]; rare: string[] };
   /** SRD › Rules Glossary › Exhaustion (condition text). */
@@ -152,6 +156,18 @@ export function deriveRulesTables(rulesets: RawRuleset[], conditions: SrdConditi
   const multiclassSlots: Record<number, number[]> = {};
   for (const [lvl = '', ...slots] of mcT.rows) multiclassSlots[Number(lvl)] = slots.map((s) => (/^\d+$/.test(s) ? Number(s) : 0));
 
+  const mcText = rule(rulesets, 'srd-2024_multiclassing_spellcasting');
+  const names = (re: RegExp) => must(re.exec(mcText)?.[1], String(re)).replace(/\band\b/g, ',').split(',').map((x) => x.trim()).filter(Boolean);
+  const multiclassCasterClasses = {
+    full: names(/All your levels in the (.+?) classes/),
+    half: names(/Half your levels \(round up\) in the (.+?) classes/),
+  };
+
+  // SRD › Proficiency (ruleset) mentions Expertise "doubles the Proficiency Bonus".
+  const profAll = [ruleset(rulesets, 'srd-2024_proficiency').desc, ...ruleset(rulesets, 'srd-2024_proficiency').rules.map((r) => r.desc)].join('\n');
+  must(/Expertise feature[^.]*doubles the Proficiency Bonus/.exec(profAll), 'Expertise doubles');
+  const expertiseMultiplier = 2;
+
   // SRD › Character Creation › Step 2 › Choose Languages (rule ..._character-origin).
   const origin = rule(rulesets, 'srd-2024_create-your-character_character-origin');
   const langTables = parseMarkdownTables(origin);
@@ -178,7 +194,7 @@ export function deriveRulesTables(rulesets: RawRuleset[], conditions: SrdConditi
 
   return {
     abilities, abilityModifiers, proficiencyBonus, skills, standardArray, pointBuy: { budget, costs },
-    backgroundAsiMax, level1HitPoints, fixedHitPointsPerLevel, multiclassSlots, languages: { standard, rare },
+    backgroundAsiMax, level1HitPoints, fixedHitPointsPerLevel, multiclassSlots, multiclassCasterClasses, expertiseMultiplier, languages: { standard, rare },
     exhaustion, deathSaves, passiveBase, unarmoredBase, spellSaveDcBase,
   };
 }
@@ -254,7 +270,7 @@ export interface ClassInfo {
 const NON_RESOURCE_COLUMNS = /^(Cantrips|Prepared Spells|Weapon Mastery|Eldritch Invocations|Spell Slots|Slot Level|Proficiency Bonus|Rage Damage|Martial Arts|Sneak Attack|Bardic Die|Unarmored Movement)/i;
 
 function featureInfo(f: RawClassFeature): ClassFeatureInfo {
-  const levels = [...f.gained_at].sort((a, b) => a.level - b.level);
+  const levels = [...f.gained_at].sort((a, b) => a.level - b.level).filter((g, i, arr) => i === 0 || g.level !== arr[i - 1]!.level);
   return { key: f.key, name: f.name, desc: f.desc, levels };
 }
 

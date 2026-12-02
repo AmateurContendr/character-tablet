@@ -26,14 +26,14 @@ typecheck + lint + tests + build passing and a git commit.
 - [x] Record Open5e findings in DECISIONS.md / KNOWN_LIMITATIONS.md
 
 ### M3: Character model, migrations, operation layer, rules engine
-- [ ] Character schema with `schemaVersion`; migration framework + tests
-- [ ] Split: sheet record vs vitals record
-- [ ] Vitals operations (damage, heal, tempHp, spendSlot, restoreSlot, add/removeCondition,
+- [x] Character schema with `schemaVersion`; migration framework + tests
+- [x] Split: sheet record vs vitals record
+- [x] Vitals operations (damage, heal, tempHp, spendSlot, restoreSlot, add/removeCondition,
       exhaustion, deathSave, spendHitDie, useResource, concentration, rest) with
       opId/timestamp/deviceId, op log, deterministic replay
-- [ ] Per-field LWW values with timestamps for sheet fields; tombstones for deletions
-- [ ] Repository interface + Dexie implementation (+ in-memory for tests)
-- [ ] Pure rules engine: ability mods, PB, saves, skills (+expertise), AC, initiative, passives,
+- [x] Per-field LWW values with timestamps for sheet fields; tombstones for deletions
+- [x] Repository interface + Dexie implementation (+ in-memory for tests)
+- [x] Pure rules engine: ability mods, PB, saves, skills (+expertise), AC, initiative, passives,
       spell DC/attack, weapon attacks, slots, resources, HP; override layer (set / bonus)
 
 ### M4: Character sheet UI, creation flow, custom entries
