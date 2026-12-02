@@ -66,3 +66,50 @@ Decisions made autonomously during Run A, newest last within each section.
   form one lazily loaded "core" chunk; spells, magic items, and creatures are separate chunks. All
   are precached by the service worker, so everything works offline after first load.
 - The snapshot script needs `NODE_USE_ENV_PROXY=1` when run behind an HTTPS proxy (Node fetch).
+
+## Character model, sync-readiness (M3)
+- **Two records per character**: `SheetDoc` (full sheet) and vitals (`StoredVitals` + op log). Run B
+  can give them different sharing permissions.
+- **Sheet = flat map of LWW registers** `{ v, t, d }` keyed by field (`name`, `classes`, ...) or
+  collection item (`inventory/<id>`, `spells/<id>`, `custom/<id>`, `overrides/<statId>`, ...).
+  Merge is per key: newer timestamp wins, device id breaks ties. Concurrent edits to different
+  items never conflict. Lists that are edited as a whole (`classes`, `languages`, `currency`) are
+  single registers (whole-value LWW).
+- **Tombstones**: deleting a collection item writes `{ del: true }`; deleting a character sets the
+  `deleted` register to true. Nothing is physically removed (except `purge`, unused in the UI), so a
+  deletion propagates in Run B. `purgeTombstones(before)` exists for later GC once all devices sync.
+- **Vitals ops** carry `id` (UUID), `ts` (monotonic per device), `deviceId`, `characterId`. Total order
+  is (ts, deviceId, id). State = deterministic fold; ops carry needed context (`hpMax`, rest plan)
+  so replay gives the same result on any device. HP is stored as `damage` (max − current) so a level-up
+  that raises max HP does not make a healthy character look hurt.
+- **Undo** removes an op and replays (local only). In Run B undo of a synced op must become a
+  compensating op instead (noted in PLAN).
+- **Device id** is a random UUID stored in IndexedDB meta. Clocks are monotonic per device to keep
+  LWW ordering sane under clock adjustments.
+- **Schema versioning**: `schemaVersion` on every sheet/bundle; `migrate()` applies registered
+  N→N+1 migrations, rejects newer data with a readable message. Dexie's own DB version is separate.
+- **Export format**: `{ format: "companion-character", schemaVersion, characters: [{ sheet, vitals: { base, ops } }] }`.
+  Import merges by id (LWW + op union) or imports as a copy with new ids.
+- **Repository port** `CharacterRepository` with `DexieRepository` (app) and `MemoryRepository` (tests);
+  `CharacterService` holds the logic and serializes writes. Changes are broadcast to other tabs with
+  `BroadcastChannel`.
+
+## Rules engine (M3)
+- Pure functions in `src/rules/`, input = sheet + vitals + SRD data, output = `Stat`s with parts
+  (breakdown) and optional override (`set` replaces, `bonus` adds). Every number is either parsed
+  from the snapshot or computed with an SRD formula quoted in a comment.
+- **Feature effects parsed from SRD sentences** (not hand-entered): Unarmored Defense / Draconic
+  Resilience (AC formulas), Dwarven Toughness / Draconic Resilience (HP), Fast Movement / Unarmored
+  Movement (Speed; Monk value from the class table column), Jack of All Trades, Alert, Defense,
+  limited uses "equal to your Proficiency Bonus / <ability> modifier (minimum of once)", magic item
+  "+N bonus to Armor Class / attack rolls and damage rolls", Magic Initiate spellcasting ability.
+- **Multiclassing**: automatic saving throws and armor/weapon training come from the first class only
+  (the SRD multiclass proficiency details are per class description and not in the snapshot);
+  extra training is entered by the user. Level-1 HP only for the first class (SRD rule text).
+- **Expertise** = Proficiency Bonus × 2 per the snapshot sentence "the Expertise feature ... doubles
+  the Proficiency Bonus for certain ability checks".
+- **Exhaustion**: Speed reduction is applied to Speed; the D20 Test penalty is shown as a banner and
+  not folded into every modifier (it is a reduction of the roll, applied by the player).
+- **Passive scores**: only Passive Perception is computed (the only passive formula in the snapshot).
+- **Rests** restore only what snapshot text states (feature recharge sentences, slot sentences,
+  Exhaustion, Temporary HP). HP and Hit Point Dice recovery are entered by the user in the rest dialog.

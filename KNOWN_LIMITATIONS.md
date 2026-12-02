@@ -20,3 +20,12 @@ manual entry instead.
 - **Weapon Mastery** properties are shown as text; the app doesn't track which masteries a character
   has chosen beyond a free-text note.
 - **Images/illustrations**: none are included.
+- **Multiclass proficiencies**: the "gain only some proficiencies" details per class are not in the
+  snapshot. Saves and training come from the first class; add the rest under "Other proficiencies"
+  or as custom effects.
+- **Passive Insight / Investigation**: not computed (the snapshot only defines Passive Perception).
+- **Unarmed Strike** and other Rules Glossary actions are not listed as attacks; add a custom weapon.
+- **Currency**: only "GP" appears in the snapshot (item costs, starting equipment). Other coin types
+  can be added as user-defined rows.
+- **Armor penalties** (e.g. Strength requirement effects, untrained armor) are shown as warnings, not
+  applied, because the Equipment rule text for them is not in the snapshot.
