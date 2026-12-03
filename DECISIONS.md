@@ -12,7 +12,7 @@ Decisions made autonomously during Run A, newest last within each section.
   (GitHub Pages, S3, Netlify). Run B can switch to browser history if the host supports fallbacks.
 - `base: './'` in Vite so the build works from any sub-path.
 - **Source code URL** comes from `VITE_SOURCE_CODE_URL` at build time, with a placeholder default
-  `https://github.com/character-tablet/character-tablet`. **Set this before deploying** (AGPL §13).
+  `https://github.com/AmateurContendr/character-tablet`. **Set this before deploying** (AGPL §13).
 - `npm audit` reports moderate advisories in `workbox-build` → `glob` → `minimatch` (build-time only,
   not shipped to users). The suggested fix downgrades vite-plugin-pwa to 1.x; we keep 2.0.0.
 - Service worker uses `registerType: 'prompt'`; an in-app banner offers "Reload" when an update is
