@@ -13,7 +13,7 @@ export const APP_DESCRIPTION =
  */
 export const SOURCE_CODE_URL: string =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SOURCE_CODE_URL) ||
-  'https://github.com/character-tablet/character-tablet';
+  'https://github.com/AmateurContendr/character-tablet';
 
 export const APP_VERSION = '0.1.0';
 
