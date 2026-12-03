@@ -40,5 +40,9 @@ npm run e2e          # Playwright smoke + axe accessibility tests, phone and des
 - Fonts and assets: see `CREDITS.md`.
 
 ## Deploying
-`npm run build` produces a static site in `dist/`. Set `VITE_SOURCE_CODE_URL` to your public
+Pushing to `main` runs `.github/workflows/deploy.yml`, which tests, builds, and publishes to GitHub
+Pages (one-time setup: Settings → Pages → Source: "GitHub Actions"). The site lives at
+`https://<user>.github.io/<repo>/` and works from that subpath because routes use the URL hash.
+
+`npm run build` produces a static site in `dist/` for any other static host. Set `VITE_SOURCE_CODE_URL` to your public
 repository URL when building (the footer links to it, as AGPL requires).
