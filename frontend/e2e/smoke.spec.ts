@@ -23,6 +23,10 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   const sections = page.getByRole('navigation', { name: 'DM sections' });
   for (const name of ['Notes', 'Party', 'Current Location', 'Map', 'Compendium']) await expect(sections.getByRole('link', { name })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Party' })).toBeVisible();
+  // Nothing in the horizontal menu is repeated in the sidebar.
+  for (const name of ['Notes', 'DM notes', 'Party', 'Current location', 'Map', 'Compendium']) {
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true })).toHaveCount(0);
+  }
 
   await openNav(page, 'NPCs');
   await expect(page.getByRole('heading', { level: 1, name: 'NPCs' })).toBeVisible();

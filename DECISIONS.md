@@ -118,3 +118,5 @@
 - **Export uses the import format** (plus `format`, coins, currencies, current location, item locations), so one
   file format covers backups, moving servers and hand-written campaigns. Tests check an export imports back
   identically.
+- **Top bar and sidebar don't repeat each other** (owner's request): in the DM view the horizontal menu spans the
+  full page width above the sidebar, and the sidebar lists only sub-pages (under plain group labels) and settings.

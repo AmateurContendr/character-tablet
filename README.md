@@ -113,10 +113,10 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
   can see exactly what one player sees: on the home page (All campaigns), press **View as a player…**, pick the
   player and press **Open player view**. **Back to DM view** in the header returns.
 - **View badge** (top left of the header): **DM view** or **Player view**, always visible.
-- **Horizontal menu, DM view** (across the top): Notes · Party · Current Location · Map · Compendium. On phones it
-  scrolls sideways and has a **Menu** button for the full sidebar.
-- **Sidebar, DM view**: DM notes · Party (› Party inventory, › each character) · Current location (› NPCs,
-  › Points of interest) · Map · Compendium. Under **More**: Campaign settings.
+- **Horizontal menu, DM view**: a bar across the full width of the top of the page: Notes · Party · Current
+  Location · Map · Compendium. On phones it scrolls sideways and has a **Menu** button.
+- **Sidebar, DM view**: only what isn't in the top bar: Party › Party inventory and each character; Current
+  location › NPCs and Points of interest; More › Campaign settings.
 - **Sidebar, Player view**: Player notes · Character sheet · Character inventory (› Shared items, › Personal
   items) · Current location (› NPCs, › Points of interest) · Map · Compendium.
 - On phones the bottom bar has the most used pages and a **Menu** button that opens the whole sidebar.
