@@ -1,9 +1,11 @@
 # Credits
 
 ## Game content
-- **System Reference Document 5.1** by Wizards of the Coast LLC, CC-BY-4.0.
-  Retrieved through the Open5e API v2 (document key `srd-2014`) and committed as a static snapshot in
-  `backend/app/srd/data/`. Open5e (https://open5e.com) is an open-source project; only the SRD 5.1 document is used.
+- **System Reference Document 5.2.1** by Wizards of the Coast LLC, CC-BY-4.0.
+  Retrieved through the Open5e API v2 (document key `srd-2024`) and committed as a static snapshot in
+  `backend/app/srd/data/`. Open5e (https://open5e.com) is an open-source project.
+- **System Reference Document 5.1** by Wizards of the Coast LLC, CC-BY-4.0: two rules (coin exchange rates,
+  concentration) from document `srd-2014`, in `backend/app/srd/data/srd51_supplement.json`.
 - NPC generator tables (`backend/app/data/npc_tables/`): original writing for this project, AGPL-3.0 with the code.
 - Sample map (`backend/app/data/seed/sample_map.png`, source `sample_map.html`): original SVG drawing for this
   project.

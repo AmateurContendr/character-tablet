@@ -1,15 +1,19 @@
 # Known limitations (first draft)
 
 ## Rules / SRD data
-- **Warlock Pact Magic slot level** isn't in the snapshot's class table data; the app tracks the number of pact
-  slots only.
-- **Open5e full-caster slot data has a gap** (see DECISIONS.md); handled with the SRD multiclass table.
-- **8 of 325 SRD stat blocks** list a passive Perception that doesn't follow from their own scores and skills
-  (e.g. black bear, blink dog). The app always recomputes, so those NPCs can differ from the printed number.
+- **Open5e's SRD 5.2.1 copy has no Rules Glossary and no coin table.** Coin exchange rates and the concentration
+  save rule come from the SRD 5.1 instead (`srd51_supplement.json`); the 2024 maximum concentration DC isn't
+  sourced, so none is applied.
+- **Proficiency bonus by CR** isn't a table in the snapshot; it's read back from the stat blocks (save minus
+  modifier). A CR with no stat block uses the nearest lower CR.
+- **Passive Insight and Investigation** use the Passive Perception formula from Character Creation.
+- **A few SRD stat blocks** list a passive Perception or spell save DC that doesn't follow from their own scores
+  (e.g. the adult bronze dragon's spell DC). The app always recomputes, so those NPCs can differ from print.
+- **NPC alignment** from the generator is a free choice; the stat block's printed alignment is only a default.
 - **Race traits** (ability score increases, darkvision, resistances) aren't applied automatically; only walking
   speed is applied to generated NPCs.
-- **The SRD 5.1 attribution text** isn't part of the Open5e snapshot; it's the wording Wizards publishes for
-  SRD 5.1, stored in config.
+- **The SRD attribution texts** aren't part of the Open5e snapshot; they're the wording Wizards publishes for
+  SRD 5.2.1 and SRD 5.1, stored in config.
 - **Magic item prices**: SRD magic items have no prices, so their value is 0 unless the DM enters one.
 - **Death**: instant death and dropping to 0 HP are reported, but there's no "dead" state or death-save tracker.
 - **Exhaustion levels** aren't tracked; Exhaustion is a single condition.
@@ -18,7 +22,11 @@
 - **Multiclassing** isn't supported (one class per player).
 
 ## App
-- **No logins.** The role switcher is a convenience, not security; anyone on the network can open DM views.
+- **Sign-in email** needs your own SMTP server; without one, links are printed in the back-end console.
+- **Content packs** cover spells, weapons and items only (not classes, species, monsters or rules), and pack files
+  are trusted: anyone who can write to `backend/var/packs/` controls what they contain.
+- No HTTPS of its own: put it behind a TLS proxy before exposing it to the internet. The cookie gets the Secure
+  flag only when the app sees the request as HTTPS (run uvicorn with `--proxy-headers` behind the proxy).
 - No real-time push: the player combat view polls every 4 seconds; other views refresh after your own changes.
 - Currency values must be whole copper amounts.
 - No dice rolling (by design); initiative is entered by hand.

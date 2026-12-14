@@ -91,7 +91,8 @@ def deliver(email: str, link: str) -> str:
     if not smtp_configured():
         bar = "=" * 72
         print(
-            f"\n{bar}\n{APP_NAME} sign-in link for {email} (valid {cfg.LOGIN_TOKEN_MINUTES} minutes):\n\n{link}\n{bar}\n",
+            f"\n{bar}\n{APP_NAME} sign-in link for {email} "
+            f"(valid {cfg.LOGIN_TOKEN_MINUTES} minutes):\n\n{link}\n{bar}\n",
             flush=True,
         )
         return "console"
@@ -150,7 +151,7 @@ def issue_login_token(db: Session, email: str) -> str | None:
     recent = db.scalar(
         select(func.count(LoginToken.id)).where(LoginToken.user_id == user.id, LoginToken.created_at > window)
     )
-    if recent >= cfg.MAX_LINKS_PER_EMAIL_PER_WINDOW:
+    if recent >= cfg.max_links_per_window():
         return None
     token = secrets.token_urlsafe(32)
     db.add(

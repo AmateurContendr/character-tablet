@@ -1,32 +1,36 @@
 # CLAUDE.md: working rules for this repository
 
 "Character Tablet" is an open-source, mobile-first campaign manager (DM + players) that works with the
-**2014 SRD rules (SRD 5.1)**. Monorepo: `backend/` (FastAPI) and `frontend/` (React PWA).
+**2024 SRD rules (SRD 5.2.1)**. Monorepo: `backend/` (FastAPI) and `frontend/` (React PWA).
 
 At the start of every milestone: re-read this file and `PLAN.md`. `PLAN.md` is the source of truth for what is
 done and what is next.
 
 ## Legal rules (NON-NEGOTIABLE)
 
-1. The ONLY D&D content in the repo and the app is the **SRD 5.1** by Wizards of the Coast, CC-BY-4.0.
-2. It is sourced from the **Open5e API v2**, restricted to the document key **`srd-2014`** ("System Reference
-   Document 5.1", publisher Wizards of the Coast). `backend/scripts/snapshot_srd.py` fetches only that document,
-   filters every entry by its own `document.key`, and writes static JSON to `backend/app/srd/data/`.
+1. The ONLY D&D content in the repo and the app is the **SRD 5.2.1** by Wizards of the Coast, CC-BY-4.0, plus
+   the few SRD 5.1 rules listed in `SUPPLEMENT_RULES` of the snapshot script (stored in `srd51_supplement.json`).
+2. It is sourced from the **Open5e API v2**, restricted to the document key **`srd-2024`** ("System Reference
+   Document 5.2", publisher Wizards of the Coast); the supplement comes from document `srd-2014`.
+   `backend/scripts/snapshot_srd.py` fetches only those, filters every entry by its own `document.key`, and writes
+   static JSON to `backend/app/srd/data/`.
    **The app never calls Open5e at runtime.**
 3. **Never write game content from memory or training knowledge.** Every rule, table or number used by the rules
    code must be parsed from the snapshot (`backend/app/srd/catalog.py`) with a comment naming the SRD entry
-   (e.g. `# SRD 5.1 › Passive Checks (rules srd_abilities_passive-checks)`). If something is not in the snapshot,
-   record it in `KNOWN_LIMITATIONS.md` and support manual entry instead.
-4. Never scrape, call, or reference D&D Beyond. Never add non-SRD official content. Anything beyond the SRD is
-   user-entered custom data, labeled "User-created". NPC generator tables are original writing, not SRD text, and
-   must not copy published name lists.
+   (e.g. `# SRD 5.2.1 › Character Creation › Step 5 (rules srd-2024_character-creation_...)`). If something is not
+   in the snapshot, record it in `KNOWN_LIMITATIONS.md` and support manual entry instead.
+4. Never scrape, call, or reference D&D Beyond (the only exception: the URL inside the verbatim SRD 5.2.1
+   attribution). Never add non-SRD official content. Anything beyond the SRD is user-entered custom data, labeled
+   "User-created". NPC generator tables are original writing, not SRD text, and must not copy published name lists.
 5. Attribution (verbatim, About page + footer): `SRD_ATTRIBUTION` in `frontend/src/config.ts` and `ATTRIBUTION`
-   in `backend/app/config.py`.
+   in `backend/app/config.py`, plus `SRD51_ATTRIBUTION` / `ATTRIBUTION_SRD51` for the supplement.
 6. No D&D logos or trade dress, no implication of Wizards endorsement, no Wizards trademarks in names. Say
-   "works with the 2014 SRD rules".
+   "works with the 2024 SRD rules".
 7. Code is **AGPL-3.0**; SRD data stays CC-BY-4.0. The footer links to the source (`SOURCE_CODE_URL`).
 8. `backend/tests/test_srd_snapshot.py` fails if the snapshot contains any entry from another document.
 9. No analytics, trackers, third-party scripts or CDN assets.
+10. Content packs (`backend/var/packs/`, `CONTENT_PACKS_DIR`) are the user's private data: never commit them, never
+    ship non-SRD content in `content-packs.example/` (its entries are original placeholders).
 
 ## Architecture rules
 
@@ -39,6 +43,9 @@ done and what is next.
 - Player-view endpoints (`app/api/player.py`) build responses from whitelisted fields only. DM secrets must never
   be sent to them; `tests/test_api.py::test_player_views_never_leak_dm_secrets` guards this.
 - Every coin or item movement writes a `Transaction`.
+- Sign-in is magic links only (`app/auth/`): hashed single-use tokens, HttpOnly session cookie, and the
+  `X-Character-Tablet` header on unsafe requests. Every campaign route checks membership through the router-level
+  dependencies `require_dm` / `require_player_view`; never add a campaign route without one.
 - Never build: dice rolling, virtual tabletop, roleplay/AI chat.
 - Touch targets ≥ 44px, no hover-only interactions, WCAG AA contrast, semantic HTML.
 
@@ -48,7 +55,7 @@ done and what is next.
 cd backend && uv run pytest && uv run ruff check app tests scripts
 cd backend && uv run python -m app.seed --reset
 cd backend && uv run uvicorn app.main:app --reload
-cd backend && uv run python scripts/snapshot_srd.py      # re-fetch SRD 5.1 (needs network to api.open5e.com)
+cd backend && uv run python scripts/snapshot_srd.py      # re-fetch SRD 5.2.1 (needs network to api.open5e.com)
 cd frontend && npm run typecheck && npm run lint && npm test && npm run build && npm run e2e
 ```
 

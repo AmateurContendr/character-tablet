@@ -3,8 +3,8 @@
 ## Campaign manager draft
 
 - **Defaults taken from the brief**: TypeScript, SQLite via SQLAlchemy, responsive PWA, 2014 SRD, no logins
-  (role switcher). The app keeps its name, "Character Tablet".
-- **SRD 5.1 via Open5e `srd-2014`.** The snapshot script filters by each entry's own document key and checks the
+  (role switcher). Later changed: 2024 SRD and magic-link sign-in (see below). The app keeps its name, "Character Tablet".
+- **(Superseded) SRD 5.1 via Open5e `srd-2014`.** The snapshot script filters by each entry's own document key and checks the
   document's publisher and licence before writing.
 - **Rules are parsed, not typed.** `catalog.py` extracts numbers from SRD text with regexes and fails at import if
   the text changes shape, so a wrong number can't creep in silently.
@@ -33,3 +33,22 @@
   combat polls every 4 s.
 - **GitHub Pages deploy removed** (the app needs its back end); replaced with a CI workflow.
 - The earlier offline-only 2024 character sheet remains on `main`; this draft lives on `campaign-app`.
+
+## 2024 SRD, sign-in and compendium
+
+- **SRD 5.2.1 via Open5e `srd-2024`.** The user asked for the 2024 rules. Open5e's copy lacks the Rules Glossary
+  and the Coins table, so `srd_coins_exchange-rates` and `srd_spellcasting_duration` are fetched from `srd-2014`
+  into a separate supplement file, and both attributions are shown. Old `srd_` keys in existing databases are
+  rewritten to `srd-2024_` keys at startup (`app/migrate.py`).
+- **Spell slots come from each class's own table again**: the 2024 data has no missing rows, and a test checks the
+  full casters against the multiclass table.
+- **Magic links, no passwords.** Tokens are 32 random bytes, stored as SHA-256, single use, 15 minutes; a
+  30-day HttpOnly SameSite=Lax cookie holds the session. Unsafe requests need an `X-Character-Tablet` header
+  (a CSRF guard browsers can't add cross-site without CORS). Links are built from `PUBLIC_URL`, or from the
+  request's Origin only if it is localhost or a private address, so a forged Origin can't send a link elsewhere.
+  Without SMTP the link goes to the console, which keeps home use free of setup.
+- **Per-campaign memberships** (dm / player + character). Guards are router-level dependencies that resolve the
+  campaign from the URL, so new routes are protected by default. Non-members get 404, not 403.
+- **Existing campaigns are claimed by the first sign-in**, so upgrading doesn't lock the owner out.
+- **Content packs are files, not database rows**: easy to keep private, back up, and share with a friend you trust,
+  and they never mix with the SRD snapshot. They are validated strictly and labelled "User-created".

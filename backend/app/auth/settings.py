@@ -10,6 +10,8 @@ PUBLIC_URL
 ALLOW_SIGNUPS
     "true" (default): any email address can sign in and create campaigns. "false": only addresses that were
     invited to a campaign (or already have an account) can sign in.
+AUTH_MAX_LINKS
+    Sign-in links one address may request per 15 minutes (default 5).
 AUTH_EXPOSE_LINKS
     Testing only. "true" returns the sign-in link in the API response. Never set it on a shared server.
 """
@@ -20,7 +22,6 @@ import os
 
 LOGIN_TOKEN_MINUTES = 15
 SESSION_DAYS = 30
-MAX_LINKS_PER_EMAIL_PER_WINDOW = 5
 COOKIE_NAME = "ct_session"
 CSRF_HEADER = "X-Character-Tablet"
 
@@ -32,3 +33,7 @@ def env(name: str, default: str = "") -> str:
 def flag(name: str, default: bool) -> bool:
     v = env(name)
     return default if not v else v.lower() in ("1", "true", "yes", "on")
+
+
+def max_links_per_window() -> int:
+    return int(env("AUTH_MAX_LINKS", "5") or 5)

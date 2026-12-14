@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { createHashRouter, RouterProvider } from 'react-router-dom';
 import { Shell } from './layout/Shell';
 import CampaignsPage from './pages/CampaignsPage';
+import { AuthProvider } from './auth';
 
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
@@ -11,6 +12,8 @@ const DmCombatPage = lazy(() => import('./pages/dm/DmCombatPage'));
 const DmRoleplayPage = lazy(() => import('./pages/dm/DmRoleplayPage'));
 const PlayerCombatPage = lazy(() => import('./pages/player/PlayerCombatPage'));
 const PlayerSheetPage = lazy(() => import('./pages/player/PlayerSheetPage'));
+const VerifyPage = lazy(() => import('./pages/VerifyPage'));
+const CompendiumPage = lazy(() => import('./pages/CompendiumPage'));
 
 const router = createHashRouter([
   {
@@ -21,6 +24,9 @@ const router = createHashRouter([
       { path: 'about', element: <AboutPage /> },
       { path: 'legal', element: <AboutPage /> },
       { path: 'privacy', element: <PrivacyPage /> },
+      { path: 'auth/verify', element: <VerifyPage /> },
+      { path: 'compendium', element: <CompendiumPage /> },
+      { path: 'compendium/:tab', element: <CompendiumPage /> },
       { path: 'c/:cid/dm', element: <DmCampaignPage /> },
       { path: 'c/:cid/dm/combat', element: <DmCombatPage /> },
       { path: 'c/:cid/dm/roleplay', element: <DmRoleplayPage /> },
@@ -32,5 +38,5 @@ const router = createHashRouter([
 ]);
 
 export function App() {
-  return <RouterProvider router={router} />;
+  return <AuthProvider><RouterProvider router={router} /></AuthProvider>;
 }

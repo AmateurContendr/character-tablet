@@ -124,8 +124,10 @@ def me_out(db: Session, user: User) -> dict:
 
 
 @router.get("/me")
-def me(user: User = Depends(current_user), db: Session = DB):
-    return me_out(db, user)
+def me(request: Request, db: Session = DB):
+    """The signed-in user, or null when signed out (200 either way, so the app can check quietly)."""
+    user = service.user_for_session(db, request.cookies.get(cfg.COOKIE_NAME))
+    return me_out(db, user) if user else None
 
 
 @router.patch("/me")

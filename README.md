@@ -1,7 +1,7 @@
 # Character Tablet: campaign manager (first draft)
 
 A mobile-first campaign manager for a DM and their players: party roster, NPC library and generator, maps with
-pins, money and loot with a full ledger, and a combat tracker. **Works with the 2014 SRD rules (SRD 5.1).**
+pins, money and loot with a full ledger, and a combat tracker. **Works with the 2024 SRD rules (SRD 5.2.1).**
 Unofficial fan tool. Not affiliated with Wizards of the Coast.
 
 ```
@@ -47,8 +47,8 @@ After `npm run build`, the back end serves `frontend/dist` itself, so the whole 
 cd backend && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Open `http://<server>:8000` on any phone or computer on the same network. There are **no logins** in this
-draft: anyone who can reach the server can open every view, so don't expose it to the internet.
+Open `http://<server>:8000` on any phone or computer on the same network. Everyone signs in with a magic link
+(see below). Set `PUBLIC_URL` and SMTP before exposing it beyond your own network.
 
 ### Windows: one-click start
 
@@ -57,10 +57,35 @@ Terminal window (two separate windows if Windows Terminal isn't installed), load
 there yet, and opens http://localhost:5173. Close the window to stop the app. For a desktop icon, right-click `start-app.bat` → **Show more options** → **Send to → Desktop (create
 shortcut)**.
 
+## Signing in (magic links, no passwords)
+
+Enter your email on the sign-in screen and open the link you're sent. Links work once and expire after 15 minutes;
+the session cookie lasts 30 days.
+
+- **No email set up (default):** the link is printed in the back-end console (the "Back end" tab when you use
+  `start-app.bat`). Copy it into the browser. Fine for running the app at home.
+- **Real email:** create `backend/.env` (copy `backend/.env.example`) and fill in `SMTP_HOST`, `SMTP_PORT`,
+  `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` and `SMTP_SECURITY` (`starttls`, `ssl` or `none`). Set `PUBLIC_URL` to the address players open (for example
+  `http://192.168.1.20:8000`), so links in emails point at the right machine. `backend/.env` is gitignored.
+- `ALLOW_SIGNUPS=false` stops unknown emails from getting links; only people already invited can sign in.
+- The first person to sign in becomes DM of any existing campaign that has no DM yet (your old campaigns).
+- **Inviting players:** DM · Campaign → **Players & access** → enter their email and pick "Player of <character>"
+  (or "Co-DM"). They sign in with that email and see only their own character. The server enforces this.
+
+## Content packs: your own rules, kept private
+
+The bundled data is the SRD 5.2.1 only. To add spells, weapons and items you own, put JSON files in
+`backend/var/packs/` (gitignored, never committed or published), then press **Reload packs** in the Compendium or
+restart the back end. The format, with a working example, is in `content-packs.example/`. Pack content shows a
+"User-created" badge and can be added to characters like SRD items. Broken files are listed in the Compendium
+instead of stopping the app. Don't commit pack files to a public fork: they are your own copies of content you own.
+
 ## Using it
 
-- **Campaigns** page: open a campaign as the DM or as one of its players.
-- **Viewing as** switcher (top bar): flip between the DM and any player.
+- **Campaigns** page: your campaigns. DMs open the DM views or preview any player; players open their character.
+- **Viewing as** switcher (top bar, DMs only): preview what a player sees.
+- **Compendium**: browse SRD spells (level, school, class, concentration, ritual) and weapons (category,
+  property, mastery), plus anything in your content packs.
 - **DM · Campaign**: party, NPC library (search + tags), NPC generator, map (upload an image, drop pins, select a
   pin for location details, items and NPCs there, sub-maps), party fund and loot log, campaign notes, currencies.
 - **DM · Combat**: every PC's HP, AC, passive Perception and spell save DC; initiative mixing PCs and NPCs; quick
@@ -84,16 +109,25 @@ All routes are under `/api`; interactive docs at `/docs`.
 | Money | `POST /campaigns/{id}/money/transfer · exchange · split · trade`, `POST /items/{id}/move`, `GET /campaigns/{id}/convert`, `GET /campaigns/{id}/holders/{ref}` |
 | NPC generator | `GET /npcgen/options`, `POST /npcgen/generate · reroll`, `POST /campaigns/{id}/npcgen/save` |
 | Player views | `/campaigns/{cid}/as-player/{pid}/sheet · party · npcs · combat · maps` and quick actions |
+| Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout`, `PATCH /auth/me`, `/campaigns/{cid}/members` |
+| Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · packs`, `POST /compendium/packs/reload` |
 | SRD reference | `/srd/meta · conditions · classes · skills · races · alignments · statblocks · items · spells` |
 
 ## Content and licensing
 
-- Game content is **only** the SRD 5.1, fetched from the Open5e API v2 (document `srd-2014`) by
-  `backend/scripts/snapshot_srd.py` and committed under `backend/app/srd/data/`. The app never calls Open5e at
-  runtime. Every rule number the code uses is parsed from that snapshot and cites its SRD entry.
+- Game content is **only** the SRD 5.2.1, fetched from the Open5e API v2 (document `srd-2024`) by
+  `backend/scripts/snapshot_srd.py` and committed under `backend/app/srd/data/`. Two rules missing from that copy
+  (coin exchange rates, concentration) come from the SRD 5.1 (document `srd-2014`), stored separately in
+  `srd51_supplement.json`. The app never calls Open5e at runtime. Every rule number the code uses is parsed from
+  the snapshot and cites its SRD entry.
+- Content packs in `backend/var/packs/` are private user-created data and are never part of the repo.
 - NPC generator tables (`backend/app/data/npc_tables/*.json`) are original text written for this project and are
   meant to be edited.
 - Code: AGPL-3.0 (`LICENSE`). SRD content: CC-BY-4.0.
+
+This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC,
+available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0
+International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC
 and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the

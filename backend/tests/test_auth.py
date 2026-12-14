@@ -12,8 +12,9 @@ from app.models import LoginToken, Map, Membership, Pin, Player
 def test_public_and_protected_routes(anon):
     assert anon.get("/api/health").status_code == 200
     assert "SRD 5.2.1" in anon.get("/api/srd/meta").json()["attribution"]
-    for path in ("/api/campaigns", "/api/compendium/spells", "/api/srd/classes", "/api/auth/me", "/api/npcgen/options"):
+    for path in ("/api/campaigns", "/api/compendium/spells", "/api/srd/classes", "/api/npcgen/options"):
         assert anon.get(path).status_code == 401, path
+    assert anon.get("/api/auth/me").json() is None
 
 
 def test_sign_in_flow_and_single_use_links(anon):
@@ -28,7 +29,7 @@ def test_sign_in_flow_and_single_use_links(anon):
     # A link works once.
     assert anon.post("/api/auth/verify", json={"token": token}).status_code == 400
     anon.post("/api/auth/logout")
-    assert anon.get("/api/auth/me").status_code == 401
+    assert anon.get("/api/auth/me").json() is None
 
 
 def test_expired_and_bogus_links_are_refused(anon, db):

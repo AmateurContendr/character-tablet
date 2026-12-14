@@ -14,15 +14,26 @@ function detail(body: unknown): string {
   return 'Request failed';
 }
 
+/** Called when the back end says the session is missing or expired (HTTP 401). */
+const signedOutListeners = new Set<() => void>();
+export function onSignedOut(fn: () => void) { signedOutListeners.add(fn); return () => { signedOutListeners.delete(fn); }; }
+
 export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, ...rest } = init;
   const res = await fetch(API_BASE + path, {
     ...rest,
-    headers: json !== undefined ? { 'Content-Type': 'application/json', ...(rest.headers ?? {}) } : rest.headers,
+    credentials: 'same-origin',
+    headers: {
+      // Required by the back end on every change; other sites can't send it, which blocks cross-site requests.
+      'X-Character-Tablet': '1',
+      ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...((rest.headers as Record<string, string> | undefined) ?? {}),
+    },
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   });
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => null);
+  if (res.status === 401 && !path.startsWith('/api/auth/')) signedOutListeners.forEach((fn) => fn());
   if (!res.ok) throw new ApiError(res.status, detail(body));
   return body as T;
 }

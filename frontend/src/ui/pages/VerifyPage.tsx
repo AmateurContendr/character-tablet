@@ -1,0 +1,33 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ApiError, invalidate, post } from '@/api/client';
+import { useAuth } from '@/ui/auth';
+import { PageHeader } from '@/ui/components/PageHeader';
+
+/** Opened from the sign-in link: trade the one-time token for a session. */
+export default function VerifyPage() {
+  const [params] = useSearchParams();
+  const { refresh } = useAuth();
+  const nav = useNavigate();
+  const [error, setError] = useState('');
+  const once = useRef(false);
+  useEffect(() => {
+    if (once.current) return;
+    once.current = true;
+    const token = params.get('token') ?? '';
+    post('/api/auth/verify', { token })
+      .then(async () => { await refresh(); invalidate(); nav('/', { replace: true }); })
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not reach the back end.'));
+  }, [params, refresh, nav]);
+  return (
+    <div className="mx-auto max-w-md space-y-4">
+      <PageHeader title="Signing you in" />
+      {!error ? <p role="status" className="card p-4">Checking your link…</p> : (
+        <div className="card space-y-3 p-4" role="alert">
+          <p className="font-semibold text-bad">{error}</p>
+          <Link className="btn btn-primary" to="/">Get a new link</Link>
+        </div>
+      )}
+    </div>
+  );
+}

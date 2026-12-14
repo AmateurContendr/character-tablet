@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { signIn } from './helpers';
 
 async function noConsoleErrors(page: Page) {
   const errors: string[] = [];
@@ -9,7 +10,7 @@ async function noConsoleErrors(page: Page) {
 
 test('campaign list shows the sample campaign and the SRD attribution', async ({ page }) => {
   const errors = await noConsoleErrors(page);
-  await page.goto('/');
+  await signIn(page);
   await expect(page.getByRole('heading', { name: 'The Gullwater Reach' })).toBeVisible();
   await expect(page.getByText('System Reference Document 5.2.1').first()).toBeVisible();
   await expect(page.getByRole('link', { name: /Source code/ })).toBeVisible();
@@ -17,6 +18,7 @@ test('campaign list shows the sample campaign and the SRD attribution', async ({
 });
 
 test('DM campaign: search NPCs, open the map pin panel, generate and save an NPC', async ({ page }) => {
+  await signIn(page);
   await page.goto('/#/c/1/dm');
   await page.getByRole('tab', { name: 'NPCs' }).click();
   await page.getByLabel(/Search name/).fill('brightwater');
@@ -37,6 +39,7 @@ test('DM campaign: search NPCs, open the map pin panel, generate and save an NPC
 });
 
 test('DM combat: start the encounter and apply damage', async ({ page }) => {
+  await signIn(page);
   await page.goto('/#/c/1/dm/combat');
   await expect(page.getByText(/Round \d+|Not started|Ended/).first()).toBeVisible();
   const start = page.getByRole('button', { name: /^(Start|Restart)$/ });
@@ -50,7 +53,8 @@ test('DM combat: start the encounter and apply damage', async ({ page }) => {
   await page.getByRole('button', { name: /Next turn/ }).click();
 });
 
-test('Player views: switch role, see the sheet, and never see unmet NPCs or DM secrets', async ({ page }) => {
+test('Player views: DM previews a player, sees the sheet, and never sees unmet NPCs or DM secrets', async ({ page }) => {
+  await signIn(page);
   await page.goto('/#/c/1/dm');
   await page.getByLabel('Viewing as').selectOption({ label: 'Player: Hollis Underbough' });
   await expect(page).toHaveURL(/#\/c\/1\/p\/\d+\/sheet/);

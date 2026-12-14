@@ -77,6 +77,42 @@ export interface ContainerTree {
 export interface Campaign {
   id: number; name: string; description: string; notes: string; created_at: string;
   party_fund?: ContainerTree; currencies?: Currency[];
+  /** Your role in this campaign (only on the campaign list). */
+  role?: 'dm' | 'player'; player_id?: number | null;
+}
+
+// --- Accounts -------------------------------------------------------------------------------------------------
+export interface MyCampaign { id: number; name: string; role: 'dm' | 'player'; player_id: number | null; player_name: string | null }
+export interface Me { id: number; email: string; display_name: string; campaigns: MyCampaign[] }
+export interface AuthConfig { delivery: 'email' | 'console'; signups: boolean }
+export interface Member {
+  id: number; email: string; display_name: string; role: 'dm' | 'player';
+  player_id: number | null; player_name: string | null; signed_in_before: boolean;
+}
+
+// --- Compendium -------------------------------------------------------------------------------------------------
+export interface SpellRow {
+  key: string; name: string; level: number; school: string; classes: string[]; casting_time: string; range: string;
+  duration: string; concentration: boolean; ritual: boolean; source: string; user_created: boolean;
+}
+export interface SpellDetail extends SpellRow {
+  components: string; description: string; higher_levels: string; damage: string; damage_types: string[];
+  saving_throw: string; attack_roll: boolean;
+}
+export interface WeaponRow {
+  key: string; name: string; category: string; damage: string; damage_type: string; properties: string[];
+  mastery: string; range: string; cost_gp: number | null; weight: number | null; source: string; user_created: boolean;
+}
+export interface WeaponDetail extends WeaponRow {
+  property_details: { name: string; detail: string; mastery: boolean; desc: string }[]; description: string;
+}
+export interface CompendiumFilters {
+  spell_levels: number[]; schools: string[]; classes: string[]; weapon_properties: string[]; masteries: string[];
+  sources: string[];
+}
+export interface PacksStatus {
+  packs: { key: string; name: string; description: string; file: string; counts: Record<string, number> }[];
+  errors: { file: string; error: string }[];
 }
 
 export interface Location {
