@@ -11,16 +11,19 @@ import { NpcGenerator } from '@/ui/components/NpcGenerator';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 
-type Tab = 'party' | 'npcs' | 'generator' | 'map' | 'money' | 'notes' | 'currencies' | 'access';
+type Tab = 'party' | 'npcs' | 'generator' | 'money' | 'notes' | 'currencies' | 'access';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'party', label: 'Party' }, { id: 'npcs', label: 'NPCs' }, { id: 'generator', label: 'NPC generator' },
-  { id: 'map', label: 'Map' }, { id: 'money', label: 'Party fund & loot' }, { id: 'notes', label: 'Notes' },
+  { id: 'money', label: 'Party fund & loot' }, { id: 'notes', label: 'Notes' },
   { id: 'currencies', label: 'Currencies' }, { id: 'access', label: 'Players & access' },
 ];
 
 export default function DmCampaignPage() {
   const { cid } = useRole();
-  const [tab, setTab] = useState<Tab>(() => (sessionStorage.getItem('dm-tab') as Tab) || 'party');
+  const [tab, setTab] = useState<Tab>(() => {
+    const saved = sessionStorage.getItem('dm-tab') as Tab | null;
+    return saved && TABS.some((x) => x.id === saved) ? saved : 'party';
+  });
   const campaign = useQuery<Campaign>(`/api/campaigns/${cid}`);
   if (!cid) return null;
   if (!campaign.data) return campaign.error ? <ErrorText>{campaign.error}</ErrorText> : <Loading />;
@@ -32,7 +35,6 @@ export default function DmCampaignPage() {
       {tab === 'party' && <PartyTab cid={cid} />}
       {tab === 'npcs' && <NpcsTab cid={cid} />}
       {tab === 'generator' && <Section title="NPC generator"><NpcGenerator cid={cid} /></Section>}
-      {tab === 'map' && <MapTab cid={cid} />}
       {tab === 'money' && <MoneyTab cid={cid} campaign={campaign.data} />}
       {tab === 'notes' && <NotesTab campaign={campaign.data} />}
       {tab === 'currencies' && <CurrencyTab cid={cid} />}
@@ -130,7 +132,7 @@ function NpcsTab({ cid }: { cid: number }) {
   );
 }
 
-function MapTab({ cid }: { cid: number }) {
+export function MapTab({ cid }: { cid: number }) {
   const maps = useQuery<MapT[]>(`/api/campaigns/${cid}/maps`);
   const [mapId, setMapId] = useState<number | null>(null);
   const m = useMutation();

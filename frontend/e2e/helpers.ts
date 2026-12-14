@@ -30,3 +30,10 @@ export async function apiCall<T>(page: Page, method: string, path: string, body?
     return r.status === 204 ? null : r.json();
   }, { method, path, body }) as Promise<T>;
 }
+
+/** DM previews a player's view: the sidebar lists every character on desktop; phones use the header switcher. */
+export async function previewPlayer(page: Page, name: string) {
+  const switcher = page.getByLabel('Switch view');
+  if (await switcher.isVisible()) await switcher.selectOption({ label: `Switch to: ${name} (player)` });
+  else await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).first().click();
+}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signIn } from './helpers';
+import { previewPlayer, signIn } from './helpers';
 
 async function noConsoleErrors(page: Page) {
   const errors: string[] = [];
@@ -25,10 +25,11 @@ test('DM campaign: search NPCs, open the map pin panel, generate and save an NPC
   await expect(page.getByRole('button', { name: /Odile Brightwater/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Pipkin/ })).toHaveCount(0);
 
-  await page.getByRole('tab', { name: 'Map' }).click();
+  await page.getByRole('link', { name: 'Map', exact: true }).filter({ visible: true }).first().click();
   await page.getByRole('button', { name: 'Cragwatch Keep' }).click();
   await expect(page.getByRole('complementary', { name: /Cragwatch Keep/ })).toContainText('Kethra Coalbrow');
 
+  await page.getByRole('link', { name: 'DM view', exact: true }).filter({ visible: true }).first().click();
   await page.getByRole('tab', { name: 'NPC generator' }).click();
   await page.getByLabel('Race').selectOption({ label: '🔒 Orc' });
   await page.getByRole('button', { name: 'Generate NPC' }).click();
@@ -56,15 +57,14 @@ test('DM combat: start the encounter and apply damage', async ({ page }) => {
 test('Player views: DM previews a player, sees the sheet, and never sees unmet NPCs or DM secrets', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/c/1/dm');
-  await expect(page.getByText('DM view', { exact: true })).toBeVisible();
-  await page.getByLabel('Switch view').selectOption({ label: 'Switch to: Hollis Underbough (player)' });
+  await expect(page.getByRole('banner').getByText('DM view', { exact: true })).toBeVisible();
+  await previewPlayer(page, 'Hollis Underbough');
   await expect(page).toHaveURL(/#\/c\/1\/p\/\d+\/sheet/);
   // Wait for the sheet itself: the DM roster also shows Hollis's name and stats until the lazy page loads.
   await expect(page.getByRole('tab', { name: 'People met' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Hollis Underbough' })).toBeVisible();
   await expect(page.getByText('Pass. Perc.')).toHaveCount(1);
-  await expect(page.getByText('Player view', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Switch view').locator('option:checked')).toHaveText('Switch to: Hollis Underbough (player)');
+  await expect(page.getByRole('banner').getByText('Player view', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'People met' }).click();
   await expect(page.getByRole('heading', { name: 'Odile Brightwater' })).toBeVisible();
   await expect(page.getByText('Veshra')).toHaveCount(0);

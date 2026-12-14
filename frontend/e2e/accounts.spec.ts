@@ -33,7 +33,7 @@ test('an invited player sees only their own character', async ({ page, browser }
   await expect(player.getByText('You are a player')).toBeVisible();
   await player.getByRole('link', { name: 'Open my character' }).click();
   await expect(player.getByRole('heading', { name: 'Hollis Underbough' })).toBeVisible();
-  await expect(player.getByText('Player view', { exact: true })).toBeVisible();
+  await expect(player.getByRole('banner').getByText('Player view', { exact: true })).toBeVisible();
   await expect(player.getByLabel('Switch view')).toHaveCount(0);
   // Typing a DM address sends the player back to their own sheet.
   await player.goto('/#/c/1/dm');
@@ -94,6 +94,7 @@ test('compendium: filter potions by rarity, then look up a condition', async ({ 
   await page.getByLabel('Search conditions').fill('blind');
   await page.getByRole('button', { name: 'Blinded' }).click();
   await expect(page.getByText('While you have the Blinded condition', { exact: false })).toBeVisible();
+});
 
 test('campaign menu: import a campaign, see it as current, and switch back', async ({ page }) => {
   await signIn(page);
@@ -113,7 +114,7 @@ test('campaign menu: import a campaign, see it as current, and switch back', asy
   const cid = Number(/#\/c\/(\d+)\/dm/.exec(page.url())![1]);
   const menu = page.getByRole('button', { name: /Campaign:/ });
   await expect(menu).toContainText('E2E Lantern Town');
-  await expect(page.getByText('DM view', { exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByText('DM view', { exact: true })).toBeVisible();
 
   // On pages outside a campaign you stay "in" the last one.
   await page.goto('/#/compendium');

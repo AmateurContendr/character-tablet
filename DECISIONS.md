@@ -77,3 +77,6 @@
   campaign's navigation and the menu still shows where you are.
 - **The view badge sits in the header on every campaign page**, colored differently for DM (accent) and Player
   (indigo), so the view never depends on reading the URL or the sidebar.
+- **Sidebar layout chosen by the owner**: DM view, the party's characters under it, then Map and Compendium. The
+  map moved from a DM campaign tab to its own page (`/c/:cid/dm/map`). Combat and Roleplay stay one tap away as
+  tabs at the top of the DM view, so no page was dropped.

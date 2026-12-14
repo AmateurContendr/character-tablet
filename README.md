@@ -91,8 +91,11 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
 
 - **Campaign menu** (top right): shows the campaign you're in and switches to another. **All campaigns** in that
   menu is where you create or import a campaign.
-- **View badge** (top left of the header): **DM view** or **Player view**, always visible. DMs get a **Switch to**
-  menu next to it to preview what any player sees.
+- **View badge** (top left of the header): **DM view** or **Player view**, always visible.
+- **Sidebar** (DMs): **DM view**, then every character in the party (opens what that player sees), then **Map**
+  and **Compendium**. Campaign, Combat and Roleplay are tabs at the top of the DM view; Character and Combat at the
+  top of a player view. On phones the bottom bar has DM view, Map and Compendium, and a **Switch to** menu in the
+  header opens any character.
 - **Compendium**: browse SRD spells (level, school, class, concentration, ritual), weapons (category,
   property, mastery) creatures (CR range, type, size) with full stat blocks potions (rarity) and conditions, plus anything in your content
   packs. DMs can add a creature to a campaign as an NPC straight from its stat block.

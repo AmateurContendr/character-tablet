@@ -1,4 +1,6 @@
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { useQuery } from '@/api/client';
+import type { Player } from '@/api/types';
 import { Suspense, lazy } from 'react';
 import { APP_NAME } from '@/config';
 import { Icon, type IconName } from '@/ui/components/Icon';
@@ -14,31 +16,80 @@ const LoginPage = lazy(() => import('@/ui/pages/LoginPage'));
 /** Pages anyone can open without signing in. */
 const PUBLIC = ['/about', '/legal', '/privacy', '/auth/verify'];
 
-type NavItem = { to: string; label: string; icon: IconName; end?: boolean };
+type NavItem = { to: string; label: string; icon?: IconName; active: boolean; sub?: boolean; heading?: boolean };
 
-function navFor(cid: number | null, pid: number | null, isDm: boolean): NavItem[] {
-  if (cid && isDm) return [
-    { to: `/c/${cid}/dm`, label: 'Campaign', icon: 'book', end: true },
-    { to: `/c/${cid}/dm/combat`, label: 'Combat', icon: 'shield' },
-    { to: `/c/${cid}/dm/roleplay`, label: 'Roleplay', icon: 'heart' },
-    { to: '/compendium', label: 'Compendium', icon: 'search' },
-  ];
-  if (cid && pid) return [
-    { to: `/c/${cid}/p/${pid}/combat`, label: 'Combat', icon: 'shield' },
-    { to: `/c/${cid}/p/${pid}/sheet`, label: 'Character', icon: 'scroll' },
-    { to: '/compendium', label: 'Compendium', icon: 'search' },
-  ];
-  return [
-    { to: '/compendium', label: 'Compendium', icon: 'search' },
-    { to: '/about', label: 'About', icon: 'info' },
-  ];
+/**
+ * The campaign navigation. For a DM:
+ *   DM VIEW
+ *     - each character (opens that player's view)
+ *   Map
+ *   Compendium
+ * Players get their own character and the Compendium. Combat and Roleplay are tabs at the top of those views.
+ */
+function useNav(): { top: NavItem[]; bottom: NavItem[] } {
+  const { cid, pid, mine } = useCurrentCampaign();
+  const path = useLocation().pathname;
+  const isDmOf = mine?.role === 'dm';
+  const players = useQuery<Player[]>(cid && isDmOf ? `/api/campaigns/${cid}/players` : null).data ?? [];
+  const compendium: NavItem = { to: '/compendium', label: 'Compendium', icon: 'search', active: path.startsWith('/compendium') };
+  if (cid && isDmOf) {
+    const map = `/c/${cid}/dm/map`;
+    return {
+      top: [
+        { to: `/c/${cid}/dm`, label: 'DM view', icon: 'book', heading: true, active: path.startsWith(`/c/${cid}/dm`) && !path.startsWith(map) },
+        ...players.map((p) => ({
+          to: `/c/${cid}/p/${p.id}/sheet`, label: p.name, sub: true, active: path.startsWith(`/c/${cid}/p/${p.id}/`),
+        })),
+      ],
+      bottom: [{ to: map, label: 'Map', icon: 'map', active: path.startsWith(map) }, compendium],
+    };
+  }
+  if (cid && mine?.role === 'player' && (pid ?? mine.player_id)) {
+    const own = pid ?? mine.player_id;
+    return {
+      top: [
+        { to: '', label: 'Player view', heading: true, active: false },
+        { to: `/c/${cid}/p/${own}/sheet`, label: mine.player_name ?? 'My character', icon: 'scroll', sub: true, active: path.startsWith(`/c/${cid}/p/${own}/`) },
+      ],
+      bottom: [compendium],
+    };
+  }
+  return { top: [], bottom: [compendium, { to: '/about', label: 'About', icon: 'info', active: path === '/about' }] };
 }
 
-function linkClass({ isActive }: { isActive: boolean }) {
-  return ['flex items-center gap-3 rounded-lg px-3 min-h-[44px] font-semibold', isActive ? 'bg-accent text-white dark:text-accent-ink' : 'text-chrome-ink hover:bg-chrome-2'].join(' ');
+function SideLink({ n }: { n: NavItem }) {
+  const base = 'flex items-center gap-3 rounded-lg min-h-[44px] font-semibold';
+  const look = n.active ? 'bg-accent text-white dark:text-accent-ink' : 'text-chrome-ink hover:bg-chrome-2';
+  const shape = n.heading ? 'px-3 uppercase tracking-wider text-sm' : n.sub ? 'ml-4 border-l-2 border-chrome-2 pl-4 pr-3' : 'px-3';
+  if (!n.to) return <p className="px-3 pt-2 text-sm font-semibold uppercase tracking-wider text-chrome-soft">{n.label}</p>;
+  return (
+    <Link to={n.to} aria-current={n.active ? 'page' : undefined} className={`${base} ${look} ${shape}`}>
+      {n.icon && <Icon name={n.icon} />}<span className="truncate">{n.label}</span>
+    </Link>
+  );
 }
-function bottomClass({ isActive }: { isActive: boolean }) {
-  return ['flex flex-1 flex-col items-center justify-center gap-0.5 min-h-[56px] text-[0.78rem] font-semibold', isActive ? 'text-accent' : 'text-ink-soft'].join(' ');
+
+/** Tabs across the top of the DM pages and the player pages, for the parts not in the sidebar. */
+function SectionTabs() {
+  const { cid, pid, isDm } = useRole();
+  const path = useLocation().pathname;
+  if (!cid || path.endsWith('/dm/map')) return null;
+  const tabs = isDm
+    ? [{ to: `/c/${cid}/dm`, label: 'Campaign' }, { to: `/c/${cid}/dm/combat`, label: 'Combat' }, { to: `/c/${cid}/dm/roleplay`, label: 'Roleplay' }]
+    : pid ? [{ to: `/c/${cid}/p/${pid}/sheet`, label: 'Character' }, { to: `/c/${cid}/p/${pid}/combat`, label: 'Combat' }] : [];
+  if (!tabs.length) return null;
+  return (
+    <nav aria-label={isDm ? 'DM pages' : 'Player pages'} className="no-print mb-4 flex flex-wrap gap-2">
+      {tabs.map((x) => {
+        const on = path === x.to;
+        return <Link key={x.to} to={x.to} aria-current={on ? 'page' : undefined} className={`btn ${on ? 'btn-primary' : ''}`}>{x.label}</Link>;
+      })}
+    </nav>
+  );
+}
+
+function bottomClass(active: boolean) {
+  return ['flex flex-1 flex-col items-center justify-center gap-0.5 min-h-[56px] text-[0.78rem] font-semibold', active ? 'text-accent' : 'text-ink-soft'].join(' ');
 }
 
 export function Shell() {
@@ -48,7 +99,7 @@ export function Shell() {
   const { me, membership, signOut } = useAuth();
   const loc = useLocation();
   const mine = membership(cid);
-  const items = navFor(current.cid, current.pid, current.isDm);
+  const nav = useNav();
   const isPublic = PUBLIC.some((p) => loc.pathname === p || loc.pathname.startsWith(p + '/'));
   const signedOut = me === null && !isPublic;
 
@@ -64,7 +115,9 @@ export function Shell() {
         <div className="px-2 py-3 font-display text-xl font-bold text-chrome-ink">{APP_NAME}</div>
         {!signedOut && (
           <nav aria-label="Main" className="flex flex-col gap-1">
-            {items.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={linkClass}><Icon name={n.icon} /> {n.label}</NavLink>)}
+            {nav.top.map((n) => <SideLink key={n.label + n.to} n={n} />)}
+            {nav.top.length > 0 && <hr className="my-2 border-chrome-2" />}
+            {nav.bottom.map((n) => <SideLink key={n.to} n={n} />)}
           </nav>
         )}
         {me && (
@@ -84,7 +137,7 @@ export function Shell() {
           <header className="no-print sticky top-0 z-20 flex min-h-[52px] flex-wrap items-center gap-2 bg-chrome px-3 py-2 text-chrome-ink md:px-6">
             {!current.inCampaignPage && <span className="font-display font-semibold md:hidden">{APP_NAME}</span>}
             <ViewBadge />
-            <ViewSwitcher className="order-last w-full md:order-none md:w-auto" />
+            <ViewSwitcher className="order-last w-full md:hidden" />
             <div className="ml-auto shrink-0"><CampaignMenu /></div>
           </header>
         )}
@@ -92,7 +145,7 @@ export function Shell() {
           <div className="min-h-[calc(100dvh-7rem)]">
             <Suspense fallback={<p className="p-6 text-ink-soft" role="status">Loading…</p>}>
               {me === undefined && !isPublic ? <p className="p-6 text-ink-soft" role="status">Loading…</p>
-                : signedOut ? <LoginPage /> : <Outlet />}
+                : signedOut ? <LoginPage /> : <><SectionTabs /><Outlet /></>}
             </Suspense>
           </div>
           <Footer />
@@ -100,7 +153,11 @@ export function Shell() {
       </div>
 
       {!signedOut && <nav aria-label="Main" className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-card/95 backdrop-blur safe-bottom md:hidden">
-        {items.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={bottomClass}><Icon name={n.icon} /> <span>{n.label}</span></NavLink>)}
+        {[...nav.top.filter((n) => n.to && (n.heading || (n.sub && (n.active || n.icon)))), ...nav.bottom].map((n) => (
+          <Link key={n.label + n.to} to={n.to} aria-current={n.active ? 'page' : undefined} className={bottomClass(n.active)}>
+            <Icon name={n.icon ?? 'scroll'} /> <span className="max-w-[6rem] truncate">{n.label}</span>
+          </Link>
+        ))}
       </nav>}
       <UpdatePrompt />
     </div>

@@ -114,7 +114,7 @@ export function ViewBadge() {
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1" role="status" aria-live="polite">
       {isDm
         ? <span className="whitespace-nowrap rounded-full bg-accent px-3 py-1 font-bold text-accent-ink">DM view</span>
-        : <span className="whitespace-nowrap rounded-full bg-custom px-3 py-1 font-bold text-paper">Player view</span>}
+        : <span className="whitespace-nowrap rounded-full bg-chrome-ink px-3 py-1 font-bold text-chrome">Player view</span>}
       {mine.role === 'player' && <span className="hidden text-sm sm:inline">Playing as <strong>{mine.player_name}</strong></span>}
       {previewing && <span className="hidden text-sm sm:inline">Previewing <strong>{previewing}</strong></span>}
     </div>
