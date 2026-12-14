@@ -8,7 +8,7 @@ export function Section({ title, actions, children, className = '' }: { title: R
   const id = useId();
   return (
     <section className={`card p-3 md:p-4 ${className}`} aria-labelledby={id}>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="heading-rule mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id={id} className="font-display text-lg font-semibold">{title}</h2>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>

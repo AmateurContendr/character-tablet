@@ -13,7 +13,7 @@ export function setTheme(t: ThemeName) {
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem(KEY, t); } catch { /* storage may be unavailable */ }
   const meta = document.querySelector('meta[name="theme-color"]');
-  meta?.setAttribute('content', t === 'candlelit' ? '#18120d' : '#6b2f1a');
+  meta?.setAttribute('content', t === 'candlelit' ? '#0f0f11' : '#26282b');
   listeners.forEach((l) => l());
 }
 

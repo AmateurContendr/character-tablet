@@ -17,8 +17,8 @@ export const API_BASE: string = (typeof import.meta !== 'undefined' && import.me
 
 export const APP_VERSION = '0.2.0';
 
-export const THEME_COLOR = '#6b2f1a';
-export const BACKGROUND_COLOR = '#f4ead5';
+export const THEME_COLOR = '#26282b';
+export const BACKGROUND_COLOR = '#f5f3ee';
 
 /**
  * CC-BY-4.0 attributions, in the wording Wizards of the Coast publishes for each SRD. Do not edit.

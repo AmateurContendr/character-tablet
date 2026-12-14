@@ -26,36 +26,55 @@
   --color-warn: var(--warn);
   --color-custom: var(--custom);
   --color-override: var(--override);
+  --color-line: var(--line);
+  --color-chrome: var(--chrome);
+  --color-chrome-2: var(--chrome-2);
+  --color-chrome-ink: var(--chrome-ink);
+  --color-chrome-soft: var(--chrome-soft);
+  --color-chrome-accent: var(--chrome-accent);
 }
 
 :root, [data-theme="parchment"] {
   color-scheme: light;
-  --paper: #f4ead5;
-  --paper-2: #eadcbc;
-  --card: #fbf6ea;
-  --ink: #2b1d12;
-  --ink-soft: #5a4430;
-  --rule: #b89f72;
-  --accent: #7a2b17;
-  --accent-ink: #fff8ec;
+  /* Warm off-white page, white cards, charcoal chrome, purple accent. */
+  --paper: #f5f3ee;
+  --paper-2: #ebe7df;
+  --card: #ffffff;
+  --ink: #1f1d1a;
+  --ink-soft: #55504a;
+  --rule: #d6d1c7;      /* dividers and card edges */
+  --line: #8a847a;      /* field and button outlines: 3:1 against cards */
+  --accent: #5b35c4;
+  --accent-ink: #ffffff;
+  --chrome: #26282b;
+  --chrome-2: #33363a;
+  --chrome-ink: #f2f0eb;
+  --chrome-soft: #b9b5ae;
+  --chrome-accent: #c4b2ff;
   --good: #2f5d2a;
   --bad: #8f1d1d;
   --warn: #7a4d00;
   --custom: #3d3f8f;
   --override: #8a3b00;
-  --texture-opacity: 0.08;
+  --texture-opacity: 0.035;
 }
 
 [data-theme="candlelit"] {
   color-scheme: dark;
-  --paper: #18120d;
-  --paper-2: #231a13;
-  --card: #2a2018;
-  --ink: #f2e6cc;
-  --ink-soft: #cdb894;
-  --rule: #5b4632;
-  --accent: #e8a95c;
-  --accent-ink: #1d130a;
+  --paper: #17171a;
+  --paper-2: #1e1e22;
+  --card: #222226;
+  --ink: #eeeae4;
+  --ink-soft: #b8b2a8;
+  --rule: #3d3c42;
+  --line: #85808a;
+  --accent: #b49cff;
+  --accent-ink: #17171a;
+  --chrome: #0f0f11;
+  --chrome-2: #1b1b1f;
+  --chrome-ink: #eeeae4;
+  --chrome-soft: #b8b2a8;
+  --chrome-accent: #c4b2ff;
   --good: #9ccf8a;
   --bad: #ff9b8a;
   --warn: #f0c46a;
@@ -104,12 +123,12 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: 0.
     background: var(--card);
     border: 1px solid var(--rule);
     border-radius: 0.75rem;
-    box-shadow: 0 1px 0 rgba(0,0,0,0.04), inset 0 0 24px rgba(120, 80, 30, 0.05);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
   }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
     min-height: 44px; min-width: 44px; padding: 0.5rem 0.9rem;
-    border-radius: 0.6rem; border: 1px solid var(--rule);
+    border-radius: 0.4rem; border: 1px solid var(--line);
     background: var(--card); color: var(--ink);
     font-family: var(--font-body); font-weight: 600; font-size: 1rem;
     cursor: pointer; user-select: none; touch-action: manipulation;
@@ -118,23 +137,26 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: 0.
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .btn-danger { color: var(--bad); border-color: var(--bad); }
-  .btn-ghost { background: transparent; border-color: transparent; }
+  .btn-ghost { background: transparent; border-color: transparent; color: inherit; }
   .chip {
     display: inline-flex; align-items: center; gap: 0.25rem; min-height: 32px;
     padding: 0.1rem 0.6rem; border-radius: 999px; border: 1px solid var(--rule);
     font-size: 0.9rem; background: var(--paper-2);
   }
   .field {
-    width: 100%; min-height: 44px; padding: 0.5rem 0.7rem; border-radius: 0.5rem;
-    border: 1px solid var(--rule); background: var(--card); color: var(--ink);
+    width: 100%; min-height: 44px; padding: 0.5rem 0.7rem; border-radius: 0.4rem;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
     font-family: var(--font-body); font-size: 1rem;
   }
+  /* A purple rule under page and section headings. */
+  .heading-rule { border-bottom: 2px solid var(--accent); padding-bottom: 0.35rem; }
   .label { font-size: 0.85rem; color: var(--ink-soft); font-weight: 600; letter-spacing: 0.02em; }
   .tag-custom {
     display: inline-flex; align-items: center; font-size: 0.72rem; font-weight: 700;
     text-transform: uppercase; letter-spacing: 0.06em; color: var(--custom);
     border: 1px solid var(--custom); border-radius: 0.35rem; padding: 0 0.3rem;
   }
+  .prose-srd a, main a:not(.btn) { color: var(--accent); }
   .prose-srd p { margin: 0.4rem 0; }
   .prose-srd ul { list-style: disc; padding-left: 1.25rem; margin: 0.4rem 0; }
   .prose-srd ol { list-style: decimal; padding-left: 1.25rem; margin: 0.4rem 0; }

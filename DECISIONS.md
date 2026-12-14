@@ -57,3 +57,10 @@
   the app derives ability modifiers and passive Perception, and fills missing saves/skills with the modifier.
 - **Compendium stat block numbers** are taken from the snapshot as printed (AC, HP, saves, XP, passive Perception);
   modifiers come from `rules.modifiers` and the proficiency bonus from the CR table read back from the stat blocks.
+
+## Look and feel (2026-12-14)
+- **Palette**: charcoal chrome (sidebar and top bar), warm off-white page, white cards, purple accent for buttons,
+  active nav, links and the rule under page and section headings. Original colors, chosen by the owner as a
+  palette direction only; no other site's logo, fonts, icons or layout. Contrast (WCAG AA, checked): ink on page
+  15.2:1, soft ink on page 7.2:1, white on purple 7.6:1, purple on page 6.9:1, field outlines on cards 3.7:1,
+  chrome text 13:1. The dark "Candlelit" theme uses the same scheme with a light purple accent (7.8:1).
