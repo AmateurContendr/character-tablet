@@ -341,6 +341,17 @@ def search_creatures(
     return sorted(out, key=lambda r: r["name"])
 
 
+def search_conditions(q: str = "") -> list[dict[str, Any]]:
+    """SRD 5.2.1 conditions (Open5e srd-2024 conditions), with their full text. Packs don't add conditions."""
+    ql = q.strip().lower()
+    out = [
+        {"key": c["key"], "name": c["name"], "description": c.get("desc") or "", "source": SRD_SOURCE}
+        for c in catalog.conditions().values()
+        if not ql or ql in c["name"].lower() or ql in (c.get("desc") or "").lower()
+    ]
+    return sorted(out, key=lambda r: r["name"])
+
+
 def filters() -> dict[str, Any]:
     spells = [spell_summary(s) for s in catalog.spells().values()]
     weapons = list(catalog.weapons().values())

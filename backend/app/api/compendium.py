@@ -1,4 +1,4 @@
-"""Spell, weapon, creature and potion browser (SRD 5.2.1 plus personal content packs) and content-pack status."""
+"""Compendium browser (SRD 5.2.1 plus personal content packs) and content-pack status."""
 
 from __future__ import annotations
 
@@ -81,6 +81,11 @@ def get_potion(key: str):
     if not i:
         raise HTTPException(404, "Unknown potion")
     return compendium.potion_detail(i)
+
+
+@router.get("/conditions")
+def list_conditions(q: str = ""):
+    return compendium.search_conditions(q)
 
 
 @router.get("/packs")

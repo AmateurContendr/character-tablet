@@ -1,16 +1,16 @@
 import { useDeferredValue, useId, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { post, useMutation, useQuery } from '@/api/client';
-import type { CompendiumFilters, CreatureDetail, CreatureRow, Npc, PacksStatus, PotionDetail, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
+import type { CompendiumFilters, ConditionRow, CreatureDetail, CreatureRow, Npc, PacksStatus, PotionDetail, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { cap, ErrorText, Loading, Section, Tabs } from '@/ui/components/common';
 import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader } from '@/ui/components/PageHeader';
 
-type Tab = 'spells' | 'weapons' | 'creatures' | 'potions';
+type Tab = 'spells' | 'weapons' | 'creatures' | 'potions' | 'conditions';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'spells', label: 'Spells' }, { id: 'weapons', label: 'Weapons' }, { id: 'creatures', label: 'Creatures' },
-  { id: 'potions', label: 'Potions' },
+  { id: 'potions', label: 'Potions' }, { id: 'conditions', label: 'Conditions' },
 ];
 
 function qs(params: Record<string, string | number | boolean | undefined>) {
@@ -62,10 +62,11 @@ export default function CompendiumPage() {
   const current: Tab = TABS.find((t) => t.id === tab)?.id ?? 'spells';
   return (
     <div className="space-y-4">
-      <PageHeader title="Compendium" subtitle="Spells, weapons, creatures and potions from the 2024 SRD (SRD 5.2.1), plus your own content packs." />
+      <PageHeader title="Compendium" subtitle="Spells, weapons, creatures, potions and conditions from the 2024 SRD (SRD 5.2.1), plus your own content packs." />
       <Tabs label="Compendium sections" tabs={TABS} value={current} onChange={(t) => nav(`/compendium/${t}`)} />
       {!filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : current === 'weapons' ? <Weapons f={filters} />
-        : current === 'creatures' ? <Creatures f={filters} /> : <Potions f={filters} />}
+        : current === 'creatures' ? <Creatures f={filters} />
+        : current === 'potions' ? <Potions f={filters} /> : <Conditions />}
       <Packs />
     </div>
   );
@@ -392,6 +393,42 @@ function PotionItem({ p }: { p: PotionRow }) {
               <Markdown className="mt-2" text={d.description} />
             </>
           )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Conditions() {
+  const [q, setQ] = useState('');
+  const query = useDeferredValue(qs({ q }));
+  const rows = useQuery<ConditionRow[]>(`/api/compendium/conditions${query}`);
+  return (
+    <Section title={`Conditions${rows.data ? ` (${rows.data.length})` : ''}`}>
+      <div className="mb-3 flex flex-wrap items-end gap-2">
+        <Search label="Search conditions" value={q} onChange={setQ} />
+      </div>
+      {rows.error && <ErrorText>{rows.error}</ErrorText>}
+      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No conditions match.</p> : (
+        <ul className="divide-y divide-rule" aria-label="Conditions">
+          {rows.data.map((c) => <ConditionItem key={c.key} c={c} />)}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function ConditionItem({ c }: { c: ConditionRow }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li>
+      <button className="flex min-h-[44px] w-full items-center py-2 text-left font-semibold" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {c.name}
+      </button>
+      {open && (
+        <div className="mb-3 rounded-lg border border-rule bg-paper-2/40 p-3 text-sm">
+          <Markdown text={c.description} />
+          <p className="mt-2 text-ink-soft">Source: {c.source}</p>
         </div>
       )}
     </li>

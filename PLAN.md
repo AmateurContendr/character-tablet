@@ -18,6 +18,7 @@
       pack creatures, and "Add to campaign as NPC" for DMs (reuses `npcs/from-statblock`).
 - [x] Compendium potions: SRD 5.2.1 potions, oils and philters (Open5e category "Potion"), rarity filter; pack
       items with `"type": "Potion"` show up there too.
+- [x] Compendium conditions: the 15 SRD 5.2.1 conditions with full text, searchable by name or text.
 - [x] Seed campaign: 3 players, 5 NPCs, 3 mapped locations (+ an inn), containers, items, an encounter.
 - [x] Tests: 103 back-end tests (derived stats, currency, combat, NPC generator, API, secret filtering, sign-in,
       compendium);

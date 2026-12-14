@@ -124,6 +124,7 @@ export interface PotionRow {
   requires_attunement: boolean; source: string; user_created: boolean;
 }
 export interface PotionDetail extends PotionRow { attunement_detail: string; description: string }
+export interface ConditionRow { key: string; name: string; description: string; source: string }
 export interface CompendiumFilters {
   spell_levels: number[]; schools: string[]; classes: string[]; weapon_properties: string[]; masteries: string[];
   creature_types: string[]; sizes: string[]; challenge_ratings: string[]; potion_rarities: string[];

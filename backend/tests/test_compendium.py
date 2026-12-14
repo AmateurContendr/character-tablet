@@ -149,3 +149,12 @@ def test_pack_potions_are_listed(client, pack_dir):
     rows = client.get("/api/compendium/potions", params={"source": "Example Pack"}).json()
     assert [r["name"] for r in rows] == ["Draught of Quiet Steps"] and rows[0]["user_created"]
     assert "Uncommon" in client.get("/api/compendium/filters").json()["potion_rarities"]
+
+
+def test_conditions(client):
+    rows = client.get("/api/compendium/conditions").json()
+    assert [r["name"] for r in rows] == catalog.condition_names()
+    blinded = next(r for r in rows if r["name"] == "Blinded")
+    assert blinded["description"] == catalog.conditions()["srd-2024_blinded"]["desc"]
+    hits = client.get("/api/compendium/conditions", params={"q": "speed"}).json()
+    assert hits and all("speed" in (r["name"] + r["description"]).lower() for r in hits)

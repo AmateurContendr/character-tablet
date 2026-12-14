@@ -82,11 +82,16 @@ test('compendium: filter creatures, read a stat block and add it to a campaign',
   for (const n of npcs) await apiCall(page, 'DELETE', `/api/creatures/${n.id}`);
 });
 
-test('compendium: filter potions by rarity and read one', async ({ page }) => {
+test('compendium: filter potions by rarity, then look up a condition', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/compendium/potions');
   await page.getByLabel('Rarity').selectOption('Very Rare');
   await expect(page.getByRole('button', { name: /^Potion of Climbing/ })).toHaveCount(0);
   await page.getByRole('button', { name: /^Potion of Flying/ }).click();
   await expect(page.getByText('Fly Speed equal to your Speed', { exact: false })).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Conditions' }).click();
+  await page.getByLabel('Search conditions').fill('blind');
+  await page.getByRole('button', { name: 'Blinded' }).click();
+  await expect(page.getByText('While you have the Blinded condition', { exact: false })).toBeVisible();
 });
