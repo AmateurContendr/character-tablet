@@ -1,0 +1,167 @@
+"""Snapshot SRD 5.1 (the 2014 System Reference Document, CC-BY-4.0) from the Open5e v2 API.
+
+Only the Open5e document `srd-2014` is kept. Several Open5e endpoints ignore the document filter
+and return other publishers' content, so every entry is checked against its own document key.
+The app never calls Open5e at runtime: this script writes static JSON to app/srd/data/, which is
+committed.
+
+Usage (from backend/):  uv run python scripts/snapshot_srd.py
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import urllib.request
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+API = "https://api.open5e.com/v2/"
+DOC_KEY = "srd-2014"
+OUT = Path(__file__).resolve().parent.parent / "app" / "srd" / "data"
+ENDPOINTS = [
+    "species",
+    "classes",
+    "backgrounds",
+    "feats",
+    "creatures",
+    "items",
+    "magicitems",
+    "weapons",
+    "armor",
+    "spells",
+    "rules",
+    "rulesets",
+]
+DROP_KEYS = {"crossreferences", "icon", "url", "illustration"}
+
+
+def fetch(url: str) -> Any:
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "campaign-manager-srd-snapshot/1.0", "Accept": "application/json"}
+    )
+    with urllib.request.urlopen(req, timeout=120) as r:  # noqa: S310 - fixed https host
+        return json.load(r)
+
+
+def doc_key_of(entry: dict[str, Any]) -> str | None:
+    doc = entry.get("document")
+    if isinstance(doc, dict):
+        return doc.get("key")
+    return doc if isinstance(doc, str) else None
+
+
+def clean(value: Any) -> Any:
+    """Drop link-only fields and flatten nested `document` objects to their key."""
+    if isinstance(value, list):
+        return [clean(v) for v in value]
+    if isinstance(value, dict):
+        out = {}
+        for k, v in value.items():
+            if k in DROP_KEYS:
+                continue
+            if k == "document" and isinstance(v, dict):
+                out[k] = v.get("key")
+                continue
+            out[k] = clean(v)
+        return out
+    return value
+
+
+def nested_doc_keys(value: Any) -> set[str]:
+    found: set[str] = set()
+    if isinstance(value, list):
+        for v in value:
+            found |= nested_doc_keys(v)
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            if k == "document":
+                key = v.get("key") if isinstance(v, dict) else v
+                if isinstance(key, str):
+                    found.add(key)
+            else:
+                found |= nested_doc_keys(v)
+    return found
+
+
+def keep_only_srd(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    kept = [e for e in entries if doc_key_of(e) == DOC_KEY]
+    for e in kept:
+        others = nested_doc_keys(e) - {DOC_KEY}
+        if others:
+            raise SystemExit(f"{e.get('key')}: nested content from other documents {others}")
+    return kept
+
+
+def fetch_all(endpoint: str) -> list[dict[str, Any]]:
+    url: str | None = f"{API}{endpoint}/?document__key={DOC_KEY}&limit=500&format=json"
+    out: list[dict[str, Any]] = []
+    while url:
+        page = fetch(url)
+        out.extend(page["results"])
+        url = page.get("next")
+    return out
+
+
+def conditions() -> list[dict[str, Any]]:
+    """Open5e keeps conditions as shared entries with per-document descriptions; keep only SRD 5.1 text."""
+    out = []
+    url: str | None = f"{API}conditions/?limit=500&format=json"
+    while url:
+        page = fetch(url)
+        for c in page["results"]:
+            for d in c.get("descriptions") or []:
+                if doc_key_of(d) == DOC_KEY:
+                    out.append(
+                        {
+                            "key": f"{DOC_KEY}_{c['key'].split('_', 1)[-1]}",
+                            "name": c["name"],
+                            "document": DOC_KEY,
+                            "desc": d["desc"],
+                        }
+                    )
+        url = page.get("next")
+    return out
+
+
+def main() -> None:
+    meta = fetch(f"{API}documents/{DOC_KEY}/?format=json")
+    licenses = {lic.get("key") if isinstance(lic, dict) else lic for lic in meta.get("licenses", [])}
+    publisher = meta.get("publisher", {})
+    publisher_key = publisher.get("key") if isinstance(publisher, dict) else publisher
+    if publisher_key != "wizards-of-the-coast" or "cc-by-40" not in licenses:
+        raise SystemExit(f"Unexpected document metadata: {publisher_key} {licenses}")
+    OUT.mkdir(parents=True, exist_ok=True)
+    counts: dict[str, int] = {}
+    for ep in ENDPOINTS:
+        raw = fetch_all(ep)
+        kept = sorted((clean(e) for e in keep_only_srd(raw)), key=lambda e: e.get("key", ""))
+        dropped = len(raw) - len(kept)
+        (OUT / f"{ep}.json").write_text(json.dumps(kept, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        counts[ep] = len(kept)
+        print(f"{ep}: {len(kept)} kept, {dropped} dropped", file=sys.stderr)
+    conds = sorted(conditions(), key=lambda c: c["key"])
+    (OUT / "conditions.json").write_text(json.dumps(conds, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    counts["conditions"] = len(conds)
+    (OUT / "meta.json").write_text(
+        json.dumps(
+            {
+                "source": "Open5e API v2",
+                "sourceUrl": API,
+                "documentKey": DOC_KEY,
+                "documentName": meta.get("name"),
+                "publisher": "Wizards of the Coast",
+                "license": "CC-BY-4.0",
+                "permalink": meta.get("permalink"),
+                "fetchedAt": datetime.now(UTC).isoformat(timespec="seconds"),
+                "counts": counts,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+
+if __name__ == "__main__":
+    main()

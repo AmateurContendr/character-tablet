@@ -1,0 +1,46 @@
+"""FastAPI application entry point: `uv run uvicorn app.main:app --reload`."""
+
+from __future__ import annotations
+
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.api import dm, player, srd
+from app.config import APP_NAME
+from app.db import init_db
+
+FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", Path(__file__).resolve().parents[2] / "frontend" / "dist"))
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title=f"{APP_NAME} API", version="0.1.0", lifespan=lifespan)
+app.include_router(srd.router)
+app.include_router(player.router)
+app.include_router(dm.router)
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True}
+
+
+if FRONTEND_DIST.is_dir():
+    # Optional: serve the built front end from the same origin (one process to run in production).
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        candidate = (FRONTEND_DIST / path).resolve()
+        if path and candidate.is_file() and FRONTEND_DIST.resolve() in candidate.parents:
+            return FileResponse(candidate)
+        return FileResponse(FRONTEND_DIST / "index.html")

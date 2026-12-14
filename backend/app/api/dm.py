@@ -1,0 +1,1126 @@
+"""DM-side REST endpoints: full CRUD on every object, plus combat and money actions."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import schemas as S
+from app.api.deps import apply_patch, campaign_or_404, check_refs, get_or_404
+from app.db import UPLOAD_DIR, get_session
+from app.domain import combat
+from app.models import (
+    NPC,
+    Campaign,
+    Container,
+    Creature,
+    Currency,
+    Encounter,
+    Item,
+    Location,
+    LootLogEntry,
+    Map,
+    Participant,
+    Pin,
+    Player,
+    PlayerNpcNote,
+    Transaction,
+)
+from app.services import money, npcgen, views
+from app.srd import catalog
+
+router = APIRouter(prefix="/api")
+DB = Depends(get_session)
+
+
+def commit(db: Session):
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+
+# ---- Campaigns -----------------------------------------------------------------------------------------------
+
+
+def seed_currencies(db: Session, campaign: Campaign) -> None:
+    # SRD 5.1 › Equipment › Coins › Standard Exchange Rates (rules srd_coins_exchange-rates): cp, sp, ep, gp, pp.
+    r = catalog.rules()
+    for abbr, value in sorted(r.coin_values_cp.items(), key=lambda kv: kv[1]):
+        db.add(
+            Currency(
+                campaign_id=campaign.id,
+                name=r.coin_names[abbr],
+                abbreviation=abbr,
+                value_in_copper=value,
+                standard=True,
+                convertible=True,
+            )
+        )
+
+
+def create_campaign(db: Session, data: S.CampaignIn) -> Campaign:
+    c = Campaign(**data.model_dump())
+    db.add(c)
+    db.flush()
+    seed_currencies(db, c)
+    money.party_fund(db, c.id)
+    return c
+
+
+@router.get("/campaigns")
+def list_campaigns(db: Session = DB):
+    return [views.columns(c) for c in db.scalars(select(Campaign).order_by(Campaign.id))]
+
+
+@router.post("/campaigns", status_code=201)
+def post_campaign(body: S.CampaignIn, db: Session = DB):
+    c = create_campaign(db, body)
+    commit(db)
+    return views.columns(c)
+
+
+@router.get("/campaigns/{cid}")
+def get_campaign(cid: int, db: Session = DB):
+    c = campaign_or_404(db, cid)
+    d = views.columns(c)
+    fund = money.party_fund(db, cid)
+    db.commit()
+    d["party_fund"] = views.container_tree(db, fund, include_hidden=True)
+    d["currencies"] = [views.currency_out(x) for x in sorted(c.currencies, key=lambda x: x.value_in_copper)]
+    return d
+
+
+@router.patch("/campaigns/{cid}")
+def patch_campaign(cid: int, body: S.CampaignPatch, db: Session = DB):
+    c = campaign_or_404(db, cid)
+    apply_patch(c, body.model_dump(exclude_unset=True))
+    commit(db)
+    return views.columns(c)
+
+
+@router.delete("/campaigns/{cid}", status_code=204)
+def delete_campaign(cid: int, db: Session = DB):
+    db.delete(campaign_or_404(db, cid))
+    commit(db)
+
+
+# ---- Currencies ----------------------------------------------------------------------------------------------
+
+
+@router.get("/campaigns/{cid}/currencies")
+def list_currencies(cid: int, db: Session = DB):
+    campaign_or_404(db, cid)
+    return [
+        views.currency_out(c)
+        for c in db.scalars(select(Currency).where(Currency.campaign_id == cid).order_by(Currency.value_in_copper))
+    ]
+
+
+@router.post("/campaigns/{cid}/currencies", status_code=201)
+def post_currency(cid: int, body: S.CurrencyIn, db: Session = DB):
+    campaign_or_404(db, cid)
+    if body.abbreviation in money.currencies(db, cid):
+        raise HTTPException(409, "That abbreviation is already used")
+    c = Currency(campaign_id=cid, standard=False, **body.model_dump())
+    db.add(c)
+    commit(db)
+    return views.currency_out(c)
+
+
+@router.get("/currencies/{id}")
+def get_currency(id: int, db: Session = DB):
+    return views.currency_out(get_or_404(db, Currency, id))
+
+
+@router.patch("/currencies/{id}")
+def patch_currency(id: int, body: S.CurrencyPatch, db: Session = DB):
+    c = get_or_404(db, Currency, id)
+    data = body.model_dump(exclude_unset=True)
+    if c.standard and any(k in data for k in ("abbreviation", "value_in_copper", "convertible")):
+        raise HTTPException(409, "Standard SRD coins can only be renamed")
+    if (
+        data.get("abbreviation")
+        and data["abbreviation"] != c.abbreviation
+        and data["abbreviation"] in money.currencies(db, c.campaign_id)
+    ):
+        raise HTTPException(409, "That abbreviation is already used")
+    apply_patch(c, data)
+    commit(db)
+    return views.currency_out(c)
+
+
+@router.delete("/currencies/{id}", status_code=204)
+def delete_currency(id: int, db: Session = DB):
+    c = get_or_404(db, Currency, id)
+    if c.standard:
+        raise HTTPException(409, "Standard SRD coins can't be deleted")
+    db.delete(c)
+    commit(db)
+
+
+@router.get("/campaigns/{cid}/convert")
+def convert(cid: int, amount: int, from_abbr: str, to_abbr: str, db: Session = DB):
+    from app.domain import currency as cur
+
+    known = money.currencies(db, cid)
+    if from_abbr not in known or to_abbr not in known:
+        raise HTTPException(404, "Unknown currency")
+    got, left = cur.convert(amount, known[from_abbr].value_in_copper, known[to_abbr].value_in_copper)
+    return {
+        "amount": got,
+        "leftover_cp": left,
+        "rate": str(cur.exact_rate(known[from_abbr].value_in_copper, known[to_abbr].value_in_copper)),
+    }
+
+
+# ---- Locations -----------------------------------------------------------------------------------------------
+
+
+@router.get("/campaigns/{cid}/locations")
+def list_locations(cid: int, db: Session = DB):
+    campaign_or_404(db, cid)
+    return [
+        views.location_dm(db, x)
+        for x in db.scalars(select(Location).where(Location.campaign_id == cid).order_by(Location.name))
+    ]
+
+
+@router.post("/campaigns/{cid}/locations", status_code=201)
+def post_location(cid: int, body: S.LocationIn, db: Session = DB):
+    campaign_or_404(db, cid)
+    data = body.model_dump()
+    check_refs(db, cid, data, parent_model=Location)
+    loc = Location(campaign_id=cid, **data)
+    db.add(loc)
+    commit(db)
+    return views.location_dm(db, loc)
+
+
+@router.get("/locations/{id}")
+def get_location(id: int, db: Session = DB):
+    return views.location_dm(db, get_or_404(db, Location, id))
+
+
+@router.patch("/locations/{id}")
+def patch_location(id: int, body: S.LocationPatch, db: Session = DB):
+    loc = get_or_404(db, Location, id)
+    data = body.model_dump(exclude_unset=True)
+    check_refs(db, loc.campaign_id, data, parent_model=Location, self_id=loc.id)
+    apply_patch(loc, data)
+    commit(db)
+    return views.location_dm(db, loc)
+
+
+@router.delete("/locations/{id}", status_code=204)
+def delete_location(id: int, db: Session = DB):
+    db.delete(get_or_404(db, Location, id))
+    commit(db)
+
+
+# ---- Maps and pins -------------------------------------------------------------------------------------------
+
+IMAGE_TYPES = {
+    b"\x89PNG\r\n\x1a\n": ("png", "image/png"),
+    b"\xff\xd8\xff": ("jpg", "image/jpeg"),
+    b"GIF87a": ("gif", "image/gif"),
+    b"GIF89a": ("gif", "image/gif"),
+}
+MAX_IMAGE_BYTES = 15 * 1024 * 1024
+
+
+def sniff_image(data: bytes) -> tuple[str, str]:
+    for magic, kind in IMAGE_TYPES.items():
+        if data.startswith(magic):
+            return kind
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp", "image/webp"
+    raise HTTPException(415, "Map images must be PNG, JPEG, GIF or WebP")
+
+
+def png_size(data: bytes) -> tuple[int, int] | None:
+    if data.startswith(b"\x89PNG") and len(data) >= 24:
+        return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    return None
+
+
+@router.get("/campaigns/{cid}/maps")
+def list_maps(cid: int, db: Session = DB):
+    campaign_or_404(db, cid)
+    return [views.map_out(db, m) for m in db.scalars(select(Map).where(Map.campaign_id == cid).order_by(Map.id))]
+
+
+@router.post("/campaigns/{cid}/maps", status_code=201)
+def post_map(cid: int, body: S.MapIn, db: Session = DB):
+    campaign_or_404(db, cid)
+    data = body.model_dump()
+    check_refs(db, cid, data)
+    m = Map(campaign_id=cid, **data)
+    db.add(m)
+    commit(db)
+    return views.map_out(db, m)
+
+
+@router.get("/maps/{id}")
+def get_map(id: int, db: Session = DB):
+    return views.map_out(db, get_or_404(db, Map, id))
+
+
+@router.patch("/maps/{id}")
+def patch_map(id: int, body: S.MapPatch, db: Session = DB):
+    m = get_or_404(db, Map, id)
+    data = body.model_dump(exclude_unset=True)
+    check_refs(db, m.campaign_id, data)
+    apply_patch(m, data)
+    commit(db)
+    return views.map_out(db, m)
+
+
+@router.delete("/maps/{id}", status_code=204)
+def delete_map(id: int, db: Session = DB):
+    m = get_or_404(db, Map, id)
+    if m.image_filename:
+        (UPLOAD_DIR / m.image_filename).unlink(missing_ok=True)
+    db.delete(m)
+    commit(db)
+
+
+def store_map_image(db: Session, m: Map, data: bytes) -> None:
+    if len(data) > MAX_IMAGE_BYTES:
+        raise HTTPException(413, "Image too large (15 MB max)")
+    ext, _ = sniff_image(data)
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    name = f"map_{m.id}_{uuid.uuid4().hex[:8]}.{ext}"
+    (UPLOAD_DIR / name).write_bytes(data)
+    if m.image_filename:
+        (UPLOAD_DIR / m.image_filename).unlink(missing_ok=True)
+    m.image_filename = name
+    size = png_size(data)
+    m.image_width, m.image_height = size if size else (None, None)
+
+
+@router.post("/maps/{id}/image")
+async def upload_map_image(id: int, file: UploadFile = File(...), db: Session = DB):
+    m = get_or_404(db, Map, id)
+    data = await file.read(MAX_IMAGE_BYTES + 1)
+    store_map_image(db, m, data)
+    commit(db)
+    return views.map_out(db, m)
+
+
+@router.get("/maps/{id}/image")
+def map_image(id: int, db: Session = DB):
+    m = get_or_404(db, Map, id)
+    if not m.image_filename or not (UPLOAD_DIR / m.image_filename).exists():
+        raise HTTPException(404, "No image")
+    ext = m.image_filename.rsplit(".", 1)[-1]
+    media = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}[ext]
+    return FileResponse(UPLOAD_DIR / m.image_filename, media_type=media, headers={"X-Content-Type-Options": "nosniff"})
+
+
+@router.post("/maps/{id}/pins", status_code=201)
+def post_pin(id: int, body: S.PinIn, db: Session = DB):
+    m = get_or_404(db, Map, id)
+    data = body.model_dump()
+    check_refs(db, m.campaign_id, data)
+    p = Pin(map_id=m.id, **data)
+    db.add(p)
+    commit(db)
+    return views.pin_out(p)
+
+
+@router.get("/pins/{id}")
+def get_pin(id: int, db: Session = DB):
+    return views.pin_out(get_or_404(db, Pin, id))
+
+
+@router.patch("/pins/{id}")
+def patch_pin(id: int, body: S.PinPatch, db: Session = DB):
+    p = get_or_404(db, Pin, id)
+    data = body.model_dump(exclude_unset=True)
+    check_refs(db, p.map.campaign_id, data)
+    apply_patch(p, data)
+    commit(db)
+    return views.pin_out(p)
+
+
+@router.delete("/pins/{id}", status_code=204)
+def delete_pin(id: int, db: Session = DB):
+    db.delete(get_or_404(db, Pin, id))
+    commit(db)
+
+
+# ---- Creatures: players and NPCs -----------------------------------------------------------------------------
+
+
+def _creature_data(db: Session, cid: int, body) -> dict[str, Any]:
+    data = body.model_dump()
+    check_refs(db, cid, data)
+    if data.get("current_hp") is None:
+        data["current_hp"] = data["max_hp"]
+    data["save_proficiencies"] = data.get("save_proficiencies") or []
+    _validate_creature(data)
+    return data
+
+
+def _validate_creature(data: dict[str, Any]) -> None:
+    valid_conditions = set(catalog.condition_names())
+    bad = [c for c in data.get("conditions") or [] if c not in valid_conditions]
+    if bad:
+        raise HTTPException(422, f"Unknown conditions {bad}")
+    skills = {s.key for s in catalog.rules().skills}
+    bad = [s for s in (data.get("skill_proficiencies") or []) + (data.get("skill_expertise") or []) if s not in skills]
+    if bad:
+        raise HTTPException(422, f"Unknown skills {bad}")
+    if data.get("class_key") and data["class_key"] not in catalog.classes():
+        raise HTTPException(422, f"Unknown SRD class {data['class_key']!r}")
+    if data.get("statblock_key") and data["statblock_key"] not in catalog.creatures():
+        raise HTTPException(422, f"Unknown SRD stat block {data['statblock_key']!r}")
+
+
+def _list_creatures(db, cid, model, q: str | None = None, tag: str | None = None):
+    campaign_or_404(db, cid)
+    rows = list(db.scalars(select(model).where(model.campaign_id == cid).order_by(model.name)))
+    if q:
+        ql = q.lower()
+        rows = [
+            r
+            for r in rows
+            if ql
+            in " ".join(str(getattr(r, f, "") or "") for f in ("name", "race", "role", "faction", "appearance")).lower()
+            or any(ql in t.lower() for t in (getattr(r, "tags", None) or []))
+        ]
+    if tag:
+        rows = [r for r in rows if tag.lower() in [t.lower() for t in (r.tags or [])]]
+    return [views.creature_dm(db, r) for r in rows]
+
+
+@router.get("/campaigns/{cid}/players")
+def list_players(cid: int, db: Session = DB):
+    return _list_creatures(db, cid, Player)
+
+
+@router.post("/campaigns/{cid}/players", status_code=201)
+def post_player(cid: int, body: S.PlayerIn, db: Session = DB):
+    campaign_or_404(db, cid)
+    p = Player(campaign_id=cid, **_creature_data(db, cid, body))
+    db.add(p)
+    db.flush()
+    money.inventory_container(db, p)
+    commit(db)
+    return views.creature_dm(db, p)
+
+
+@router.get("/campaigns/{cid}/npcs")
+def list_npcs(cid: int, q: str | None = None, tag: str | None = None, db: Session = DB):
+    return _list_creatures(db, cid, NPC, q, tag)
+
+
+@router.post("/campaigns/{cid}/npcs", status_code=201)
+def post_npc(cid: int, body: S.NpcIn, db: Session = DB):
+    campaign_or_404(db, cid)
+    n = NPC(campaign_id=cid, **_creature_data(db, cid, body))
+    db.add(n)
+    db.flush()
+    money.inventory_container(db, n)
+    commit(db)
+    return views.creature_dm(db, n)
+
+
+@router.post("/campaigns/{cid}/npcs/from-statblock", status_code=201)
+def npc_from_statblock(cid: int, body: dict[str, Any], db: Session = DB):
+    key = body.get("statblock_key")
+    if key not in catalog.creatures():
+        raise HTTPException(422, "Unknown SRD stat block")
+    sb = catalog.creatures()[key]
+    fields = npcgen.statblock_fields(key)
+    n = NPC(
+        campaign_id=cid,
+        name=body.get("name") or sb["name"],
+        alignment=sb["alignment"],
+        role=sb["name"],
+        disposition=body.get("disposition", "hostile"),
+        **fields,
+    )
+    campaign_or_404(db, cid)
+    db.add(n)
+    db.flush()
+    money.inventory_container(db, n)
+    commit(db)
+    return views.creature_dm(db, n)
+
+
+@router.get("/campaigns/{cid}/npc-tags")
+def npc_tags(cid: int, db: Session = DB):
+    tags = sorted({t for n in db.scalars(select(NPC).where(NPC.campaign_id == cid)) for t in (n.tags or [])})
+    return tags
+
+
+def _creature(db, id, model=Creature):
+    return get_or_404(db, model, id)
+
+
+@router.get("/creatures/{id}")
+def get_creature(id: int, db: Session = DB):
+    return views.creature_dm(db, _creature(db, id))
+
+
+@router.patch("/players/{id}")
+def patch_player(id: int, body: S.PlayerPatch, db: Session = DB):
+    return _patch_creature(db, _creature(db, id, Player), body)
+
+
+@router.patch("/npcs/{id}")
+def patch_npc(id: int, body: S.NpcPatch, db: Session = DB):
+    return _patch_creature(db, _creature(db, id, NPC), body)
+
+
+def _patch_creature(db, c, body):
+    data = body.model_dump(exclude_unset=True)
+    if "attacks" in data and data["attacks"] is not None:
+        data["attacks"] = [dict(a) for a in data["attacks"]]
+    check_refs(db, c.campaign_id, data)
+    _validate_creature(data)
+    apply_patch(c, data)
+    c.current_hp = min(c.current_hp, c.max_hp)
+    commit(db)
+    return views.creature_dm(db, c)
+
+
+@router.delete("/creatures/{id}", status_code=204)
+def delete_creature(id: int, db: Session = DB):
+    db.delete(_creature(db, id))
+    commit(db)
+
+
+# ---- Combat actions on creatures -----------------------------------------------------------------------------
+
+
+def _hp_state(c: Creature) -> combat.HpState:
+    return combat.HpState(
+        c.max_hp, c.current_hp, c.temp_hp, list(c.conditions or []), c.concentrating_on, is_player=isinstance(c, Player)
+    )
+
+
+def _save_state(c: Creature, s: combat.HpState) -> None:
+    c.current_hp, c.temp_hp, c.conditions, c.concentrating_on = (
+        s.current_hp,
+        s.temp_hp,
+        s.conditions,
+        s.concentrating_on,
+    )
+
+
+def damage_creature(db: Session, c: Creature, amount: int) -> dict[str, Any]:
+    s = _hp_state(c)
+    result = combat.apply_damage(s, amount)
+    _save_state(c, s)
+    commit(db)
+    return {"creature": views.creature_dm(db, c, full=False), "result": result.__dict__}
+
+
+@router.post("/creatures/{id}/damage")
+def damage(id: int, body: S.Amount, db: Session = DB):
+    return damage_creature(db, _creature(db, id), body.amount)
+
+
+def heal_creature(db: Session, c: Creature, amount: int) -> dict[str, Any]:
+    s = _hp_state(c)
+    healed = combat.apply_healing(s, amount)
+    _save_state(c, s)
+    commit(db)
+    return {"creature": views.creature_dm(db, c, full=False), "result": {"healed": healed}}
+
+
+@router.post("/creatures/{id}/heal")
+def heal(id: int, body: S.Amount, db: Session = DB):
+    return heal_creature(db, _creature(db, id), body.amount)
+
+
+def temp_hp_creature(db: Session, c: Creature, body: S.TempHp):
+    s = _hp_state(c)
+    combat.grant_temp_hp(s, body.amount, body.keep_higher)
+    _save_state(c, s)
+    commit(db)
+    return {"creature": views.creature_dm(db, c, full=False)}
+
+
+@router.post("/creatures/{id}/temp-hp")
+def temp_hp(id: int, body: S.TempHp, db: Session = DB):
+    return temp_hp_creature(db, _creature(db, id), body)
+
+
+def conditions_creature(db: Session, c: Creature, body: S.ConditionChange):
+    s = _hp_state(c)
+    try:
+        combat.set_conditions(s, body.add, body.remove)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    _save_state(c, s)
+    commit(db)
+    return {"creature": views.creature_dm(db, c, full=False)}
+
+
+@router.post("/creatures/{id}/conditions")
+def conditions(id: int, body: S.ConditionChange, db: Session = DB):
+    return conditions_creature(db, _creature(db, id), body)
+
+
+def concentration_creature(db: Session, c: Creature, body: S.Concentration):
+    if body.spell and any(x in combat.incapacitating_conditions() for x in c.conditions or []):
+        raise HTTPException(409, "An incapacitated creature can't concentrate")
+    c.concentrating_on = body.spell or None
+    commit(db)
+    return {"creature": views.creature_dm(db, c, full=False)}
+
+
+@router.post("/creatures/{id}/concentration")
+def concentration(id: int, body: S.Concentration, db: Session = DB):
+    return concentration_creature(db, _creature(db, id), body)
+
+
+def change_slot(db: Session, p: Player, body: S.SlotChange):
+    s = views.slots(p)
+    used = list(s["used"])
+    i = body.level - 1
+    new = used[i] + body.delta
+    if new < 0 or new > s["max"][i]:
+        raise HTTPException(409, f"No level {body.level} slot to {'spend' if body.delta > 0 else 'restore'}")
+    used[i] = new
+    p.spell_slots_used = used
+    commit(db)
+    return views.creature_dm(db, p)
+
+
+@router.post("/players/{id}/slots")
+def slots(id: int, body: S.SlotChange, db: Session = DB):
+    return change_slot(db, _creature(db, id, Player), body)
+
+
+def change_pact_slot(db: Session, p: Player, delta: int):
+    s = views.slots(p)
+    new = s["pact_used"] + delta
+    if new < 0 or new > s["pact_max"]:
+        raise HTTPException(409, "No pact slot to change")
+    p.pact_slots_used = new
+    commit(db)
+    return views.creature_dm(db, p)
+
+
+@router.post("/players/{id}/pact-slots")
+def pact(id: int, body: S.PactSlotChange, db: Session = DB):
+    return change_pact_slot(db, _creature(db, id, Player), body.delta)
+
+
+@router.post("/players/{id}/long-rest")
+def long_rest(id: int, db: Session = DB):
+    """Restore all spell slots and pact slots. HP and Hit Dice are left for the DM to set; see KNOWN_LIMITATIONS.md."""
+    p = _creature(db, id, Player)
+    p.spell_slots_used = [0] * 9
+    p.pact_slots_used = 0
+    commit(db)
+    return views.creature_dm(db, p)
+
+
+# ---- Containers and items ------------------------------------------------------------------------------------
+
+
+@router.get("/campaigns/{cid}/containers")
+def list_containers(cid: int, db: Session = DB):
+    campaign_or_404(db, cid)
+    roots = db.scalars(
+        select(Container).where(Container.campaign_id == cid, Container.parent_id.is_(None)).order_by(Container.id)
+    )
+    return [views.container_tree(db, c, include_hidden=True) for c in roots]
+
+
+@router.post("/campaigns/{cid}/containers", status_code=201)
+def post_container(cid: int, body: S.ContainerIn, db: Session = DB):
+    campaign_or_404(db, cid)
+    data = body.model_dump()
+    if data["type"] == "party_fund":
+        raise HTTPException(409, "A campaign has exactly one party fund")
+    check_refs(db, cid, data, parent_model=Container)
+    c = Container(campaign_id=cid, **data)
+    db.add(c)
+    commit(db)
+    return views.container_tree(db, c, include_hidden=True)
+
+
+@router.get("/containers/{id}")
+def get_container(id: int, db: Session = DB):
+    return views.container_tree(db, get_or_404(db, Container, id), include_hidden=True)
+
+
+@router.patch("/containers/{id}")
+def patch_container(id: int, body: S.ContainerPatch, db: Session = DB):
+    c = get_or_404(db, Container, id)
+    data = body.model_dump(exclude_unset=True)
+    if "type" in data and (data["type"] == "party_fund") != (c.type == "party_fund"):
+        raise HTTPException(409, "Can't change a container to or from the party fund")
+    check_refs(db, c.campaign_id, data, parent_model=Container, self_id=c.id)
+    apply_patch(c, data)
+    commit(db)
+    return views.container_tree(db, c, include_hidden=True)
+
+
+@router.delete("/containers/{id}", status_code=204)
+def delete_container(id: int, db: Session = DB):
+    c = get_or_404(db, Container, id)
+    if c.type == "party_fund":
+        raise HTTPException(409, "The party fund can't be deleted")
+    db.delete(c)
+    commit(db)
+
+
+@router.get("/campaigns/{cid}/items")
+def list_items(cid: int, db: Session = DB):
+    campaign_or_404(db, cid)
+    return [views.columns(i) for i in db.scalars(select(Item).where(Item.campaign_id == cid).order_by(Item.name))]
+
+
+@router.post("/campaigns/{cid}/items", status_code=201)
+def post_item(cid: int, body: S.ItemIn, db: Session = DB):
+    campaign_or_404(db, cid)
+    data = body.model_dump()
+    check_refs(db, cid, data)
+    i = Item(campaign_id=cid, source="custom", **data)
+    db.add(i)
+    db.flush()
+    _log_item_arrival(db, i, "Created")
+    commit(db)
+    return views.columns(i)
+
+
+def _log_item_arrival(db: Session, i: Item, reason: str) -> None:
+    to_ref = f"container:{i.container_id}" if i.container_id else "world"
+    db.add(
+        Transaction(
+            campaign_id=i.campaign_id,
+            kind="item",
+            item_id=i.id,
+            item_name=i.name,
+            amount=i.quantity,
+            from_ref="world",
+            to_ref=to_ref,
+            from_label="World",
+            to_label=money._container_label(db, to_ref, i.location_id),
+            reason=reason,
+        )
+    )
+
+
+def srd_item_fields(key: str) -> dict[str, Any]:
+    entry = catalog.items_catalog().get(key)
+    if entry is None:
+        raise HTTPException(422, "Unknown SRD item")
+    # Open5e v2 item `cost` is in gold pieces; converted with the SRD 5.1 coin table's gp value in copper.
+    gp = catalog.rules().coin_values_cp["gp"]
+    cost = entry.get("cost")
+    value_cp = int(round(float(cost) * gp)) if cost not in (None, "") else 0
+    rarity = (entry.get("rarity") or {}).get("name", "") if isinstance(entry.get("rarity"), dict) else ""
+    is_magic = "rarity" in entry
+    return {
+        "name": entry["name"],
+        "type": (entry.get("category") or {}).get("name", "gear"),
+        "weight": float(entry.get("weight") or 0),
+        "value_cp": value_cp,
+        "rarity": rarity,
+        "description": "" if is_magic else entry.get("desc", ""),
+        "magic_properties": entry.get("desc", "") if is_magic else "",
+        "requires_attunement": bool(entry.get("requires_attunement")),
+        "source": "srd",
+        "srd_key": key,
+    }
+
+
+@router.post("/campaigns/{cid}/items/from-srd", status_code=201)
+def post_item_from_srd(cid: int, body: S.ItemFromSrd, db: Session = DB):
+    campaign_or_404(db, cid)
+    data = body.model_dump()
+    check_refs(db, cid, data)
+    i = Item(
+        campaign_id=cid,
+        quantity=body.quantity,
+        container_id=body.container_id,
+        location_id=body.location_id,
+        **srd_item_fields(body.srd_key),
+    )
+    db.add(i)
+    db.flush()
+    _log_item_arrival(db, i, "Added from SRD")
+    commit(db)
+    return views.columns(i)
+
+
+@router.get("/items/{id}")
+def get_item(id: int, db: Session = DB):
+    return views.columns(get_or_404(db, Item, id))
+
+
+@router.patch("/items/{id}")
+def patch_item(id: int, body: S.ItemPatch, db: Session = DB):
+    i = get_or_404(db, Item, id)
+    data = body.model_dump(exclude_unset=True)
+    check_refs(db, i.campaign_id, data)
+    if "container_id" in data and data["container_id"] != i.container_id:
+        raise HTTPException(409, "Use POST /api/items/{id}/move to move items, so the move is logged")
+    apply_patch(i, data)
+    commit(db)
+    return views.columns(i)
+
+
+@router.delete("/items/{id}", status_code=204)
+def delete_item(id: int, db: Session = DB):
+    db.delete(get_or_404(db, Item, id))
+    commit(db)
+
+
+@router.post("/items/{id}/move")
+def move_item(id: int, body: S.ItemMove, db: Session = DB):
+    i = get_or_404(db, Item, id)
+    check_refs(db, i.campaign_id, {"container_id": body.to_container_id, "location_id": body.to_location_id})
+    try:
+        moved = money.move_item(
+            db, i.campaign_id, i, body.to_container_id, body.to_location_id, body.quantity, body.reason
+        )
+    except money.MoneyError as e:
+        db.rollback()
+        raise HTTPException(409, str(e)) from e
+    commit(db)
+    return views.columns(moved)
+
+
+# ---- Money ---------------------------------------------------------------------------------------------------
+
+
+def _money_call(db: Session, fn, *args, **kwargs):
+    try:
+        out = fn(db, *args, **kwargs)
+    except money.MoneyError as e:
+        db.rollback()
+        raise HTTPException(409, str(e)) from e
+    commit(db)
+    return out
+
+
+@router.get("/campaigns/{cid}/holders/{ref}")
+def holder(cid: int, ref: str, db: Session = DB):
+    try:
+        label = money.holder_label(db, cid, ref)
+    except money.MoneyError as e:
+        raise HTTPException(404, str(e)) from e
+    return {"ref": ref, "label": label, "coins": money.balances(db, cid, ref)}
+
+
+@router.post("/campaigns/{cid}/money/transfer")
+def transfer(cid: int, body: S.Transfer, db: Session = DB):
+    campaign_or_404(db, cid)
+    logs = _money_call(
+        db, money.transfer_coins, cid, body.from_ref, body.to_ref, body.amounts, body.reason, body.allow_change
+    )
+    return {"transactions": [views.columns(t) for t in logs]}
+
+
+@router.post("/campaigns/{cid}/money/exchange")
+def exchange(cid: int, body: S.Exchange, db: Session = DB):
+    campaign_or_404(db, cid)
+    logs = _money_call(db, money.exchange, cid, body.holder, body.from_abbr, body.to_abbr, body.amount)
+    return {"transactions": [views.columns(t) for t in logs], "coins": money.balances(db, cid, body.holder)}
+
+
+@router.post("/campaigns/{cid}/money/split")
+def split(cid: int, body: S.Split, db: Session = DB):
+    campaign_or_404(db, cid)
+    out = _money_call(db, money.split_evenly, cid, body.from_ref, body.to_refs, body.amounts, body.reason)
+    return {**out, "transactions": [views.columns(t) for t in out["transactions"]]}
+
+
+@router.post("/campaigns/{cid}/money/trade")
+def trade(cid: int, body: S.Trade, db: Session = DB):
+    campaign_or_404(db, cid)
+    gid = _money_call(
+        db,
+        money.trade,
+        cid,
+        body.a.holder,
+        body.b.holder,
+        body.a.coins,
+        body.b.coins,
+        body.a.items,
+        body.b.items,
+        body.a.receive_container_id,
+        body.b.receive_container_id,
+        body.reason,
+    )
+    return {
+        "group_id": gid,
+        "transactions": [views.columns(t) for t in db.scalars(select(Transaction).where(Transaction.group_id == gid))],
+    }
+
+
+@router.get("/campaigns/{cid}/transactions")
+def list_transactions(cid: int, holder: str | None = None, db: Session = DB):
+    campaign_or_404(db, cid)
+    return views.transactions_for(db, cid, [holder] if holder else None, limit=500)
+
+
+@router.post("/campaigns/{cid}/transactions", status_code=201)
+def post_transaction(cid: int, body: S.TransactionIn, db: Session = DB):
+    campaign_or_404(db, cid)
+    t = Transaction(campaign_id=cid, from_ref="world", to_ref="world", **body.model_dump())
+    db.add(t)
+    commit(db)
+    return views.columns(t)
+
+
+@router.get("/transactions/{id}")
+def get_transaction(id: int, db: Session = DB):
+    return views.columns(get_or_404(db, Transaction, id))
+
+
+@router.patch("/transactions/{id}")
+def patch_transaction(id: int, body: S.TransactionPatch, db: Session = DB):
+    t = get_or_404(db, Transaction, id)
+    apply_patch(t, body.model_dump(exclude_unset=True))
+    commit(db)
+    return views.columns(t)
+
+
+@router.delete("/transactions/{id}", status_code=204)
+def delete_transaction(id: int, db: Session = DB):
+    """Removes a ledger line only; balances are not reversed."""
+    db.delete(get_or_404(db, Transaction, id))
+    commit(db)
+
+
+@router.get("/campaigns/{cid}/loot-log")
+def loot_log(cid: int, db: Session = DB):
+    return [
+        views.columns(x)
+        for x in db.scalars(
+            select(LootLogEntry).where(LootLogEntry.campaign_id == cid).order_by(LootLogEntry.id.desc())
+        )
+    ]
+
+
+@router.post("/campaigns/{cid}/loot-log", status_code=201)
+def post_loot_log(cid: int, body: S.LootLogIn, db: Session = DB):
+    campaign_or_404(db, cid)
+    e = LootLogEntry(campaign_id=cid, text=body.text)
+    db.add(e)
+    commit(db)
+    return views.columns(e)
+
+
+@router.delete("/loot-log/{id}", status_code=204)
+def delete_loot_log(id: int, db: Session = DB):
+    db.delete(get_or_404(db, LootLogEntry, id))
+    commit(db)
+
+
+# ---- Encounters ----------------------------------------------------------------------------------------------
+
+
+@router.get("/campaigns/{cid}/encounters")
+def list_encounters(cid: int, db: Session = DB):
+    campaign_or_404(db, cid)
+    return [
+        views.encounter_dm(db, e)
+        for e in db.scalars(select(Encounter).where(Encounter.campaign_id == cid).order_by(Encounter.id.desc()))
+    ]
+
+
+@router.post("/campaigns/{cid}/encounters", status_code=201)
+def post_encounter(cid: int, body: S.EncounterIn, db: Session = DB):
+    campaign_or_404(db, cid)
+    data = body.model_dump(exclude={"creature_ids"})
+    check_refs(db, cid, data)
+    e = Encounter(campaign_id=cid, **data)
+    db.add(e)
+    db.flush()
+    if not e.loot_container_id:
+        loot = Container(
+            campaign_id=cid,
+            name=f"Loot: {e.name}",
+            type="loot",
+            owner_location_id=e.location_id,
+            hidden_from_players=True,
+        )
+        db.add(loot)
+        db.flush()
+        e.loot_container_id = loot.id
+    for crid in body.creature_ids:
+        check_refs(db, cid, {"creature_id": crid})
+        db.add(Participant(encounter_id=e.id, creature_id=crid))
+    commit(db)
+    db.refresh(e)
+    return views.encounter_dm(db, e)
+
+
+@router.get("/encounters/{id}")
+def get_encounter(id: int, db: Session = DB):
+    return views.encounter_dm(db, get_or_404(db, Encounter, id))
+
+
+@router.patch("/encounters/{id}")
+def patch_encounter(id: int, body: S.EncounterPatch, db: Session = DB):
+    e = get_or_404(db, Encounter, id)
+    data = body.model_dump(exclude_unset=True)
+    check_refs(db, e.campaign_id, data)
+    apply_patch(e, data)
+    commit(db)
+    return views.encounter_dm(db, e)
+
+
+@router.delete("/encounters/{id}", status_code=204)
+def delete_encounter(id: int, db: Session = DB):
+    db.delete(get_or_404(db, Encounter, id))
+    commit(db)
+
+
+@router.post("/encounters/{id}/participants", status_code=201)
+def add_participant(id: int, body: S.ParticipantIn, db: Session = DB):
+    e = get_or_404(db, Encounter, id)
+    check_refs(db, e.campaign_id, {"creature_id": body.creature_id})
+    if any(p.creature_id == body.creature_id for p in e.participants):
+        raise HTTPException(409, "Already in this encounter")
+    current = _current_id(e)
+    e.participants.append(Participant(**body.model_dump()))
+    db.flush()
+    _keep_current(e, current)
+    commit(db)
+    return views.encounter_dm(db, e)
+
+
+@router.patch("/participants/{id}")
+def patch_participant(id: int, body: S.ParticipantPatch, db: Session = DB):
+    p = get_or_404(db, Participant, id)
+    e = p.encounter
+    current = _current_id(e)
+    apply_patch(p, body.model_dump(exclude_unset=True))
+    db.flush()
+    _keep_current(e, current)
+    commit(db)
+    return views.encounter_dm(db, e)
+
+
+@router.delete("/participants/{id}")
+def delete_participant(id: int, db: Session = DB):
+    p = get_or_404(db, Participant, id)
+    e = p.encounter
+    order = views.ordered_participants(e)
+    idx = order.index(p)
+    e.participants.remove(p)
+    db.flush()
+    if idx < e.turn_index:
+        e.turn_index -= 1
+    e.turn_index = min(e.turn_index, max(0, len(e.participants) - 1))
+    commit(db)
+    return views.encounter_dm(db, e)
+
+
+def _current_id(e: Encounter) -> int | None:
+    order = views.ordered_participants(e)
+    return order[e.turn_index].id if e.status == "active" and order and e.turn_index < len(order) else None
+
+
+def _keep_current(e: Encounter, pid: int | None) -> None:
+    """Initiative edits re-sort the order; keep the turn on the same creature."""
+    if pid is None:
+        return
+    ids = [p.id for p in views.ordered_participants(e)]
+    if pid in ids:
+        e.turn_index = ids.index(pid)
+
+
+@router.post("/encounters/{id}/start")
+def start(id: int, db: Session = DB):
+    e = get_or_404(db, Encounter, id)
+    if not e.participants:
+        raise HTTPException(409, "Add participants first")
+    e.status, e.round, e.turn_index = "active", 1, 0
+    commit(db)
+    return views.encounter_dm(db, e)
+
+
+@router.post("/encounters/{id}/next")
+def next_turn(id: int, db: Session = DB):
+    return _step(db, id, 1)
+
+
+@router.post("/encounters/{id}/prev")
+def prev_turn(id: int, db: Session = DB):
+    return _step(db, id, -1)
+
+
+def _step(db: Session, id: int, step: int):
+    e = get_or_404(db, Encounter, id)
+    if e.status != "active":
+        raise HTTPException(409, "Encounter is not running")
+    e.turn_index, e.round = combat.advance(e.turn_index, e.round, len(e.participants), step)
+    commit(db)
+    return views.encounter_dm(db, e)
+
+
+@router.post("/encounters/{id}/end")
+def end(id: int, db: Session = DB):
+    e = get_or_404(db, Encounter, id)
+    e.status = "ended"
+    commit(db)
+    return views.encounter_dm(db, e)
+
+
+# ---- NPC generator -------------------------------------------------------------------------------------------
+
+
+@router.get("/npcgen/options")
+def npcgen_options():
+    return npcgen.NpcGenerator().options()
+
+
+@router.post("/npcgen/generate")
+def npcgen_generate(body: S.GenerateIn):
+    try:
+        return npcgen.NpcGenerator(seed=body.seed).generate(body.locks)
+    except npcgen.GeneratorError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@router.post("/npcgen/reroll")
+def npcgen_reroll(body: S.RerollIn):
+    try:
+        return npcgen.NpcGenerator(seed=body.seed).reroll(body.npc, body.field, body.locks)
+    except (npcgen.GeneratorError, KeyError) as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@router.post("/campaigns/{cid}/npcgen/save", status_code=201)
+def npcgen_save(cid: int, body: S.SaveGenerated, db: Session = DB):
+    campaign_or_404(db, cid)
+    try:
+        fields = npcgen.to_npc_fields(body.npc)
+    except KeyError as e:
+        raise HTTPException(422, f"Generated NPC is missing {e}") from e
+    check_refs(db, cid, {"location_id": body.location_id})
+    n = NPC(campaign_id=cid, location_id=body.location_id, active=body.active, **fields)
+    db.add(n)
+    db.flush()
+    money.inventory_container(db, n)
+    commit(db)
+    return views.creature_dm(db, n)
+
+
+# ---- Player notes on NPCs (the DM may read them; players only ever see their own) ----
+
+
+@router.get("/npcs/{id}/player-notes")
+def npc_player_notes(id: int, db: Session = DB):
+    n = _creature(db, id, NPC)
+    return [views.columns(x) for x in db.scalars(select(PlayerNpcNote).where(PlayerNpcNote.npc_id == n.id))]

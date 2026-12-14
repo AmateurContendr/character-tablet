@@ -1,0 +1,293 @@
+"""SQLAlchemy tables for the campaign object model.
+
+Creature is the base class; Player and NPC extend it (single-table inheritance on `kind`). Only stored inputs
+live here. Derived stats are computed in app.domain.rules and attached by app.services.views.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+class Campaign(Base):
+    __tablename__ = "campaigns"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+    currencies: Mapped[list[Currency]] = relationship(back_populates="campaign", cascade="all, delete-orphan")
+
+
+class Currency(Base):
+    __tablename__ = "currencies"
+    __table_args__ = (
+        UniqueConstraint("campaign_id", "abbreviation"),
+        CheckConstraint("value_in_copper >= 1", name="currency_value_positive"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(80))
+    abbreviation: Mapped[str] = mapped_column(String(12))
+    value_in_copper: Mapped[int] = mapped_column(Integer)
+    standard: Mapped[bool] = mapped_column(Boolean, default=False)
+    convertible: Mapped[bool] = mapped_column(Boolean, default=True)
+    campaign: Mapped[Campaign] = relationship(back_populates="currencies")
+
+
+class Location(Base):
+    __tablename__ = "locations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(200))
+    details: Mapped[str] = mapped_column(Text, default="")
+    dm_notes: Mapped[str] = mapped_column(Text, default="")
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
+    revealed: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Map(Base):
+    __tablename__ = "maps"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(200))
+    # A sub-map belongs to a Location; a campaign's top-level map has no location.
+    location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
+    image_filename: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    image_width: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    image_height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    pins: Mapped[list[Pin]] = relationship(back_populates="map", cascade="all, delete-orphan")
+
+
+class Pin(Base):
+    __tablename__ = "pins"
+    __table_args__ = (CheckConstraint("x >= 0 AND x <= 1 AND y >= 0 AND y <= 1", name="pin_in_bounds"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    map_id: Mapped[int] = mapped_column(ForeignKey("maps.id", ondelete="CASCADE"))
+    # Fractions of image width/height, so pins survive image resizing.
+    x: Mapped[float] = mapped_column(Float)
+    y: Mapped[float] = mapped_column(Float)
+    label: Mapped[str] = mapped_column(String(200), default="")
+    location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="CASCADE"), nullable=True)
+    map: Mapped[Map] = relationship(back_populates="pins")
+
+
+class Creature(Base):
+    __tablename__ = "creatures"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(10))
+    name: Mapped[str] = mapped_column(String(200))
+    strength: Mapped[int] = mapped_column(Integer, default=10)
+    dexterity: Mapped[int] = mapped_column(Integer, default=10)
+    constitution: Mapped[int] = mapped_column(Integer, default=10)
+    intelligence: Mapped[int] = mapped_column(Integer, default=10)
+    wisdom: Mapped[int] = mapped_column(Integer, default=10)
+    charisma: Mapped[int] = mapped_column(Integer, default=10)
+    max_hp: Mapped[int] = mapped_column(Integer, default=1)
+    current_hp: Mapped[int] = mapped_column(Integer, default=1)
+    temp_hp: Mapped[int] = mapped_column(Integer, default=0)
+    armor_class: Mapped[int] = mapped_column(Integer, default=10)
+    speed: Mapped[int] = mapped_column(Integer, default=30)
+    conditions: Mapped[list[str]] = mapped_column(JSON, default=list)
+    concentrating_on: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    save_proficiencies: Mapped[list[str]] = mapped_column(JSON, default=list)
+    skill_proficiencies: Mapped[list[str]] = mapped_column(JSON, default=list)
+    skill_expertise: Mapped[list[str]] = mapped_column(JSON, default=list)
+    spellcasting_ability: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
+    race: Mapped[str] = mapped_column(String(80), default="")
+    attacks: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+
+    __mapper_args__ = {"polymorphic_on": "kind", "polymorphic_identity": "creature"}
+
+
+class Player(Creature):
+    player_name: Mapped[str | None] = mapped_column(String(120), nullable=True, default="")
+    class_key: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    subclass: Mapped[str | None] = mapped_column(String(120), nullable=True, default="")
+    level: Mapped[int | None] = mapped_column(Integer, nullable=True, default=1)
+    background: Mapped[str | None] = mapped_column(String(120), nullable=True, default="")
+    proficiencies: Mapped[list[str] | None] = mapped_column(JSON, nullable=True, default=list)
+    spell_slots_used: Mapped[list[int] | None] = mapped_column(JSON, nullable=True, default=lambda: [0] * 9)
+    pact_slots_used: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0)
+    spells: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True, default=list)
+    features: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True, default=list)
+    backstory: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
+
+    __mapper_args__ = {"polymorphic_identity": "player"}
+
+
+class NPC(Creature):
+    disposition: Mapped[str | None] = mapped_column(String(10), nullable=True, default="neutral")
+    statblock_key: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    challenge_rating: Mapped[str | None] = mapped_column(String(10), nullable=True, default="0")
+    actions: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True, default=list)
+    traits: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True, default=list)
+    # Description block
+    appearance: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
+    faction: Mapped[str | None] = mapped_column(String(200), nullable=True, default="")
+    # Roleplay block (DM only)
+    voice: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
+    mannerisms: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
+    goals: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
+    secrets: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
+    personality: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
+    # Generator fields
+    gender: Mapped[str | None] = mapped_column(String(40), nullable=True, default="")
+    role: Mapped[str | None] = mapped_column(String(80), nullable=True, default="")
+    npc_class: Mapped[str | None] = mapped_column(String(80), nullable=True, default="")
+    alignment: Mapped[str | None] = mapped_column(String(40), nullable=True, default="")
+    tags: Mapped[list[str] | None] = mapped_column(JSON, nullable=True, default=list)
+    # Players see an NPC (name, appearance, faction, their own notes) only once the DM marks it met.
+    revealed: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=False)
+    active: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=False)
+
+    __mapper_args__ = {"polymorphic_identity": "npc"}
+
+
+class Container(Base):
+    __tablename__ = "containers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(200))
+    # bag, chest, stash, inventory, party_fund, loot, other
+    type: Mapped[str] = mapped_column(String(20), default="bag")
+    owner_creature_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"), nullable=True)
+    owner_location_id: Mapped[int | None] = mapped_column(
+        ForeignKey("locations.id", ondelete="SET NULL"), nullable=True
+    )
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("containers.id", ondelete="CASCADE"), nullable=True)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    hidden_from_players: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Item(Base):
+    __tablename__ = "items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(200))
+    type: Mapped[str] = mapped_column(String(80), default="gear")
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    weight: Mapped[float] = mapped_column(Float, default=0)
+    value_cp: Mapped[int] = mapped_column(Integer, default=0)
+    rarity: Mapped[str] = mapped_column(String(40), default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    magic_properties: Mapped[str] = mapped_column(Text, default="")
+    requires_attunement: Mapped[bool] = mapped_column(Boolean, default=False)
+    attuned_to_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="SET NULL"), nullable=True)
+    container_id: Mapped[int | None] = mapped_column(ForeignKey("containers.id", ondelete="CASCADE"), nullable=True)
+    # Item of interest lying at a location (not in any container).
+    location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
+    source: Mapped[str] = mapped_column(String(20), default="custom")  # "srd" or "custom"
+    srd_key: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class CoinBalance(Base):
+    """Coins held by a creature (its wallet) or by a container (chest, loot, party fund)."""
+
+    __tablename__ = "coin_balances"
+    __table_args__ = (
+        UniqueConstraint("currency_id", "creature_id", "container_id"),
+        CheckConstraint("amount >= 0", name="coins_not_negative"),
+        CheckConstraint("(creature_id IS NULL) <> (container_id IS NULL)", name="coins_one_holder"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    currency_id: Mapped[int] = mapped_column(ForeignKey("currencies.id", ondelete="CASCADE"))
+    creature_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"), nullable=True)
+    container_id: Mapped[int | None] = mapped_column(ForeignKey("containers.id", ondelete="CASCADE"), nullable=True)
+    amount: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Transaction(Base):
+    __tablename__ = "transactions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(10))  # "coin" or "item"
+    currency_id: Mapped[int | None] = mapped_column(ForeignKey("currencies.id", ondelete="SET NULL"), nullable=True)
+    currency_abbr: Mapped[str] = mapped_column(String(12), default="")
+    item_id: Mapped[int | None] = mapped_column(ForeignKey("items.id", ondelete="SET NULL"), nullable=True)
+    item_name: Mapped[str] = mapped_column(String(200), default="")
+    amount: Mapped[int] = mapped_column(Integer)
+    # Holder refs: "creature:<id>", "container:<id>", or "world" (money/items entering or leaving the game).
+    from_ref: Mapped[str] = mapped_column(String(40), default="world")
+    to_ref: Mapped[str] = mapped_column(String(40), default="world")
+    from_label: Mapped[str] = mapped_column(String(200), default="")
+    to_label: Mapped[str] = mapped_column(String(200), default="")
+    reason: Mapped[str] = mapped_column(Text, default="")
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    group_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+
+
+class Encounter(Base):
+    __tablename__ = "encounters"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(200))
+    location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
+    status: Mapped[str] = mapped_column(String(12), default="planned")  # planned, active, ended
+    round: Mapped[int] = mapped_column(Integer, default=0)
+    turn_index: Mapped[int] = mapped_column(Integer, default=0)
+    loot_container_id: Mapped[int | None] = mapped_column(
+        ForeignKey("containers.id", ondelete="SET NULL"), nullable=True
+    )
+    participants: Mapped[list[Participant]] = relationship(
+        back_populates="encounter", cascade="all, delete-orphan", order_by="Participant.id"
+    )
+
+
+class Participant(Base):
+    __tablename__ = "participants"
+    __table_args__ = (UniqueConstraint("encounter_id", "creature_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    encounter_id: Mapped[int] = mapped_column(ForeignKey("encounters.id", ondelete="CASCADE"))
+    creature_id: Mapped[int] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"))
+    initiative: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Breaks ties as the DM decides (SRD 5.1 › Combat › Initiative): higher goes first.
+    tiebreak: Mapped[int] = mapped_column(Integer, default=0)
+    visible_to_players: Mapped[bool] = mapped_column(Boolean, default=True)
+    encounter: Mapped[Encounter] = relationship(back_populates="participants")
+    creature: Mapped[Creature] = relationship()
+
+
+class PlayerNpcNote(Base):
+    __tablename__ = "player_npc_notes"
+    __table_args__ = (UniqueConstraint("player_id", "npc_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"))
+    npc_id: Mapped[int] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"))
+    text: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class LootLogEntry(Base):
+    """Free-text party loot log (what was found where), alongside the Transaction ledger."""
+
+    __tablename__ = "loot_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
+    text: Mapped[str] = mapped_column(Text)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

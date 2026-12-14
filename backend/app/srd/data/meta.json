@@ -1,0 +1,25 @@
+{
+  "source": "Open5e API v2",
+  "sourceUrl": "https://api.open5e.com/v2/",
+  "documentKey": "srd-2014",
+  "documentName": "System Reference Document 5.1",
+  "publisher": "Wizards of the Coast",
+  "license": "CC-BY-4.0",
+  "permalink": "https://dnd.wizards.com/resources/systems-reference-document",
+  "fetchedAt": "2026-12-14T16:48:11+00:00",
+  "counts": {
+    "species": 13,
+    "classes": 24,
+    "backgrounds": 1,
+    "feats": 1,
+    "creatures": 325,
+    "items": 237,
+    "magicitems": 499,
+    "weapons": 37,
+    "armor": 12,
+    "spells": 319,
+    "rules": 240,
+    "rulesets": 43,
+    "conditions": 15
+  }
+}
