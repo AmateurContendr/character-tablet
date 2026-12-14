@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { parseMarkdownTables } from '@/data/srd/markdown';
+import { parseMarkdownTables } from './markdownTables';
 
 /**
  * Tiny, safe renderer for the markdown subset used in SRD text (paragraphs, **bold**, *italic*,

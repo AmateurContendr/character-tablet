@@ -4,38 +4,32 @@ import { PageHeader } from '@/ui/components/PageHeader';
 export default function AboutPage() {
   return (
     <article className="max-w-prose">
-      <PageHeader title={`About ${APP_NAME}`} subtitle={`Version ${APP_VERSION}`} />
-      <section className="card p-4 mb-4" aria-labelledby="what">
-        <h2 id="what" className="font-display text-lg font-semibold mb-2">What this is</h2>
+      <PageHeader title={`About ${APP_NAME}`} subtitle={`Version ${APP_VERSION} · first draft`} />
+      <section className="card mb-4 p-4" aria-labelledby="what">
+        <h2 id="what" className="font-display mb-2 text-lg font-semibold">What this is</h2>
         <p>
-          {APP_NAME} is a fast, phone-first character sheet that works with the 2024 SRD rules. It keeps
-          all of your data on this device, works offline once loaded, and lets you enter anything the
-          SRD doesn’t cover as your own user-created content.
+          {APP_NAME} is a campaign manager for a DM and their players: party roster, NPC library and generator,
+          maps with pins, money and loot with a full ledger, and a combat tracker. It works with the 2014 SRD rules.
         </p>
-        <p className="mt-2">It does not roll dice, run a virtual tabletop, or chat. It is a sheet.</p>
+        <p className="mt-2">It does not roll dice, run a virtual tabletop, or chat.</p>
       </section>
-
-      <section className="card p-4 mb-4" aria-labelledby="legal">
-        <h2 id="legal" className="font-display text-lg font-semibold mb-2">Legal</h2>
-        <h3 className="font-semibold mt-2">SRD attribution</h3>
+      <section className="card mb-4 p-4" aria-labelledby="legal">
+        <h2 id="legal" className="font-display mb-2 text-lg font-semibold">Legal</h2>
+        <h3 className="mt-2 font-semibold">SRD attribution</h3>
         <p className="mt-1 [overflow-wrap:anywhere]">{SRD_ATTRIBUTION}</p>
-        <h3 className="font-semibold mt-3">Unofficial fan tool</h3>
+        <h3 className="mt-3 font-semibold">Unofficial fan tool</h3>
         <p className="mt-1">{UNOFFICIAL_DISCLAIMER}</p>
         <p className="mt-2">
-          The only game content built into this app is the System Reference Document 5.2.1. Anything else
-          you see in your characters was entered by you and is labeled “User-created”.
+          The only game content built into this app is the System Reference Document 5.1. NPC names, traits and quirks
+          come from tables written for this app. Everything else is entered by you and labeled “User-created”.
         </p>
-        <h3 className="font-semibold mt-3">Licenses</h3>
-        <ul className="list-disc pl-5 mt-1 space-y-1">
+        <h3 className="mt-3 font-semibold">Licenses</h3>
+        <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>App source code: GNU Affero General Public License v3.0 (AGPL-3.0).</li>
-          <li>SRD 5.2.1 content: Creative Commons Attribution 4.0 International (CC-BY-4.0).</li>
+          <li>SRD 5.1 content: Creative Commons Attribution 4.0 International (CC-BY-4.0).</li>
           <li>Fonts: Cinzel and EB Garamond, SIL Open Font License 1.1.</li>
         </ul>
-        <p className="mt-3">
-          <a className="underline font-semibold inline-flex min-h-[44px] items-center" href={SOURCE_CODE_URL} target="_blank" rel="noopener noreferrer">
-            Get the source code
-          </a>
-        </p>
+        <p className="mt-3"><a className="inline-flex min-h-[44px] items-center font-semibold underline" href={SOURCE_CODE_URL} target="_blank" rel="noopener noreferrer">Get the source code</a></p>
       </section>
     </article>
   );

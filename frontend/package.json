@@ -1,5 +1,5 @@
 {
-  "name": "character-tablet",
+  "name": "character-tablet-frontend",
   "private": true,
   "version": "0.1.0",
   "license": "AGPL-3.0-only",
@@ -13,14 +13,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test --trace off",
-    "snapshot": "node scripts/snapshot-srd.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run build"
   },
   "dependencies": {
     "@fontsource/cinzel": "5.3.0",
     "@fontsource/eb-garamond": "5.3.0",
-    "dexie": "4.4.7",
-    "dexie-react-hooks": "4.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.7"
@@ -39,7 +36,6 @@
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-refresh": "0.5.8",
-    "fake-indexeddb": "6.2.8",
     "globals": "17.15.0",
     "jsdom": "31.0.1",
     "tailwindcss": "4.3.5",

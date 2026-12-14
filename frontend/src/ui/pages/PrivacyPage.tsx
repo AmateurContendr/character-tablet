@@ -5,19 +5,14 @@ export default function PrivacyPage() {
   return (
     <article className="max-w-prose">
       <PageHeader title="Privacy" />
-      <section className="card p-4 space-y-3">
-        <p className="text-lg font-semibold">All data stays on your device.</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>{APP_NAME} has no accounts, no server, and no cloud storage (for now).</li>
-          <li>Your characters are stored in this browser’s local database (IndexedDB) on this device only.</li>
-          <li>There are no analytics, trackers, ads, or third-party scripts. Fonts and all assets are served from this site.</li>
-          <li>The app does not contact any game-content service while you use it; the rules reference is bundled with the app.</li>
-          <li>Exported backups are files you save yourself. We never see them.</li>
+      <section className="card space-y-3 p-4">
+        <p className="text-lg font-semibold">Your campaign lives on the server you run.</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>{APP_NAME} stores campaigns in a SQLite database on the machine running its back end. Nothing is sent anywhere else.</li>
+          <li>There are no accounts in this version: the “Viewing as” switcher only changes what is shown. Anyone who can reach the server can open any view.</li>
+          <li>There are no analytics, trackers, ads, or third-party scripts. Fonts and assets are served by the app itself.</li>
+          <li>The SRD rules data is bundled; the app never calls a game-content service while running.</li>
         </ul>
-        <p>
-          Because nothing leaves your device, clearing your browser data or uninstalling the app deletes your
-          characters. Export a backup regularly (Settings → Backup).
-        </p>
       </section>
     </article>
   );

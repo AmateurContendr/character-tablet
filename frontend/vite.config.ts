@@ -41,7 +41,7 @@ export default defineConfig({
         theme_color: THEME_COLOR,
         background_color: BACKGROUND_COLOR,
         display: 'standalone',
-        orientation: 'portrait',
+        
         start_url: './',
         scope: './',
         icons: [
@@ -51,18 +51,20 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Precache everything, including lazily loaded SRD chunks, so the app works fully offline.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
-        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        // Precache the app shell so it opens offline; campaign data always comes from the API.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
       },
     }),
   ],
+  // Dev: forward API calls to FastAPI (uvicorn on :8000).
+  server: { proxy: { '/api': { target: process.env.API_TARGET ?? 'http://127.0.0.1:8000', changeOrigin: false } } },
+  preview: { proxy: { '/api': { target: process.env.API_TARGET ?? 'http://127.0.0.1:8000', changeOrigin: false } } },
   build: { target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 1500 },
   test: {
     environment: 'jsdom',
-    setupFiles: ['./tests/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.{ts,mjs}'],
+    include: ['src/**/*.test.{ts,tsx}'],
   },
 });

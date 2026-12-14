@@ -1,0 +1,141 @@
+// Front-end mirrors of the FastAPI response shapes (backend/app/services/views.py).
+
+export type Ability = 'strength' | 'dexterity' | 'constitution' | 'intelligence' | 'wisdom' | 'charisma';
+export const ABILITIES: Ability[] = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
+export type Coins = Record<string, number>;
+export type Disposition = 'friendly' | 'neutral' | 'hostile';
+
+export interface Currency {
+  id: number; name: string; abbreviation: string; value_in_copper: number; standard: boolean; convertible: boolean;
+}
+
+export interface Derived {
+  modifiers: Record<Ability, number>;
+  proficiency_bonus: number;
+  saves: Record<Ability, number>;
+  skills: Record<string, number>;
+  passive_perception: number;
+  passive_insight: number;
+  passive_investigation: number;
+  initiative_bonus: number;
+  spellcasting_ability: Ability | null;
+  spell_save_dc: number | null;
+  spell_attack_bonus: number | null;
+}
+
+export interface Attack {
+  name: string; ability: Ability; proficient: boolean; damage_dice: string; damage_type: string;
+  magic_bonus: number; notes: string; to_hit: number; damage_bonus: number;
+}
+
+export interface CreatureBase {
+  id: number; campaign_id: number; kind: 'player' | 'npc'; name: string;
+  strength: number; dexterity: number; constitution: number; intelligence: number; wisdom: number; charisma: number;
+  max_hp: number; current_hp: number; temp_hp: number; armor_class: number; speed: number;
+  conditions: string[]; concentrating_on: string | null;
+  save_proficiencies: string[]; skill_proficiencies: string[]; skill_expertise: string[];
+  spellcasting_ability: Ability | null; location_id: number | null; location_name: string | null; race: string;
+  attacks: Attack[]; derived: Derived; wallet?: Coins; inventory_container_id?: number | null;
+}
+
+export interface Spell { name: string; level: number; srd_key: string | null; prepared: boolean; concentration: boolean }
+export interface Feature { name: string; desc: string; source: string; level?: number }
+
+export interface Player extends CreatureBase {
+  kind: 'player';
+  player_name: string; class_key: string | null; class_name: string; subclass: string; level: number;
+  background: string; proficiencies: string[]; spells: Spell[]; features: Feature[]; backstory: string; notes: string;
+  hit_die: number | null;
+  spell_slots: { max: number[]; used: number[]; pact_max: number; pact_used: number };
+  class_features?: Feature[];
+}
+
+export interface Npc extends CreatureBase {
+  kind: 'npc';
+  disposition: Disposition; statblock_key: string | null; challenge_rating: string;
+  actions: { name: string; desc: string; action_type?: string }[]; traits: { name: string; desc: string }[];
+  appearance: string; faction: string; voice: string; mannerisms: string; goals: string; secrets: string;
+  personality: string; gender: string; role: string; npc_class: string; alignment: string; tags: string[];
+  revealed: boolean; active: boolean;
+}
+
+export type Creature = Player | Npc;
+
+export interface Item {
+  id: number; campaign_id: number; name: string; type: string; quantity: number; weight: number; value_cp: number;
+  rarity: string; description: string; magic_properties: string; requires_attunement: boolean;
+  attuned_to_id: number | null; container_id: number | null; location_id: number | null;
+  source: 'srd' | 'custom'; srd_key: string | null;
+}
+
+export interface ContainerTree {
+  id: number; campaign_id: number; name: string; type: string; owner_creature_id: number | null;
+  owner_location_id: number | null; parent_id: number | null; notes: string; hidden_from_players: boolean;
+  items: Item[]; coins: Coins; containers: ContainerTree[]; total_weight: number;
+}
+
+export interface Campaign {
+  id: number; name: string; description: string; notes: string; created_at: string;
+  party_fund?: ContainerTree; currencies?: Currency[];
+}
+
+export interface Location {
+  id: number; campaign_id: number; name: string; details: string; dm_notes: string; parent_id: number | null;
+  revealed: boolean; npcs: { id: number; name: string; disposition: Disposition; role: string }[];
+  players: { id: number; name: string }[]; items_of_interest: Item[]; containers: ContainerTree[];
+  children: { id: number; name: string }[]; sub_map_id: number | null;
+}
+
+export interface Pin { id: number; map_id?: number; x: number; y: number; label: string; location_id: number | null; location_name: string | null }
+export interface MapT {
+  id: number; campaign_id: number; name: string; location_id: number | null; image_url: string | null;
+  image_width: number | null; image_height: number | null; pins: Pin[];
+}
+
+export interface Transaction {
+  id: number; kind: 'coin' | 'item'; currency_abbr: string; item_name: string; amount: number;
+  from_ref: string; to_ref: string; from_label: string; to_label: string; reason: string; timestamp: string;
+  group_id: string | null;
+}
+
+export interface Participant {
+  id: number; encounter_id: number; creature_id: number; initiative: number | null; tiebreak: number;
+  visible_to_players: boolean; creature: Creature; kind: 'player' | 'npc'; is_current: boolean;
+}
+
+export interface Encounter {
+  id: number; campaign_id: number; name: string; location_id: number | null; status: 'planned' | 'active' | 'ended';
+  round: number; turn_index: number; loot_container_id: number | null; participants: Participant[];
+  current_participant_id: number | null;
+}
+
+export interface PlayerEncounter {
+  id: number; name: string; status: string; round: number; current_hidden: boolean;
+  order: { participant_id: number; name: string; kind: string; initiative: number | null; is_me: boolean; is_current: boolean }[];
+}
+
+export interface PlayerSheet extends Player {
+  inventory: ContainerTree; other_containers: ContainerTree[]; transactions: Transaction[];
+}
+
+export interface NpcPublic {
+  id: number; name: string; race: string; gender: string; appearance: string; faction: string;
+  location_name: string | null; my_note?: string;
+}
+
+export interface GeneratedNpc {
+  race: string; gender: string; role: string; class: string; alignment: string; disposition: Disposition;
+  statblock_key: string; cr: string; name: string; appearance: string; trait: string; quirk: string; voice: string;
+  mannerism: string; goal: string; secret: string;
+}
+
+export type Option = { value: string; label: string };
+export type GenOptions = Record<'race' | 'class' | 'gender' | 'role' | 'alignment' | 'disposition' | 'cr', Option[]>;
+
+export interface Statblock {
+  key: string; name: string; challenge_rating: number; armor_class: number; hit_points: number; hit_dice: string;
+  alignment: string; type: { name: string }; size: { name: string }; speed: Record<string, unknown>;
+  ability_scores: Record<Ability, number>; modifiers: Record<Ability, number>;
+  traits: { name: string; desc: string }[]; actions: { name: string; desc: string }[];
+  languages: { as_string: string }; passive_perception: number;
+}

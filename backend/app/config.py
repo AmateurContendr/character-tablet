@@ -1,7 +1,7 @@
 """App-wide text. The SRD 5.1 attribution is the wording Wizards of the Coast publishes for SRD 5.1 under
 CC-BY-4.0. It is not part of the Open5e snapshot; see KNOWN_LIMITATIONS.md."""
 
-APP_NAME = "Campaign Tablet"
+APP_NAME = "Character Tablet"
 SOURCE_CODE_URL = "https://github.com/AmateurContendr/character-tablet"
 
 ATTRIBUTION = (
