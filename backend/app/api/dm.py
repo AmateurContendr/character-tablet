@@ -33,7 +33,7 @@ from app.models import (
     PlayerNpcNote,
     Transaction,
 )
-from app.services import money, npcgen, views
+from app.services import importer, money, npcgen, views
 from app.srd import catalog
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_dm)])
@@ -89,6 +89,13 @@ def post_campaign(body: S.CampaignIn, request: Request, db: Session = DB):
     c = create_campaign(db, body)
     db.add(Membership(campaign_id=c.id, user_id=request.state.user.id, role="dm"))
     commit(db)
+    return {**views.columns(c), "role": "dm", "player_id": None}
+
+
+@router.post("/campaigns/import", status_code=201)
+def import_campaign(body: importer.CampaignImport, request: Request, db: Session = DB):
+    """Create a campaign from one JSON file (docs/campaign-import.md). The importing user becomes its DM."""
+    c = importer.import_campaign(db, body, request.state.user)
     return {**views.columns(c), "role": "dm", "player_id": None}
 
 

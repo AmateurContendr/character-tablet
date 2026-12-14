@@ -32,6 +32,8 @@
   are trusted: anyone who can write to `backend/var/packs/` controls what they contain.
 - No HTTPS of its own: put it behind a TLS proxy before exposing it to the internet. The cookie gets the Secure
   flag only when the app sees the request as HTTPS (run uvicorn with `--proxy-headers` behind the proxy).
+- **Campaign import** creates a new campaign each time; there's no export or merge into an existing campaign yet.
+  Imported characters get default scores, HP 1 and level 1 unless the file sets them.
 - No real-time push: the player combat view polls every 4 seconds; other views refresh after your own changes.
 - Currency values must be whole copper amounts.
 - No dice rolling (by design); initiative is entered by hand.

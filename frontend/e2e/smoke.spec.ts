@@ -56,12 +56,15 @@ test('DM combat: start the encounter and apply damage', async ({ page }) => {
 test('Player views: DM previews a player, sees the sheet, and never sees unmet NPCs or DM secrets', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/c/1/dm');
-  await page.getByLabel('Viewing as').selectOption({ label: 'Player: Hollis Underbough' });
+  await expect(page.getByText('DM view', { exact: true })).toBeVisible();
+  await page.getByLabel('Switch view').selectOption({ label: 'Switch to: Hollis Underbough (player)' });
   await expect(page).toHaveURL(/#\/c\/1\/p\/\d+\/sheet/);
   // Wait for the sheet itself: the DM roster also shows Hollis's name and stats until the lazy page loads.
   await expect(page.getByRole('tab', { name: 'People met' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Hollis Underbough' })).toBeVisible();
   await expect(page.getByText('Pass. Perc.')).toHaveCount(1);
+  await expect(page.getByText('Player view', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Switch view').locator('option:checked')).toHaveText('Switch to: Hollis Underbough (player)');
   await page.getByRole('tab', { name: 'People met' }).click();
   await expect(page.getByRole('heading', { name: 'Odile Brightwater' })).toBeVisible();
   await expect(page.getByText('Veshra')).toHaveCount(0);

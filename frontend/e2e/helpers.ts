@@ -15,7 +15,7 @@ export async function signIn(page: Page, email = DM_EMAIL) {
   }, email);
   expect(link).toContain('#/auth/verify?token=');
   await page.goto(link);
-  await expect(page.getByRole('heading', { name: 'Character Tablet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'All campaigns' })).toBeVisible();
 }
 
 /** Call the API from the signed-in page (same cookies). */

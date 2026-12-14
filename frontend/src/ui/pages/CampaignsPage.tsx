@@ -4,7 +4,7 @@ import { post, useMutation, useQuery } from '@/api/client';
 import type { Campaign, Player } from '@/api/types';
 import { APP_NAME } from '@/config';
 import { PageHeader } from '@/ui/components/PageHeader';
-import { ErrorText, Loading } from '@/ui/components/common';
+import { ErrorText, JsonFileButton, Loading } from '@/ui/components/common';
 import { useAuth } from '@/ui/auth';
 
 function CampaignCard({ c }: { c: Campaign }) {
@@ -32,7 +32,7 @@ export default function CampaignsPage() {
   const { refresh, me, signOut } = useAuth();
   return (
     <div className="space-y-4">
-      <PageHeader title={APP_NAME} subtitle="Campaign manager for the DM and players. Works with the 2024 SRD rules." />
+      <PageHeader title="All campaigns" subtitle={`${APP_NAME}: campaign manager for the DM and players. Works with the 2024 SRD rules.`} />
       {me && (
         <div className="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm md:hidden">
           <span className="min-w-0 truncate">Signed in as <strong>{me.email}</strong></span>
@@ -57,8 +57,17 @@ export default function CampaignsPage() {
           <input id="new-campaign" className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <button className="btn btn-primary" disabled={!name.trim() || m.busy}>Create campaign</button>
-        <ErrorText>{m.error}</ErrorText>
       </form>
+      <section className="card space-y-2 p-4" aria-labelledby="import-h">
+        <h2 id="import-h" className="font-display text-lg font-semibold">Import a campaign</h2>
+        <p className="text-sm text-ink-soft">
+          Load a whole campaign (locations, characters, NPCs, items and session notes) from one JSON file. You become its
+          DM. It stays private on this server. The format is described in <code>docs/campaign-import.md</code>.
+        </p>
+        <JsonFileButton label="Choose campaign file" disabled={m.busy} onData={(json) =>
+          void m.run(() => post<Campaign>('/api/campaigns/import', json)).then(async (c) => { if (c) { await refresh(); nav(`/c/${c.id}/dm`); } })} />
+      </section>
+      <ErrorText>{m.error}</ErrorText>
     </div>
   );
 }

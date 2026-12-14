@@ -383,3 +383,24 @@ def load(directory: Path | None = None) -> Packs:
             }
         )
     return out
+
+
+def save(pack: PackFile, directory: Path | None = None) -> Path:
+    """Write a validated pack as <slug>.json, replacing the file of an existing pack with the same name."""
+    d = directory or PACKS_DIR
+    d.mkdir(parents=True, exist_ok=True)
+    doc = f"pack-{slug(pack.name)}"
+    existing = next((p["file"] for p in load(d).packs if p["key"] == doc), None)
+    path = d / (existing or f"{slug(pack.name)}.json")
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(pack.model_dump(exclude_defaults=True), indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+    return path
+
+
+def delete_file(name: str, directory: Path | None = None) -> None:
+    d = (directory or PACKS_DIR).resolve()
+    path = (d / name).resolve()
+    if path.parent != d or path.suffix != ".json":
+        raise ValueError("Not a pack file")
+    path.unlink(missing_ok=True)

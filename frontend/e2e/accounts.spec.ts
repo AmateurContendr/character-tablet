@@ -33,8 +33,8 @@ test('an invited player sees only their own character', async ({ page, browser }
   await expect(player.getByText('You are a player')).toBeVisible();
   await player.getByRole('link', { name: 'Open my character' }).click();
   await expect(player.getByRole('heading', { name: 'Hollis Underbough' })).toBeVisible();
-  await expect(player.getByText(/Playing as/)).toBeVisible();
-  await expect(player.getByLabel('Viewing as')).toHaveCount(0);
+  await expect(player.getByText('Player view', { exact: true })).toBeVisible();
+  await expect(player.getByLabel('Switch view')).toHaveCount(0);
   // Typing a DM address sends the player back to their own sheet.
   await player.goto('/#/c/1/dm');
   await expect(player).toHaveURL(new RegExp(`#/c/1/p/${hollis.id}/sheet`));
@@ -94,4 +94,34 @@ test('compendium: filter potions by rarity, then look up a condition', async ({ 
   await page.getByLabel('Search conditions').fill('blind');
   await page.getByRole('button', { name: 'Blinded' }).click();
   await expect(page.getByText('While you have the Blinded condition', { exact: false })).toBeVisible();
+
+test('campaign menu: import a campaign, see it as current, and switch back', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/');
+  // Original placeholder campaign written for this test.
+  const file = {
+    campaign: { name: 'E2E Lantern Town', description: 'Imported in a test.' },
+    locations: [{ name: 'Lantern Square', revealed: true }],
+    players: [{ name: 'Tess Wick', race: 'Human', class_key: 'srd-2024_rogue' }],
+    npcs: [{ name: 'Old Fennick', location: 'Lantern Square', revealed: true }],
+    items: [{ name: 'Brass Lantern', description: 'Gift to Tess from the town.' }],
+  };
+  await page.getByLabel('Choose campaign file').setInputFiles({
+    name: 'campaign.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)),
+  });
+  await expect(page).toHaveURL(/#\/c\/\d+\/dm$/);
+  const cid = Number(/#\/c\/(\d+)\/dm/.exec(page.url())![1]);
+  const menu = page.getByRole('button', { name: /Campaign:/ });
+  await expect(menu).toContainText('E2E Lantern Town');
+  await expect(page.getByText('DM view', { exact: true })).toBeVisible();
+
+  // On pages outside a campaign you stay "in" the last one.
+  await page.goto('/#/compendium');
+  await expect(menu).toContainText('E2E Lantern Town');
+
+  await menu.click();
+  await page.getByRole('link', { name: /The Gullwater Reach/ }).click();
+  await expect(page).toHaveURL(/#\/c\/1\/dm$/);
+  await expect(menu).not.toContainText('E2E Lantern Town');
+  await apiCall(page, 'DELETE', `/api/campaigns/${cid}`);
 });

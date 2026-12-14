@@ -1,9 +1,9 @@
 import { useDeferredValue, useId, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { post, useMutation, useQuery } from '@/api/client';
+import { del, post, useMutation, useQuery } from '@/api/client';
 import type { CompendiumFilters, ConditionRow, CreatureDetail, CreatureRow, Npc, PacksStatus, PotionDetail, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
 import { useAuth } from '@/ui/auth';
-import { cap, ErrorText, Loading, Section, Tabs } from '@/ui/components/common';
+import { cap, ErrorText, JsonFileButton, Loading, Section, Tabs } from '@/ui/components/common';
 import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader } from '@/ui/components/PageHeader';
 
@@ -443,16 +443,29 @@ function Packs() {
   const data = status.data;
   if (!data) return null;
   return (
-    <Section title="Your content packs" actions={isAnyDm && <button className="btn" disabled={m.busy} onClick={() => void m.run(() => post('/api/compendium/packs/reload'))}>Reload packs</button>}>
+    <Section title="Your content packs" actions={isAnyDm && (
+      <div className="flex flex-wrap gap-2">
+        <JsonFileButton label="Add pack file" className="btn btn-primary" disabled={m.busy}
+          onData={(json) => void m.run(() => post('/api/compendium/packs', json))} />
+        <button className="btn" disabled={m.busy} onClick={() => void m.run(() => post('/api/compendium/packs/reload'))}>Reload packs</button>
+      </div>
+    )}>
       {!data.packs.length && !data.errors.length && (
         <p className="text-sm text-ink-soft">
-          None loaded. To add your own spells, weapons, items and creatures (for example from books you own), put a pack file in
-          <code> backend/var/packs/</code> on the computer running the app. See <code>content-packs.example/README.md</code>.
+          None loaded. To add your own spells, weapons, items and creatures (for example from books you own), use “Add pack file”,
+          or put a pack file in <code>backend/var/packs/</code> on the computer running the app.
+          See <code>content-packs.example/README.md</code> for the format.
         </p>
       )}
-      <ul className="space-y-1 text-sm">
+      <p className="text-sm text-ink-soft">Packs stay on the computer running the app and are never uploaded anywhere else.</p>
+      <ul className="mt-2 space-y-1 text-sm">
         {data.packs.map((p) => (
-          <li key={p.key}><strong>{p.name}</strong> ({p.file}): {p.counts.spells} spells, {p.counts.weapons} weapons, {p.counts.items} items, {p.counts.creatures ?? 0} creatures</li>
+          <li key={p.key} className="flex flex-wrap items-center gap-2">
+            <span><strong>{p.name}</strong> ({p.file}): {p.counts.spells} spells, {p.counts.weapons} weapons, {p.counts.items} items, {p.counts.creatures ?? 0} creatures</span>
+            {isAnyDm && <button className="btn btn-ghost text-bad" disabled={m.busy} onClick={() => {
+              if (confirm(`Remove the pack “${p.name}” from this server? This deletes ${p.file}.`)) void m.run(() => del(`/api/compendium/packs/${p.key}`));
+            }}>Remove</button>}
+          </li>
         ))}
       </ul>
       {data.errors.map((e) => (

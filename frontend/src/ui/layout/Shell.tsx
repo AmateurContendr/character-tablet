@@ -1,14 +1,13 @@
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import { APP_NAME } from '@/config';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { Footer } from './Footer';
 import { useTheme } from '@/ui/theme';
 import { UpdatePrompt } from '@/ui/components/UpdatePrompt';
-import { useQuery } from '@/api/client';
-import type { Campaign, Player } from '@/api/types';
 import { useRole } from '@/ui/role';
 import { useAuth } from '@/ui/auth';
+import { CampaignMenu, useCurrentCampaign, ViewBadge, ViewSwitcher } from './CampaignMenu';
 
 const LoginPage = lazy(() => import('@/ui/pages/LoginPage'));
 
@@ -30,36 +29,9 @@ function navFor(cid: number | null, pid: number | null, isDm: boolean): NavItem[
     { to: '/compendium', label: 'Compendium', icon: 'search' },
   ];
   return [
-    { to: '/', label: 'Campaigns', icon: 'home', end: true },
     { to: '/compendium', label: 'Compendium', icon: 'search' },
     { to: '/about', label: 'About', icon: 'info' },
   ];
-}
-
-/** DMs can switch between the DM view and any player's view; players see whose character they're playing. */
-function RoleSwitcher() {
-  const { cid, pid, isDm } = useRole();
-  const nav = useNavigate();
-  const loc = useLocation();
-  const mine = useAuth().membership(cid);
-  const players = useQuery<Player[]>(cid && mine?.role === 'dm' ? `/api/campaigns/${cid}/players` : null).data ?? [];
-  if (!cid || !mine) return null;
-  if (mine.role === 'player') return <span className="text-sm text-chrome-soft">Playing as <strong className="text-chrome-ink">{mine.player_name}</strong></span>;
-  const value = isDm ? 'dm' : pid ? `p${pid}` : '';
-  const combat = loc.pathname.endsWith('/combat');
-  return (
-    <div className="flex items-center gap-2">
-      <label htmlFor="role" className="label whitespace-nowrap !text-chrome-soft">Viewing as</label>
-      <select id="role" className="field min-w-0 py-1" value={value} onChange={(e) => {
-        const v = e.target.value;
-        if (v === 'dm') nav(`/c/${cid}/dm${combat ? '/combat' : ''}`);
-        else nav(`/c/${cid}/p/${v.slice(1)}/${combat ? 'combat' : 'sheet'}`);
-      }}>
-        <option value="dm">DM</option>
-        {players.map((p) => <option key={p.id} value={`p${p.id}`}>Player: {p.name}</option>)}
-      </select>
-    </div>
-  );
 }
 
 function linkClass({ isActive }: { isActive: boolean }) {
@@ -71,13 +43,12 @@ function bottomClass({ isActive }: { isActive: boolean }) {
 
 export function Shell() {
   const { cid, pid, isDm } = useRole();
+  const current = useCurrentCampaign();
   const [theme, , toggleTheme] = useTheme();
   const { me, membership, signOut } = useAuth();
   const loc = useLocation();
   const mine = membership(cid);
-  const campaign = useQuery<Campaign>(cid && mine?.role === 'dm' ? `/api/campaigns/${cid}` : null).data;
-  const campaignName = campaign?.name ?? mine?.name;
-  const items = navFor(cid, pid, isDm);
+  const items = navFor(current.cid, current.pid, current.isDm);
   const isPublic = PUBLIC.some((p) => loc.pathname === p || loc.pathname.startsWith(p + '/'));
   const signedOut = me === null && !isPublic;
 
@@ -91,11 +62,9 @@ export function Shell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-3 focus:bg-card">Skip to content</a>
       <aside className="no-print hidden md:flex md:w-60 lg:w-64 shrink-0 flex-col gap-1 bg-chrome text-chrome-ink p-3 sticky top-0 h-dvh overflow-y-auto">
         <div className="px-2 py-3 font-display text-xl font-bold text-chrome-ink">{APP_NAME}</div>
-        {campaignName && <div className="mb-2 border-b-2 border-chrome-accent px-2 pb-2 font-semibold text-chrome-accent">{campaignName}</div>}
         {!signedOut && (
           <nav aria-label="Main" className="flex flex-col gap-1">
             {items.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={linkClass}><Icon name={n.icon} /> {n.label}</NavLink>)}
-            {cid && <NavLink to="/" className={linkClass} end><Icon name="back" /> All campaigns</NavLink>}
           </nav>
         )}
         {me && (
@@ -111,10 +80,14 @@ export function Shell() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className={`no-print sticky top-0 z-20 flex min-h-[52px] flex-wrap items-center justify-between gap-2 bg-chrome px-3 py-2 text-chrome-ink md:px-6 ${cid && !signedOut ? '' : 'md:hidden'}`}>
-          <span className="font-display font-semibold md:hidden">{(cid && campaignName) || APP_NAME}</span>
-          {cid && !signedOut && <RoleSwitcher />}
-        </div>
+        {me && !signedOut && (
+          <header className="no-print sticky top-0 z-20 flex min-h-[52px] flex-wrap items-center gap-2 bg-chrome px-3 py-2 text-chrome-ink md:px-6">
+            {!current.inCampaignPage && <span className="font-display font-semibold md:hidden">{APP_NAME}</span>}
+            <ViewBadge />
+            <ViewSwitcher className="order-last w-full md:order-none md:w-auto" />
+            <div className="ml-auto shrink-0"><CampaignMenu /></div>
+          </header>
+        )}
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-3 pt-3 pb-28 md:px-6 md:pt-6 md:pb-8" tabIndex={-1}>
           <div className="min-h-[calc(100dvh-7rem)]">
             <Suspense fallback={<p className="p-6 text-ink-soft" role="status">Loading…</p>}>
@@ -127,7 +100,6 @@ export function Shell() {
       </div>
 
       {!signedOut && <nav aria-label="Main" className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-card/95 backdrop-blur safe-bottom md:hidden">
-        {cid && <NavLink to="/" className={bottomClass} end><Icon name="home" /> <span>Home</span></NavLink>}
         {items.map((n) => <NavLink key={n.to} to={n.to} end={n.end} className={bottomClass}><Icon name={n.icon} /> <span>{n.label}</span></NavLink>)}
       </nav>}
       <UpdatePrompt />

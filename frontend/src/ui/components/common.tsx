@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import type { Coins, ContainerTree, Creature, Currency, Transaction } from '@/api/types';
 
 export const signed = (n: number | null | undefined) => (n == null ? '—' : n >= 0 ? `+${n}` : `${n}`);
@@ -152,5 +152,36 @@ export function ContainerView({ c, currencies, depth = 0, onItem }: { c: Contain
       )}
       {c.containers.map((k) => <ContainerView key={k.id} c={k} currencies={currencies} depth={depth + 1} onItem={onItem} />)}
     </div>
+  );
+}
+
+/** A button that opens a file picker for a .json file, parses it, and hands the data on. Bad JSON is reported. */
+export function JsonFileButton({ label, onData, disabled, className = 'btn' }: {
+  label: string; onData: (data: unknown, fileName: string) => void | Promise<void>; disabled?: boolean; className?: string;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState('');
+  return (
+    <>
+      <button type="button" className={className} disabled={disabled} onClick={() => input.current?.click()}>{label}</button>
+      <input
+        ref={input}
+        type="file"
+        accept=".json,application/json"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label={label}
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          setError('');
+          let data: unknown;
+          try { data = JSON.parse(await file.text()); } catch { setError(`${file.name} isn’t valid JSON.`); return; }
+          await onData(data, file.name);
+        }}
+      />
+      {error && <p role="alert" className="text-sm font-semibold text-bad">{error}</p>}
+    </>
   );
 }

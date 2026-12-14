@@ -13,12 +13,14 @@
 - [x] REST CRUD for every object; combat actions; money transfer, exchange, split, trade, item moves; NPC generator.
 - [x] Player-safe views (no DM secrets); role switcher for DMs.
 - [x] Magic-link sign-in, per-campaign roles (DM / player of a character / co-DM), invites by email.
-- [x] Compendium: spell and weapon browser with filters; private content packs labelled "User-created".
+- [x] Compendium: spell and weapon browser with filters; private content packs labelled "User-created"; upload
+      and remove packs from the app.
 - [x] Compendium creatures: SRD 5.2.1 stat blocks (search, CR range, type, size, source), full stat block view,
       pack creatures, and "Add to campaign as NPC" for DMs (reuses `npcs/from-statblock`).
 - [x] Compendium potions: SRD 5.2.1 potions, oils and philters (Open5e category "Potion"), rarity filter; pack
       items with `"type": "Potion"` show up there too.
 - [x] Compendium conditions: the 15 SRD 5.2.1 conditions with full text, searchable by name or text.
+- [x] Campaign import from one JSON file; campaign menu (top right) and an always-visible DM / Player view badge.
 - [x] Seed campaign: 3 players, 5 NPCs, 3 mapped locations (+ an inn), containers, items, an encounter.
 - [x] Tests: 103 back-end tests (derived stats, currency, combat, NPC generator, API, secret filtering, sign-in,
       compendium);

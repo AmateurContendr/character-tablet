@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.deps import current_user
+from app.content import packs
 from app.db import get_session
 from app.models import Membership, User
 from app.services import compendium
@@ -94,11 +95,39 @@ def get_packs():
     return {"packs": p.packs, "errors": p.errors}
 
 
-@router.post("/packs/reload")
-def reload_packs(user: User = Depends(current_user), db: Session = Depends(get_session)):
-    """Re-read the pack files after editing them. Packs are shared by the whole server, so any DM may reload."""
+def _require_any_dm(user: User, db: Session, action: str) -> None:
+    # Packs are shared by the whole server, so any DM may manage them.
     if db.scalar(select(Membership.id).where(Membership.user_id == user.id, Membership.role == "dm")) is None:
-        raise HTTPException(403, "Only a DM can reload content packs")
-    catalog.reload_packs()
+        raise HTTPException(403, f"Only a DM can {action} content packs")
+
+
+def _status():
     p = catalog.packs()
     return {"packs": p.packs, "errors": p.errors}
+
+
+@router.post("/packs/reload")
+def reload_packs(user: User = Depends(current_user), db: Session = Depends(get_session)):
+    """Re-read the pack files after editing them."""
+    _require_any_dm(user, db, "reload")
+    catalog.reload_packs()
+    return _status()
+
+
+@router.post("/packs", status_code=201)
+def add_pack(body: packs.PackFile, user: User = Depends(current_user), db: Session = Depends(get_session)):
+    """Save an uploaded pack into the packs folder. A pack with the same name is replaced."""
+    _require_any_dm(user, db, "add")
+    path = packs.save(body)
+    catalog.reload_packs()
+    return {**_status(), "file": path.name}
+
+
+@router.delete("/packs/{key}", status_code=204)
+def delete_pack(key: str, user: User = Depends(current_user), db: Session = Depends(get_session)):
+    _require_any_dm(user, db, "remove")
+    entry = next((p for p in catalog.packs().packs if p["key"] == key), None)
+    if entry is None:
+        raise HTTPException(404, "Unknown pack")
+    packs.delete_file(entry["file"])
+    catalog.reload_packs()

@@ -72,18 +72,27 @@ the session cookie lasts 30 days.
 - **Inviting players:** DM · Campaign → **Players & access** → enter their email and pick "Player of <character>"
   (or "Co-DM"). They sign in with that email and see only their own character. The server enforces this.
 
+## Importing a campaign
+
+**All campaigns → Import a campaign** creates a campaign from one JSON file: locations, players, NPCs, items and
+a session log. You become its DM. The format is in `docs/campaign-import.md`. Imported characters start with
+default ability scores and level 1, so fill those in from the character editor.
+
 ## Content packs: your own rules, kept private
 
 The bundled data is the SRD 5.2.1 only. To add spells, weapons, items and creatures you own, put JSON files in
 `backend/var/packs/` (gitignored, never committed or published), then press **Reload packs** in the Compendium or
-restart the back end. The format, with a working example, is in `content-packs.example/`. Pack content shows a
+restart the back end. DMs can also use **Add pack file** in the Compendium, which saves the file there for
+you (uploading a pack with the same name replaces it). The format, with a working example, is in `content-packs.example/`. Pack content shows a
 "User-created" badge and can be added to characters like SRD items. Broken files are listed in the Compendium
 instead of stopping the app. Don't commit pack files to a public fork: they are your own copies of content you own.
 
 ## Using it
 
-- **Campaigns** page: your campaigns. DMs open the DM views or preview any player; players open their character.
-- **Viewing as** switcher (top bar, DMs only): preview what a player sees.
+- **Campaign menu** (top right): shows the campaign you're in and switches to another. **All campaigns** in that
+  menu is where you create or import a campaign.
+- **View badge** (top left of the header): **DM view** or **Player view**, always visible. DMs get a **Switch to**
+  menu next to it to preview what any player sees.
 - **Compendium**: browse SRD spells (level, school, class, concentration, ritual), weapons (category,
   property, mastery) creatures (CR range, type, size) with full stat blocks potions (rarity) and conditions, plus anything in your content
   packs. DMs can add a creature to a campaign as an NPC straight from its stat block.
@@ -111,7 +120,8 @@ All routes are under `/api`; interactive docs at `/docs`.
 | NPC generator | `GET /npcgen/options`, `POST /npcgen/generate · reroll`, `POST /campaigns/{id}/npcgen/save` |
 | Player views | `/campaigns/{cid}/as-player/{pid}/sheet · party · npcs · combat · maps` and quick actions |
 | Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout`, `PATCH /auth/me`, `/campaigns/{cid}/members` |
-| Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · potions(/{key}) · conditions · packs`, `POST /compendium/packs/reload` |
+| Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · potions(/{key}) · conditions · packs`, `POST /compendium/packs · packs/reload`, `DELETE /compendium/packs/{key}` |
+| Import | `POST /campaigns/import` (format in `docs/campaign-import.md`) |
 | SRD reference | `/srd/meta · conditions · classes · skills · races · alignments · statblocks · items · spells` |
 
 ## Content and licensing

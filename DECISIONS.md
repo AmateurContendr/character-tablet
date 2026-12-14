@@ -64,3 +64,16 @@
   palette direction only; no other site's logo, fonts, icons or layout. Contrast (WCAG AA, checked): ink on page
   15.2:1, soft ink on page 7.2:1, white on purple 7.6:1, purple on page 6.9:1, field outlines on cards 3.7:1,
   chrome text 13:1. The dark "Candlelit" theme uses the same scheme with a light purple accent (7.8:1).
+
+## Campaign import and the campaign menu
+
+- **Import is one JSON file, all or nothing.** Entries reuse the API's own request models, so an import accepts
+  exactly what the editors accept, and a typo in a field name is rejected instead of silently dropped. Locations
+  and owners are referenced by name, because that's how a DM writes notes.
+- **Item owners can be inferred** from "Gift to X" / "Owner: X" in the description, but only when X is a
+  character in the same file. Otherwise the item goes to the party fund, where the DM can hand it out.
+- **Imported campaigns never enter the repository.** Tests use original placeholder data only.
+- **The campaign you're in is remembered per browser** (localStorage), so the Compendium and About keep the
+  campaign's navigation and the menu still shows where you are.
+- **The view badge sits in the header on every campaign page**, colored differently for DM (accent) and Player
+  (indigo), so the view never depends on reading the URL or the sidebar.
