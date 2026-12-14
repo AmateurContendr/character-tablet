@@ -106,9 +106,22 @@ export interface WeaponRow {
 export interface WeaponDetail extends WeaponRow {
   property_details: { name: string; detail: string; mastery: boolean; desc: string }[]; description: string;
 }
+export interface CreatureRow {
+  key: string; name: string; cr: string; cr_value: number; type: string; size: string; alignment: string;
+  armor_class: number; hit_points: number; source: string; user_created: boolean;
+}
+export interface StatblockEntry { name: string; usage?: string; desc: string }
+export interface CreatureDetail extends CreatureRow {
+  armor_detail: string; hit_dice: string; speed: string; initiative: string;
+  abilities: { ability: string; abbr: string; score: number; mod: string; save: string }[];
+  skills: string[]; vulnerabilities: string; resistances: string; immunities: string; senses: string;
+  passive_perception: number | null; languages: string; experience_points: number | null; proficiency_bonus: string;
+  traits: StatblockEntry[]; actions: StatblockEntry[]; bonus_actions: StatblockEntry[]; reactions: StatblockEntry[];
+  legendary_actions: StatblockEntry[];
+}
 export interface CompendiumFilters {
   spell_levels: number[]; schools: string[]; classes: string[]; weapon_properties: string[]; masteries: string[];
-  sources: string[];
+  creature_types: string[]; sizes: string[]; challenge_ratings: string[]; sources: string[];
 }
 export interface PacksStatus {
   packs: { key: string; name: string; description: string; file: string; counts: Record<string, number> }[];

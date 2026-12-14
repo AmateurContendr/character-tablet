@@ -1,4 +1,4 @@
-"""Spell and weapon browser: one shape for SRD 5.2.1 entries and content-pack entries, with search and filters.
+"""Spell, weapon and creature browser: one shape for SRD 5.2.1 and content-pack entries, with search and filters.
 
 Everything shown comes from the SRD snapshot or the user's own packs (app/content/packs.py); nothing is written
 here. `source` says which: "SRD 5.2.1" or the pack's name (the UI labels pack entries "User-created").
@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.domain import rules
 from app.srd import catalog
 
 SRD_SOURCE = "SRD 5.2.1"
@@ -148,17 +149,162 @@ def search_weapons(
     return sorted(out, key=lambda r: (r["category"] != "Simple", r["name"]))
 
 
+# Size names in the order SRD 5.2.1 stat blocks use them, for sorting the size filter (labels only, no rule).
+_SIZE_ORDER = ("Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan")
+_ACTION_GROUPS = (
+    ("actions", "ACTION"),
+    ("bonus_actions", "BONUS_ACTION"),
+    ("reactions", "REACTION"),
+    ("legendary_actions", "LEGENDARY_ACTION"),
+)
+
+
+def _cr_label(cr: Any) -> str:
+    v = catalog.cr_value(cr)
+    return str(v.numerator) if v.denominator == 1 else f"{v.numerator}/{v.denominator}"
+
+
+def _signed(n: int) -> str:
+    return f"+{n}" if n >= 0 else str(n)
+
+
+def creature_summary(c: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "key": c["key"],
+        "name": c["name"],
+        "cr": _cr_label(c.get("challenge_rating")),
+        "cr_value": float(catalog.cr_value(c.get("challenge_rating"))),
+        "type": _name(c.get("type")),
+        "size": _name(c.get("size")),
+        "alignment": c.get("alignment") or "",
+        "armor_class": c.get("armor_class"),
+        "hit_points": c.get("hit_points"),
+        "source": _source(c),
+        "user_created": not catalog.is_srd(c),
+    }
+
+
+def _speed(sp: dict[str, Any]) -> str:
+    unit = "ft." if (sp.get("unit") or "feet") == "feet" else sp.get("unit")
+    parts = [f"{sp.get('walk') or 0} {unit}"]
+    for mode in ("burrow", "climb", "fly", "swim"):
+        if sp.get(mode):
+            hover = " (hover)" if mode == "fly" and sp.get("hover") else ""
+            parts.append(f"{mode.capitalize()} {sp[mode]} {unit}{hover}")
+    return ", ".join(parts)
+
+
+def _senses(c: dict[str, Any]) -> str:
+    parts = [
+        f"{s.capitalize()} {c[f'{s}_range']} ft."
+        for s in ("blindsight", "darkvision", "tremorsense", "truesight")
+        if c.get(f"{s}_range")
+    ]
+    return ", ".join(parts)
+
+
+def _usage(a: dict[str, Any]) -> str:
+    """Label for the Open5e `usage_limits` field, unless the SRD name already carries it."""
+    u = a.get("usage_limits") or {}
+    name = a.get("name") or ""
+    if not u or "(" in name:
+        return ""
+    if u.get("type") in ("RECHARGE", "RECHARGE_ON_ROLL"):
+        n = u.get("param")
+        return f"Recharge {n}" if n == 6 else f"Recharge {n}–6"
+    if u.get("type") == "PER_DAY":
+        return f"{u.get('param')}/Day"
+    return ""
+
+
+def creature_detail(c: dict[str, Any]) -> dict[str, Any]:
+    scores = c.get("ability_scores") or {}
+    mods = rules.modifiers(scores)
+    saves = c.get("saving_throws_all") or c.get("saving_throws") or {}
+    ri = c.get("resistances_and_immunities") or {}
+    skills = c.get("skill_bonuses") or {}
+    skill_names = {s.key: s.name for s in catalog.rules().skills}
+    actions = sorted(c.get("actions") or [], key=lambda a: a.get("order_in_statblock") or 0)
+    groups: dict[str, list[dict[str, str]]] = {g: [] for g, _ in _ACTION_GROUPS}
+    for g, t in _ACTION_GROUPS:
+        for a in actions:
+            if (a.get("action_type") or "ACTION") == t:
+                groups[g].append({"name": a["name"], "usage": _usage(a), "desc": a.get("desc") or ""})
+    return {
+        **creature_summary(c),
+        "armor_detail": c.get("armor_detail") or "",
+        "hit_dice": c.get("hit_dice") or "",
+        "speed": _speed(c.get("speed") or {}),
+        "initiative": _signed(
+            c.get("initiative_bonus") if c.get("initiative_bonus") is not None else mods["dexterity"]
+        ),
+        "abilities": [
+            {
+                "ability": a,
+                "abbr": catalog.ABILITY_ABBR[a].upper(),
+                "score": scores.get(a, 10),
+                "mod": _signed(mods[a]),
+                "save": _signed(saves.get(a, mods[a])),
+            }
+            for a in catalog.ABILITIES
+        ],
+        "skills": [f"{skill_names.get(k, k)} {_signed(v)}" for k, v in sorted(skills.items())],
+        "vulnerabilities": ri.get("damage_vulnerabilities_display") or "",
+        "resistances": ri.get("damage_resistances_display") or "",
+        "immunities": "; ".join(
+            x for x in (ri.get("damage_immunities_display"), ri.get("condition_immunities_display")) if x
+        ),
+        "senses": _senses(c),
+        "passive_perception": c.get("passive_perception"),
+        "languages": (c.get("languages") or {}).get("as_string") or "",
+        "experience_points": c.get("experience_points"),
+        "proficiency_bonus": _signed(rules.proficiency_bonus_for_cr(c.get("challenge_rating"))),
+        "traits": [{"name": t["name"], "desc": t.get("desc") or ""} for t in c.get("traits") or []],
+        **groups,
+    }
+
+
+def search_creatures(
+    q: str = "", cr_min: str = "", cr_max: str = "", type: str = "", size: str = "", source: str = ""
+) -> list[dict[str, Any]]:
+    lo = catalog.cr_value(cr_min) if cr_min else None
+    hi = catalog.cr_value(cr_max) if cr_max else None
+    ql = q.strip().lower()
+    out = []
+    for c in catalog.creatures().values():
+        row = creature_summary(c)
+        cr = catalog.cr_value(c.get("challenge_rating"))
+        if ql and ql not in row["name"].lower():
+            continue
+        if lo is not None and cr < lo or hi is not None and cr > hi:
+            continue
+        if type and row["type"].lower() != type.lower():
+            continue
+        if size and row["size"].lower() != size.lower():
+            continue
+        if source and row["source"] != source:
+            continue
+        out.append(row)
+    return sorted(out, key=lambda r: r["name"])
+
+
 def filters() -> dict[str, Any]:
     spells = [spell_summary(s) for s in catalog.spells().values()]
     weapons = list(catalog.weapons().values())
     props = sorted({p["name"] for w in weapons for p in _properties(w) if not p["mastery"] and p["name"]})
     masteries = sorted({p["name"] for w in weapons for p in _properties(w) if p["mastery"] and p["name"]})
     sources = [SRD_SOURCE] + [p["name"] for p in catalog.packs().packs]
+    creatures = list(catalog.creatures().values())
+    sizes = {_name(c.get("size")) for c in creatures}
+    crs = sorted({catalog.cr_value(c.get("challenge_rating")) for c in creatures})
     return {
         "spell_levels": sorted({s["level"] for s in spells}),
         "schools": sorted({s["school"] for s in spells if s["school"]}),
         "classes": sorted({c for s in spells for c in s["classes"]}),
         "weapon_properties": props,
         "masteries": masteries,
+        "creature_types": sorted({_name(c.get("type")) for c in creatures}),
+        "sizes": [x for x in _SIZE_ORDER if x in sizes] + sorted(sizes - set(_SIZE_ORDER)),
+        "challenge_ratings": [_cr_label(v) for v in crs],
         "sources": sources,
     }

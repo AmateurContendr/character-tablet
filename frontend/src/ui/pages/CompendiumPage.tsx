@@ -1,14 +1,16 @@
 import { useDeferredValue, useId, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { post, useMutation, useQuery } from '@/api/client';
-import type { CompendiumFilters, PacksStatus, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
+import type { CompendiumFilters, CreatureDetail, CreatureRow, Npc, PacksStatus, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
 import { useAuth } from '@/ui/auth';
-import { ErrorText, Loading, Section, Tabs } from '@/ui/components/common';
+import { cap, ErrorText, Loading, Section, Tabs } from '@/ui/components/common';
 import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader } from '@/ui/components/PageHeader';
 
-type Tab = 'spells' | 'weapons';
-const TABS: { id: Tab; label: string }[] = [{ id: 'spells', label: 'Spells' }, { id: 'weapons', label: 'Weapons' }];
+type Tab = 'spells' | 'weapons' | 'creatures';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'spells', label: 'Spells' }, { id: 'weapons', label: 'Weapons' }, { id: 'creatures', label: 'Creatures' },
+];
 
 function qs(params: Record<string, string | number | boolean | undefined>) {
   const p = new URLSearchParams();
@@ -56,12 +58,12 @@ export default function CompendiumPage() {
   const { tab = 'spells' } = useParams();
   const nav = useNavigate();
   const filters = useQuery<CompendiumFilters>('/api/compendium/filters').data;
-  const current: Tab = tab === 'weapons' ? 'weapons' : 'spells';
+  const current: Tab = tab === 'weapons' || tab === 'creatures' ? tab : 'spells';
   return (
     <div className="space-y-4">
-      <PageHeader title="Compendium" subtitle="Spells and weapons from the 2024 SRD (SRD 5.2.1), plus your own content packs." />
+      <PageHeader title="Compendium" subtitle="Spells, weapons and creatures from the 2024 SRD (SRD 5.2.1), plus your own content packs." />
       <Tabs label="Compendium sections" tabs={TABS} value={current} onChange={(t) => nav(`/compendium/${t}`)} />
-      {!filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : <Weapons f={filters} />}
+      {!filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : current === 'weapons' ? <Weapons f={filters} /> : <Creatures f={filters} />}
       <Packs />
     </div>
   );
@@ -195,6 +197,153 @@ function WeaponItem({ w }: { w: WeaponRow }) {
   );
 }
 
+function Creatures({ f }: { f: CompendiumFilters }) {
+  const [q, setQ] = useState('');
+  const [crMin, setCrMin] = useState('');
+  const [crMax, setCrMax] = useState('');
+  const [type, setType] = useState('');
+  const [size, setSize] = useState('');
+  const [source, setSource] = useState('');
+  const query = useDeferredValue(qs({ q, cr_min: crMin, cr_max: crMax, type, size, source }));
+  const rows = useQuery<CreatureRow[]>(`/api/compendium/creatures${query}`);
+  const crs = f.challenge_ratings.map((c) => ({ value: c, label: c }));
+  return (
+    <Section title={`Creatures${rows.data ? ` (${rows.data.length})` : ''}`}>
+      <div className="mb-3 flex flex-wrap items-end gap-2">
+        <Search label="Search creatures" value={q} onChange={setQ} />
+        <Pick label="CR from" value={crMin} onChange={setCrMin} options={crs} />
+        <Pick label="CR to" value={crMax} onChange={setCrMax} options={crs} />
+        <Pick label="Type" value={type} onChange={setType} options={f.creature_types.map((t) => ({ value: t, label: t }))} />
+        <Pick label="Size" value={size} onChange={setSize} options={f.sizes.map((t) => ({ value: t, label: t }))} />
+        {f.sources.length > 1 && <Pick label="Source" value={source} onChange={setSource} options={f.sources.map((s) => ({ value: s, label: s }))} />}
+      </div>
+      {rows.error && <ErrorText>{rows.error}</ErrorText>}
+      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No creatures match.</p> : (
+        <ul className="divide-y divide-rule" aria-label="Creatures">
+          {rows.data.map((c) => <CreatureItem key={c.key} c={c} />)}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function CreatureItem({ c }: { c: CreatureRow }) {
+  const [open, setOpen] = useState(false);
+  const d = useQuery<CreatureDetail>(open ? `/api/compendium/creatures/${encodeURIComponent(c.key)}` : null).data;
+  return (
+    <li>
+      <button className="flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="font-semibold">{c.name} <SourceBadge source={c.source} user={c.user_created} /></span>
+        <span className="text-sm text-ink-soft">{[`CR ${c.cr}`, `${c.size} ${c.type}`, `AC ${c.armor_class}`, `HP ${c.hit_points}`].join(' · ')}</span>
+      </button>
+      {open && (
+        <div className="mb-3 rounded-lg border border-rule bg-paper-2/40 p-3 text-sm">
+          {!d ? <Loading /> : <><StatblockView d={d} /><AddToCampaign c={d} /></>}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Line({ label, value }: { label: string; value: string | number | null | undefined }) {
+  if (value === '' || value == null) return null;
+  return <p><strong>{label}</strong> {value}</p>;
+}
+
+function Entries({ title, items }: { title: string; items: StatblockEntry[] }) {
+  if (!items.length) return null;
+  return (
+    <section className="mt-3">
+      <h4 className="border-b border-rule font-display text-base font-semibold">{title}</h4>
+      <ul className="mt-1 space-y-2">
+        {items.map((e, i) => (
+          <li key={e.name + i}>
+            <strong><em>{e.name}{e.usage && ` (${e.usage})`}.</em></strong>{' '}
+            <Markdown className="inline [&>*:first-child]:inline" text={e.desc} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** A full stat block, laid out like the SRD 5.2.1 ones. All numbers come from the back end. */
+function StatblockView({ d }: { d: CreatureDetail }) {
+  const xp = d.experience_points != null ? `XP ${d.experience_points.toLocaleString()}; ` : '';
+  const senses = [d.senses, d.passive_perception != null && `Passive Perception ${d.passive_perception}`].filter(Boolean).join('; ');
+  return (
+    <article aria-label={`${d.name} stat block`}>
+      <p className="italic">{[`${d.size} ${d.type}`, d.alignment && cap(d.alignment)].filter(Boolean).join(', ')}</p>
+      <div className="mt-2 space-y-0.5">
+        <p><strong>AC</strong> {d.armor_class}{d.armor_detail && ` (${d.armor_detail})`} <strong className="ml-3">Initiative</strong> {d.initiative}</p>
+        <p><strong>HP</strong> {d.hit_points}{d.hit_dice && ` (${d.hit_dice})`}</p>
+        <p><strong>Speed</strong> {d.speed}</p>
+      </div>
+      <table className="mt-2 w-full max-w-md text-center tabular-nums">
+        <caption className="sr-only">Ability scores, modifiers and saving throws</caption>
+        <thead><tr className="text-xs text-ink-soft"><th scope="col" className="text-left">Ability</th><th scope="col">Score</th><th scope="col">Mod</th><th scope="col">Save</th></tr></thead>
+        <tbody>
+          {d.abilities.map((a) => (
+            <tr key={a.ability} className="border-t border-rule">
+              <th scope="row" className="text-left font-semibold"><abbr title={cap(a.ability)}>{a.abbr}</abbr></th>
+              <td>{a.score}</td><td>{a.mod}</td><td>{a.save}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="mt-2 space-y-0.5">
+        <Line label="Skills" value={d.skills.join(', ')} />
+        <Line label="Vulnerabilities" value={d.vulnerabilities} />
+        <Line label="Resistances" value={d.resistances} />
+        <Line label="Immunities" value={d.immunities} />
+        <Line label="Senses" value={senses} />
+        <Line label="Languages" value={d.languages || 'None'} />
+        <Line label="CR" value={`${d.cr} (${xp}PB ${d.proficiency_bonus})`} />
+        <Line label="Source" value={d.user_created ? `User-created (${d.source})` : d.source} />
+      </div>
+      <Entries title="Traits" items={d.traits} />
+      <Entries title="Actions" items={d.actions} />
+      <Entries title="Bonus Actions" items={d.bonus_actions} />
+      <Entries title="Reactions" items={d.reactions} />
+      <Entries title="Legendary Actions" items={d.legendary_actions} />
+    </article>
+  );
+}
+
+/** DMs can drop a compendium creature into one of their campaigns as an NPC (hostile by default). */
+function AddToCampaign({ c }: { c: CreatureRow }) {
+  const { me } = useAuth();
+  const campaigns = (me?.campaigns ?? []).filter((x) => x.role === 'dm');
+  const [cid, setCid] = useState('');
+  const [added, setAdded] = useState('');
+  const m = useMutation();
+  const id = useId();
+  const first = campaigns[0];
+  if (!first) return null;
+  const target = cid || String(first.id);
+  const add = async () => {
+    const npc = await m.run(() => post<Npc>(`/api/campaigns/${target}/npcs/from-statblock`, { statblock_key: c.key }));
+    if (npc) setAdded(`Added ${npc.name} to ${campaigns.find((x) => String(x.id) === target)?.name ?? 'the campaign'} as an NPC.`);
+  };
+  return (
+    <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-rule pt-3">
+      {campaigns.length > 1 && (
+        <div className="min-w-[10rem]">
+          <label className="label" htmlFor={id}>Campaign</label>
+          <select id={id} className="field mt-1" value={target} onChange={(e) => { setCid(e.target.value); setAdded(''); }}>
+            {campaigns.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        </div>
+      )}
+      <button className="btn" disabled={m.busy} onClick={() => void add()}>
+        Add to {campaigns.length > 1 ? 'campaign' : first.name} as NPC
+      </button>
+      <p role="status" className="text-sm">{added}</p>
+      <ErrorText>{m.error}</ErrorText>
+    </div>
+  );
+}
+
 /** Personal content packs loaded on this server, any problems with them, and (for DMs) a reload button. */
 function Packs() {
   const status = useQuery<PacksStatus>('/api/compendium/packs');
@@ -206,13 +355,13 @@ function Packs() {
     <Section title="Your content packs" actions={isAnyDm && <button className="btn" disabled={m.busy} onClick={() => void m.run(() => post('/api/compendium/packs/reload'))}>Reload packs</button>}>
       {!data.packs.length && !data.errors.length && (
         <p className="text-sm text-ink-soft">
-          None loaded. To add your own spells, weapons and items (for example from books you own), put a pack file in
+          None loaded. To add your own spells, weapons, items and creatures (for example from books you own), put a pack file in
           <code> backend/var/packs/</code> on the computer running the app. See <code>content-packs.example/README.md</code>.
         </p>
       )}
       <ul className="space-y-1 text-sm">
         {data.packs.map((p) => (
-          <li key={p.key}><strong>{p.name}</strong> ({p.file}): {p.counts.spells} spells, {p.counts.weapons} weapons, {p.counts.items} items</li>
+          <li key={p.key}><strong>{p.name}</strong> ({p.file}): {p.counts.spells} spells, {p.counts.weapons} weapons, {p.counts.items} items, {p.counts.creatures ?? 0} creatures</li>
         ))}
       </ul>
       {data.errors.map((e) => (

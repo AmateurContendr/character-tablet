@@ -74,7 +74,7 @@ the session cookie lasts 30 days.
 
 ## Content packs: your own rules, kept private
 
-The bundled data is the SRD 5.2.1 only. To add spells, weapons and items you own, put JSON files in
+The bundled data is the SRD 5.2.1 only. To add spells, weapons, items and creatures you own, put JSON files in
 `backend/var/packs/` (gitignored, never committed or published), then press **Reload packs** in the Compendium or
 restart the back end. The format, with a working example, is in `content-packs.example/`. Pack content shows a
 "User-created" badge and can be added to characters like SRD items. Broken files are listed in the Compendium
@@ -84,8 +84,9 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
 
 - **Campaigns** page: your campaigns. DMs open the DM views or preview any player; players open their character.
 - **Viewing as** switcher (top bar, DMs only): preview what a player sees.
-- **Compendium**: browse SRD spells (level, school, class, concentration, ritual) and weapons (category,
-  property, mastery), plus anything in your content packs.
+- **Compendium**: browse SRD spells (level, school, class, concentration, ritual), weapons (category,
+  property, mastery) and creatures (CR range, type, size) with full stat blocks, plus anything in your content
+  packs. DMs can add a creature to a campaign as an NPC straight from its stat block.
 - **DM · Campaign**: party, NPC library (search + tags), NPC generator, map (upload an image, drop pins, select a
   pin for location details, items and NPCs there, sub-maps), party fund and loot log, campaign notes, currencies.
 - **DM · Combat**: every PC's HP, AC, passive Perception and spell save DC; initiative mixing PCs and NPCs; quick
@@ -110,7 +111,7 @@ All routes are under `/api`; interactive docs at `/docs`.
 | NPC generator | `GET /npcgen/options`, `POST /npcgen/generate · reroll`, `POST /campaigns/{id}/npcgen/save` |
 | Player views | `/campaigns/{cid}/as-player/{pid}/sheet · party · npcs · combat · maps` and quick actions |
 | Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout`, `PATCH /auth/me`, `/campaigns/{cid}/members` |
-| Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · packs`, `POST /compendium/packs/reload` |
+| Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · packs`, `POST /compendium/packs/reload` |
 | SRD reference | `/srd/meta · conditions · classes · skills · races · alignments · statblocks · items · spells` |
 
 ## Content and licensing

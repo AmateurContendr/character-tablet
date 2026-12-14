@@ -6,7 +6,7 @@ snapshot text and names its SRD source, so no rule number is typed in from memor
 
 Two numbers are not in Open5e's srd-2024 copy (it has no Equipment "Coins" table and no Rules Glossary):
 coin values and the concentration DC. Those come from SRD 5.1 rules saved in srd51_supplement.json.
-Personal content packs (app/srd/packs.py) are merged on top of the SRD lists by the functions below.
+Personal content packs (app/content/packs.py) are merged on top of the SRD lists by the functions below.
 """
 
 from __future__ import annotations
@@ -316,7 +316,10 @@ def condition_names() -> list[str]:
 
 @cache
 def creatures() -> dict[str, dict[str, Any]]:
-    return {c["key"]: c for c in raw("creatures")}
+    """SRD stat blocks plus content-pack creatures (same Open5e shape; pack entries carry a `pack` name)."""
+    out = {c["key"]: c for c in raw("creatures")}
+    out.update({c["key"]: c for c in packs().creatures})
+    return out
 
 
 @cache
@@ -329,7 +332,7 @@ def packs():  # -> app.content.packs.Packs
 
 def reload_packs() -> None:
     """Re-read the content pack files (after the user edits them)."""
-    for f in (packs, items_catalog, spells, weapons):
+    for f in (packs, items_catalog, spells, weapons, creatures):
         f.cache_clear()
 
 

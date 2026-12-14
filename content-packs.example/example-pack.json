@@ -6,7 +6,10 @@
       "name": "Lantern Thread",
       "level": 1,
       "school": "Evocation",
-      "classes": ["Wizard", "Bard"],
+      "classes": [
+        "Wizard",
+        "Bard"
+      ],
       "casting_time": "Action",
       "range": "60 feet",
       "components": "V, S, M (a strand of waxed string)",
@@ -24,7 +27,10 @@
       "kind": "melee",
       "damage": "1d8",
       "damage_type": "Bludgeoning",
-      "properties": ["Reach", "Two-Handed"],
+      "properties": [
+        "Reach",
+        "Two-Handed"
+      ],
       "mastery": "Topple",
       "cost_gp": 12,
       "weight": 5,
@@ -40,6 +46,60 @@
       "cost_gp": 0,
       "weight": 1,
       "description": "Its needle points toward the nearest body of salt water."
+    }
+  ],
+  "creatures": [
+    {
+      "name": "Brasswing Moth",
+      "size": "tiny",
+      "type": "Construct",
+      "alignment": "unaligned",
+      "armor_class": 13,
+      "armor_detail": "brass plating",
+      "hit_points": 7,
+      "hit_dice": "3d4",
+      "speed": {
+        "walk": 5,
+        "fly": 40
+      },
+      "hover": true,
+      "challenge_rating": "1/8",
+      "experience_points": 25,
+      "abilities": {
+        "strength": 3,
+        "dexterity": 16,
+        "constitution": 10,
+        "intelligence": 3,
+        "wisdom": 12,
+        "charisma": 5
+      },
+      "skills": {
+        "perception": 3
+      },
+      "senses": {
+        "darkvision": 30
+      },
+      "languages": "None",
+      "damage_immunities": "Poison",
+      "condition_immunities": "Poisoned",
+      "traits": [
+        {
+          "name": "Glow",
+          "description": "The moth sheds dim light in a 5-foot radius."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Singe",
+          "kind": "action",
+          "description": "Melee Attack Roll: +5, reach 5 ft. 2 (1d4) Fire damage."
+        },
+        {
+          "name": "Flit",
+          "kind": "bonus_action",
+          "description": "The moth flies up to half its Fly Speed."
+        }
+      ]
     }
   ]
 }

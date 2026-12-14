@@ -22,8 +22,10 @@
 - **Multiclassing** isn't supported (one class per player).
 
 ## App
+- **Creature stat blocks** in the Compendium show what Open5e's `srd-2024` copy has. It has no "Legendary Action
+  Uses" count, lair notes or Gear line, so those are missing; legendary actions themselves are listed.
 - **Sign-in email** needs your own SMTP server; without one, links are printed in the back-end console.
-- **Content packs** cover spells, weapons and items only (not classes, species, monsters or rules), and pack files
+- **Content packs** cover spells, weapons, items and creatures (not classes, species or rules), and pack files
   are trusted: anyone who can write to `backend/var/packs/` controls what they contain.
 - No HTTPS of its own: put it behind a TLS proxy before exposing it to the internet. The cookie gets the Secure
   flag only when the app sees the request as HTTPS (run uvicorn with `--proxy-headers` behind the proxy).

@@ -1,7 +1,7 @@
 """Personal content packs.
 
 A pack is a JSON file in CONTENT_PACKS_DIR (default: backend/var/packs/, which git ignores). It holds the user's
-own spells, weapons and items, for example content from books they own. Packs are never committed, never sent
+own spells, weapons, items and creatures, for example content from books they own. Packs are never committed, never sent
 anywhere, and are shown in the app as "User-created" with the pack's name, apart from the SRD.
 
 Pack entries are written in a simple format (see content-packs.example/ in the repository) and converted here
@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.db import DATA_DIR
 
@@ -72,12 +72,102 @@ class PackItem(_Strict):
     description: str = ""
 
 
+class PackTrait(_Strict):
+    name: str = Field(min_length=1, max_length=120)
+    description: str = ""
+
+
+class PackAction(PackTrait):
+    kind: Literal["action", "bonus_action", "reaction", "legendary_action"] = "action"
+
+
+class PackAbilities(_Strict):
+    strength: int = Field(default=10, ge=1, le=30)
+    dexterity: int = Field(default=10, ge=1, le=30)
+    constitution: int = Field(default=10, ge=1, le=30)
+    intelligence: int = Field(default=10, ge=1, le=30)
+    wisdom: int = Field(default=10, ge=1, le=30)
+    charisma: int = Field(default=10, ge=1, le=30)
+
+
+SIZES = ("tiny", "small", "medium", "large", "huge", "gargantuan")
+SENSES = ("blindsight", "darkvision", "tremorsense", "truesight")
+SPEEDS = ("walk", "burrow", "climb", "fly", "swim")
+
+
+class PackCreature(_Strict):
+    """A stat block. Bonuses (saving throws, skills, initiative) are the totals printed in the stat block; any
+    left out are the plain ability modifier. Modifiers and passive Perception are worked out by the app."""
+
+    name: str = Field(min_length=1, max_length=120)
+    size: Literal["tiny", "small", "medium", "large", "huge", "gargantuan"] = "medium"
+    type: str = Field(default="Humanoid", min_length=1, max_length=40)
+    alignment: str = ""
+    armor_class: int = Field(default=10, ge=0, le=40)
+    armor_detail: str = ""
+    hit_points: int = Field(default=1, ge=1, le=9999)
+    hit_dice: str = ""
+    speed: dict[str, int] = {"walk": 30}
+    hover: bool = False
+    challenge_rating: str = Field(default="0", pattern=r"^(0|1/8|1/4|1/2|[1-9]\d?)$")
+    experience_points: int | None = Field(default=None, ge=0)
+    abilities: PackAbilities = PackAbilities()
+    saving_throws: dict[str, int] = {}
+    skills: dict[str, int] = {}
+    initiative: int | None = None
+    senses: dict[str, int] = {}
+    languages: str = ""
+    damage_vulnerabilities: str = ""
+    damage_resistances: str = ""
+    damage_immunities: str = ""
+    condition_immunities: str = ""
+    traits: list[PackTrait] = []
+    actions: list[PackAction] = []
+
+    @field_validator("speed")
+    @classmethod
+    def _speed(cls, v: dict[str, int]) -> dict[str, int]:
+        bad = sorted(set(v) - set(SPEEDS))
+        if bad:
+            raise ValueError(f"Unknown speed {bad}; use {', '.join(SPEEDS)}")
+        return v
+
+    @field_validator("senses")
+    @classmethod
+    def _senses(cls, v: dict[str, int]) -> dict[str, int]:
+        bad = sorted(set(v) - set(SENSES))
+        if bad:
+            raise ValueError(f"Unknown sense {bad}; use {', '.join(SENSES)}")
+        return v
+
+    @field_validator("saving_throws")
+    @classmethod
+    def _saves(cls, v: dict[str, int]) -> dict[str, int]:
+        bad = sorted(set(v) - set(ABILITY_NAMES))
+        if bad:
+            raise ValueError(f"Unknown ability {bad}; use full names such as 'dexterity'")
+        return v
+
+    @field_validator("skills")
+    @classmethod
+    def _skills(cls, v: dict[str, int]) -> dict[str, int]:
+        from app.srd import catalog
+
+        known = {s.key for s in catalog.rules().skills}
+        out = {k.strip().lower().replace(" ", "_"): b for k, b in v.items()}
+        bad = sorted(set(out) - known)
+        if bad:
+            raise ValueError(f"Unknown skill {bad}; use names such as 'perception' or 'sleight_of_hand'")
+        return out
+
+
 class PackFile(_Strict):
     name: str = Field(min_length=1, max_length=80)
     description: str = ""
     spells: list[PackSpell] = []
     weapons: list[PackWeapon] = []
     items: list[PackItem] = []
+    creatures: list[PackCreature] = []
 
 
 @dataclass
@@ -87,6 +177,7 @@ class Packs:
     spells: list[dict[str, Any]] = field(default_factory=list)
     weapons: list[dict[str, Any]] = field(default_factory=list)
     items: list[dict[str, Any]] = field(default_factory=list)
+    creatures: list[dict[str, Any]] = field(default_factory=list)
 
 
 def slug(text: str) -> str:
@@ -185,6 +276,65 @@ def _item(pack: str, doc: str, i: PackItem) -> dict[str, Any]:
     return out
 
 
+def _creature(pack: str, doc: str, c: PackCreature) -> dict[str, Any]:
+    """Convert to the Open5e creature shape the SRD snapshot uses, so stat block code treats both alike."""
+    from app.domain import rules
+
+    scores = c.abilities.model_dump()
+    mods = rules.modifiers(scores)
+    saves = {a: c.saving_throws.get(a, mods[a]) for a in ABILITY_NAMES}
+    perception = c.skills.get("perception", mods["wisdom"])
+    action_types = {"action": "ACTION", "bonus_action": "BONUS_ACTION", "reaction": "REACTION"}
+    action_types["legendary_action"] = "LEGENDARY_ACTION"
+
+    def named(text: str) -> list[dict[str, str]]:
+        return [{"name": n.strip(), "key": slug(n)} for n in text.split(",") if n.strip()]
+
+    speed: dict[str, Any] = {"walk": 0, "unit": "feet", **c.speed}
+    if c.hover:
+        speed["hover"] = True
+    return {
+        "key": f"{doc}_{slug(c.name)}",
+        "document": doc,
+        "pack": pack,
+        "name": c.name,
+        "type": {"name": c.type, "key": slug(c.type)},
+        "size": {"name": c.size.capitalize(), "key": c.size},
+        "challenge_rating": c.challenge_rating,
+        "speed": speed,
+        "alignment": c.alignment,
+        "languages": {"as_string": c.languages, "data": []},
+        "armor_class": c.armor_class,
+        "armor_detail": c.armor_detail,
+        "hit_points": c.hit_points,
+        "hit_dice": c.hit_dice,
+        "experience_points": c.experience_points,
+        "ability_scores": scores,
+        "modifiers": mods,
+        "initiative_bonus": c.initiative if c.initiative is not None else mods["dexterity"],
+        "saving_throws": saves,
+        "saving_throws_all": saves,
+        "skill_bonuses": dict(c.skills),
+        "passive_perception": rules.passive_score(perception),
+        "resistances_and_immunities": {
+            "damage_vulnerabilities_display": c.damage_vulnerabilities,
+            "damage_vulnerabilities": named(c.damage_vulnerabilities),
+            "damage_resistances_display": c.damage_resistances,
+            "damage_resistances": named(c.damage_resistances),
+            "damage_immunities_display": c.damage_immunities,
+            "damage_immunities": named(c.damage_immunities),
+            "condition_immunities_display": c.condition_immunities,
+            "condition_immunities": named(c.condition_immunities),
+        },
+        **{f"{s}_range": c.senses.get(s) for s in SENSES},
+        "traits": [{"name": t.name, "desc": t.description} for t in c.traits],
+        "actions": [
+            {"name": a.name, "desc": a.description, "action_type": action_types[a.kind], "order_in_statblock": i}
+            for i, a in enumerate(c.actions)
+        ],
+    }
+
+
 def load(directory: Path | None = None) -> Packs:
     """Read every *.json pack in the directory. A broken pack is reported, not fatal."""
     d = directory or PACKS_DIR
@@ -206,21 +356,30 @@ def load(directory: Path | None = None) -> Packs:
         spells = [_spell(data.name, doc, s) for s in data.spells]
         weapons = [_weapon(data.name, doc, w) for w in data.weapons]
         items = [_item(data.name, doc, i) for i in data.items]
+        creatures = [_creature(data.name, doc, c) for c in data.creatures]
         keys = [x["key"] for x in spells] + [x["item"]["key"] for x in weapons] + [x["key"] for x in items]
         dupes = sorted({k for k in keys if keys.count(k) > 1})
+        ckeys = [x["key"] for x in creatures]
+        dupes += sorted({k for k in ckeys if ckeys.count(k) > 1})
         if dupes:
             out.errors.append({"file": path.name, "error": f"Duplicate names in pack: {', '.join(dupes)}"})
             continue
         out.spells += spells
         out.weapons += [w["weapon"] for w in weapons]
         out.items += [w["item"] for w in weapons] + items
+        out.creatures += creatures
         out.packs.append(
             {
                 "key": doc,
                 "name": data.name,
                 "description": data.description,
                 "file": path.name,
-                "counts": {"spells": len(spells), "weapons": len(weapons), "items": len(items)},
+                "counts": {
+                    "spells": len(spells),
+                    "weapons": len(weapons),
+                    "items": len(items),
+                    "creatures": len(creatures),
+                },
             }
         )
     return out

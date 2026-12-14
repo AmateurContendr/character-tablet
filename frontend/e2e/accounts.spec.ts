@@ -62,3 +62,22 @@ test('compendium: search spells and weapons and read the details', async ({ page
   await expect(page.getByText('Mastery: Sap.')).toBeVisible();
   await expect(page.getByText(/Versatile \(1d10\)/).first()).toBeVisible();
 });
+
+test('compendium: filter creatures, read a stat block and add it to a campaign', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/compendium/creatures');
+  await page.getByLabel('Type').selectOption('Dragon');
+  await page.getByLabel('CR from').selectOption('17');
+  await page.getByLabel('CR to').selectOption('17');
+  await page.getByRole('button', { name: /^Adult Red Dragon/ }).click();
+  const sb = page.getByRole('article', { name: 'Adult Red Dragon stat block' });
+  await expect(sb.getByRole('heading', { name: 'Legendary Actions' })).toBeVisible();
+  await expect(sb.getByText(/Fire Breath \(Recharge 5–6\)/)).toBeVisible();
+  await expect(sb.getByText(/Passive Perception 23/)).toBeVisible();
+  await page.getByRole('button', { name: /as NPC$/ }).click();
+  await expect(page.getByText(/Added Adult Red Dragon to .* as an NPC\./)).toBeVisible();
+
+  // Clean up so the other device project starts from the same campaign.
+  const npcs = await apiCall<{ id: number; name: string }[]>(page, 'GET', '/api/campaigns/1/npcs?q=Adult Red Dragon');
+  for (const n of npcs) await apiCall(page, 'DELETE', `/api/creatures/${n.id}`);
+});

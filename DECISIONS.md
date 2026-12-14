@@ -52,3 +52,8 @@
 - **Existing campaigns are claimed by the first sign-in**, so upgrading doesn't lock the owner out.
 - **Content packs are files, not database rows**: easy to keep private, back up, and share with a friend you trust,
   and they never mix with the SRD snapshot. They are validated strictly and labelled "User-created".
+- **Pack creatures use the Open5e creature shape**: `app/content/packs.py` converts them, so the compendium, the
+  NPC picker and `npcs/from-statblock` treat SRD and pack stat blocks alike. Pack authors type the printed bonuses;
+  the app derives ability modifiers and passive Perception, and fills missing saves/skills with the modifier.
+- **Compendium stat block numbers** are taken from the snapshot as printed (AC, HP, saves, XP, passive Perception);
+  modifiers come from `rules.modifiers` and the proficiency bonus from the CR table read back from the stat blocks.

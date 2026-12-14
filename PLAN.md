@@ -14,6 +14,8 @@
 - [x] Player-safe views (no DM secrets); role switcher for DMs.
 - [x] Magic-link sign-in, per-campaign roles (DM / player of a character / co-DM), invites by email.
 - [x] Compendium: spell and weapon browser with filters; private content packs labelled "User-created".
+- [x] Compendium creatures: SRD 5.2.1 stat blocks (search, CR range, type, size, source), full stat block view,
+      pack creatures, and "Add to campaign as NPC" for DMs (reuses `npcs/from-statblock`).
 - [x] Seed campaign: 3 players, 5 NPCs, 3 mapped locations (+ an inn), containers, items, an encounter.
 - [x] Tests: 103 back-end tests (derived stats, currency, combat, NPC generator, API, secret filtering, sign-in,
       compendium);

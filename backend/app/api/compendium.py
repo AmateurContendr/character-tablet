@@ -1,4 +1,4 @@
-"""Spell and weapon browser (SRD 5.2.1 plus personal content packs) and content-pack status."""
+"""Spell, weapon and creature browser (SRD 5.2.1 plus personal content packs) and content-pack status."""
 
 from __future__ import annotations
 
@@ -52,6 +52,22 @@ def get_weapon(key: str):
     if not w:
         raise HTTPException(404, "Unknown weapon")
     return compendium.weapon_detail(w)
+
+
+@router.get("/creatures")
+def list_creatures(q: str = "", cr_min: str = "", cr_max: str = "", type: str = "", size: str = "", source: str = ""):
+    try:
+        return compendium.search_creatures(q, cr_min, cr_max, type, size, source)
+    except (ValueError, ZeroDivisionError):
+        raise HTTPException(422, "Challenge rating must be a number such as 2 or 1/4") from None
+
+
+@router.get("/creatures/{key}")
+def get_creature(key: str):
+    c = catalog.creatures().get(key)
+    if not c:
+        raise HTTPException(404, "Unknown creature")
+    return compendium.creature_detail(c)
 
 
 @router.get("/packs")

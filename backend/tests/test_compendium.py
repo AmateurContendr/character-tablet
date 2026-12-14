@@ -57,7 +57,7 @@ def test_content_pack_entries_are_merged_and_labelled(client, pack_dir):
     shutil.copy(EXAMPLE, pack_dir / "example.json")
     catalog.reload_packs()
     p = client.get("/api/compendium/packs").json()
-    assert p["errors"] == [] and p["packs"][0]["counts"] == {"spells": 1, "weapons": 1, "items": 1}
+    assert p["errors"] == [] and p["packs"][0]["counts"] == {"spells": 1, "weapons": 1, "items": 1, "creatures": 1}
     spell = next(r for r in client.get("/api/compendium/spells", params={"q": "lantern"}).json())
     assert spell["source"] == "Example Pack" and spell["user_created"] and spell["ritual"]
     detail = client.get(f"/api/compendium/spells/{spell['key']}").json()
@@ -79,3 +79,50 @@ def test_broken_pack_is_reported_not_fatal(client, pack_dir):
     p = client.get("/api/compendium/packs").json()
     assert [x["name"] for x in p["packs"]] == ["Example Pack"]
     assert p["errors"][0]["file"] == "bad.json" and "levl" in p["errors"][0]["error"]
+
+
+def test_creature_search_filters_and_detail(client):
+    rows = client.get("/api/compendium/creatures").json()
+    assert len(rows) == len(catalog.raw("creatures"))
+    assert all(r["source"] == "SRD 5.2.1" and not r["user_created"] for r in rows)
+    low = client.get("/api/compendium/creatures", params={"cr_min": "1/4", "cr_max": "1/2", "type": "Humanoid"}).json()
+    assert low and all(0.25 <= r["cr_value"] <= 0.5 and r["type"] == "Humanoid" for r in low)
+    huge = client.get("/api/compendium/creatures", params={"size": "Huge", "q": "dragon"}).json()
+    assert "Adult Red Dragon" in [r["name"] for r in huge] and all(r["size"] == "Huge" for r in huge)
+    assert client.get("/api/compendium/creatures", params={"cr_min": "x"}).status_code == 422
+    f = client.get("/api/compendium/filters").json()
+    assert "Dragon" in f["creature_types"] and f["sizes"][0] == "Small" and f["challenge_ratings"][:2] == ["0", "1/8"]
+
+    d = client.get("/api/compendium/creatures/srd-2024_adult-red-dragon").json()
+    raw = catalog.creatures()["srd-2024_adult-red-dragon"]
+    assert d["armor_class"] == raw["armor_class"] and d["hit_dice"] == raw["hit_dice"] and d["cr"] == "17"
+    wis = next(a for a in d["abilities"] if a["abbr"] == "WIS")
+    assert wis["score"] == raw["ability_scores"]["wisdom"] and wis["save"] == f"+{raw['saving_throws']['wisdom']}"
+    assert d["passive_perception"] == raw["passive_perception"] and d["experience_points"] == raw["experience_points"]
+    assert {"actions", "bonus_actions", "reactions", "legendary_actions"} <= d.keys()
+    assert d["legendary_actions"] and any(a["usage"].startswith("Recharge") for a in d["actions"])
+    assert client.get("/api/compendium/creatures/nope").status_code == 404
+
+
+def test_pack_creatures_are_merged_and_can_become_npcs(client, pack_dir):
+    shutil.copy(EXAMPLE, pack_dir / "example.json")
+    catalog.reload_packs()
+    rows = client.get("/api/compendium/creatures", params={"source": "Example Pack"}).json()
+    assert [r["name"] for r in rows] == ["Brasswing Moth"] and rows[0]["user_created"] and rows[0]["cr"] == "1/8"
+    d = client.get(f"/api/compendium/creatures/{rows[0]['key']}").json()
+    assert d["speed"] == "5 ft., Fly 40 ft. (hover)" and d["senses"] == "Darkvision 30 ft."
+    dex = next(a for a in d["abilities"] if a["abbr"] == "DEX")
+    assert dex["mod"] == "+3" and dex["save"] == "+3" and d["initiative"] == "+3"
+    assert d["passive_perception"] == 13 and [a["name"] for a in d["bonus_actions"]] == ["Flit"]
+    cid = client.post("/api/campaigns", json={"name": "C"}).json()["id"]
+    npc = client.post(f"/api/campaigns/{cid}/npcs/from-statblock", json={"statblock_key": rows[0]["key"]}).json()
+    assert npc["name"] == "Brasswing Moth" and npc["max_hp"] == 7 and npc["armor_class"] == 13
+
+
+def test_bad_pack_creature_is_reported(client, pack_dir):
+    (pack_dir / "bad.json").write_text(
+        json.dumps({"name": "Bad", "creatures": [{"name": "X", "skills": {"flying": 2}}]})
+    )
+    catalog.reload_packs()
+    p = client.get("/api/compendium/packs").json()
+    assert p["packs"] == [] and "Unknown skill" in p["errors"][0]["error"]

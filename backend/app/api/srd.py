@@ -69,7 +69,15 @@ def statblocks(q: str = "", humanoid_only: bool = False, limit: int = 50):
             continue
         if q and q.lower() not in c["name"].lower():
             continue
-        out.append({"key": c["key"], "name": c["name"], "cr": c["challenge_rating"], "type": c["type"]["name"]})
+        out.append(
+            {
+                "key": c["key"],
+                "name": c["name"],
+                "cr": float(catalog.cr_value(c["challenge_rating"])),
+                "type": c["type"]["name"],
+                "user_created": not catalog.is_srd(c),
+            }
+        )
     return sorted(out, key=lambda x: x["name"])[:limit]
 
 
