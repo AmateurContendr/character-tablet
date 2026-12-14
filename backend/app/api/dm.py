@@ -50,7 +50,7 @@ def commit(db: Session):
 
 
 def seed_currencies(db: Session, campaign: Campaign) -> None:
-    # SRD 5.1 › Equipment › Coins › Standard Exchange Rates (rules srd_coins_exchange-rates): cp, sp, ep, gp, pp.
+    # SRD 5.1 › Equipment › Coins › Standard Exchange Rates (srd51_supplement: srd_coins_exchange-rates).
     r = catalog.rules()
     for abbr, value in sorted(r.coin_values_cp.items(), key=lambda kv: kv[1]):
         db.add(
@@ -720,7 +720,7 @@ def srd_item_fields(key: str) -> dict[str, Any]:
     entry = catalog.items_catalog().get(key)
     if entry is None:
         raise HTTPException(422, "Unknown SRD item")
-    # Open5e v2 item `cost` is in gold pieces; converted with the SRD 5.1 coin table's gp value in copper.
+    # Open5e v2 item `cost` is in gold pieces; converted with the coin table's gp value in copper.
     gp = catalog.rules().coin_values_cp["gp"]
     cost = entry.get("cost")
     value_cp = int(round(float(cost) * gp)) if cost not in (None, "") else 0

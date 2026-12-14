@@ -5,7 +5,7 @@
 export const APP_NAME = 'Character Tablet';
 export const APP_SHORT_NAME = 'Char Tablet';
 export const APP_DESCRIPTION =
-  'A campaign manager for the DM and players: party, NPCs, maps, money and combat. Works with the 2014 SRD rules. Unofficial fan tool.';
+  'A campaign manager for the DM and players: party, NPCs, maps, money and combat. Works with the 2024 SRD rules. Unofficial fan tool.';
 
 /** AGPL-3.0: the footer always links to the source. Override with VITE_SOURCE_CODE_URL at build time. */
 export const SOURCE_CODE_URL: string =
@@ -21,10 +21,14 @@ export const THEME_COLOR = '#6b2f1a';
 export const BACKGROUND_COLOR = '#f4ead5';
 
 /**
- * CC-BY-4.0 attribution for SRD 5.1, in the wording Wizards of the Coast publishes for it. Do not edit.
- * (The same text is served by GET /api/srd/meta from backend/app/config.py.)
+ * CC-BY-4.0 attributions, in the wording Wizards of the Coast publishes for each SRD. Do not edit.
+ * Most content is SRD 5.2.1; the coin values and concentration DC come from SRD 5.1, so both are credited.
+ * (The same texts are served by GET /api/srd/meta from backend/app/config.py.)
  */
 export const SRD_ATTRIBUTION =
+  'This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.';
+
+export const SRD51_ATTRIBUTION =
   'This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.';
 
-export const UNOFFICIAL_DISCLAIMER = `${APP_NAME} is an unofficial fan tool. It is not affiliated with, endorsed, sponsored, or approved by Wizards of the Coast LLC. It works with the 2014 SRD rules (SRD 5.1).`;
+export const UNOFFICIAL_DISCLAIMER = `${APP_NAME} is an unofficial fan tool. It is not affiliated with, endorsed, sponsored, or approved by Wizards of the Coast LLC. It works with the 2024 SRD rules (SRD 5.2.1).`;

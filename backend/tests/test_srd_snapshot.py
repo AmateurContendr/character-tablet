@@ -1,14 +1,15 @@
-"""The bundled data must be SRD 5.1 (Open5e srd-2014) and nothing else."""
+"""The bundled data must be SRD 5.2.1 (Open5e srd-2024) and nothing else, apart from the two named SRD 5.1 rules
+in srd51_supplement.json."""
 
 import json
 
 from app.srd import catalog
 
 
-def test_meta_names_the_srd_51_document():
+def test_meta_names_the_srd_521_document():
     meta = catalog.meta()
-    assert meta["documentKey"] == "srd-2014"
-    assert meta["documentName"] == "System Reference Document 5.1"
+    assert meta["documentKey"] == "srd-2024"
+    assert meta["documentName"] == "System Reference Document 5.2"
     assert meta["publisher"] == "Wizards of the Coast"
     assert meta["license"] == "CC-BY-4.0"
 
@@ -25,15 +26,22 @@ def _walk_docs(obj):
             yield from _walk_docs(v)
 
 
-def test_every_entry_is_from_srd_2014():
+def test_every_entry_is_from_srd_2024():
     for path in sorted(catalog.DATA.glob("*.json")):
-        if path.name == "meta.json":
+        if path.name in ("meta.json", "srd51_supplement.json"):
             continue
         entries = json.loads(path.read_text())
         assert entries, path.name
         for e in entries:
-            assert e["document"] == "srd-2014", (path.name, e.get("key"))
-            assert set(_walk_docs(e)) <= {"srd-2014"}, (path.name, e.get("key"))
+            assert e["document"] == "srd-2024", (path.name, e.get("key"))
+            assert set(_walk_docs(e)) <= {"srd-2024"}, (path.name, e.get("key"))
+
+
+def test_supplement_holds_only_the_two_named_srd_51_rules():
+    entries = json.loads((catalog.DATA / "srd51_supplement.json").read_text())
+    assert sorted(e["key"] for e in entries) == ["srd_coins_exchange-rates", "srd_spellcasting_duration"]
+    for e in entries:
+        assert e["document"] == "srd-2014" and set(_walk_docs(e)) == {"srd-2014"}
 
 
 def test_core_tables_parse():
@@ -43,3 +51,4 @@ def test_core_tables_parse():
     assert sorted(r.pb_by_level) == list(range(1, 21))
     assert len(catalog.classes()) == 12
     assert len(catalog.condition_names()) == 15
+    assert len(catalog.species()) == 9

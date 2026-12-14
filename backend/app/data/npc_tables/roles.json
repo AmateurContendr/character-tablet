@@ -1,17 +1,171 @@
 {
-  "commoner":    {"label": "Commoner",    "statblocks": ["srd_commoner"], "classes": []},
-  "merchant":    {"label": "Merchant",    "statblocks": ["srd_commoner", "srd_noble"], "classes": []},
-  "innkeeper":   {"label": "Innkeeper",   "statblocks": ["srd_commoner"], "classes": []},
-  "guard":       {"label": "Guard",       "statblocks": ["srd_guard", "srd_veteran", "srd_knight"], "classes": ["srd_fighter", "srd_paladin"]},
-  "soldier":     {"label": "Soldier",     "statblocks": ["srd_guard", "srd_veteran", "srd_gladiator"], "classes": ["srd_fighter"]},
-  "noble":       {"label": "Noble",       "statblocks": ["srd_noble", "srd_knight"], "classes": ["srd_paladin", "srd_bard"]},
-  "priest":      {"label": "Priest",      "statblocks": ["srd_acolyte", "srd_priest"], "classes": ["srd_cleric"]},
-  "cultist":     {"label": "Cultist",     "statblocks": ["srd_cultist", "srd_cult-fanatic"], "classes": ["srd_cleric", "srd_warlock"]},
-  "criminal":    {"label": "Criminal",    "statblocks": ["srd_bandit", "srd_thug", "srd_bandit-captain", "srd_assassin"], "classes": ["srd_rogue", "srd_fighter"]},
-  "spy":         {"label": "Spy",         "statblocks": ["srd_spy", "srd_assassin"], "classes": ["srd_rogue", "srd_bard"]},
-  "scout":       {"label": "Scout",       "statblocks": ["srd_scout"], "classes": ["srd_ranger", "srd_rogue"]},
-  "mage":        {"label": "Mage",        "statblocks": ["srd_mage", "srd_archmage"], "classes": ["srd_wizard", "srd_sorcerer"]},
-  "druid":       {"label": "Druid",       "statblocks": ["srd_druid"], "classes": ["srd_druid"]},
-  "warrior":     {"label": "Warrior",     "statblocks": ["srd_tribal-warrior", "srd_berserker", "srd_gladiator", "srd_veteran"], "classes": ["srd_barbarian", "srd_fighter", "srd_monk"]},
-  "entertainer": {"label": "Entertainer", "statblocks": ["srd_commoner", "srd_spy"], "classes": ["srd_bard"]}
+  "commoner": {
+    "label": "Commoner",
+    "statblocks": [
+      "srd-2024_commoner"
+    ],
+    "classes": []
+  },
+  "merchant": {
+    "label": "Merchant",
+    "statblocks": [
+      "srd-2024_commoner",
+      "srd-2024_noble"
+    ],
+    "classes": []
+  },
+  "innkeeper": {
+    "label": "Innkeeper",
+    "statblocks": [
+      "srd-2024_commoner"
+    ],
+    "classes": []
+  },
+  "guard": {
+    "label": "Guard",
+    "statblocks": [
+      "srd-2024_guard",
+      "srd-2024_warrior-veteran",
+      "srd-2024_knight",
+      "srd-2024_guard-captain"
+    ],
+    "classes": [
+      "srd-2024_fighter",
+      "srd-2024_paladin"
+    ]
+  },
+  "soldier": {
+    "label": "Soldier",
+    "statblocks": [
+      "srd-2024_warrior-infantry",
+      "srd-2024_warrior-veteran",
+      "srd-2024_gladiator"
+    ],
+    "classes": [
+      "srd-2024_fighter"
+    ]
+  },
+  "noble": {
+    "label": "Noble",
+    "statblocks": [
+      "srd-2024_noble",
+      "srd-2024_knight"
+    ],
+    "classes": [
+      "srd-2024_paladin",
+      "srd-2024_bard"
+    ]
+  },
+  "priest": {
+    "label": "Priest",
+    "statblocks": [
+      "srd-2024_priest-acolyte",
+      "srd-2024_priest"
+    ],
+    "classes": [
+      "srd-2024_cleric"
+    ]
+  },
+  "cultist": {
+    "label": "Cultist",
+    "statblocks": [
+      "srd-2024_cultist",
+      "srd-2024_cultist-fanatic"
+    ],
+    "classes": [
+      "srd-2024_cleric",
+      "srd-2024_warlock"
+    ]
+  },
+  "criminal": {
+    "label": "Criminal",
+    "statblocks": [
+      "srd-2024_bandit",
+      "srd-2024_tough",
+      "srd-2024_bandit-captain",
+      "srd-2024_assassin",
+      "srd-2024_tough-boss"
+    ],
+    "classes": [
+      "srd-2024_rogue",
+      "srd-2024_fighter"
+    ]
+  },
+  "spy": {
+    "label": "Spy",
+    "statblocks": [
+      "srd-2024_spy",
+      "srd-2024_assassin"
+    ],
+    "classes": [
+      "srd-2024_rogue",
+      "srd-2024_bard"
+    ]
+  },
+  "scout": {
+    "label": "Scout",
+    "statblocks": [
+      "srd-2024_scout"
+    ],
+    "classes": [
+      "srd-2024_ranger",
+      "srd-2024_rogue"
+    ]
+  },
+  "mage": {
+    "label": "Mage",
+    "statblocks": [
+      "srd-2024_mage",
+      "srd-2024_archmage"
+    ],
+    "classes": [
+      "srd-2024_wizard",
+      "srd-2024_sorcerer"
+    ]
+  },
+  "druid": {
+    "label": "Druid",
+    "statblocks": [
+      "srd-2024_druid"
+    ],
+    "classes": [
+      "srd-2024_druid"
+    ]
+  },
+  "warrior": {
+    "label": "Warrior",
+    "statblocks": [
+      "srd-2024_warrior-infantry",
+      "srd-2024_berserker",
+      "srd-2024_gladiator",
+      "srd-2024_warrior-veteran"
+    ],
+    "classes": [
+      "srd-2024_barbarian",
+      "srd-2024_fighter",
+      "srd-2024_monk"
+    ]
+  },
+  "entertainer": {
+    "label": "Entertainer",
+    "statblocks": [
+      "srd-2024_commoner",
+      "srd-2024_spy"
+    ],
+    "classes": [
+      "srd-2024_bard"
+    ]
+  },
+  "sailor": {
+    "label": "Sailor",
+    "statblocks": [
+      "srd-2024_commoner",
+      "srd-2024_pirate",
+      "srd-2024_pirate-captain"
+    ],
+    "classes": [
+      "srd-2024_rogue",
+      "srd-2024_fighter"
+    ]
+  }
 }

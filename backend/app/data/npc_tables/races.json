@@ -1,184 +1,687 @@
 {
-  "human": {
-    "label": "Human", "srd_key": "srd_human",
+  "dragonborn": {
+    "label": "Dragonborn",
+    "srd_key": "srd-2024_dragonborn",
     "names": {
-      "female": ["Maren", "Ilsa", "Corra", "Tamsin", "Rhosyn", "Edda", "Lisbet", "Navia"],
-      "male": ["Oswin", "Teodric", "Halvar", "Benedek", "Caspian", "Rurik", "Albin", "Doran"],
-      "nonbinary": ["Ash", "Wren", "Sorrel", "Linden", "Quill", "Rowan"]
+      "female": [
+        "Vyrsha",
+        "Kalindra",
+        "Thessra",
+        "Orvexa",
+        "Myrrka",
+        "Zhurra"
+      ],
+      "male": [
+        "Krovath",
+        "Torrgun",
+        "Azhrek",
+        "Bhalzor",
+        "Vorrith",
+        "Ixtor"
+      ],
+      "nonbinary": [
+        "Szarrin",
+        "Qeth",
+        "Vharro",
+        "Ulkesh"
+      ]
     },
-    "family": ["Brightwater", "Hallow", "Merrick", "Coldwell", "Ashdown", "Tarrant", "Vell", "Pike"],
+    "family": [
+      "of Clan Ashscale",
+      "of Clan Kharvos",
+      "of Clan Thurrimax",
+      "of Clan Velkarr",
+      "of Clan Ondrath",
+      "of Clan Sirrus"
+    ],
     "pattern": "{given} {family}",
-    "appearance": ["sun-weathered face and short grey beard", "ink-stained fingers and spectacles", "broad shoulders, a crooked nose", "neatly braided dark hair, a faded scar on the chin", "freckled and gap-toothed", "tall and stooped, wears a patched coat"],
-    "traits": ["Practical and hard-working", "Restless; always planning the next move"],
-    "quirks": ["Keeps a lucky horseshoe nail", "Swears by an almanac's weather predictions"]
+    "appearance": [
+      "bronze scales flecked with green",
+      "a chipped horn wrapped in silver wire",
+      "deep red scales and a calm golden gaze",
+      "pale blue scales, smells faintly of rain",
+      "scarred snout and a heavy travelling cloak"
+    ],
+    "traits": [
+      "Takes promises with deadly seriousness",
+      "Competitive about everything"
+    ],
+    "quirks": [
+      "Clicks claws together when impatient",
+      "Recites clan history when nervous"
+    ]
   },
   "dwarf": {
-    "label": "Dwarf", "srd_key": "srd_dwarf",
+    "label": "Dwarf",
+    "srd_key": "srd-2024_dwarf",
     "names": {
-      "female": ["Brannga", "Hildrun", "Kethra", "Dagny", "Ormhild", "Torvi"],
-      "male": ["Gruldin", "Brokkar", "Thandrim", "Hegvar", "Durnok", "Balmund"],
-      "nonbinary": ["Korri", "Stenn", "Ulfi", "Garda"]
+      "female": [
+        "Brannga",
+        "Hildrun",
+        "Kethra",
+        "Dagny",
+        "Ormhild",
+        "Torvi"
+      ],
+      "male": [
+        "Gruldin",
+        "Brokkar",
+        "Thandrim",
+        "Hegvar",
+        "Durnok",
+        "Balmund"
+      ],
+      "nonbinary": [
+        "Korri",
+        "Stenn",
+        "Ulfi",
+        "Garda"
+      ]
     },
-    "family": ["Ironmantle", "Deepbellow", "Coalbrow", "Stonekettle", "Anvilsong", "Granitehand"],
+    "family": [
+      "Ironmantle",
+      "Deepbellow",
+      "Coalbrow",
+      "Stonekettle",
+      "Anvilsong",
+      "Granitehand"
+    ],
     "pattern": "{given} {family}",
-    "appearance": ["beard braided with copper rings", "soot-darkened forearms and a burn-scarred hand", "stout and red-cheeked, with a booming laugh", "iron-grey hair tied in three knots", "squints as if reading fine print"],
-    "traits": ["Holds grudges for decades", "Values a well-made tool above gold"],
-    "quirks": ["Taps walls to judge the stone", "Rates every ale on a ten-point scale"]
+    "appearance": [
+      "beard braided with copper rings",
+      "soot-darkened forearms and a burn-scarred hand",
+      "stout and red-cheeked, with a booming laugh",
+      "iron-grey hair tied in three knots",
+      "squints as if reading fine print"
+    ],
+    "traits": [
+      "Holds grudges for decades",
+      "Values a well-made tool above gold"
+    ],
+    "quirks": [
+      "Taps walls to judge the stone",
+      "Rates every ale on a ten-point scale"
+    ]
   },
   "elf": {
-    "label": "Elf", "srd_key": "srd_elf",
+    "label": "Elf",
+    "srd_key": "srd-2024_elf",
     "names": {
-      "female": ["Sylvaria", "Ithiel", "Naevys", "Loriel", "Aelindra", "Myrrhine"],
-      "male": ["Caelith", "Thaelon", "Verasin", "Ilvaris", "Faeron", "Seluvar"],
-      "nonbinary": ["Ellisar", "Nimae", "Tirin", "Avalei"]
+      "female": [
+        "Sylvaria",
+        "Ithiel",
+        "Naevys",
+        "Loriel",
+        "Aelindra",
+        "Myrrhine"
+      ],
+      "male": [
+        "Caelith",
+        "Thaelon",
+        "Verasin",
+        "Ilvaris",
+        "Faeron",
+        "Seluvar"
+      ],
+      "nonbinary": [
+        "Ellisar",
+        "Nimae",
+        "Tirin",
+        "Avalei"
+      ]
     },
-    "family": ["Moonwhisper", "Thornbough", "Silverfrond", "Dawnstill", "Hollowleaf", "Starwater"],
+    "family": [
+      "Moonwhisper",
+      "Thornbough",
+      "Silverfrond",
+      "Dawnstill",
+      "Hollowleaf",
+      "Starwater"
+    ],
     "pattern": "{given} {family}",
-    "appearance": ["silver-blond hair woven with tiny leaves", "eyes that seem to look past you", "slender, wears a cloak the colour of moss", "tattoo of a vine curling down one arm", "ageless face, old-fashioned clothes"],
-    "traits": ["Thinks in centuries, not years", "Quietly amused by human haste"],
-    "quirks": ["Remembers everyone's birthday", "Refuses to eat anything fried"]
-  },
-  "halfling": {
-    "label": "Halfling", "srd_key": "srd_halfling",
-    "names": {
-      "female": ["Poppet", "Larkin", "Mabbie", "Tilda", "Rosamund", "Clover"],
-      "male": ["Fennick", "Bartleby", "Odo", "Pipkin", "Wendel", "Mungo"],
-      "nonbinary": ["Hazel", "Pip", "Sprig", "Tumble"]
-    },
-    "family": ["Underbough", "Hearthfoot", "Puddleby", "Applewick", "Goodbarrel", "Thistledown"],
-    "pattern": "{given} {family}",
-    "appearance": ["curly chestnut hair and a waistcoat full of pockets", "round cheeks and flour on the sleeves", "bare feet, a dozen bracelets", "bright green scarf in all weathers", "small, wiry, never stops moving"],
-    "traits": ["Hospitable to anyone who knocks", "Cheerfully nosy"],
-    "quirks": ["Carries snacks for strangers", "Names every pony they meet"]
-  },
-  "dragonborn": {
-    "label": "Dragonborn", "srd_key": "srd_dragonborn",
-    "names": {
-      "female": ["Vyrsha", "Kalindra", "Thessra", "Orvexa", "Myrrka", "Zhurra"],
-      "male": ["Krovath", "Torrgun", "Azhrek", "Bhalzor", "Vorrith", "Ixtor"],
-      "nonbinary": ["Szarrin", "Qeth", "Vharro", "Ulkesh"]
-    },
-    "family": ["of Clan Ashscale", "of Clan Kharvos", "of Clan Thurrimax", "of Clan Velkarr", "of Clan Ondrath", "of Clan Sirrus"],
-    "pattern": "{given} {family}",
-    "appearance": ["bronze scales flecked with green", "a chipped horn wrapped in silver wire", "deep red scales and a calm golden gaze", "pale blue scales, smells faintly of rain", "scarred snout and a heavy travelling cloak"],
-    "traits": ["Takes promises with deadly seriousness", "Competitive about everything"],
-    "quirks": ["Clicks claws together when impatient", "Recites clan history when nervous"]
-  },
-  "gnome": {
-    "label": "Gnome", "srd_key": "srd_gnome",
-    "names": {
-      "female": ["Bixxa", "Nimblyn", "Quilla", "Tibbet", "Zinnia", "Fizzwick"],
-      "male": ["Orryn", "Tockle", "Dabbin", "Wizzle", "Ferrum", "Glimbo"],
-      "nonbinary": ["Sprocket", "Nix", "Twill", "Pellow"]
-    },
-    "family": ["Cogsworthy", "Gearwhistle", "Puddlespark", "Tinkerfen", "Brassnettle", "Copperkettle"],
-    "pattern": "{given} {family}",
-    "appearance": ["wild white hair and magnifying goggles", "a coat sewn with dozens of tiny pockets", "bright eyes, a nose for mischief", "wears three hats stacked on top of each other", "fingers wrapped in burn plasters"],
-    "traits": ["Endlessly inventive", "Easily distracted by puzzles"],
-    "quirks": ["Takes apart anything mechanical", "Speaks to their tools encouragingly"]
-  },
-  "half-elf": {
-    "label": "Half-Elf", "srd_key": "srd_half-elf",
-    "names": {
-      "female": ["Seraphine", "Lyriel", "Calla", "Isolde", "Evaine", "Mirelle"],
-      "male": ["Davrin", "Aleron", "Corwyn", "Tavish", "Elric", "Joryn"],
-      "nonbinary": ["Ariel", "Sable", "Lior", "Emrys"]
-    },
-    "family": ["Greymantle", "Fairwind", "Oakhaven", "Rivenshade", "Lightbrook", "Thorne"],
-    "pattern": "{given} {family}",
-    "appearance": ["pointed ears hidden under a wide hat", "mismatched eyes, one green and one brown", "graceful, but dresses like a dockhand", "long dark hair with a single white streak", "easy smile, watchful eyes"],
-    "traits": ["Diplomatic, sees both sides", "Never quite feels at home"],
-    "quirks": ["Collects maps of places they've never been", "Speaks a different language when annoyed"]
-  },
-  "half-orc": {
-    "label": "Half-Orc", "srd_key": "srd_half-orc",
-    "names": {
-      "female": ["Grisha", "Volka", "Merga", "Shazra", "Ulgra", "Torka"],
-      "male": ["Drogar", "Brakk", "Hurzo", "Garrum", "Kolvek", "Ruzgo"],
-      "nonbinary": ["Vashk", "Orrun", "Thak", "Ezzu"]
-    },
-    "family": ["Ironjaw", "Ashborn", "Redmarsh", "Stonefist", "Grimmhold", "Blackbrook"],
-    "pattern": "{given} {family}",
-    "appearance": ["grey-green skin and small tusks capped in brass", "towering, with a gentle way of speaking", "shaved head covered in tattooed knots", "broken tusk, quick grin", "massive hands, surprisingly neat handwriting"],
-    "traits": ["Plain-spoken and honest", "Protective of the underdog"],
-    "quirks": ["Bakes bread to relax", "Keeps pressed flowers in a book"]
-  },
-  "tiefling": {
-    "label": "Tiefling", "srd_key": "srd_tiefling",
-    "names": {
-      "female": ["Nyxara", "Belisse", "Orzha", "Calypha", "Veshra", "Imryn"],
-      "male": ["Malrek", "Zevan", "Orvane", "Dresh", "Kael", "Thurvin"],
-      "nonbinary": ["Ember", "Solace", "Riddle", "Vesper"]
-    },
-    "family": ["Ashfall", "Nightbloom", "Cindervane", "Duskmere", "Hollowmoor", "Vantablade"],
-    "pattern": "{given} {family}",
-    "appearance": ["curling horns hung with tiny bells", "plum-coloured skin and silver eyes", "long tail that flicks when lying", "smoky voice, elegant gloves", "horns filed short, a scholar's robes"],
-    "traits": ["Guarded until trust is earned", "Dryly witty"],
-    "quirks": ["Lights candles in every room", "Signs everything with a flourish"]
-  },
-  "orc": {
-    "label": "Orc", "srd_key": "srd_orc",
-    "names": {
-      "female": ["Ghazra", "Urzhak", "Borga", "Shagrul", "Yazga", "Mokra"],
-      "male": ["Grukk", "Thrazg", "Ugmor", "Krosh", "Durbag", "Zogrim"],
-      "nonbinary": ["Varg", "Urtai", "Shum", "Grall"]
-    },
-    "family": ["of the Split Tusk", "of the Ember Fang", "of the Red Ridge", "of the Iron Howl", "of the Broken Shield", "of the Black Thorn"],
-    "pattern": "{given} {family}",
-    "appearance": ["thick tusks and a necklace of teeth", "war paint in ochre stripes", "one ear notched by an old blade", "heavy furs and a bone-handled axe", "scarred knuckles, piercing yellow eyes"],
-    "traits": ["Respects strength and directness", "Fiercely loyal to their tribe"],
-    "quirks": ["Sharpens their blade when bored", "Counts victories by knots in a cord"]
-  },
-  "goblin": {
-    "label": "Goblin", "srd_key": "srd_goblin",
-    "names": {
-      "female": ["Snikka", "Grizzle", "Pogga", "Nettle", "Zibbit", "Krikka"],
-      "male": ["Skrag", "Nogg", "Blik", "Rizzik", "Gubbo", "Snerk"],
-      "nonbinary": ["Fizz", "Rat-Tooth", "Gnash", "Squib"]
-    },
-    "family": ["Mudfoot", "Knifeear", "Rotgut", "Cliffcrawler", "Ditchwiggle", "Sootsnout"],
-    "pattern": "{given} {family}",
-    "appearance": ["huge ears pierced with nails", "yellow eyes and a pointed grin", "wears a stolen noble's hat", "tiny, quick, smells of smoke", "patchwork armour of pot lids"],
-    "traits": ["Cowardly but cunning", "Greedy for shiny things"],
-    "quirks": ["Hoards spoons", "Laughs at other people's misfortune"]
-  },
-  "hobgoblin": {
-    "label": "Hobgoblin", "srd_key": "srd_hobgoblin",
-    "names": {
-      "female": ["Kaivra", "Drusha", "Morvek", "Tazhin", "Velka", "Zuhra"],
-      "male": ["Varkhul", "Doruzh", "Kezrak", "Molthar", "Rakhon", "Tzurg"],
-      "nonbinary": ["Ozhren", "Kavek", "Thul", "Zarn"]
-    },
-    "family": ["of the Iron Legion", "of the Ninth Banner", "of the Red Standard", "of the Ash Company", "of the Grey March", "of the Hollow Spear"],
-    "pattern": "{given} {family}",
-    "appearance": ["immaculate lacquered armour", "orange-red skin and a shaved scalp", "a disciplined, unblinking stare", "rank insignia burned into one shoulder", "ceremonial blade worn even off duty"],
-    "traits": ["Obeys the chain of command", "Plans three moves ahead"],
-    "quirks": ["Polishes boots nightly", "Keeps a ledger of slights"]
-  },
-  "kobold": {
-    "label": "Kobold", "srd_key": "srd_kobold",
-    "names": {
-      "female": ["Ixi", "Skeela", "Tikka", "Vrissi", "Meepa", "Zekka"],
-      "male": ["Krik", "Snaz", "Tolk", "Vrek", "Dibbik", "Yipp"],
-      "nonbinary": ["Kix", "Sizz", "Rook", "Tep"]
-    },
-    "family": ["Trapmaker", "Tunnelscale", "Shinyfinder", "Dragonsworn", "Pebblechewer", "Lampkeeper"],
-    "pattern": "{given} {family}",
-    "appearance": ["rust-red scales and a tiny lantern", "wears a dragon's tooth on a cord", "darting eyes, skittish posture", "tail wrapped in a strip of silk", "small pick tucked into a belt"],
-    "traits": ["Devoted to their warren", "Anxious, but very clever with traps"],
-    "quirks": ["Sorts stones by colour", "Hisses at loud noises"]
+    "appearance": [
+      "silver-blond hair woven with tiny leaves",
+      "eyes that seem to look past you",
+      "slender, wears a cloak the colour of moss",
+      "tattoo of a vine curling down one arm",
+      "ageless face, old-fashioned clothes"
+    ],
+    "traits": [
+      "Thinks in centuries, not years",
+      "Quietly amused by human haste"
+    ],
+    "quirks": [
+      "Remembers everyone's birthday",
+      "Refuses to eat anything fried"
+    ]
   },
   "gnoll": {
-    "label": "Gnoll", "srd_key": "srd_gnoll",
+    "label": "Gnoll",
+    "srd_key": "srd-2024_gnoll-warrior",
     "names": {
-      "female": ["Yeenka", "Hrrsha", "Gnasha", "Rakki", "Shurra", "Kehra"],
-      "male": ["Ghurr", "Yaggath", "Krell", "Hrrok", "Snarl", "Vrakk"],
-      "nonbinary": ["Hekk", "Rrash", "Ghoth", "Yip"]
+      "female": [
+        "Yeenka",
+        "Hrrsha",
+        "Gnasha",
+        "Rakki",
+        "Shurra",
+        "Kehra"
+      ],
+      "male": [
+        "Ghurr",
+        "Yaggath",
+        "Krell",
+        "Hrrok",
+        "Snarl",
+        "Vrakk"
+      ],
+      "nonbinary": [
+        "Hekk",
+        "Rrash",
+        "Ghoth",
+        "Yip"
+      ]
     },
-    "family": ["of the Bone Pack", "of the Red Dune", "of the Howling Wash", "of the Long Hunger", "of the Ash Plain", "of the Cackle Ridge"],
+    "family": [
+      "of the Bone Pack",
+      "of the Red Dune",
+      "of the Howling Wash",
+      "of the Long Hunger",
+      "of the Ash Plain",
+      "of the Cackle Ridge"
+    ],
     "pattern": "{given} {family}",
-    "appearance": ["spotted fur and a necklace of finger bones", "hunched, with a cackling laugh", "mane braided with feathers", "one eye milky white", "tall, lean, and always hungry-looking"],
-    "traits": ["Hungry and restless", "Follows the strongest leader"],
-    "quirks": ["Sniffs everyone on meeting", "Gnaws on bones while talking"]
+    "appearance": [
+      "spotted fur and a necklace of finger bones",
+      "hunched, with a cackling laugh",
+      "mane braided with feathers",
+      "one eye milky white",
+      "tall, lean, and always hungry-looking"
+    ],
+    "traits": [
+      "Hungry and restless",
+      "Follows the strongest leader"
+    ],
+    "quirks": [
+      "Sniffs everyone on meeting",
+      "Gnaws on bones while talking"
+    ]
+  },
+  "gnome": {
+    "label": "Gnome",
+    "srd_key": "srd-2024_gnome",
+    "names": {
+      "female": [
+        "Bixxa",
+        "Nimblyn",
+        "Quilla",
+        "Tibbet",
+        "Zinnia",
+        "Fizzwick"
+      ],
+      "male": [
+        "Orryn",
+        "Tockle",
+        "Dabbin",
+        "Wizzle",
+        "Ferrum",
+        "Glimbo"
+      ],
+      "nonbinary": [
+        "Sprocket",
+        "Nix",
+        "Twill",
+        "Pellow"
+      ]
+    },
+    "family": [
+      "Cogsworthy",
+      "Gearwhistle",
+      "Puddlespark",
+      "Tinkerfen",
+      "Brassnettle",
+      "Copperkettle"
+    ],
+    "pattern": "{given} {family}",
+    "appearance": [
+      "wild white hair and magnifying goggles",
+      "a coat sewn with dozens of tiny pockets",
+      "bright eyes, a nose for mischief",
+      "wears three hats stacked on top of each other",
+      "fingers wrapped in burn plasters"
+    ],
+    "traits": [
+      "Endlessly inventive",
+      "Easily distracted by puzzles"
+    ],
+    "quirks": [
+      "Takes apart anything mechanical",
+      "Speaks to their tools encouragingly"
+    ]
+  },
+  "goblin": {
+    "label": "Goblin",
+    "srd_key": "srd-2024_goblin-warrior",
+    "names": {
+      "female": [
+        "Snikka",
+        "Grizzle",
+        "Pogga",
+        "Nettle",
+        "Zibbit",
+        "Krikka"
+      ],
+      "male": [
+        "Skrag",
+        "Nogg",
+        "Blik",
+        "Rizzik",
+        "Gubbo",
+        "Snerk"
+      ],
+      "nonbinary": [
+        "Fizz",
+        "Rat-Tooth",
+        "Gnash",
+        "Squib"
+      ]
+    },
+    "family": [
+      "Mudfoot",
+      "Knifeear",
+      "Rotgut",
+      "Cliffcrawler",
+      "Ditchwiggle",
+      "Sootsnout"
+    ],
+    "pattern": "{given} {family}",
+    "appearance": [
+      "huge ears pierced with nails",
+      "yellow eyes and a pointed grin",
+      "wears a stolen noble's hat",
+      "tiny, quick, smells of smoke",
+      "patchwork armour of pot lids"
+    ],
+    "traits": [
+      "Cowardly but cunning",
+      "Greedy for shiny things"
+    ],
+    "quirks": [
+      "Hoards spoons",
+      "Laughs at other people's misfortune"
+    ]
+  },
+  "goliath": {
+    "label": "Goliath",
+    "srd_key": "srd-2024_goliath",
+    "names": {
+      "female": [
+        "Kaavi",
+        "Mehra",
+        "Tullaga",
+        "Ondri",
+        "Vasska",
+        "Ilkeru"
+      ],
+      "male": [
+        "Thokur",
+        "Gaulden",
+        "Vorrik",
+        "Hennak",
+        "Moskar",
+        "Ulgath"
+      ],
+      "nonbinary": [
+        "Raan",
+        "Tesk",
+        "Oruvi",
+        "Kelt"
+      ]
+    },
+    "family": [
+      "Highcairn",
+      "Stormstep",
+      "Ridgewalker",
+      "Longthrow",
+      "Snowmantle",
+      "Cloudreach"
+    ],
+    "pattern": "{given} {family}",
+    "appearance": [
+      "grey skin dappled with darker patches like lichen on stone",
+      "a head taller than everyone in the room and stooping at every doorway",
+      "shoulders broad enough to carry a mule",
+      "pale eyes that squint against the wind",
+      "arms marked with tallies of past contests"
+    ],
+    "traits": [
+      "Turns every chore into a friendly competition",
+      "Keeps careful count of debts, both owed and owing"
+    ],
+    "quirks": [
+      "Measures distances in paces out loud",
+      "Never sits with their back to an open sky"
+    ]
+  },
+  "halfling": {
+    "label": "Halfling",
+    "srd_key": "srd-2024_halfling",
+    "names": {
+      "female": [
+        "Poppet",
+        "Larkin",
+        "Mabbie",
+        "Tilda",
+        "Rosamund",
+        "Clover"
+      ],
+      "male": [
+        "Fennick",
+        "Bartleby",
+        "Odo",
+        "Pipkin",
+        "Wendel",
+        "Mungo"
+      ],
+      "nonbinary": [
+        "Hazel",
+        "Pip",
+        "Sprig",
+        "Tumble"
+      ]
+    },
+    "family": [
+      "Underbough",
+      "Hearthfoot",
+      "Puddleby",
+      "Applewick",
+      "Goodbarrel",
+      "Thistledown"
+    ],
+    "pattern": "{given} {family}",
+    "appearance": [
+      "curly chestnut hair and a waistcoat full of pockets",
+      "round cheeks and flour on the sleeves",
+      "bare feet, a dozen bracelets",
+      "bright green scarf in all weathers",
+      "small, wiry, never stops moving"
+    ],
+    "traits": [
+      "Hospitable to anyone who knocks",
+      "Cheerfully nosy"
+    ],
+    "quirks": [
+      "Carries snacks for strangers",
+      "Names every pony they meet"
+    ]
+  },
+  "hobgoblin": {
+    "label": "Hobgoblin",
+    "srd_key": "srd-2024_hobgoblin-warrior",
+    "names": {
+      "female": [
+        "Kaivra",
+        "Drusha",
+        "Morvek",
+        "Tazhin",
+        "Velka",
+        "Zuhra"
+      ],
+      "male": [
+        "Varkhul",
+        "Doruzh",
+        "Kezrak",
+        "Molthar",
+        "Rakhon",
+        "Tzurg"
+      ],
+      "nonbinary": [
+        "Ozhren",
+        "Kavek",
+        "Thul",
+        "Zarn"
+      ]
+    },
+    "family": [
+      "of the Iron Legion",
+      "of the Ninth Banner",
+      "of the Red Standard",
+      "of the Ash Company",
+      "of the Grey March",
+      "of the Hollow Spear"
+    ],
+    "pattern": "{given} {family}",
+    "appearance": [
+      "immaculate lacquered armour",
+      "orange-red skin and a shaved scalp",
+      "a disciplined, unblinking stare",
+      "rank insignia burned into one shoulder",
+      "ceremonial blade worn even off duty"
+    ],
+    "traits": [
+      "Obeys the chain of command",
+      "Plans three moves ahead"
+    ],
+    "quirks": [
+      "Polishes boots nightly",
+      "Keeps a ledger of slights"
+    ]
+  },
+  "human": {
+    "label": "Human",
+    "srd_key": "srd-2024_human",
+    "names": {
+      "female": [
+        "Maren",
+        "Ilsa",
+        "Corra",
+        "Tamsin",
+        "Rhosyn",
+        "Edda",
+        "Lisbet",
+        "Navia"
+      ],
+      "male": [
+        "Oswin",
+        "Teodric",
+        "Halvar",
+        "Benedek",
+        "Caspian",
+        "Rurik",
+        "Albin",
+        "Doran"
+      ],
+      "nonbinary": [
+        "Ash",
+        "Wren",
+        "Sorrel",
+        "Linden",
+        "Quill",
+        "Rowan"
+      ]
+    },
+    "family": [
+      "Brightwater",
+      "Hallow",
+      "Merrick",
+      "Coldwell",
+      "Ashdown",
+      "Tarrant",
+      "Vell",
+      "Pike"
+    ],
+    "pattern": "{given} {family}",
+    "appearance": [
+      "sun-weathered face and short grey beard",
+      "ink-stained fingers and spectacles",
+      "broad shoulders, a crooked nose",
+      "neatly braided dark hair, a faded scar on the chin",
+      "freckled and gap-toothed",
+      "tall and stooped, wears a patched coat"
+    ],
+    "traits": [
+      "Practical and hard-working",
+      "Restless; always planning the next move"
+    ],
+    "quirks": [
+      "Keeps a lucky horseshoe nail",
+      "Swears by an almanac's weather predictions"
+    ]
+  },
+  "kobold": {
+    "label": "Kobold",
+    "srd_key": "srd-2024_kobold-warrior",
+    "names": {
+      "female": [
+        "Ixi",
+        "Skeela",
+        "Tikka",
+        "Vrissi",
+        "Meepa",
+        "Zekka"
+      ],
+      "male": [
+        "Krik",
+        "Snaz",
+        "Tolk",
+        "Vrek",
+        "Dibbik",
+        "Yipp"
+      ],
+      "nonbinary": [
+        "Kix",
+        "Sizz",
+        "Rook",
+        "Tep"
+      ]
+    },
+    "family": [
+      "Trapmaker",
+      "Tunnelscale",
+      "Shinyfinder",
+      "Dragonsworn",
+      "Pebblechewer",
+      "Lampkeeper"
+    ],
+    "pattern": "{given} {family}",
+    "appearance": [
+      "rust-red scales and a tiny lantern",
+      "wears a dragon's tooth on a cord",
+      "darting eyes, skittish posture",
+      "tail wrapped in a strip of silk",
+      "small pick tucked into a belt"
+    ],
+    "traits": [
+      "Devoted to their warren",
+      "Anxious, but very clever with traps"
+    ],
+    "quirks": [
+      "Sorts stones by colour",
+      "Hisses at loud noises"
+    ]
+  },
+  "orc": {
+    "label": "Orc",
+    "srd_key": "srd-2024_orc",
+    "names": {
+      "female": [
+        "Ghazra",
+        "Urzhak",
+        "Borga",
+        "Shagrul",
+        "Yazga",
+        "Mokra"
+      ],
+      "male": [
+        "Grukk",
+        "Thrazg",
+        "Ugmor",
+        "Krosh",
+        "Durbag",
+        "Zogrim"
+      ],
+      "nonbinary": [
+        "Varg",
+        "Urtai",
+        "Shum",
+        "Grall"
+      ]
+    },
+    "family": [
+      "of the Split Tusk",
+      "of the Ember Fang",
+      "of the Red Ridge",
+      "of the Iron Howl",
+      "of the Broken Shield",
+      "of the Black Thorn"
+    ],
+    "pattern": "{given} {family}",
+    "appearance": [
+      "thick tusks and a necklace of teeth",
+      "war paint in ochre stripes",
+      "one ear notched by an old blade",
+      "heavy furs and a bone-handled axe",
+      "scarred knuckles, piercing yellow eyes"
+    ],
+    "traits": [
+      "Respects strength and directness",
+      "Fiercely loyal to their tribe"
+    ],
+    "quirks": [
+      "Sharpens their blade when bored",
+      "Counts victories by knots in a cord"
+    ]
+  },
+  "tiefling": {
+    "label": "Tiefling",
+    "srd_key": "srd-2024_tiefling",
+    "names": {
+      "female": [
+        "Nyxara",
+        "Belisse",
+        "Orzha",
+        "Calypha",
+        "Veshra",
+        "Imryn"
+      ],
+      "male": [
+        "Malrek",
+        "Zevan",
+        "Orvane",
+        "Dresh",
+        "Kael",
+        "Thurvin"
+      ],
+      "nonbinary": [
+        "Ember",
+        "Solace",
+        "Riddle",
+        "Vesper"
+      ]
+    },
+    "family": [
+      "Ashfall",
+      "Nightbloom",
+      "Cindervane",
+      "Duskmere",
+      "Hollowmoor",
+      "Vantablade"
+    ],
+    "pattern": "{given} {family}",
+    "appearance": [
+      "curling horns hung with tiny bells",
+      "plum-coloured skin and silver eyes",
+      "long tail that flicks when lying",
+      "smoky voice, elegant gloves",
+      "horns filed short, a scholar's robes"
+    ],
+    "traits": [
+      "Guarded until trust is earned",
+      "Dryly witty"
+    ],
+    "quirks": [
+      "Lights candles in every room",
+      "Signs everything with a flourish"
+    ]
   }
 }

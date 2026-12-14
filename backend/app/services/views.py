@@ -57,7 +57,7 @@ def player_save_profs(p: Player) -> list[str]:
     if p.save_proficiencies:
         return list(p.save_proficiencies)
     cls = player_class(p)
-    # SRD 5.1 › Classes › <class> › Proficiencies › Saving Throws (class `saving_throws`).
+    # SRD 5.2.1 › Classes › <class> › Core traits › Saving Throw Proficiencies (class `saving_throws`).
     return list(cls.saving_throws) if cls else []
 
 
@@ -97,7 +97,7 @@ def class_features(p: Player) -> list[dict[str, Any]]:
     for f in cls.features:
         levels = sorted(g["level"] for g in f.get("gained_at") or [])
         if levels and levels[0] <= (p.level or 1):
-            out.append({"name": f["name"], "level": levels[0], "desc": f["desc"], "source": f"SRD 5.1 · {cls.name}"})
+            out.append({"name": f["name"], "level": levels[0], "desc": f["desc"], "source": f"SRD 5.2.1 · {cls.name}"})
     return sorted(out, key=lambda x: (x["level"], x["name"]))
 
 

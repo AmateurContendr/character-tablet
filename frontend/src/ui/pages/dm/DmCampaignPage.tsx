@@ -217,7 +217,7 @@ function CurrencyTab({ cid }: { cid: number }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-sm text-ink-soft">Standard coins and rates come from the SRD 5.1 “Standard Exchange Rates” table.</p>
+      <p className="mt-2 text-sm text-ink-soft">Standard coins and rates come from the SRD “Standard Exchange Rates” table (SRD 5.1; the 2024 data source lacks it).</p>
       <form className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-5 md:items-end" onSubmit={(e) => {
         e.preventDefault();
         void m.run(() => post(`/api/campaigns/${cid}/currencies`, { ...d, value_in_copper: Number(d.value_in_copper) })).then((r) => r && setD({ name: '', abbreviation: '', value_in_copper: '', convertible: true }));

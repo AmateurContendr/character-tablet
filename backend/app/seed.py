@@ -1,7 +1,7 @@
 """Sample campaign: 3 players, 5 NPCs, 3 locations on a sample map, containers, items, an encounter.
 
 The campaign, characters, places and story are original. Game content (classes, stat blocks, items, spells) is
-SRD 5.1 and referenced by Open5e key. Run: `uv run python -m app.seed` (add --reset to wipe the database first).
+SRD 5.2.1 and referenced by Open5e key. Run: `uv run python -m app.seed` (add --reset to wipe the database first).
 """
 
 from __future__ import annotations
@@ -137,7 +137,7 @@ def seed(db: Session) -> Campaign:
         name="Brisa Tamsworth",
         player_name="Player 1",
         race="Human",
-        class_key="srd_fighter",
+        class_key="srd-2024_fighter",
         subclass="Champion",
         level=3,
         background="Soldier (user-created)",
@@ -173,7 +173,7 @@ def seed(db: Session) -> Campaign:
         name="Corvin Ashfall",
         player_name="Player 2",
         race="Tiefling",
-        class_key="srd_wizard",
+        class_key="srd-2024_wizard",
         subclass="School of Evocation",
         level=3,
         background="Acolyte",
@@ -201,18 +201,36 @@ def seed(db: Session) -> Campaign:
             }
         ],
         spells=[
-            {"name": "Fire Bolt", "level": 0, "srd_key": "srd_fire-bolt", "prepared": True, "concentration": False},
-            {"name": "Mage Hand", "level": 0, "srd_key": "srd_mage-hand", "prepared": True, "concentration": False},
             {
-                "name": "Magic Missile",
-                "level": 1,
-                "srd_key": "srd_magic-missile",
+                "name": "Fire Bolt",
+                "level": 0,
+                "srd_key": "srd-2024_fire-bolt",
                 "prepared": True,
                 "concentration": False,
             },
-            {"name": "Shield", "level": 1, "srd_key": "srd_shield", "prepared": True, "concentration": False},
-            {"name": "Sleep", "level": 1, "srd_key": "srd_sleep", "prepared": True, "concentration": False},
-            {"name": "Misty Step", "level": 2, "srd_key": "srd_misty-step", "prepared": True, "concentration": False},
+            {
+                "name": "Mage Hand",
+                "level": 0,
+                "srd_key": "srd-2024_mage-hand",
+                "prepared": True,
+                "concentration": False,
+            },
+            {
+                "name": "Magic Missile",
+                "level": 1,
+                "srd_key": "srd-2024_magic-missile",
+                "prepared": True,
+                "concentration": False,
+            },
+            {"name": "Shield", "level": 1, "srd_key": "srd-2024_shield", "prepared": True, "concentration": False},
+            {"name": "Sleep", "level": 1, "srd_key": "srd-2024_sleep", "prepared": True, "concentration": True},
+            {
+                "name": "Misty Step",
+                "level": 2,
+                "srd_key": "srd-2024_misty-step",
+                "prepared": True,
+                "concentration": False,
+            },
         ],
         spell_slots_used=[1, 0, 0, 0, 0, 0, 0, 0, 0],
         backstory="Raised in a lighthouse temple; left to find the book his mentor burned.",
@@ -223,7 +241,7 @@ def seed(db: Session) -> Campaign:
         name="Hollis Underbough",
         player_name="Player 3",
         race="Halfling",
-        class_key="srd_rogue",
+        class_key="srd-2024_rogue",
         subclass="Thief",
         level=3,
         background="Urchin (user-created)",
@@ -276,7 +294,12 @@ def seed(db: Session) -> Campaign:
     db.flush()
     inv = {p.id: money.inventory_container(db, p) for p in (brisa, corvin, hollis)}
 
-    for key, qty in (("srd_longsword", 1), ("srd_chain-mail", 1), ("srd_shield", 1), ("srd_rations-1-day", 5)):
+    for key, qty in (
+        ("srd-2024_longsword", 1),
+        ("srd-2024_chain-mail", 1),
+        ("srd-2024_shield", 1),
+        ("srd-2024_rations", 5),
+    ):
         _srd_item(db, cid, key, inv[brisa.id], qty)
     backpack = Container(
         campaign_id=cid, name="Backpack", type="bag", owner_creature_id=corvin.id, parent_id=inv[corvin.id].id
@@ -284,19 +307,19 @@ def seed(db: Session) -> Campaign:
     db.add(backpack)
     db.flush()
     for key, qty, cont in (
-        ("srd_quarterstaff", 1, inv[corvin.id]),
-        ("srd_spellbook", 1, inv[corvin.id]),
-        ("srd_component-pouch", 1, inv[corvin.id]),
-        ("srd_torch", 3, backpack),
-        ("srd_rope-hempen-50-feet", 1, backpack),
+        ("srd-2024_quarterstaff", 1, inv[corvin.id]),
+        ("srd-2024_book", 1, inv[corvin.id]),
+        ("srd-2024_component-pouch", 1, inv[corvin.id]),
+        ("srd-2024_torch", 3, backpack),
+        ("srd-2024_rope", 1, backpack),
     ):
         _srd_item(db, cid, key, cont, qty)
     for key, qty in (
-        ("srd_shortsword", 1),
-        ("srd_shortbow", 1),
-        ("srd_leather-armor", 1),
-        ("srd_thieves-tools", 1),
-        ("srd_potion-of-healing", 1),
+        ("srd-2024_shortsword", 1),
+        ("srd-2024_shortbow", 1),
+        ("srd-2024_leather-armor", 1),
+        ("srd-2024_thieves-tools", 1),
+        ("srd-2024_potion-of-healing", 1),
     ):
         _srd_item(db, cid, key, inv[hollis.id], qty)
 
@@ -316,7 +339,7 @@ def seed(db: Session) -> Campaign:
     _npc(
         db,
         cid,
-        "srd_noble",
+        "srd-2024_noble",
         fernbridge,
         name="Odile Brightwater",
         race="Human",
@@ -338,7 +361,7 @@ def seed(db: Session) -> Campaign:
     _npc(
         db,
         cid,
-        "srd_commoner",
+        "srd-2024_commoner",
         inn,
         name="Pipkin Goodbarrel",
         race="Halfling",
@@ -360,7 +383,7 @@ def seed(db: Session) -> Campaign:
     _npc(
         db,
         cid,
-        "srd_veteran",
+        "srd-2024_warrior-veteran",
         keep,
         name="Kethra Coalbrow",
         race="Dwarf",
@@ -383,7 +406,7 @@ def seed(db: Session) -> Campaign:
     snikka = _npc(
         db,
         cid,
-        "srd_bandit",
+        "srd-2024_bandit",
         well,
         name="Snikka Knifeear",
         race="Goblin",
@@ -404,7 +427,7 @@ def seed(db: Session) -> Campaign:
     veshra = _npc(
         db,
         cid,
-        "srd_cult-fanatic",
+        "srd-2024_cultist-fanatic",
         well,
         name="Veshra Duskmere",
         race="Tiefling",
@@ -430,11 +453,11 @@ def seed(db: Session) -> Campaign:
     )
     db.add_all([chest, stash])
     db.flush()
-    _srd_item(db, cid, "srd_shortbow", chest, 2)
-    _srd_item(db, cid, "srd_dagger", chest, 4)
+    _srd_item(db, cid, "srd-2024_shortbow", chest, 2)
+    _srd_item(db, cid, "srd-2024_dagger", chest, 4)
     money.transfer_coins(db, cid, "world", f"container:{chest.id}", {"sp": 30}, reason="Keep stores")
-    _srd_item(db, cid, "srd_cloak-of-protection", stash)
-    _srd_item(db, cid, "srd_potion-of-healing", stash, 2)
+    _srd_item(db, cid, "srd-2024_cloak-of-protection", stash)
+    _srd_item(db, cid, "srd-2024_potion-of-healing", stash, 2)
     money.transfer_coins(db, cid, "world", f"container:{stash.id}", {"gp": 55, "ep": 10}, reason="Cult tithes")
     ledger = Item(
         campaign_id=cid,

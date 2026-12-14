@@ -56,7 +56,7 @@ export function NpcGenerator({ cid, compact = false, onSaved }: { cid: number; c
               </span>
             ))}
           </div>
-          <p className="text-sm text-ink-soft">Stats from the SRD stat block <strong>{npc.statblock_key.replace('srd_', '').replace(/-/g, ' ')}</strong> (CR {npc.cr}).</p>
+          <p className="text-sm text-ink-soft">Stats from the SRD stat block <strong>{npc.statblock_key.replace(/^srd-2024_/, '').replace(/-/g, ' ')}</strong> (CR {npc.cr}).</p>
           <dl className="space-y-1">
             {DETAIL.map((d) => (
               <div key={d.key} className="flex items-start gap-2">

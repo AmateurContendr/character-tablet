@@ -53,7 +53,7 @@ def test_player_crud_and_derived_stats(client):
         f"/api/campaigns/{cid}/players",
         json={
             "name": "Ada",
-            "class_key": "srd_wizard",
+            "class_key": "srd-2024_wizard",
             "level": 5,
             "intelligence": 18,
             "wisdom": 12,
@@ -77,7 +77,7 @@ def test_player_crud_and_derived_stats(client):
     assert p2["derived"]["passive_perception"] == 16
     assert client.patch(f"/api/players/{p['id']}", json={"level": 0}).status_code == 422
     assert (
-        client.post(f"/api/campaigns/{cid}/players", json={"name": "X", "class_key": "srd_artificer"}).status_code
+        client.post(f"/api/campaigns/{cid}/players", json={"name": "X", "class_key": "srd-2024_artificer"}).status_code
         == 422
     )
     assert client.delete(f"/api/creatures/{p['id']}").status_code == 204
@@ -85,10 +85,10 @@ def test_player_crud_and_derived_stats(client):
 
 def test_npc_crud_search_and_statblock(client):
     cid = _cid(client)
-    r = client.post(f"/api/campaigns/{cid}/npcs/from-statblock", json={"statblock_key": "srd_mage", "name": "Zed"})
+    r = client.post(f"/api/campaigns/{cid}/npcs/from-statblock", json={"statblock_key": "srd-2024_mage", "name": "Zed"})
     assert r.status_code == 201
     n = r.json()
-    assert n["derived"]["spell_save_dc"] == 14 and n["derived"]["passive_perception"] == 11
+    assert n["derived"]["spell_save_dc"] == 14 and n["derived"]["passive_perception"] == 14
     client.patch(f"/api/npcs/{n['id']}", json={"tags": ["tower", "ally"], "faction": "Blue Order"})
     assert [x["name"] for x in client.get(f"/api/campaigns/{cid}/npcs", params={"q": "blue"}).json()] == ["Zed"]
     assert len(client.get(f"/api/campaigns/{cid}/npcs", params={"tag": "ally"}).json()) == 1
@@ -131,9 +131,9 @@ def test_items_containers_and_moves_are_logged(client):
     chest = client.post(f"/api/campaigns/{cid}/containers", json={"name": "Chest", "type": "chest"}).json()
     rope = client.post(
         f"/api/campaigns/{cid}/items/from-srd",
-        json={"srd_key": "srd_rope-hempen-50-feet", "quantity": 3, "container_id": chest["id"]},
+        json={"srd_key": "srd-2024_rope", "quantity": 3, "container_id": chest["id"]},
     ).json()
-    assert rope["source"] == "srd" and rope["value_cp"] == 100 and rope["weight"] == 10
+    assert rope["source"] == "srd" and rope["value_cp"] == 100 and rope["weight"] == 5
     custom = client.post(f"/api/campaigns/{cid}/items", json={"name": "Odd key", "container_id": chest["id"]}).json()
     assert custom["source"] == "custom"
     moved = client.post(
@@ -143,7 +143,7 @@ def test_items_containers_and_moves_are_logged(client):
     assert moved["quantity"] == 2 and moved["id"] != rope["id"]
     assert client.get(f"/api/items/{rope['id']}").json()["quantity"] == 1
     tree = client.get(f"/api/containers/{chest['id']}").json()
-    assert tree["total_weight"] == 10
+    assert tree["total_weight"] == 5
     log = client.get(f"/api/campaigns/{cid}/transactions").json()
     assert any(t["kind"] == "item" and t["reason"] == "Looted" and t["amount"] == 2 for t in log)
     assert client.patch(f"/api/items/{custom['id']}", json={"container_id": None}).status_code == 409
@@ -222,7 +222,7 @@ def test_combat_actions_and_encounter_flow(client):
     p = client.post(
         f"/api/campaigns/{cid}/players", json={"name": "P", "max_hp": 20, "dexterity": 14, "concentrating_on": "Bless"}
     ).json()
-    n = client.post(f"/api/campaigns/{cid}/npcs/from-statblock", json={"statblock_key": "srd_bandit"}).json()
+    n = client.post(f"/api/campaigns/{cid}/npcs/from-statblock", json={"statblock_key": "srd-2024_bandit"}).json()
     r = client.post(f"/api/creatures/{p['id']}/temp-hp", json={"amount": 5}).json()
     assert r["creature"]["temp_hp"] == 5
     r = client.post(f"/api/creatures/{p['id']}/damage", json={"amount": 24}).json()
@@ -256,7 +256,7 @@ def test_combat_actions_and_encounter_flow(client):
 
 def test_spell_slots(client):
     cid = _cid(client)
-    p = client.post(f"/api/campaigns/{cid}/players", json={"name": "W", "class_key": "srd_wizard"}).json()
+    p = client.post(f"/api/campaigns/{cid}/players", json={"name": "W", "class_key": "srd-2024_wizard"}).json()
     r = client.post(f"/api/players/{p['id']}/slots", json={"level": 1, "delta": 1}).json()
     assert r["spell_slots"]["used"][0] == 1
     client.post(f"/api/players/{p['id']}/slots", json={"level": 1, "delta": 1})

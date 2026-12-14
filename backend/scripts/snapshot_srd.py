@@ -1,6 +1,9 @@
-"""Snapshot SRD 5.1 (the 2014 System Reference Document, CC-BY-4.0) from the Open5e v2 API.
+"""Snapshot SRD 5.2.1 (the 2024 System Reference Document, CC-BY-4.0) from the Open5e v2 API.
 
-Only the Open5e document `srd-2014` is kept. Several Open5e endpoints ignore the document filter
+Only the Open5e document `srd-2024` is kept, plus two named rules from SRD 5.1 (`srd-2014`, also Wizards of
+the Coast, CC-BY-4.0) written to srd51_supplement.json: Open5e's srd-2024 copy has no Equipment "Coins" table
+and no Rules Glossary "Concentration" entry, so the coin values and the concentration DC come from SRD 5.1
+(see KNOWN_LIMITATIONS.md). Several Open5e endpoints ignore the document filter
 and return other publishers' content, so every entry is checked against its own document key.
 The app never calls Open5e at runtime: this script writes static JSON to app/srd/data/, which is
 committed.
@@ -11,6 +14,7 @@ Usage (from backend/):  uv run python scripts/snapshot_srd.py
 from __future__ import annotations
 
 import json
+import os
 import sys
 import urllib.request
 from datetime import UTC, datetime
@@ -18,8 +22,10 @@ from pathlib import Path
 from typing import Any
 
 API = "https://api.open5e.com/v2/"
-DOC_KEY = "srd-2014"
-OUT = Path(__file__).resolve().parent.parent / "app" / "srd" / "data"
+DOC_KEY = "srd-2024"
+SUPPLEMENT_DOC = "srd-2014"
+SUPPLEMENT_RULES = ("srd_coins_exchange-rates", "srd_spellcasting_duration")
+OUT = Path(os.environ.get("SRD_SNAPSHOT_OUT") or Path(__file__).resolve().parent.parent / "app" / "srd" / "data")
 ENDPOINTS = [
     "species",
     "classes",
@@ -29,6 +35,7 @@ ENDPOINTS = [
     "items",
     "magicitems",
     "weapons",
+    "weaponproperties",
     "armor",
     "spells",
     "rules",
@@ -144,6 +151,15 @@ def main() -> None:
     conds = sorted(conditions(), key=lambda c: c["key"])
     (OUT / "conditions.json").write_text(json.dumps(conds, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     counts["conditions"] = len(conds)
+    supplement = []
+    for key in SUPPLEMENT_RULES:
+        entry = clean(fetch(f"{API}rules/{key}/?format=json"))
+        if entry.get("document") != SUPPLEMENT_DOC:
+            raise SystemExit(f"{key}: expected document {SUPPLEMENT_DOC}")
+        supplement.append(entry)
+    (OUT / "srd51_supplement.json").write_text(
+        json.dumps(supplement, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
     (OUT / "meta.json").write_text(
         json.dumps(
             {

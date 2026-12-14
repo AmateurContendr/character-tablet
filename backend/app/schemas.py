@@ -8,7 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.srd.catalog import ABILITIES
 
-# SRD 5.1 › Using Ability Scores › Ability Scores and Modifiers: "the range of possible ability scores, from 1 to 30".
+# SRD 5.2.1 › The Six Abilities › Ability Scores: "Each ability has a score from 1 to 20, although some monsters
+# have a score as high as 30."
 Score = Field(default=10, ge=1, le=30)
 Disposition = Literal["friendly", "neutral", "hostile"]
 ContainerType = Literal["bag", "chest", "stash", "inventory", "party_fund", "loot", "other"]

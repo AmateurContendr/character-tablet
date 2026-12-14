@@ -7,11 +7,11 @@ async function noConsoleErrors(page: Page) {
   return errors;
 }
 
-test('campaign list shows the sample campaign and the SRD 5.1 attribution', async ({ page }) => {
+test('campaign list shows the sample campaign and the SRD attribution', async ({ page }) => {
   const errors = await noConsoleErrors(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'The Gullwater Reach' })).toBeVisible();
-  await expect(page.getByText('System Reference Document 5.1').first()).toBeVisible();
+  await expect(page.getByText('System Reference Document 5.2.1').first()).toBeVisible();
   await expect(page.getByRole('link', { name: /Source code/ })).toBeVisible();
   expect(errors).toEqual([]);
 });

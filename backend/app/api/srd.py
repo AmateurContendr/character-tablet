@@ -1,10 +1,10 @@
-"""Read-only SRD 5.1 reference endpoints (served from the bundled snapshot; nothing is fetched at runtime)."""
+"""Read-only SRD 5.2.1 reference endpoints (served from the bundled snapshot; nothing is fetched at runtime)."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from app.config import ATTRIBUTION, DISCLAIMER
+from app.config import ATTRIBUTION, ATTRIBUTION_SRD51, DISCLAIMER
 from app.services.npcgen import alignments
 from app.srd import catalog
 
@@ -13,7 +13,12 @@ router = APIRouter(prefix="/api/srd")
 
 @router.get("/meta")
 def meta():
-    return {"attribution": ATTRIBUTION, "disclaimer": DISCLAIMER, "snapshot": catalog.meta()}
+    return {
+        "attribution": ATTRIBUTION,
+        "attribution_srd51": ATTRIBUTION_SRD51,
+        "disclaimer": DISCLAIMER,
+        "snapshot": catalog.meta(),
+    }
 
 
 @router.get("/conditions")

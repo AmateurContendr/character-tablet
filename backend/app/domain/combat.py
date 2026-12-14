@@ -1,6 +1,6 @@
 """Pure combat rules: damage, healing, temporary HP, concentration, initiative order.
 
-Each rule cites the SRD 5.1 entry it implements (Open5e srd-2014 rules keys).
+Each rule cites the SRD 5.2.1 entry it implements (Open5e srd-2024 keys).
 """
 
 from __future__ import annotations
@@ -40,12 +40,12 @@ def condition_names() -> list[str]:
 
 @cache
 def incapacitating_conditions() -> frozenset[str]:
-    """Conditions that make a creature incapacitated: Incapacitated itself, plus every SRD 5.1 condition whose
-    text says the creature "is incapacitated" (SRD 5.1 › Appendix PH-A: Conditions)."""
+    """Conditions that make a creature incapacitated: Incapacitated itself, plus every SRD 5.2.1 condition whose
+    text says "You have the Incapacitated condition" or "the Incapacitated and ... conditions" (SRD 5.2.1 › Rules
+    Glossary › conditions, Open5e conditions srd-2024_*)."""
     out = {"Incapacitated"}
     for c in catalog.raw("conditions"):
-        # Match "A paralyzed creature is incapacitated" / "The creature is incapacitated", not "the grappler is".
-        if re.search(r"^\*\s*(?:An?\s+\w+|The)\s+creature is incapacitated", c["desc"], re.MULTILINE):
+        if re.search(r"You have the Incapacitated (?:condition|and \w+ conditions)", c["desc"]):
             out.add(c["name"])
     return frozenset(out)
 
@@ -53,32 +53,33 @@ def incapacitating_conditions() -> frozenset[str]:
 def apply_damage(s: HpState, amount: int) -> DamageResult:
     if amount < 0:
         raise ValueError("Damage must not be negative")
-    # SRD 5.1 › Combat › Damage and Healing › Temporary Hit Points (srd_damage-and-healing_temporary-hit-points):
-    # "the temporary hit points are lost first, and any leftover damage carries over to your normal hit points".
+    # SRD 5.2.1 › Temporary Hit Points (rules srd-2024_damage-and-healing_temporary-hit-points): "those points are
+    # lost first, and any leftover damage carries over to your Hit Points".
     absorbed = min(s.temp_hp, amount)
     s.temp_hp -= absorbed
     rest = amount - absorbed
     was = s.current_hp
-    # SRD 5.1 › Damage and Healing › Hit Points (srd_damage-and-healing_hit-points): current hit points "can be any
-    # number from the creature's hit point maximum down to 0".
+    # SRD 5.2.1 › Dropping to 0 Hit Points (rules srd-2024_damage-and-healing_dropping-to-zero-hit-points):
+    # damage takes a creature down to 0 Hit Points and "damage remains" beyond that.
     s.current_hp = max(0, s.current_hp - rest)
     lost = was - s.current_hp
     overflow = rest - lost
     dropped = was > 0 and s.current_hp == 0
-    # SRD 5.1 › Dropping to 0 Hit Points › Instant Death (srd_damage-and-healing_dropping-to-0-hit-points):
-    # "you die if the remaining damage equals or exceeds your hit point maximum".
-    instant_death = dropped and overflow >= s.max_hp
+    # Same entry › Instant Death › Massive Damage: "When damage reduces a character to 0 Hit Points and damage
+    # remains, the character dies if the remainder equals or exceeds their Hit Point maximum." (Monster Death, "A
+    # monster dies the instant it drops to 0 Hit Points", is left to the GM: NPCs show 0 HP and the GM decides.)
+    instant_death = dropped and s.is_player and overflow >= s.max_hp
     if dropped and s.is_player and not instant_death and "Unconscious" not in s.conditions:
-        # Same entry, Falling Unconscious: "If damage reduces you to 0 hit points and fails to kill you, you fall
-        # unconscious".
+        # Same entry › Falling Unconscious: "If you reach 0 Hit Points and don't die instantly, you have the
+        # Unconscious condition ... until you regain any Hit Points".
         s.conditions.append("Unconscious")
     conc_dc = None
     conc_lost = False
     if s.concentrating_on and amount > 0:
-        # SRD 5.1 › Spellcasting › Duration › Concentration (srd_spellcasting_duration).
         conc_dc = rules.concentration_dc(amount)
         if instant_death or any(c in incapacitating_conditions() for c in s.conditions):
-            # Same entry: "You lose concentration on a spell if you are incapacitated or if you die."
+            # SRD 5.2.1 › Incapacitated (condition srd-2024_incapacitated): "No Concentration. Your Concentration
+            # is broken." A dead creature stops concentrating as well.
             s.concentrating_on = None
             conc_lost = True
             conc_dc = None
@@ -88,20 +89,20 @@ def apply_damage(s: HpState, amount: int) -> DamageResult:
 def apply_healing(s: HpState, amount: int) -> int:
     if amount < 0:
         raise ValueError("Healing must not be negative")
-    # SRD 5.1 › Damage and Healing › Healing (srd_damage-and-healing_healing): "A creature's hit points can't
-    # exceed its hit point maximum, so any hit points regained in excess of this number are lost."
-    # Temporary HP rules: "Healing can't restore temporary hit points".
+    # SRD 5.2.1 › Healing (rules srd-2024_damage-and-healing_healing): "Your Hit Points can't exceed your Hit Point
+    # maximum, so any Hit Points regained in excess of the maximum are lost." Temporary Hit Points: "healing can't
+    # restore them".
     was = s.current_hp
     s.current_hp = min(s.max_hp, s.current_hp + amount)
     if was == 0 and s.current_hp > 0 and "Unconscious" in s.conditions:
-        # Dropping to 0 › Falling Unconscious: "This unconsciousness ends if you regain any hit points."
+        # Dropping to 0 › Falling Unconscious: Unconscious "until you regain any Hit Points".
         s.conditions.remove("Unconscious")
     return s.current_hp - was
 
 
 def grant_temp_hp(s: HpState, amount: int, keep_higher: bool = True) -> int:
-    # SRD 5.1 › Temporary Hit Points: they "can't be added together"; you "decide whether to keep the ones you have
-    # or to gain the new ones". keep_higher picks the larger; otherwise the new value replaces the old.
+    # SRD 5.2.1 › Temporary Hit Points › They Don't Stack: they "can't be added together"; "you decide whether to
+    # keep the ones you have or to gain the new ones". keep_higher picks the larger; otherwise the new one replaces.
     if amount < 0:
         raise ValueError("Temporary hit points must not be negative")
     s.temp_hp = max(s.temp_hp, amount) if keep_higher else amount
@@ -133,9 +134,10 @@ class InitiativeEntry:
 def initiative_order(entries: Iterable[InitiativeEntry]) -> list[int]:
     """Participant ids, highest initiative first.
 
-    SRD 5.1 › Combat › Initiative (srd_combat-sequence_initiative): the GM ranks combatants "from the one with the
-    highest Dexterity check total to the one with the lowest"; ties are decided by the GM/players, recorded here
-    as `tiebreak` (higher first). Participants without initiative yet go last, in the order they were added.
+    SRD 5.2.1 › Combat › Initiative (rules srd-2024_combat_the-order-of-combat): "The GM ranks the combatants, from
+    highest to lowest Initiative." Ties: "the GM decides the order among tied monsters, and the players decide"
+    among tied characters; recorded here as `tiebreak` (higher first). Participants without initiative yet go
+    last, in the order they were added.
     """
     items = list(entries)
     rolled = sorted(

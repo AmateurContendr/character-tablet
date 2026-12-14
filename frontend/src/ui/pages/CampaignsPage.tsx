@@ -27,7 +27,7 @@ export default function CampaignsPage() {
   const nav = useNavigate();
   return (
     <div className="space-y-4">
-      <PageHeader title={APP_NAME} subtitle="Campaign manager for the DM and players. Works with the 2014 SRD rules." />
+      <PageHeader title={APP_NAME} subtitle="Campaign manager for the DM and players. Works with the 2024 SRD rules." />
       {loading && <Loading what="Loading campaigns" />}
       {error && (
         <div className="card p-4" role="alert">

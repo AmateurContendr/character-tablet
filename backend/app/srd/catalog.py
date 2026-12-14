@@ -1,8 +1,12 @@
-"""Typed access to the SRD 5.1 snapshot (Open5e `srd-2014`, CC-BY-4.0).
+"""Typed access to the SRD 5.2.1 snapshot (Open5e `srd-2024`, CC-BY-4.0).
 
 This module is the ONLY code that reads app/srd/data/*.json. Every rule table below is parsed from
 snapshot text and names its SRD source, so no rule number is typed in from memory. If parsing fails
 (the snapshot changed shape), import fails loudly instead of silently using a wrong number.
+
+Two numbers are not in Open5e's srd-2024 copy (it has no Equipment "Coins" table and no Rules Glossary):
+coin values and the concentration DC. Those come from SRD 5.1 rules saved in srd51_supplement.json.
+Personal content packs (app/srd/packs.py) are merged on top of the SRD lists by the functions below.
 """
 
 from __future__ import annotations
@@ -16,7 +20,8 @@ from pathlib import Path
 from typing import Any
 
 DATA = Path(__file__).resolve().parent / "data"
-DOC_KEY = "srd-2014"
+DOC_KEY = "srd-2024"
+SUPPLEMENT_DOC_KEY = "srd-2014"
 
 ABILITIES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
 ABILITY_ABBR = {a: a[:3] for a in ABILITIES}
@@ -28,15 +33,20 @@ def _load(name: str) -> list[dict[str, Any]]:
 
 @cache
 def raw(name: str) -> list[dict[str, Any]]:
-    """Raw snapshot entries for one endpoint (species, classes, creatures, items, ...)."""
+    """Raw SRD snapshot entries for one endpoint (species, classes, creatures, items, ...)."""
     return _load(name)
 
 
 def _rule(key: str) -> str:
-    for r in raw("rules"):
+    for r in raw("rules") + raw("srd51_supplement"):
         if r["key"] == key:
             return r["desc"]
     raise LookupError(f"SRD rule {key} missing from snapshot")
+
+
+def rule_text(key: str) -> str:
+    """Text of one SRD rule entry by Open5e key."""
+    return _rule(key)
 
 
 def _must(m: re.Match[str] | None, what: str) -> re.Match[str]:
@@ -58,7 +68,7 @@ _FRACTIONS = {"⅛": Fraction(1, 8), "¼": Fraction(1, 4), "½": Fraction(1, 2)}
 
 
 def _num(s: str) -> Fraction:
-    s = s.strip().replace(",", "")
+    s = s.strip().replace(",", "").replace("−", "-").replace("+", "")
     if s in _FRACTIONS:
         return _FRACTIONS[s]
     return Fraction(s)
@@ -81,77 +91,90 @@ class ClassInfo:
     # class level -> max slots for spell levels 1..9 (index 0 = 1st level)
     slots: dict[int, tuple[int, ...]]
     pact_slots: dict[int, int]
+    pact_slot_level: dict[int, int]
     subclasses: tuple[tuple[str, str], ...]
     features: tuple[dict[str, Any], ...] = field(repr=False)
 
 
 @dataclass(frozen=True)
 class Rules:
-    # SRD 5.1 › Using Ability Scores › Ability Scores and Modifiers:
-    # "subtract 10 from the ability score and then divide the total by 2 (round down)".
-    modifier_base: int
-    modifier_divisor: int
-    # SRD 5.1 › Classes › every class table "Proficiency Bonus" column (identical across classes).
+    # SRD 5.2.1 › The Six Abilities › Ability Modifiers table (rules srd-2024_the-six-abilities_ability-modifiers).
+    modifier_table: dict[int, int]
+    # SRD 5.2.1 › Classes › every class table "Proficiency Bonus" column (identical across classes).
     pb_by_level: dict[int, int]
-    # SRD 5.1 › Monsters › "Proficiency Bonus by Challenge Rating" table.
+    # SRD 5.2.1 › Monsters: the snapshot has no "Proficiency Bonus by CR" table, so it is read back from the stat
+    # blocks themselves (saving throw bonus minus ability modifier, which must agree for every creature of a CR).
     pb_by_cr: dict[Fraction, int]
-    # SRD 5.1 › Using Ability Scores › Passive Checks: "10 + all modifiers that normally apply to the check".
+    # SRD 5.2.1 › Character Creation › Step 5 (rules srd-2024_create-your-character_character-creation-details):
+    # "Passive Perception = 10 + Wisdom (Perception) check modifier".
     passive_base: int
-    # SRD 5.1 › Classes › Spellcasting: "Spell save DC = 8 + your proficiency bonus + your <ability> modifier".
+    # Same entry: "Spell save DC = 8 + spellcasting ability modifier + Proficiency Bonus".
     spell_dc_base: int
-    # SRD 5.1 › Spellcasting › Duration › Concentration: "The DC equals 10 or half the damage you take,
-    # whichever number is higher."
+    # SRD 5.1 › Spellcasting › Duration › Concentration (srd51_supplement: srd_spellcasting_duration):
+    # "The DC equals 10 or half the damage you take, whichever number is higher."
     concentration_dc_floor: int
-    # SRD 5.1 › Equipment › Coins › Standard Exchange Rates table: value of each coin in copper pieces.
+    # SRD 5.1 › Equipment › Coins › Standard Exchange Rates (srd51_supplement: srd_coins_exchange-rates).
     coin_values_cp: dict[str, int]
     coin_names: dict[str, str]
+    # SRD 5.2.1 › Proficiency › Skill Proficiencies, "Skills" table (rules srd-2024_proficiency_skill-proficiencies).
     skills: tuple[Skill, ...]
-    # SRD 5.1 › Using Ability Scores › Saving Throws: expertise is not a save concept; the Proficiency
-    # Bonus rules say a bonus may be "doubled" (e.g. Expertise), which is the only multiplier used.
+    # SRD 5.2.1 › Proficiency › The Bonus Doesn't Stack: "the Expertise feature ... doubles the Proficiency Bonus".
     expertise_multiplier: int
 
 
-def _parse_rules() -> Rules:
-    mods = _rule("srd_abilities_ability-scores-and-modifiers")
-    m = _must(
-        re.search(r"subtract (\d+) from the ability score and then divide the total by (\d+) \(round down\)", mods),
-        "ability modifier formula",
-    )
-    modifier_base, modifier_divisor = int(m.group(1)), int(m.group(2))
+def _range(cell: str) -> range:
+    a, _, b = cell.replace("–", "-").partition("-")
+    return range(int(a), int(b or a) + 1)
 
-    wizard = next(c for c in raw("classes") if c["key"] == "srd_wizard")
+
+def _pb_by_cr() -> dict[Fraction, int]:
+    seen: dict[Fraction, set[int]] = {}
+    for c in raw("creatures"):
+        saves, mods = c.get("saving_throws") or {}, c.get("modifiers") or {}
+        diffs = {saves[a] - mods[a] for a in ABILITIES if a in saves and a in mods} - {0}
+        if diffs:
+            seen.setdefault(cr_value(c["challenge_rating"]), set()).update(diffs)
+    out: dict[Fraction, int] = {}
+    for cr, vals in seen.items():
+        if len(vals) != 1:
+            raise ValueError(f"Stat blocks of CR {cr} disagree on the proficiency bonus: {vals}")
+        out[cr] = vals.pop()
+    return out
+
+
+def _parse_rules() -> Rules:
+    mod_rows = _table_rows(_rule("srd-2024_the-six-abilities_ability-modifiers"))
+    if mod_rows[0] != ["Score", "Modifier"]:
+        raise ValueError("Ability Modifiers table header changed")
+    modifier_table = {score: int(_num(mod)) for cell, mod in mod_rows[1:] for score in _range(cell)}
+    if sorted(modifier_table) != list(range(1, 31)):
+        raise ValueError("Ability Modifiers table must cover scores 1-30")
+
+    wizard = next(c for c in raw("classes") if c["key"] == f"{DOC_KEY}_wizard")
     pb_col = next(f for f in wizard["features"] if f["feature_type"] == "PROFICIENCY_BONUS")
-    pb_by_level = {int(r["level"]): int(r["column_value"]) for r in pb_col["data_for_class_table"]}
+    pb_by_level = {int(r["level"]): int(_num(r["column_value"])) for r in pb_col["data_for_class_table"]}
     for cls in raw("classes"):
         for f in cls["features"]:
             if f["feature_type"] == "PROFICIENCY_BONUS":
-                other = {int(r["level"]): int(r["column_value"]) for r in f["data_for_class_table"]}
+                other = {int(r["level"]): int(_num(r["column_value"])) for r in f["data_for_class_table"]}
                 if other != pb_by_level:
                     raise ValueError(f"{cls['key']} proficiency bonus column differs")
     if sorted(pb_by_level) != list(range(1, 21)):
         raise ValueError("Proficiency bonus column must cover levels 1-20")
 
-    cr_rows = _table_rows(_rule("srd_monsters_prof-bonus-by-cr"))
-    pb_by_cr = {_num(r[0]): int(r[1]) for r in cr_rows[1:]}
-
-    passive = _rule("srd_abilities_passive-checks")
+    details = _rule("srd-2024_create-your-character_character-creation-details")
     passive_base = int(
-        _must(re.search(r"(\d+) \+ all modifiers that normally apply to the check", passive), "passive base").group(1)
+        _must(
+            re.search(r"Passive Perception\*?\s*=\s*(\d+) \+ Wisdom \(Perception\) check modifier", details),
+            "passive perception formula",
+        ).group(1)
     )
-
-    dc_texts = [f["desc"] or "" for c in raw("classes") for f in c["features"]]
-    dc = _must(
-        next(
-            (
-                re.search(r"Spell save DC\W*=\s*(\d+)", t)
-                for t in dc_texts
-                if re.search(r"Spell save DC\W*=\s*(\d+)", t)
-            ),
-            None,
-        ),
-        "spell save DC formula",
+    spell_dc_base = int(
+        _must(
+            re.search(r"Spell save DC\*?\s*=\s*(\d+) \+ spellcasting ability modifier \+ Proficiency Bonus", details),
+            "spell save DC formula",
+        ).group(1)
     )
-    spell_dc_base = int(dc.group(1))
 
     duration = _rule("srd_spellcasting_duration")
     conc = int(
@@ -162,8 +185,7 @@ def _parse_rules() -> Rules:
     )
 
     coin_rows = _table_rows(_rule("srd_coins_exchange-rates"))
-    header = coin_rows[0]
-    cp_col = header.index("CP")
+    cp_col = coin_rows[0].index("CP")
     coin_values_cp: dict[str, int] = {}
     coin_names: dict[str, str] = {}
     for row in coin_rows[1:]:
@@ -172,34 +194,29 @@ def _parse_rules() -> Rules:
         coin_values_cp[abbr] = int(_num(row[cp_col]))
         coin_names[abbr] = cm.group(1)
 
-    skills_md = _rule("srd_abilities_skills")
-    skills: list[Skill] = []
-    current: str | None = None
-    for line in skills_md.splitlines():
-        line = line.strip()
-        hm = re.fullmatch(r"\*\*(\w+)\*\*", line)
-        if hm and hm.group(1).lower() in ABILITIES:
-            current = hm.group(1).lower()
-        elif line.startswith("- ") and current:
-            name = line[2:].strip()
-            skills.append(Skill(key=name.lower().replace(" ", "_"), name=name, ability=current))
-    if len(skills) < 10:
+    skill_rows = _table_rows(_rule("srd-2024_proficiency_skill-proficiencies"))
+    if skill_rows[0][:2] != ["Skill", "Ability"]:
+        raise ValueError("Skills table header changed")
+    skills = tuple(
+        Skill(key=name.lower().replace(" ", "_"), name=name, ability=ability.lower())
+        for name, ability, *_ in skill_rows[1:]
+    )
+    if len(skills) < 10 or any(s.ability not in ABILITIES for s in skills):
         raise ValueError("Skill list parse failed")
 
-    prof = _rule("srd_abilities_proficiency-bonus")
-    _must(re.search(r"Expertise feature doubles the proficiency bonus", prof), "expertise doubling")
+    stack = _rule("srd-2024_proficiency_bonus-dont-stack")
+    _must(re.search(r"Expertise feature .{0,40}doubles the Proficiency Bonus", stack), "expertise doubling")
 
     return Rules(
-        modifier_base=modifier_base,
-        modifier_divisor=modifier_divisor,
+        modifier_table=modifier_table,
         pb_by_level=pb_by_level,
-        pb_by_cr=pb_by_cr,
+        pb_by_cr=_pb_by_cr(),
         passive_base=passive_base,
         spell_dc_base=spell_dc_base,
         concentration_dc_floor=conc,
         coin_values_cp=coin_values_cp,
         coin_names=coin_names,
-        skills=tuple(skills),
+        skills=skills,
         expertise_multiplier=2,
     )
 
@@ -214,24 +231,20 @@ _ORDINAL = {"1st": 1, "2nd": 2, "3rd": 3, **{f"{n}th": n for n in range(4, 10)}}
 
 @cache
 def multiclass_slot_table() -> tuple[dict[int, tuple[int, ...]], frozenset[str]]:
-    """SRD 5.1 › Multiclassing › Spellcasting (rules srd_multiclassing_spellcasting): the "Multiclass Spellcaster:
-    Spell Slots per Spell Level" table, plus the classes whose levels count in full ("adding together all your
-    levels in the bard, cleric, druid, sorcerer, and wizard classes").
-
-    For a single-class full caster this table gives the same slots as the class's own table (level-for-level), and
-    it is used for those classes because the Open5e copy of their "2nd" slot column is missing the 3rd-level row
-    (see KNOWN_LIMITATIONS.md). Each class column is still cross-checked against it in tests.
+    """SRD 5.2.1 › Multiclassing › Spellcasting (rules srd-2024_multiclassing_spellcasting): the Multiclass
+    Spellcaster table, plus the classes whose levels count in full ("All your levels in the Bard, Cleric, Druid,
+    Sorcerer, and Wizard classes"). Each full caster's own slot columns are cross-checked against it in tests.
     """
-    text = _rule("srd_multiclassing_spellcasting")
-    m = _must(re.search(r"adding together all your levels in the ([a-z ,]+?) classes", text), "full-caster list")
+    text = _rule("srd-2024_multiclassing_spellcasting")
+    m = _must(re.search(r"All your levels in the ([A-Za-z ,]+?) classes", text), "full-caster list")
     names = re.split(r",\s*(?:and\s+)?|\s+and\s+", m.group(1))
-    full = frozenset(f"srd_{n.strip()}" for n in names if n.strip())
-    table_md = text[text.index("Multiclass Spellcaster: Spell Slots per Spell Level") :]
-    rows = _table_rows(table_md)
+    full = frozenset(f"{DOC_KEY}_{n.strip().lower()}" for n in names if n.strip())
+    rows = _table_rows(text)
+    if rows[0][:2] != ["Level", "1"]:
+        raise ValueError("Multiclass Spellcaster table header changed")
     table: dict[int, tuple[int, ...]] = {}
     for r in rows[1:]:
-        lv = int(re.match(r"(\d+)", r[0]).group(1))  # type: ignore[union-attr]
-        table[lv] = tuple(int(v) if v.isdigit() else 0 for v in r[1:10])
+        table[int(r[0])] = tuple(int(v) if v.isdigit() else 0 for v in r[1:10])
     if sorted(table) != list(range(1, 21)):
         raise ValueError("Multiclass spell slot table parse failed")
     return table, full
@@ -241,13 +254,14 @@ def multiclass_slot_table() -> tuple[dict[int, tuple[int, ...]], frozenset[str]]
 def classes() -> dict[str, ClassInfo]:
     out: dict[str, ClassInfo] = {}
     all_classes = raw("classes")
-    mc_table, full_casters = multiclass_slot_table()
     for c in all_classes:
         if c.get("subclass_of"):
             continue
         ability = None
         for f in c["features"]:
-            m = re.search(r"(\w+) is your spellcasting ability", f["desc"] or "")
+            # SRD 5.2.1 › <class> › Spellcasting / Pact Magic: "**Spellcasting Ability.** X is your spellcasting
+            # ability for your <class> spells."
+            m = re.search(r"\*\*Spellcasting Ability\.\*\* (\w+) is (?:your|the) spellcasting ability", f["desc"] or "")
             if m and m.group(1).lower() in ABILITIES:
                 ability = m.group(1).lower()
         slots_by_level: dict[int, list[int]] = {lvl: [0] * 9 for lvl in range(1, 21)}
@@ -257,14 +271,14 @@ def classes() -> dict[str, ClassInfo]:
                 for r in f["data_for_class_table"]:
                     v = r["column_value"].strip()
                     slots_by_level[int(r["level"])][spell_level - 1] = int(v) if v.isdigit() else 0
-        if c["key"] in full_casters:
-            slots_by_level = {lvl: list(mc_table[lvl]) for lvl in range(1, 21)}
         pact: dict[int, int] = {}
+        pact_level: dict[int, int] = {}
         for f in c["features"]:
-            # SRD 5.1 › Warlock › class table "Spell Slots" column (Pact Magic). The slot level column is not
-            # in the snapshot; see KNOWN_LIMITATIONS.md.
+            # SRD 5.2.1 › Warlock › Warlock Features table, "Spell Slots" and "Slot Level" columns (Pact Magic).
             if f["feature_type"] == "CLASS_TABLE_DATA" and f["name"] == "Spell Slots":
                 pact = {int(r["level"]): int(r["column_value"]) for r in f["data_for_class_table"]}
+            if f["feature_type"] == "CLASS_TABLE_DATA" and f["name"] == "Slot Level":
+                pact_level = {int(r["level"]): _ORDINAL[r["column_value"]] for r in f["data_for_class_table"]}
         subs = tuple((s["key"], s["name"]) for s in all_classes if (s.get("subclass_of") or {}).get("key") == c["key"])
         out[c["key"]] = ClassInfo(
             key=c["key"],
@@ -274,6 +288,7 @@ def classes() -> dict[str, ClassInfo]:
             spellcasting_ability=ability,
             slots={lvl: tuple(v) for lvl, v in slots_by_level.items()},
             pact_slots=pact,
+            pact_slot_level=pact_level,
             subclasses=subs,
             features=tuple(f for f in c["features"] if f["feature_type"] == "CLASS_LEVEL_FEATURE"),
         )
@@ -286,7 +301,7 @@ def class_by_name(name: str) -> ClassInfo | None:
 
 @cache
 def species() -> dict[str, dict[str, Any]]:
-    """SRD races (2014 terminology). Subraces carry `subspecies_of`."""
+    """SRD 5.2.1 species (no subspecies in the 2024 SRD)."""
     return {s["key"]: s for s in raw("species")}
 
 

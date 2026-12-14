@@ -20,9 +20,9 @@ def test_tables_reference_real_srd_content():
             assert c in classes, (key, c)
 
 
-def test_alignments_come_from_srd_statblocks():
+def test_alignments_come_from_srd_text():
     a = npcgen.alignments()
-    assert len(a) == 9 and "lawful good" in a and "neutral" in a
+    assert len(a) == 9 and a[0] == "lawful good" and "neutral" in a and a[-1] == "chaotic evil"
 
 
 def test_names_are_keyed_by_race():
@@ -42,7 +42,7 @@ def test_names_are_keyed_by_race():
         {"race": "orc"},
         {"gender": "nonbinary"},
         {"role": "priest"},
-        {"class": "srd_wizard"},
+        {"class": "srd-2024_wizard"},
         {"alignment": "lawful good"},
         {"disposition": "hostile"},
         {"cr": "2"},
@@ -53,7 +53,7 @@ def test_names_are_keyed_by_race():
             "alignment": "lawful neutral",
             "disposition": "friendly",
             "gender": "female",
-            "class": "srd_fighter",
+            "class": "srd-2024_fighter",
         },
     ],
 )
@@ -63,18 +63,8 @@ def test_locks_are_respected(locks):
         npc = g.generate(locks)
         for k, v in locks.items():
             assert npc[k] == v, (k, npc)
-        sb = catalog.creatures()[npc["statblock_key"]]
-        assert npcgen.statblock_allows(sb["alignment"], npc["alignment"])
+        assert npc["alignment"] in npcgen.alignments()
         assert npc["cr"] == npcgen.cr_label(npcgen.statblock_cr(npc["statblock_key"]))
-
-
-def test_statblock_alignment_rules():
-    assert npcgen.statblock_allows("any alignment", "chaotic evil")
-    assert npcgen.statblock_allows("any non-good alignment", "lawful neutral")
-    assert not npcgen.statblock_allows("any non-good alignment", "neutral good")
-    assert npcgen.statblock_allows("any chaotic alignment", "chaotic good")
-    assert not npcgen.statblock_allows("any chaotic alignment", "neutral")
-    assert not npcgen.statblock_allows("any non-lawful alignment", "lawful evil")
 
 
 def test_same_seed_same_npc():
@@ -110,10 +100,12 @@ def test_save_fields_use_srd_statblock_and_race_speed():
     g = npcgen.NpcGenerator(seed=1)
     npc = g.generate({"race": "dwarf", "role": "mage", "cr": "6"})
     f = npcgen.to_npc_fields(npc)
-    assert f["statblock_key"] == "srd_mage" and f["max_hp"] == catalog.creatures()["srd_mage"]["hit_points"]
-    assert f["speed"] == 25  # SRD 5.1 › Dwarf › Speed
+    assert f["statblock_key"] == "srd-2024_mage" and f["max_hp"] == catalog.creatures()["srd-2024_mage"]["hit_points"]
+    assert f["speed"] == 30  # SRD 5.2.1 › Dwarf › Speed: "30 feet"
     assert f["spellcasting_ability"] == "intelligence"
     assert f["race"] == "Dwarf" and f["secrets"]
+    goliath = npcgen.to_npc_fields(g.generate({"race": "goliath"}))
+    assert goliath["speed"] == 35  # SRD 5.2.1 › Goliath › Speed: "35 feet"
 
 
 def test_bad_locks_rejected():

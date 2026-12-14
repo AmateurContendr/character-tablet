@@ -1,8 +1,8 @@
 """NPC generator.
 
 Tables (names, traits, quirks, appearance, voices, goals, secrets) are original, editable JSON files in
-app/data/npc_tables/ and are keyed by race, so an orc gets an orc name. Rules content comes from the SRD 5.1
-snapshot: stat blocks (creatures), classes, race walking speeds, and the list of alignments.
+app/data/npc_tables/ and are keyed by race, so an orc gets an orc name. Rules content comes from the SRD 5.2.1
+snapshot: stat blocks (creatures), classes, species walking speeds, and the list of alignments.
 
 Locks: any of race, class, gender, role, alignment, disposition, cr can be fixed before generating.
 Reroll: regenerate one field and keep the rest (fields that depend on it are refreshed unless locked).
@@ -62,33 +62,17 @@ def load_tables(directory: Path | None = None) -> Tables:
 
 
 def alignments() -> list[str]:
-    """The nine alignments, as written in SRD 5.1 monster stat blocks (Open5e creatures `alignment`)."""
-    found = {c["alignment"] for c in catalog.raw("creatures")}
-    two_word = sorted(a for a in found if re.fullmatch(r"(lawful|neutral|chaotic) (good|neutral|evil)", a))
-    return two_word + (["neutral"] if "neutral" in found else [])
+    """The nine alignments, from SRD 5.2.1 › Character Creation › Step 4: Alignment › The Nine Alignments
+    (rules srd-2024_create-your-character_alignment), e.g. "_Lawful Good (LG)._", in the SRD's order.
 
-
-def _axes(alignment: str) -> tuple[str, str]:
-    return ("neutral", "neutral") if alignment == "neutral" else tuple(alignment.split(" "))  # type: ignore[return-value]
-
-
-def statblock_allows(statblock_alignment: str, alignment: str) -> bool:
-    """Whether an SRD stat block's alignment entry permits a chosen alignment.
-
-    SRD 5.1 › Monsters › Alignment (rules srd_monsters_alignment): "any alignment", or a tendency/aversion such
-    as "any chaotic alignment" or "any non-good alignment"; otherwise a specific alignment (the default, which
-    the DM may change).
+    NPC stat blocks in SRD 5.2.1 list one alignment (usually Neutral) as a default; the generator treats
+    alignment as a roleplay choice and offers all nine for every stat block (DECISIONS.md).
     """
-    sa = statblock_alignment.lower()
-    law, moral = _axes(alignment)
-    if sa == "any alignment":
-        return True
-    m = re.fullmatch(r"any (non-)?(\w+) alignment", sa)
-    if m:
-        neg, axis = bool(m.group(1)), m.group(2)
-        has = axis in (law, moral)
-        return not has if neg else has
-    return sa == alignment
+    text = catalog.rule_text("srd-2024_create-your-character_alignment")
+    found = [m.group(1).lower() for m in re.finditer(r"_([A-Z][a-z]+(?: [A-Z][a-z]+)?) \([A-Z]{1,2}\)\._", text)]
+    if len(found) != 9:
+        raise ValueError(f"Expected nine alignments in the SRD text, found {found}")
+    return found
 
 
 def statblock_cr(key: str) -> Fraction:
@@ -135,9 +119,8 @@ class NpcGenerator:
         return self.rng.choice(seq)
 
     def _candidates(self, locks: dict[str, Any]) -> list[tuple[str, str]]:
-        """(role, statblock) pairs that satisfy the role, class, cr and alignment locks."""
+        """(role, statblock) pairs that satisfy the role, class and cr locks."""
         role_lock, cls, cr = locks.get("role"), locks.get("class"), parse_cr(locks.get("cr"))
-        align = locks.get("alignment")
         pairs = []
         for role, spec in self.t.roles.items():
             if role_lock and role != role_lock:
@@ -147,16 +130,12 @@ class NpcGenerator:
             for sb in spec["statblocks"]:
                 if cr is not None and statblock_cr(sb) != cr:
                     continue
-                if align and not statblock_allows(catalog.creatures()[sb]["alignment"], align):
-                    continue
                 pairs.append((role, sb))
         if not pairs and cr is not None and role_lock:
             # Locked CR not offered by the locked role: keep the role label, use any stat block at that CR.
             for spec in self.t.roles.values():
                 for sb in spec["statblocks"]:
-                    if statblock_cr(sb) == cr and (
-                        not align or statblock_allows(catalog.creatures()[sb]["alignment"], align)
-                    ):
+                    if statblock_cr(sb) == cr:
                         pairs.append((role_lock, sb))
         return pairs
 
@@ -185,8 +164,7 @@ class NpcGenerator:
         race = locks.get("race") or self._pick(self.t.races)
         gender = locks.get("gender") or self._pick(self.t.common["genders"])
         role, statblock = self._pick(self._candidates(locks))
-        sb = catalog.creatures()[statblock]
-        align = locks.get("alignment") or self._pick([a for a in alignments() if statblock_allows(sb["alignment"], a)])
+        align = locks.get("alignment") or self._pick(alignments())
         npc = {
             "race": race,
             "gender": gender,
@@ -248,9 +226,7 @@ class NpcGenerator:
             if role != current["role"] and "class" not in locks:
                 npc["class"] = self._class_for(role, locks)
         elif field == "alignment":
-            sb = catalog.creatures()[npc["statblock_key"]]
-            allowed = [a for a in alignments() if statblock_allows(sb["alignment"], a) and a != npc["alignment"]]
-            npc["alignment"] = self._pick(allowed or [npc["alignment"]])
+            npc["alignment"] = self._pick([a for a in alignments() if a != npc["alignment"]])
         elif field == "disposition":
             npc["disposition"] = self._pick([d for d in self.t.common["dispositions"] if d != npc["disposition"]])
         elif field in ("appearance", "trait", "quirk"):
@@ -262,27 +238,31 @@ class NpcGenerator:
 
 
 def race_speed(race_key_srd: str) -> int | None:
-    """Walking speed from SRD 5.1 › Races › <race> › Speed ("Your base walking speed is N feet")."""
+    """Walking speed: SRD 5.2.1 › Species › <species> › Speed trait ("30 feet"), or the `speed.walk` of an SRD 5.2.1
+    stat block for races the generator takes from creatures (goblin, kobold, ...)."""
     sp = catalog.species().get(race_key_srd)
-    if not sp:
+    if sp:
+        for t in sp["traits"]:
+            m = re.fullmatch(r"(\d+) feet\.?", t["desc"].strip())
+            if t["name"] == "Speed" and m:
+                return int(m.group(1))
         return None
-    for t in sp["traits"]:
-        m = re.search(r"base walking speed is (\d+) feet", t["desc"])
-        if t["name"] == "Speed" and m:
-            return int(m.group(1))
-    return None
+    sb = catalog.creatures().get(race_key_srd)
+    return (sb.get("speed") or {}).get("walk") if sb else None
 
 
 def statblock_spellcasting_ability(sb: dict[str, Any]) -> str | None:
-    for t in sb.get("traits") or []:
-        m = re.search(r"spellcasting ability is (\w+)", t["desc"])
+    # SRD 5.2.1 stat blocks: "Spellcasting. The mage casts one of the following spells, using Intelligence as the
+    # spellcasting ability (spell save DC 14)".
+    for t in (sb.get("actions") or []) + (sb.get("traits") or []):
+        m = re.search(r"using (\w+) as the spellcasting ability", t["desc"] or "")
         if m and m.group(1).lower() in catalog.ABILITIES:
             return m.group(1).lower()
     return None
 
 
 def statblock_fields(key: str) -> dict[str, Any]:
-    """Creature fields copied from an SRD 5.1 stat block (Open5e creatures), with proficiencies inferred so that
+    """Creature fields copied from an SRD 5.2.1 stat block (Open5e creatures), with proficiencies inferred so that
     skills, saves and passive scores are recomputed rather than copied."""
     sb = catalog.creatures()[key]
     scores = sb["ability_scores"]
