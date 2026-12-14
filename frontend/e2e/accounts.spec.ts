@@ -5,9 +5,9 @@ test('signed-out visitors get the sign-in form, and the link signs them in', asy
   await page.goto('/#/c/1/dm');
   await expect(page.getByRole('heading', { name: /Sign in to/ })).toBeVisible();
   await expect(page.getByText(/Back end/).first()).toBeVisible(); // no email server in tests
-  await page.getByLabel('Email address').fill(DM_EMAIL);
+  await page.getByLabel('Email or user name').fill(DM_EMAIL);
   await page.getByRole('button', { name: 'Send me a sign-in link' }).click();
-  await expect(page.getByText(/Your sign-in link is in the/)).toBeVisible();
+  await expect(page.getByText(/Your (sign-in|create-account) link is in the/)).toBeVisible();
   await signIn(page);
   await expect(page.getByText('You are a DM').first()).toBeVisible();
   await page.goto('/#/');
@@ -21,10 +21,12 @@ test('an invited player sees only their own character', async ({ page, browser }
   const hollis = players.find((p) => p.name.startsWith('Hollis'))!;
   const email = `hollis-${test.info().project.name}@example.com`;
   await page.goto('/#/c/1/dm/settings');
-  await page.getByLabel('Email', { exact: true }).fill(email);
+  await expect(page.getByRole('heading', { level: 1, name: 'Campaign settings' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'DMs' })).toContainText('dm@example.com');
+  await page.getByLabel('Email or user name').fill(email);
   await page.getByLabel('Access', { exact: true }).selectOption({ label: 'Player of Hollis Underbough' });
   await page.getByRole('button', { name: 'Give access' }).click();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Players' }).getByText(email)).toBeVisible();
 
   const ctx = await browser.newContext();
   const player = await ctx.newPage();
@@ -43,6 +45,31 @@ test('an invited player sees only their own character', async ({ page, browser }
   // Clean up so the other device project can run the same test.
   const members = await apiCall<{ id: number; email: string }[]>(page, 'GET', '/api/campaigns/1/members');
   await apiCall(page, 'DELETE', `/api/campaigns/1/members/${members.find((m) => m.email === email)!.id}`);
+});
+
+test('a new email creates an account with a user name, then the user name signs in', async ({ page }) => {
+  const project = test.info().project.name;
+  const email = `newbie-${project}@example.com`;
+  const username = `Newbie_${project}`;
+  await page.goto('/#/');
+  await page.getByLabel('Email or user name').fill(email);
+  await page.getByRole('button', { name: 'Send me a sign-in link' }).click();
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+  await expect(page.getByText(`No account uses ${email} yet.`)).toBeVisible();
+
+  await signIn(page, email, username); // opens the link and chooses the user name
+  await expect(page.getByText(username).filter({ visible: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).click();
+
+  await page.getByLabel('Email or user name').fill(username.toLowerCase());
+  await page.getByRole('button', { name: 'Send me a sign-in link' }).click();
+  await expect(page.getByRole('heading', { name: /Sign in to/ })).toBeVisible();
+  await expect(page.getByText(/Your sign-in link is in the/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Use a different email or user name' }).click();
+  await page.getByLabel('Email or user name').fill('nobody_called_this');
+  await page.getByRole('button', { name: 'Send me a sign-in link' }).click();
+  await expect(page.getByText(/No account has that user name/)).toBeVisible();
 });
 
 test('compendium: search spells and weapons and read the details', async ({ page }) => {

@@ -63,14 +63,14 @@ def test_links_only_point_at_trusted_addresses(anon, monkeypatch):
     assert r.json()["link"].startswith("https://tablet.example.org/#/auth/verify")
 
 
-def test_rate_limit_and_closed_signups_look_the_same(anon, monkeypatch):
+def test_rate_limit_and_closed_signups(anon, monkeypatch):
     for _ in range(5):
         assert "link" in anon.post("/api/auth/request-link", json={"email": "spam@example.com"}).json()
     r = anon.post("/api/auth/request-link", json={"email": "spam@example.com"})
     assert r.status_code == 202 and "link" not in r.json()
     monkeypatch.setenv("ALLOW_SIGNUPS", "false")
     r = anon.post("/api/auth/request-link", json={"email": "stranger@example.com"})
-    assert r.status_code == 202 and "link" not in r.json()
+    assert r.status_code == 403 and "closed" in r.json()["detail"]
 
 
 def test_first_sign_in_claims_campaigns_made_before_accounts(anon, db):

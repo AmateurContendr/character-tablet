@@ -97,4 +97,9 @@ def add_missing_columns(engine) -> list[str]:
                     ddl += " DEFAULT '" + default.replace("'", "''") + "'"
                 conn.exec_driver_sql(ddl)
                 added.append(f"{table.name}.{col.name}")
+        # Indexes (such as the unique user name index) on tables that existed before them.
+        for table in Base.metadata.sorted_tables:
+            if insp.has_table(table.name):
+                for index in table.indexes:
+                    index.create(conn, checkfirst=True)
     return added

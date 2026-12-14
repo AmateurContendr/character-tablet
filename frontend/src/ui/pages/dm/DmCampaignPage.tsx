@@ -4,7 +4,7 @@ import { del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Campaign, Currency, Here, Location, MapT, Member, Npc, Place, Player, PlayerSheet, SharedItem, Transaction } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { BottomSheet } from '@/ui/components/BottomSheet';
-import { ContainerView, ErrorText, HpBar, KeyStats, Loading, Section, Tabs, TextArea, TransactionList, cap, formatCoins } from '@/ui/components/common';
+import { ContainerView, ErrorText, HpBar, KeyStats, Loading, Section, TextArea, TransactionList, cap, formatCoins } from '@/ui/components/common';
 import { Markdown } from '@/ui/components/Markdown';
 import { SharedItemList } from '@/ui/components/SharedItemList';
 import { NpcDetail, PlayerEditor } from '@/ui/components/editors';
@@ -37,7 +37,7 @@ export default function DmCampaignPage({ section }: { section: DmSection }) {
       {section === 'here' && <HereSection cid={cid} campaign={campaign.data} />}
       {section === 'npcs' && <NpcsSection cid={cid} />}
       {section === 'places' && <PlacesSection cid={cid} />}
-      {section === 'settings' && <SettingsSection cid={cid} />}
+      {section === 'settings' && <SettingsSection campaign={campaign.data} />}
     </div>
   );
 }
@@ -192,7 +192,6 @@ function NotesTab({ campaign }: { campaign: Campaign }) {
   return (
     <Section title="Campaign notes (only DMs see these)">
       <div className="space-y-3">
-        <TextArea label="Description" rows={2} value={campaign.description} onSave={(v) => run(() => patch(`/api/campaigns/${campaign.id}`, { description: v }))} />
         <TextArea label="Notes (DM only)" rows={12} value={campaign.notes} onSave={(v) => run(() => patch(`/api/campaigns/${campaign.id}`, { notes: v }))} />
       </div>
       <ErrorText>{error}</ErrorText>
@@ -236,60 +235,69 @@ function CurrencyTab({ cid }: { cid: number }) {
   );
 }
 
-/** Who can open this campaign. People sign in with their email (no password); the DM decides what they see. */
+/** Who can open this campaign: DMs and players, listed by user name. People sign in with a magic link. */
 function AccessTab({ cid }: { cid: number }) {
   const members = useQuery<Member[]>(`/api/campaigns/${cid}/members`);
   const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`).data ?? [];
   const { me, refresh } = useAuth();
-  const [email, setEmail] = useState('');
   const [who, setWho] = useState('');
+  const [access, setAccess] = useState('');
   const m = useMutation();
   const taken = new Set(members.data?.filter((x) => x.player_id).map((x) => x.player_id));
+  const row = (x: Member) => (
+    <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+      <div className="min-w-0">
+        <p className="truncate font-semibold">
+          {x.username ?? <span className="italic text-ink-soft">No user name yet</span>}
+          {x.id && x.email === me?.email && ' (you)'}
+        </p>
+        <p className="truncate text-sm text-ink-soft">
+          {x.role === 'player' && <>{x.player_name ?? 'no character'} · </>}{x.email}
+          {!x.username && ' · hasn’t created their account yet'}
+        </p>
+      </div>
+      <button className="btn btn-ghost text-sm" disabled={m.busy} aria-label={`Remove ${x.username ?? x.email}`}
+        onClick={() => { if (confirm(`Remove ${x.username ?? x.email} from this campaign?`)) void m.run(() => del(`/api/campaigns/${cid}/members/${x.id}`)).then(refresh); }}>
+        Remove
+      </button>
+    </li>
+  );
+  const dms = members.data?.filter((x) => x.role === 'dm') ?? [];
+  const pls = members.data?.filter((x) => x.role === 'player') ?? [];
   return (
-    <Section title="People & access">
-      <p className="mb-3 text-sm text-ink-soft">
-        Add the email address each person will sign in with. Players only see their own character and what you reveal.
-        Co-DMs see everything. Nobody needs a password: they get a one-time sign-in link.
-      </p>
-      {!members.data && <Loading />}
-      <ul className="divide-y divide-rule">
-        {members.data?.map((x) => (
-          <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <div className="min-w-0">
-              <p className="truncate font-semibold">{x.email}{x.email === me?.email && ' (you)'}</p>
-              <p className="text-sm text-ink-soft">
-                {x.role === 'dm' ? 'DM' : `Player · ${x.player_name ?? 'no character'}`}
-                {!x.signed_in_before && ' · hasn’t signed in yet'}
-              </p>
-            </div>
-            <button className="btn btn-ghost text-sm" disabled={m.busy}
-              onClick={() => { if (confirm(`Remove ${x.email} from this campaign?`)) void m.run(() => del(`/api/campaigns/${cid}/members/${x.id}`)).then(refresh); }}>
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => {
-        e.preventDefault();
-        const body = who === 'dm' ? { email, role: 'dm' } : { email, role: 'player', player_id: Number(who) };
-        void m.run(() => post(`/api/campaigns/${cid}/members`, body)).then((r) => { if (r) { setEmail(''); setWho(''); } });
-      }}>
-        <div className="min-w-[14rem] flex-1">
-          <label className="label" htmlFor="member-email">Email</label>
-          <input id="member-email" type="email" required className="field mt-1" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        <div>
-          <label className="label" htmlFor="member-role">Access</label>
-          <select id="member-role" required className="field mt-1" value={who} onChange={(e) => setWho(e.target.value)}>
-            <option value="">Choose…</option>
-            {players.map((p) => <option key={p.id} value={p.id} disabled={taken.has(p.id)}>Player of {p.name}{taken.has(p.id) ? ' (taken)' : ''}</option>)}
-            <option value="dm">Co-DM</option>
-          </select>
-        </div>
-        <button className="btn btn-primary" disabled={m.busy || !email.trim() || !who}>Give access</button>
-      </form>
-      <ErrorText>{m.error}</ErrorText>
-    </Section>
+    <>
+      <Section title="DMs">
+        {!members.data ? <Loading /> : <ul className="divide-y divide-rule" aria-label="DMs">{dms.map(row)}</ul>}
+        <p className="mt-2 text-sm text-ink-soft">Every DM sees and edits everything. A campaign needs at least one.</p>
+      </Section>
+      <Section title="Players">
+        {members.data && (pls.length ? <ul className="divide-y divide-rule" aria-label="Players">{pls.map(row)}</ul> : <p className="text-ink-soft">No players have access yet.</p>)}
+        <p className="mt-2 text-sm text-ink-soft">Players only see their own character and what you reveal.</p>
+      </Section>
+      <Section title="Give access">
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
+          e.preventDefault();
+          const body = access === 'dm' ? { email: who, role: 'dm' } : { email: who, role: 'player', player_id: Number(access) };
+          void m.run(() => post(`/api/campaigns/${cid}/members`, body)).then((r) => { if (r) { setWho(''); setAccess(''); } });
+        }}>
+          <div className="min-w-[14rem] flex-1">
+            <label className="label" htmlFor="member-email">Email or user name</label>
+            <input id="member-email" required autoCapitalize="none" spellCheck={false} className="field mt-1" value={who} onChange={(e) => setWho(e.target.value)} />
+          </div>
+          <div>
+            <label className="label" htmlFor="member-role">Access</label>
+            <select id="member-role" required className="field mt-1" value={access} onChange={(e) => setAccess(e.target.value)}>
+              <option value="">Choose…</option>
+              {players.map((p) => <option key={p.id} value={p.id} disabled={taken.has(p.id)}>Player of {p.name}{taken.has(p.id) ? ' (taken)' : ''}</option>)}
+              <option value="dm">DM</option>
+            </select>
+          </div>
+          <button className="btn btn-primary" disabled={m.busy || !who.trim() || !access}>Give access</button>
+        </form>
+        <p className="mt-2 text-sm text-ink-soft">Use a user name for someone who already has an account, or an email address to invite someone new. Nobody needs a password.</p>
+        <ErrorText>{m.error}</ErrorText>
+      </Section>
+    </>
   );
 }
 
@@ -466,13 +474,26 @@ function PlacesSection({ cid }: { cid: number }) {
   );
 }
 
-/** Currencies and who can open the campaign (players and co-DMs). */
-function SettingsSection({ cid }: { cid: number }) {
-  const [tab, setTab] = useState<'access' | 'currencies'>('access');
+/** Campaign settings: name and description, DMs and players (by user name), currencies. */
+function SettingsSection({ campaign }: { campaign: Campaign }) {
+  const { run, error } = useMutation();
+  const { refresh } = useAuth();
+  const [name, setName] = useState(campaign.name);
   return (
-    <div>
-      <Tabs label="Settings" value={tab} onChange={setTab} tabs={[{ id: 'access', label: 'People & access' }, { id: 'currencies', label: 'Currencies' }]} />
-      {tab === 'access' ? <AccessTab cid={cid} /> : <CurrencyTab cid={cid} />}
+    <div className="space-y-3">
+      <Section title="Campaign">
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void run(() => patch(`/api/campaigns/${campaign.id}`, { name: name.trim() })).then(refresh); }}>
+          <div className="min-w-[14rem] flex-1">
+            <label className="label" htmlFor="camp-name">Campaign name</label>
+            <input id="camp-name" className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <button className="btn" disabled={!name.trim() || name.trim() === campaign.name}>Rename</button>
+        </form>
+        <div className="mt-3"><TextArea label="Description (players can see this)" rows={2} value={campaign.description} onSave={(v) => run(() => patch(`/api/campaigns/${campaign.id}`, { description: v }))} /></div>
+        <ErrorText>{error}</ErrorText>
+      </Section>
+      <AccessTab cid={campaign.id} />
+      <CurrencyTab cid={campaign.id} />
     </div>
   );
 }

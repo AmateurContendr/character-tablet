@@ -89,10 +89,16 @@ export interface Campaign {
 
 // --- Accounts -------------------------------------------------------------------------------------------------
 export interface MyCampaign { id: number; name: string; role: 'dm' | 'player'; player_id: number | null; player_name: string | null }
-export interface Me { id: number; email: string; display_name: string; campaigns: MyCampaign[] }
+export interface Me {
+  id: number; email: string; display_name: string; campaigns: MyCampaign[];
+  /** Chosen when the account is created. Sign in with it or the email. */
+  username: string | null;
+  /** Signed in from a create-account link but no user name yet: the account isn't created until one is chosen. */
+  needs_username: boolean;
+}
 export interface AuthConfig { delivery: 'email' | 'console'; signups: boolean }
 export interface Member {
-  id: number; email: string; display_name: string; role: 'dm' | 'player';
+  id: number; email: string; username: string | null; display_name: string; role: 'dm' | 'player';
   player_id: number | null; player_name: string | null; signed_in_before: boolean;
 }
 

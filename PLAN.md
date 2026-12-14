@@ -31,6 +31,8 @@
       interest), Map, Compendium; Player notes, Character sheet, Character inventory (shared, personal), Current
       location (NPCs, points of interest), Map, Compendium. View follows the sign-in; DMs open a player's view from
       the home page. Shared items, DM-only character notes, current location, automatic column upgrades.
+- [x] Accounts with user names: sign in with email or user name; unknown email gets "create account" wording and a
+      user name step; Campaign settings lists DMs and players by user name.
 
 ## Next (suggested)
 

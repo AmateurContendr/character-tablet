@@ -3,19 +3,27 @@ import { expect, type Page } from '@playwright/test';
 export const DM_EMAIL = 'dm@example.com';
 
 /** Ask for a sign-in link (the test back end returns it) and open it, like clicking the emailed link. */
-export async function signIn(page: Page, email = DM_EMAIL) {
+export async function signIn(page: Page, email = DM_EMAIL, username?: string) {
   await page.goto('/#/about');
   const link = await page.evaluate(async (address) => {
     const r = await fetch('/api/auth/request-link', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Character-Tablet': '1' },
-      body: JSON.stringify({ email: address }),
+      body: JSON.stringify({ identifier: address }),
     });
     return (await r.json()).link as string;
   }, email);
   expect(link).toContain('#/auth/verify?token=');
   await page.goto(link);
-  await expect(page.getByRole('heading', { name: 'All campaigns' })).toBeVisible();
+  // A first sign-in finishes creating the account by choosing a user name.
+  const home = page.getByRole('heading', { name: 'All campaigns' });
+  const pick = page.getByRole('heading', { name: 'Choose your user name' });
+  await expect(home.or(pick)).toBeVisible();
+  if (await pick.isVisible()) {
+    await page.getByLabel('User name').fill(username ?? email.split('@')[0]!.replace(/[^A-Za-z0-9_.-]/g, '-'));
+    await page.getByRole('button', { name: 'Create account' }).click();
+  }
+  await expect(home).toBeVisible();
 }
 
 /** Call the API from the signed-in page (same cookies). */

@@ -16,6 +16,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -306,9 +307,14 @@ class LootLogEntry(Base):
 
 
 class User(Base):
+    """A person who signs in. The account counts as created once they have chosen a user name."""
+
     __tablename__ = "users"
+    __table_args__ = (Index("ix_users_username_key", "username_key", unique=True),)
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(320), unique=True)  # stored lower-cased
+    username: Mapped[str | None] = mapped_column(String(24), nullable=True)  # as typed
+    username_key: Mapped[str | None] = mapped_column(String(24), nullable=True)  # lower-cased, unique
     display_name: Mapped[str] = mapped_column(String(120), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

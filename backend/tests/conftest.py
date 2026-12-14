@@ -30,14 +30,20 @@ ORIGIN = "http://localhost:5173"
 HEADERS = {"X-Character-Tablet": "1", "Origin": ORIGIN}
 
 
-def sign_in(c: TestClient, email: str) -> dict:
-    """Request a magic link (exposed in tests) and redeem it; the session cookie stays on the client."""
-    r = c.post("/api/auth/request-link", json={"email": email})
+def sign_in(c: TestClient, email: str, username: str | None = None) -> dict:
+    """Request a magic link (exposed in tests) and redeem it; the session cookie stays on the client. A new
+    account then gets a user name (from the email unless given), which finishes creating it."""
+    r = c.post("/api/auth/request-link", json={"identifier": email})
     assert r.status_code == 202, r.text
     token = r.json()["link"].split("token=", 1)[1]
     r = c.post("/api/auth/verify", json={"token": token})
     assert r.status_code == 200, r.text
-    return r.json()
+    me = r.json()
+    if me["needs_username"]:
+        r = c.post("/api/auth/username", json={"username": username or email.split("@")[0].replace("+", "-")})
+        assert r.status_code == 200, r.text
+        me = r.json()
+    return me
 
 
 def new_client() -> TestClient:

@@ -5,11 +5,14 @@ import { APP_NAME } from '@/config';
 import { ErrorText } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
 
-/** Password-free sign-in: ask for a one-time link. */
+/**
+ * Password-free sign-in with an email address or a user name. An email with no account gets a create-account
+ * link instead; the account is finished by choosing a user name (ChooseUsername).
+ */
 export default function LoginPage() {
   const config = useQuery<AuthConfig>('/api/auth/config').data;
   const [email, setEmail] = useState('');
-  const [sent, setSent] = useState<{ email: string; delivery: 'email' | 'console' } | null>(null);
+  const [sent, setSent] = useState<{ email: string; delivery: 'email' | 'console'; newAccount: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -17,8 +20,8 @@ export default function LoginPage() {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const r = await post<{ delivery: 'email' | 'console' }>('/api/auth/request-link', { email });
-      setSent({ email: email.trim(), delivery: r.delivery });
+      const r = await post<{ delivery: 'email' | 'console'; new_account: boolean }>('/api/auth/request-link', { identifier: email });
+      setSent({ email: email.trim(), delivery: r.delivery, newAccount: r.new_account });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not reach the back end. Is it running?');
     } finally {
@@ -28,13 +31,15 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <PageHeader title={`Sign in to ${APP_NAME}`} subtitle="No password: we send you a one-time sign-in link." />
+      <PageHeader title={sent?.newAccount ? 'Create your account' : `Sign in to ${APP_NAME}`}
+        subtitle={sent?.newAccount ? 'Almost there: open the link, then choose a user name.' : 'No password: we send you a one-time sign-in link.'} />
       {!sent ? (
         <form className="card space-y-3 p-4" onSubmit={submit}>
           <div>
-            <label className="label" htmlFor="email">Email address</label>
-            <input id="email" type="email" autoComplete="email" required className="field mt-1" value={email}
+            <label className="label" htmlFor="email">Email or user name</label>
+            <input id="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required className="field mt-1" value={email}
               onChange={(e) => setEmail(e.target.value)} />
+            <p className="mt-1 text-sm text-ink-soft">New here? Enter your email address to create an account.</p>
           </div>
           <button className="btn btn-primary w-full" disabled={busy || !email.trim()}>
             {busy ? 'Sending…' : 'Send me a sign-in link'}
@@ -52,12 +57,18 @@ export default function LoginPage() {
         </form>
       ) : (
         <div className="card space-y-3 p-4" role="status">
-          {sent.delivery === 'email' ? (
-            <p>If <strong>{sent.email}</strong> can sign in here, a link is on its way. Open it on this device. It works once and expires in 15 minutes.</p>
+          {sent.newAccount && (
+            <p><strong>No account uses {sent.email} yet.</strong> We sent a link to create one. After you open it you’ll choose a user name, and then the account is yours.</p>
+          )}
+          {sent.newAccount ? (sent.delivery === 'email'
+            ? <p>Open the link in the email on this device. It works once and expires in 15 minutes.</p>
+            : <p>Your create-account link is in the <strong>Back end</strong> window (no email server is set up). Copy it into this browser. It works once and expires in 15 minutes.</p>
+          ) : sent.delivery === 'email' ? (
+            <p>A sign-in link is on its way to the email for <strong>{sent.email}</strong>. Open it on this device. It works once and expires in 15 minutes.</p>
           ) : (
             <p>Your sign-in link is in the <strong>Back end</strong> window (no email server is set up). Copy it into this browser. It works once and expires in 15 minutes.</p>
           )}
-          <button className="btn" onClick={() => setSent(null)}>Use a different email</button>
+          <button className="btn" onClick={() => setSent(null)}>Use a different email or user name</button>
         </div>
       )}
     </div>

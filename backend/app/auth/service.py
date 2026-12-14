@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 import logging
+import re
 import secrets
 import smtplib
 import ssl
@@ -86,23 +87,28 @@ def smtp_configured() -> bool:
     return bool(cfg.env("SMTP_HOST"))
 
 
-def deliver(email: str, link: str) -> str:
-    """Send the link. Returns "email" or "console"."""
+def deliver(email: str, link: str, new_account: bool = False) -> str:
+    """Send the link. Returns "email" or "console". A new account gets "create your account" wording."""
+    what = "create-account" if new_account else "sign-in"
     if not smtp_configured():
         bar = "=" * 72
         print(
-            f"\n{bar}\n{APP_NAME} sign-in link for {email} "
+            f"\n{bar}\n{APP_NAME} {what} link for {email} "
             f"(valid {cfg.LOGIN_TOKEN_MINUTES} minutes):\n\n{link}\n{bar}\n",
             flush=True,
         )
         return "console"
     msg = EmailMessage()
-    msg["Subject"] = f"Your {APP_NAME} sign-in link"
+    msg["Subject"] = f"Create your {APP_NAME} account" if new_account else f"Your {APP_NAME} sign-in link"
     msg["From"] = cfg.env("SMTP_FROM") or cfg.env("SMTP_USERNAME")
     msg["To"] = email
     msg.set_content(
-        f"Open this link to sign in to {APP_NAME}:\n\n{link}\n\n"
-        f"It works once and expires in {cfg.LOGIN_TOKEN_MINUTES} minutes. "
+        (
+            f"Open this link to create your {APP_NAME} account. You'll choose a user name next:\n\n{link}\n\n"
+            if new_account
+            else f"Open this link to sign in to {APP_NAME}:\n\n{link}\n\n"
+        )
+        + f"It works once and expires in {cfg.LOGIN_TOKEN_MINUTES} minutes. "
         "If you didn't ask for it, ignore this email."
     )
     host, port = cfg.env("SMTP_HOST"), int(cfg.env("SMTP_PORT", "587"))
@@ -217,3 +223,40 @@ def end_session(db: Session, token: str | None) -> None:
         s = db.scalar(select(AuthSession).where(AuthSession.token_hash == hash_token(token)))
         if s is not None:
             db.delete(s)
+
+
+# --- user names -------------------------------------------------------------------------------------------------
+
+USERNAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{1,23}$")
+
+
+class BadUsername(ValueError):
+    pass
+
+
+def username_key(name: str) -> str:
+    return name.strip().lower()
+
+
+def find_by_username(db: Session, name: str) -> User | None:
+    return db.scalar(select(User).where(User.username_key == username_key(name)))
+
+
+def has_account(user: User | None) -> bool:
+    """An account exists once its owner has chosen a user name (invited addresses don't count until then)."""
+    return bool(user and user.username)
+
+
+def set_username(db: Session, user: User, name: str) -> None:
+    name = name.strip()
+    if not USERNAME_RE.match(name):
+        raise BadUsername(
+            "User names are 2 to 24 letters, digits, dots, dashes or underscores, starting with a letter or digit."
+        )
+    other = find_by_username(db, name)
+    if other is not None and other.id != user.id:
+        raise BadUsername(f"“{name}” is taken. Try another.")
+    user.username, user.username_key = name, username_key(name)
+    if not user.display_name or user.display_name == user.email.split("@")[0]:
+        user.display_name = name
+    db.flush()

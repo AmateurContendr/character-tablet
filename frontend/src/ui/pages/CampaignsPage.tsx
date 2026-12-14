@@ -58,7 +58,7 @@ export default function CampaignsPage() {
       <PageHeader title="All campaigns" subtitle={`${APP_NAME}: campaign manager for the DM and players. Works with the 2024 SRD rules.`} />
       {me && (
         <div className="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm md:hidden">
-          <span className="min-w-0 truncate">Signed in as <strong>{me.email}</strong></span>
+          <span className="min-w-0 truncate">Signed in as <strong>{me.username ?? me.email}</strong></span>
           <button className="btn" onClick={() => void signOut()}>Sign out</button>
         </div>
       )}

@@ -59,18 +59,26 @@ shortcut)**.
 
 ## Signing in (magic links, no passwords)
 
-Enter your email on the sign-in screen and open the link you're sent. Links work once and expire after 15 minutes;
-the session cookie lasts 30 days.
+Enter your **email or user name** on the sign-in screen and open the link you're sent (it always goes to the
+account's email). Links work once and expire after 15 minutes; the session cookie lasts 30 days.
+
+**Creating an account:** enter an email that has no account yet. The screen says so and switches to **Create your
+account**, and the link you get is a create-account link. Opening it signs you in part way: before anything else you
+choose a **user name** (2–24 letters, digits, dots, dashes or underscores; not case-sensitive). If nobody has it, it
+becomes yours and the account is created. From then on, the email or the user name signs you in. Anyone who already
+used the app before user names existed is asked to pick one the next time they open it.
 
 - **No email set up (default):** the link is printed in the back-end console (the "Back end" tab when you use
   `start-app.bat`). Copy it into the browser. Fine for running the app at home.
 - **Real email:** create `backend/.env` (copy `backend/.env.example`) and fill in `SMTP_HOST`, `SMTP_PORT`,
   `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` and `SMTP_SECURITY` (`starttls`, `ssl` or `none`). Set `PUBLIC_URL` to the address players open (for example
   `http://192.168.1.20:8000`), so links in emails point at the right machine. `backend/.env` is gitignored.
-- `ALLOW_SIGNUPS=false` stops unknown emails from getting links; only people already invited can sign in.
+- `ALLOW_SIGNUPS=false` refuses new accounts except for emails a DM has invited.
 - The first person to sign in becomes DM of any existing campaign that has no DM yet (your old campaigns).
-- **Inviting players:** DM · Campaign → **Players & access** → enter their email and pick "Player of <character>"
-  (or "Co-DM"). They sign in with that email and see only their own character. The server enforces this.
+- **Campaign settings** (DM view › More › Campaign settings): campaign name and description, the **DMs** and
+  **Players** listed by user name, and **Give access**: enter someone's user name (if they have an account) or
+  email (to invite them), and pick "Player of <character>" or "DM". Players see only their own character. The
+  server enforces this.
 
 ## Importing a campaign
 
@@ -91,8 +99,8 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
 
 - **Campaign menu** (top right): shows the campaign you're in and switches to another. **All campaigns** in that
   menu is where you create or import a campaign.
-- **Which view you get comes from your sign-in.** A campaign can have several DMs (add co-DMs under DM view ›
-  More › Settings). DMs get the **DM view**. Players only ever get the **Player view** of their own character. A DM
+- **Which view you get comes from your sign-in.** A campaign can have several DMs (add them under DM view ›
+  More › Campaign settings). DMs get the **DM view**. Players only ever get the **Player view** of their own character. A DM
   can see exactly what one player sees: on the home page (All campaigns), press **View as a player…**, pick the
   player and press **Open player view**. **Back to DM view** in the header returns.
 - **View badge** (top left of the header): **DM view** or **Player view**, always visible.
@@ -134,7 +142,7 @@ All routes are under `/api`; interactive docs at `/docs`.
 | Money | `POST /campaigns/{id}/money/transfer · exchange · split · trade`, `POST /items/{id}/move`, `GET /campaigns/{id}/convert`, `GET /campaigns/{id}/holders/{ref}` |
 | NPC generator | `GET /npcgen/options`, `POST /npcgen/generate · reroll`, `POST /campaigns/{id}/npcgen/save` |
 | Player views | `/campaigns/{cid}/as-player/{pid}/sheet · party · npcs · combat · maps` and quick actions |
-| Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout`, `PATCH /auth/me`, `/campaigns/{cid}/members` |
+| Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout · username`, `GET /auth/username-available`, `PATCH /auth/me`, `/campaigns/{cid}/members` |
 | Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · potions(/{key}) · conditions · packs`, `POST /compendium/packs · packs/reload`, `DELETE /compendium/packs/{key}` |
 | Import | `POST /campaigns/import` (format in `docs/campaign-import.md`) |
 | SRD reference | `/srd/meta · conditions · classes · skills · races · alignments · statblocks · items · spells` |

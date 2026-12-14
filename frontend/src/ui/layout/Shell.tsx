@@ -13,6 +13,7 @@ import { useAuth } from '@/ui/auth';
 import { CampaignMenu, useCurrentCampaign, ViewBadge } from './CampaignMenu';
 
 const LoginPage = lazy(() => import('@/ui/pages/LoginPage'));
+const ChooseUsername = lazy(() => import('@/ui/pages/ChooseUsername'));
 
 /** Pages anyone can open without signing in. */
 const PUBLIC = ['/about', '/legal', '/privacy', '/auth/verify'];
@@ -70,7 +71,7 @@ function useNav(): Nav {
       item(`${b}/map`, 'Map', 1, 'map'),
       compendium,
     ];
-    const more = [item(`${b}/combat`, 'Combat', 1, 'shield'), item(`${b}/roleplay`, 'Roleplay', 1, 'book'), item(`${b}/settings`, 'Settings', 1, 'cog')];
+    const more = [item(`${b}/combat`, 'Combat', 1, 'shield'), item(`${b}/roleplay`, 'Roleplay', 1, 'book'), item(`${b}/settings`, 'Campaign settings', 1, 'cog')];
     const at = (label: string) => main.find((n) => n.label === label)!;
     return { main, more, phone: [at('Party'), at('Current location'), more[0]!, at('Map')] };
   }
@@ -117,7 +118,8 @@ export function Shell() {
   const nav = useNav();
   const [menuOpen, setMenuOpen] = useState(false);
   const isPublic = PUBLIC.some((p) => loc.pathname === p || loc.pathname.startsWith(p + '/'));
-  const signedOut = me === null && !isPublic;
+  // Signed in from a create-account link but no user name yet: only the user-name step is available.
+  const signedOut = (me === null || !!me?.needs_username) && !isPublic;
 
   // Players only get their own character's views.
   if (me && cid && mine?.role === 'player' && (isDm || (pid && pid !== mine.player_id))) {
@@ -136,7 +138,7 @@ export function Shell() {
         )}
         {me && (
           <div className="mt-auto space-y-1 border-t border-chrome-2 px-2 pt-3 text-sm">
-            <p className="truncate text-chrome-soft" title={me.email}>Signed in as <strong className="text-chrome-ink">{me.email}</strong></p>
+            <p className="truncate text-chrome-soft" title={me.email}>Signed in as <strong className="text-chrome-ink">{me.username ?? me.email}</strong></p>
             <button type="button" className="btn btn-ghost w-full justify-start hover:bg-chrome-2" onClick={() => void signOut()}>Sign out</button>
           </div>
         )}
@@ -158,7 +160,7 @@ export function Shell() {
           <div className="min-h-[calc(100dvh-7rem)]">
             <Suspense fallback={<p className="p-6 text-ink-soft" role="status">Loading…</p>}>
               {me === undefined && !isPublic ? <p className="p-6 text-ink-soft" role="status">Loading…</p>
-                : signedOut ? <LoginPage /> : <Outlet />}
+                : signedOut ? (me?.needs_username ? <ChooseUsername /> : <LoginPage />) : <Outlet />}
             </Suspense>
           </div>
           <Footer />

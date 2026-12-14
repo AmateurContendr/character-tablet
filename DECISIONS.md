@@ -91,3 +91,10 @@
   (anything written for the DM stays hidden). `dm_notes` is removed from every player-view response.
 - **Small automatic schema upgrade** (`app/migrate.py::add_missing_columns`): on start-up, columns the models
   have but an existing SQLite table lacks are added with their defaults, so existing databases keep working.
+- **User names (owner's spec)**: an account is created only when its owner picks a free user name after opening a
+  create-account link; until then the session can reach `/api/auth/*` only. Sign-in accepts the email or the user
+  name; the link always goes to the email. User names are unique ignoring letter case (`users.username_key`
+  with a unique index). Trade-off, accepted by the owner: the sign-in form now tells whether an email or user
+  name has an account (it used to give the same answer either way). Rate limits on links still apply.
+- **Campaign settings page** holds the campaign name and description, DMs and players by user name, access
+  (by user name or email) and currencies. The DM notes page keeps only the DM notes.

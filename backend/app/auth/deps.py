@@ -43,12 +43,20 @@ def check_csrf(request: Request) -> None:
         raise HTTPException(403, f"Missing {cfg.CSRF_HEADER} header")
 
 
-def current_user(request: Request, db: Session = Depends(get_session)) -> User:
+def signed_in_user(request: Request, db: Session = Depends(get_session)) -> User:
+    """Anyone with a session, including someone who still has to choose a user name."""
     check_csrf(request)
     user = service.user_for_session(db, request.cookies.get(cfg.COOKIE_NAME))
     if user is None:
         raise HTTPException(401, "Sign in first")
     request.state.user = user
+    return user
+
+
+def current_user(user: User = Depends(signed_in_user)) -> User:
+    """A signed-in user whose account is created (user name chosen). Until then only /api/auth/* works."""
+    if not service.has_account(user):
+        raise HTTPException(403, "Choose a user name to finish creating your account")
     return user
 
 

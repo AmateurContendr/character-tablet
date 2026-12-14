@@ -5,13 +5,13 @@ from __future__ import annotations
 import smtplib
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import service
 from app.auth import settings as cfg
-from app.auth.deps import check_csrf, current_user, require_dm
+from app.auth.deps import check_csrf, current_user, require_dm, signed_in_user
 from app.db import get_session
 from app.models import Campaign, Creature, Membership, Player, User
 from app.services import views
@@ -22,7 +22,14 @@ DB = Depends(get_session)
 
 
 class LinkRequest(BaseModel):
-    email: EmailStr
+    """`identifier` is an email address or a user name. `email` is the older name for the same field."""
+
+    identifier: str | None = Field(default=None, max_length=320)
+    email: str | None = Field(default=None, max_length=320)
+
+
+class UsernameIn(BaseModel):
+    username: str = Field(min_length=1, max_length=40)
 
 
 class VerifyRequest(BaseModel):
@@ -34,7 +41,7 @@ class MeIn(BaseModel):
 
 
 class MemberIn(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=1, max_length=320)  # an email address or an existing user name
     role: str = Field(pattern="^(dm|player)$")
     player_id: int | None = None
 
@@ -52,21 +59,50 @@ def request_link(body: LinkRequest, request: Request, db: Session = DB):
         raise HTTPException(
             400, "This server doesn't know its own address for sign-in links. Set PUBLIC_URL in backend/.env."
         )
-    email = service.normalize_email(body.email)
+    email, new_account = _resolve_identifier(db, body.identifier or body.email or "")
+    if new_account and not service.may_sign_in(db, email):
+        raise HTTPException(403, "New accounts are closed on this server. Ask a DM to invite this email address.")
     token = service.issue_login_token(db, email)
-    out: dict = {"sent": True, "delivery": "email" if service.smtp_configured() else "console"}
+    out: dict = {
+        "sent": True,
+        "delivery": "email" if service.smtp_configured() else "console",
+        "new_account": new_account,
+    }
     if token is not None:
         link = service.build_link(base, token)
         try:
-            service.deliver(email, link)
+            service.deliver(email, link, new_account=new_account)
         except (OSError, smtplib.SMTPException) as e:
             db.rollback()
             raise HTTPException(502, f"Couldn't send the email: {e}") from e
         if cfg.flag("AUTH_EXPOSE_LINKS", False):
             out["link"] = link
     db.commit()
-    # Same answer whether or not the address may sign in, so the form can't be used to probe for accounts.
     return out
+
+
+_EMAIL = TypeAdapter(EmailStr)
+
+
+def _resolve_identifier(db: Session, identifier: str) -> tuple[str, bool]:
+    """Email address or user name -> (email to send the link to, whether this creates a new account).
+
+    As the owner asked, the answer says whether an account exists: an unknown email gets "create account"
+    wording, an unknown user name is refused."""
+    identifier = identifier.strip()
+    if not identifier:
+        raise HTTPException(422, "Enter your email address or user name")
+    if "@" in identifier:
+        try:
+            email = service.normalize_email(_EMAIL.validate_python(identifier))
+        except ValidationError as e:
+            raise HTTPException(422, "That doesn't look like an email address") from e
+        user = db.scalar(select(User).where(User.email == email))
+        return email, not service.has_account(user)
+    user = service.find_by_username(db, identifier)
+    if user is None:
+        raise HTTPException(404, "No account has that user name. Enter your email address to create one.")
+    return user.email, False
 
 
 def _set_cookie(response: Response, request: Request, token: str) -> None:
@@ -120,7 +156,14 @@ def me_out(db: Session, user: User) -> dict:
                 "player_name": player.name if player else None,
             }
         )
-    return {"id": user.id, "email": user.email, "display_name": user.display_name, "campaigns": campaigns}
+    return {
+        "id": user.id,
+        "email": user.email,
+        "username": user.username,
+        "needs_username": not service.has_account(user),
+        "display_name": user.display_name,
+        "campaigns": campaigns,
+    }
 
 
 @router.get("/me")
@@ -128,6 +171,23 @@ def me(request: Request, db: Session = DB):
     """The signed-in user, or null when signed out (200 either way, so the app can check quietly)."""
     user = service.user_for_session(db, request.cookies.get(cfg.COOKIE_NAME))
     return me_out(db, user) if user else None
+
+
+@router.post("/username")
+def choose_username(body: UsernameIn, user: User = Depends(signed_in_user), db: Session = DB):
+    """Finish creating the account (or rename it): the user name must be free. Sign in later with it or the email."""
+    try:
+        service.set_username(db, user, body.username)
+    except service.BadUsername as e:
+        raise HTTPException(409 if "taken" in str(e) else 422, str(e)) from e
+    db.commit()
+    return me_out(db, user)
+
+
+@router.get("/username-available")
+def username_available(name: str, user: User = Depends(signed_in_user), db: Session = DB):
+    other = service.find_by_username(db, name)
+    return {"available": bool(service.USERNAME_RE.match(name.strip())) and (other is None or other.id == user.id)}
 
 
 @router.patch("/me")
@@ -143,6 +203,7 @@ def member_out(db: Session, m: Membership) -> dict:
     return {
         "id": m.id,
         "email": u.email if u else "",
+        "username": u.username if u else None,
         "display_name": u.display_name if u else "",
         "role": m.role,
         "player_id": m.player_id,
@@ -155,6 +216,20 @@ def member_out(db: Session, m: Membership) -> dict:
 def list_members(cid: int, db: Session = DB):
     ms = db.scalars(select(Membership).where(Membership.campaign_id == cid).order_by(Membership.id))
     return [member_out(db, m) for m in ms]
+
+
+def _member_user(db: Session, who: str) -> User:
+    """An email address (an account is made for it if needed) or an existing user name."""
+    who = who.strip()
+    if "@" in who:
+        try:
+            return service.get_or_create_user(db, service.normalize_email(_EMAIL.validate_python(who)))
+        except ValidationError as e:
+            raise HTTPException(422, "That doesn't look like an email address") from e
+    user = service.find_by_username(db, who)
+    if user is None:
+        raise HTTPException(404, f"No account has the user name “{who}”. Use their email address instead.")
+    return user
 
 
 def _dm_count(db: Session, cid: int) -> int:
@@ -172,10 +247,10 @@ def add_member(cid: int, body: MemberIn, db: Session = DB):
         taken = db.scalar(
             select(Membership).where(Membership.campaign_id == cid, Membership.player_id == body.player_id)
         )
-        user_email = service.normalize_email(body.email)
-        if taken and db.get(User, taken.user_id).email != user_email:
+    user = _member_user(db, body.email)
+    if body.role == "player":
+        if taken and taken.user_id != user.id:
             raise HTTPException(409, f"{p.name} already belongs to someone else. Remove that access first.")
-    user = service.get_or_create_user(db, service.normalize_email(body.email))
     m = db.scalar(select(Membership).where(Membership.campaign_id == cid, Membership.user_id == user.id))
     if m and m.role == "dm" and body.role != "dm" and _dm_count(db, cid) == 1:
         raise HTTPException(409, "A campaign needs at least one DM")
