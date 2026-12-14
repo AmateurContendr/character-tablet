@@ -168,6 +168,12 @@ class PlayerIn(CreatureBase):
     dm_notes: str = ""
 
 
+class PremadeIn(Model):
+    premade_id: str = Field(min_length=1, max_length=40)
+    name: str | None = Field(default=None, max_length=200)  # rename the character if you like
+    player_name: str = ""
+
+
 class NpcIn(CreatureBase):
     disposition: Disposition = "neutral"
     statblock_key: str | None = None

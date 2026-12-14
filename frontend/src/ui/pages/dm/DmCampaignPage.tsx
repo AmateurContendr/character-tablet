@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { del, patch, post, useMutation, useQuery } from '@/api/client';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { api, del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Campaign, Currency, Here, Location, MapT, Member, Npc, Place, Player, PlayerSheet, SharedItem, Transaction } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { BottomSheet } from '@/ui/components/BottomSheet';
-import { ContainerView, ErrorText, HpBar, KeyStats, Loading, Section, TextArea, TransactionList, cap, formatCoins } from '@/ui/components/common';
+import { ContainerView, ErrorText, HpBar, KeyStats, Loading, Section, TextArea, TransactionList, formatCoins } from '@/ui/components/common';
 import { Markdown } from '@/ui/components/Markdown';
 import { SharedItemList } from '@/ui/components/SharedItemList';
 import { NpcDetail, PlayerEditor } from '@/ui/components/editors';
@@ -14,11 +14,11 @@ import { NpcGenerator } from '@/ui/components/NpcGenerator';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 
-export type DmSection = 'notes' | 'party' | 'inventory' | 'player' | 'here' | 'npcs' | 'places' | 'settings';
+export type DmSection = 'notes' | 'party' | 'inventory' | 'player' | 'here' | 'npcs' | 'npc-new' | 'places' | 'settings';
 
 const TITLES: Record<DmSection, string> = {
   notes: 'DM notes', party: 'Party', inventory: 'Party inventory', player: 'Character', here: 'Current location',
-  npcs: 'NPCs', places: 'Points of interest', settings: 'Campaign settings',
+  npcs: 'NPCs', 'npc-new': 'Create NPC', places: 'Points of interest', settings: 'Campaign settings',
 };
 
 /** One DM page per sidebar entry (see Shell.tsx). */
@@ -36,6 +36,7 @@ export default function DmCampaignPage({ section }: { section: DmSection }) {
       {section === 'player' && <DmPlayerSection cid={cid} />}
       {section === 'here' && <HereSection cid={cid} campaign={campaign.data} />}
       {section === 'npcs' && <NpcsSection cid={cid} />}
+      {section === 'npc-new' && <CreateNpcSection cid={cid} />}
       {section === 'places' && <PlacesSection cid={cid} />}
       {section === 'settings' && <SettingsSection campaign={campaign.data} />}
     </div>
@@ -46,8 +47,12 @@ function PartyTab({ cid }: { cid: number }) {
   const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`);
   const currencies = useQuery<Currency[]>(`/api/campaigns/${cid}/currencies`).data;
   const [editing, setEditing] = useState<Player | 'new' | null>(null);
+  const [picking, setPicking] = useState(false);
   return (
-    <Section title="Party roster" actions={<button className="btn btn-primary" onClick={() => setEditing('new')}>Add player</button>}>
+    <Section title="Party roster" actions={<>
+      <button className="btn" onClick={() => setPicking(true)}>Add a premade character</button>
+      <button className="btn btn-primary" onClick={() => setEditing('new')}>Add player</button>
+    </>}>
       {!players.data && <Loading />}
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {players.data?.map((p) => (
@@ -69,65 +74,10 @@ function PartyTab({ cid }: { cid: number }) {
       <BottomSheet open={!!editing} onClose={() => setEditing(null)} title={editing === 'new' ? 'New player' : `Edit ${editing?.name ?? ''}`} wide>
         {editing && <PlayerEditor cid={cid} player={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
       </BottomSheet>
-    </Section>
-  );
-}
-
-function NpcsTab({ cid }: { cid: number }) {
-  const [q, setQ] = useState('');
-  const [tag, setTag] = useState('');
-  const params = new URLSearchParams();
-  if (q) params.set('q', q);
-  if (tag) params.set('tag', tag);
-  const npcs = useQuery<Npc[]>(`/api/campaigns/${cid}/npcs?${params}`);
-  const tags = useQuery<string[]>(`/api/campaigns/${cid}/npc-tags`).data ?? [];
-  const [openId, setOpenId] = useState<number | null>(null);
-  const open = npcs.data?.find((n) => n.id === openId);
-  const [sbQuery, setSbQuery] = useState('');
-  const statblocks = useQuery<{ key: string; name: string; cr: number }[]>(sbQuery.length > 1 ? `/api/srd/statblocks?q=${encodeURIComponent(sbQuery)}&limit=8` : null).data ?? [];
-  const m = useMutation();
-  return (
-    <div className="space-y-3">
-      <Section title="NPC library">
-        <div className="flex flex-wrap gap-2">
-          <div className="min-w-[12rem] flex-1">
-            <label className="label" htmlFor="npc-search">Search name, race, role, faction, tags</label>
-            <input id="npc-search" type="search" className="field mt-1" value={q} onChange={(e) => setQ(e.target.value)} />
-          </div>
-        </div>
-        <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label="Filter by tag">
-          <button className={`chip ${!tag ? 'bg-accent text-accent-ink' : ''}`} onClick={() => setTag('')} aria-pressed={!tag}>All</button>
-          {tags.map((t) => <button key={t} className={`chip ${tag === t ? 'bg-accent text-accent-ink' : ''}`} aria-pressed={tag === t} onClick={() => setTag(tag === t ? '' : t)}>#{t}</button>)}
-        </div>
-        <ul className="mt-3 divide-y divide-rule">
-          {npcs.data?.map((n) => (
-            <li key={n.id}>
-              <button className="flex min-h-[44px] w-full flex-wrap items-center justify-between gap-2 py-2 text-left" onClick={() => setOpenId(n.id)}>
-                <span>
-                  <strong>{n.name}</strong> <span className="text-ink-soft">· {[n.race, n.role].filter(Boolean).join(' ')} · CR {n.challenge_rating}</span>
-                  {!n.revealed && <span className="ml-1 text-xs text-ink-soft">(not met)</span>}
-                </span>
-                <span className={`chip ${n.disposition === 'hostile' ? 'text-bad' : n.disposition === 'friendly' ? 'text-good' : ''}`}>{cap(n.disposition)}</span>
-              </button>
-            </li>
-          ))}
-          {npcs.data && !npcs.data.length && <li className="py-2 text-ink-soft">No NPCs match.</li>}
-        </ul>
-      </Section>
-      <Section title="Add from an SRD stat block">
-        <label className="label" htmlFor="sb-search">Search SRD creatures</label>
-        <input id="sb-search" type="search" className="field mt-1" value={sbQuery} onChange={(e) => setSbQuery(e.target.value)} placeholder="e.g. guard, wolf, mage" />
-        <ul className="mt-2 flex flex-wrap gap-1.5">
-          {statblocks.map((s) => (
-            <li key={s.key}><button className="chip min-h-[44px]" onClick={() => m.run(() => post<Npc>(`/api/campaigns/${cid}/npcs/from-statblock`, { statblock_key: s.key })).then((n) => n && setOpenId(n.id))}>+ {s.name} (CR {s.cr})</button></li>
-          ))}
-        </ul>
-        <ErrorText>{m.error}</ErrorText>
-      </Section>
-      <BottomSheet open={!!open} onClose={() => setOpenId(null)} title={open?.name ?? ''} wide>
-        {open && <NpcDetail npc={open} onClose={() => setOpenId(null)} />}
+      <BottomSheet open={picking} onClose={() => setPicking(false)} title="Premade characters" wide>
+        {picking && <PremadePicker cid={cid} onDone={() => setPicking(false)} />}
       </BottomSheet>
-    </div>
+    </Section>
   );
 }
 
@@ -401,34 +351,131 @@ function NoLocation({ cid }: { cid: number }) {
   return <p className="text-ink-soft">No current location. Set one under <Link className="underline" to={`/c/${cid}/dm/here`}>Current location</Link>.</p>;
 }
 
-/** NPCs at the current location first, then the whole NPC library and the generator. */
+type NpcSort = 'name' | 'cr';
+const FILTERS = [
+  { key: 'race', label: 'Species' }, { key: 'gender', label: 'Gender' }, { key: 'alignment', label: 'Alignment' },
+  { key: 'role', label: 'Role' }, { key: 'npc_class', label: 'Class' },
+] as const;
+type FilterKey = (typeof FILTERS)[number]['key'];
+
+/** CR as a number for sorting ("1/2" -> 0.5). Sorting only: the rules code never uses this. */
+function crNumber(cr: string): number {
+  const [a, b] = cr.split('/');
+  const n = b ? Number(a) / Number(b) : Number(a);
+  return Number.isFinite(n) ? n : -1;
+}
+
+/** All NPCs in the campaign: search, filter, sort, open one. "Create NPC" goes to the NPC generator page. */
 function NpcsSection({ cid }: { cid: number }) {
-  const here = useHere(cid).data;
+  const npcs = useQuery<Npc[]>(`/api/campaigns/${cid}/npcs`);
+  const locations = useQuery<Location[]>(`/api/campaigns/${cid}/locations`).data ?? [];
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState<NpcSort>('name');
+  const [filters, setFilters] = useState<Partial<Record<FilterKey, string>>>({});
   const [openId, setOpenId] = useState<number | null>(null);
-  const m = useMutation();
-  const open = here?.npcs.find((n) => n.id === openId);
+  const all = npcs.data ?? [];
+  const open = all.find((n) => n.id === openId);
+  const options = (k: FilterKey) => [...new Set(all.map((n) => n[k]).filter(Boolean))].sort((x, y) => x.localeCompare(y));
+  const placeName = (id: number | null) => locations.find((l) => l.id === id)?.name ?? '';
+  const needle = q.trim().toLowerCase();
+  const rows = all
+    .filter((n) => !needle || [n.name, n.race, n.role, n.npc_class, n.faction, n.gender, n.alignment, ...n.tags].join(' ').toLowerCase().includes(needle))
+    .filter((n) => FILTERS.every(({ key }) => !filters[key] || n[key] === filters[key]))
+    .sort((a, b) => sort === 'cr' ? crNumber(b.challenge_rating) - crNumber(a.challenge_rating) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name));
+  const active = Object.values(filters).some(Boolean) || !!needle;
   return (
     <div className="space-y-3">
-      <Section title={here?.location ? `At ${here.location.name}` : 'At the current location'}>
-        {!here ? <Loading /> : !here.location ? <NoLocation cid={cid} /> : !here.npcs.length ? <p className="text-ink-soft">No NPCs placed here.</p> : (
-          <ul className="divide-y divide-rule">
-            {here.npcs.map((n) => (
-              <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-                <button className="min-h-[44px] text-left" onClick={() => setOpenId(n.id)}>
-                  <strong>{n.name}</strong> <span className="text-ink-soft">· {[n.race, n.role].filter(Boolean).join(' ')}</span>
-                </button>
-                <RevealButton on={n.revealed} onToggle={(v) => m.run(() => patch(`/api/npcs/${n.id}`, { revealed: v }))} />
-              </li>
-            ))}
-          </ul>
+      <Section title="All NPCs" actions={<Link className="btn btn-primary" to={`/c/${cid}/dm/npcs/new`}>Create NPC</Link>}>
+        <div className="grid gap-2 md:grid-cols-[1fr_auto]">
+          <div>
+            <label className="label" htmlFor="npc-search">Search</label>
+            <input id="npc-search" type="search" className="field mt-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, species, role, faction, tag…" />
+          </div>
+          <div>
+            <label className="label" htmlFor="npc-sort">Sort by</label>
+            <select id="npc-sort" className="field mt-1" value={sort} onChange={(e) => setSort(e.target.value as NpcSort)}>
+              <option value="name">Name (A–Z)</option>
+              <option value="cr">Challenge rating (high to low)</option>
+            </select>
+          </div>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-5">
+          {FILTERS.map(({ key, label }) => (
+            <div key={key}>
+              <label className="label" htmlFor={`npc-f-${key}`}>{label}</label>
+              <select id={`npc-f-${key}`} className="field mt-1" value={filters[key] ?? ''} onChange={(e) => setFilters({ ...filters, [key]: e.target.value || undefined })}>
+                <option value="">Any</option>
+                {options(key).map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+            </div>
+          ))}
+        </div>
+        {active && <button className="btn btn-ghost mt-2 text-sm" onClick={() => { setQ(''); setFilters({}); }}>Clear search and filters</button>}
+        {!npcs.data ? <Loading /> : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[40rem] text-left text-sm">
+              <caption className="sr-only">NPCs ({rows.length} of {all.length})</caption>
+              <thead>
+                <tr className="border-b border-rule">
+                  <th scope="col" className="py-2 pr-2">Name</th><th scope="col" className="pr-2">Species</th><th scope="col" className="pr-2">Gender</th>
+                  <th scope="col" className="pr-2">Class</th><th scope="col" className="pr-2">Role</th><th scope="col" className="pr-2">Alignment</th>
+                  <th scope="col" className="pr-2">CR</th><th scope="col" className="pr-2">Location</th><th scope="col">Met</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((n) => (
+                  <tr key={n.id} className="border-b border-rule">
+                    <td className="py-1 pr-2"><button className="min-h-[44px] text-left font-semibold text-accent underline-offset-2 hover:underline" onClick={() => setOpenId(n.id)}>{n.name}</button></td>
+                    <td className="pr-2">{n.race}</td><td className="pr-2">{n.gender}</td><td className="pr-2">{n.npc_class}</td>
+                    <td className="pr-2">{n.role}</td><td className="pr-2">{n.alignment}</td><td className="pr-2">{n.challenge_rating}</td>
+                    <td className="pr-2">{placeName(n.location_id)}</td><td>{n.revealed ? 'Yes' : 'No'}</td>
+                  </tr>
+                ))}
+                {!rows.length && <tr><td colSpan={9} className="py-3 text-ink-soft">{all.length ? 'No NPCs match.' : 'No NPCs yet. Press Create NPC.'}</td></tr>}
+              </tbody>
+            </table>
+            <p className="mt-1 text-sm text-ink-soft">{rows.length} of {all.length} NPCs</p>
+          </div>
         )}
-        <ErrorText>{m.error}</ErrorText>
       </Section>
-      <NpcsTab cid={cid} />
-      <Section title="NPC generator"><NpcGenerator cid={cid} /></Section>
       <BottomSheet open={!!open} onClose={() => setOpenId(null)} title={open?.name ?? ''} wide>
         {open && <NpcDetail npc={open} onClose={() => setOpenId(null)} />}
       </BottomSheet>
+    </div>
+  );
+}
+
+/** Create NPC: the generator, an SRD stat block, or a blank NPC. */
+function CreateNpcSection({ cid }: { cid: number }) {
+  const nav = useNavigate();
+  const [sbQuery, setSbQuery] = useState('');
+  const [blank, setBlank] = useState('');
+  const statblocks = useQuery<{ key: string; name: string; cr: number }[]>(sbQuery.length > 1 ? `/api/srd/statblocks?q=${encodeURIComponent(sbQuery)}&limit=8` : null).data ?? [];
+  const m = useMutation();
+  const done = () => nav(`/c/${cid}/dm/npcs`);
+  return (
+    <div className="space-y-3">
+      <Link className="btn btn-ghost" to={`/c/${cid}/dm/npcs`}>← Back to all NPCs</Link>
+      <Section title="NPC generator"><NpcGenerator cid={cid} /></Section>
+      <Section title="From an SRD stat block">
+        <label className="label" htmlFor="sb-search">Search SRD creatures</label>
+        <input id="sb-search" type="search" className="field mt-1" value={sbQuery} onChange={(e) => setSbQuery(e.target.value)} placeholder="e.g. guard, wolf, mage" />
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {statblocks.map((s) => (
+            <li key={s.key}><button className="chip min-h-[44px]" onClick={() => m.run(() => post<Npc>(`/api/campaigns/${cid}/npcs/from-statblock`, { statblock_key: s.key })).then((n) => n && done())}>+ {s.name} (CR {s.cr})</button></li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Blank NPC">
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void m.run(() => post<Npc>(`/api/campaigns/${cid}/npcs`, { name: blank.trim() })).then((n) => n && done()); }}>
+          <div className="min-w-[12rem] flex-1">
+            <label className="label" htmlFor="blank-npc">Name</label>
+            <input id="blank-npc" className="field mt-1" value={blank} onChange={(e) => setBlank(e.target.value)} />
+          </div>
+          <button className="btn btn-primary" disabled={!blank.trim() || m.busy}>Create</button>
+        </form>
+      </Section>
+      <ErrorText>{m.error}</ErrorText>
     </div>
   );
 }
@@ -493,8 +540,9 @@ function SettingsSection({ campaign }: { campaign: Campaign }) {
         <ErrorText>{error}</ErrorText>
       </Section>
       <AccessTab cid={campaign.id} />
-      <RecoveryKeySection cid={campaign.id} />
       <CurrencyTab cid={campaign.id} />
+      <ExportSection campaign={campaign} />
+      <RecoveryKeySection cid={campaign.id} />
     </div>
   );
 }
@@ -523,6 +571,79 @@ function RecoveryKeySection({ cid }: { cid: number }) {
         if (status?.exists && !confirm('Make a new key? The old one will stop working.')) return;
         void m.run(() => post<{ key: string }>(`/api/campaigns/${cid}/recovery-key`)).then((r) => r && setKey(r.key));
       }}>{status?.exists ? 'Make a new key' : 'Make a recovery key'}</button>
+      <ErrorText>{m.error}</ErrorText>
+    </Section>
+  );
+}
+
+interface Premade {
+  id: string; name: string; class_name: string; race: string; background: string; pitch: string;
+  max_hp: number; armor_class: number; speed: number;
+}
+
+/** Ready-made level-1 characters, three per SRD class. Original characters; numbers come from the SRD. */
+function PremadePicker({ cid, onDone }: { cid: number; onDone: () => void }) {
+  const list = useQuery<Premade[]>('/api/premades').data;
+  const [cls, setCls] = useState('');
+  const [playedBy, setPlayedBy] = useState('');
+  const m = useMutation();
+  const classes = [...new Set(list?.map((p) => p.class_name))];
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div>
+          <label className="label" htmlFor="pm-class">Class</label>
+          <select id="pm-class" className="field mt-1" value={cls} onChange={(e) => setCls(e.target.value)}>
+            <option value="">All classes</option>
+            {classes.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="pm-player">Played by (optional)</label>
+          <input id="pm-player" className="field mt-1" value={playedBy} onChange={(e) => setPlayedBy(e.target.value)} />
+        </div>
+      </div>
+      {!list ? <Loading /> : (
+        <ul className="grid gap-2 md:grid-cols-2">
+          {list.filter((p) => !cls || p.class_name === cls).map((p) => (
+            <li key={p.id} className="rounded-lg border border-rule p-3">
+              <h3 className="font-display text-lg font-semibold">{p.name}</h3>
+              <p className="text-sm text-ink-soft">{p.race} {p.class_name} 1 · {p.background} · HP {p.max_hp} · AC {p.armor_class} (no armor) · Speed {p.speed}</p>
+              <p className="mt-1 text-sm">{p.pitch}</p>
+              <button className="btn btn-primary mt-2" disabled={m.busy} aria-label={`Add ${p.name} to the party`}
+                onClick={() => void m.run(() => post(`/api/campaigns/${cid}/players/premade`, { premade_id: p.id, player_name: playedBy.trim() })).then((r) => r && onDone())}>
+                Add to party
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-ink-soft">Original characters written for this app. Scores use the SRD Standard Array; skills, hit points, Armor Class (without armor) and Speed follow the SRD 5.2.1 rules for their class, species and background. Add armor and gear, then adjust AC.</p>
+      <ErrorText>{m.error}</ErrorText>
+    </div>
+  );
+}
+
+/** Download the whole campaign as one file in the import format. */
+function ExportSection({ campaign }: { campaign: Campaign }) {
+  const m = useMutation();
+  return (
+    <Section title="Export campaign">
+      <p className="text-sm text-ink-soft">
+        Download this campaign as one file: notes, locations, characters (with their coins), NPCs, items, custom currencies
+        and the party fund. Import it again from All campaigns, here or on another server. Not included: the ledger and loot
+        log, maps, encounters, people's access, and players' notes on NPCs.
+      </p>
+      <button className="btn mt-2" disabled={m.busy} onClick={() => void m.run(async () => {
+        const data = await api<unknown>(`/api/campaigns/${campaign.id}/export`);
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${campaign.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'campaign'}.campaign.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        return true;
+      })}>Download campaign file</button>
       <ErrorText>{m.error}</ErrorText>
     </Section>
   );

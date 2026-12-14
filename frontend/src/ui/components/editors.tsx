@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Ability, Location, Npc, Player } from '@/api/types';
 import { ABILITIES } from '@/api/types';
-import { ErrorText, TextArea, cap, signed } from './common';
+import { ErrorText, Stat, TextArea, cap, signed } from './common';
 import { StatblockView } from './combat';
 
 type SrdClass = { key: string; name: string; hit_die: number; spellcasting_ability: string | null };
@@ -143,29 +143,44 @@ export function DescriptionBlock({ npc, editable }: { npc: Npc; editable?: boole
   );
 }
 
+/** One NPC: a Combat card (numbers and stat block) and a Roleplay card (how to play them), then description. */
 export function NpcDetail({ npc, onClose }: { npc: Npc; onClose: () => void }) {
   const { run, error } = useMutation();
   const [tags, setTags] = useState(npc.tags.join(', '));
   const dispositions = ['friendly', 'neutral', 'hostile'] as const;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <label className="chip min-h-[44px]"><input type="checkbox" checked={npc.revealed} onChange={(e) => run(() => patch(`/api/npcs/${npc.id}`, { revealed: e.target.checked }))} /> Party has met them</label>
-        <label className="chip min-h-[44px]"><input type="checkbox" checked={npc.active} onChange={(e) => run(() => patch(`/api/npcs/${npc.id}`, { active: e.target.checked }))} /> Active in scene</label>
-        <select aria-label="Disposition" className="field w-auto" value={npc.disposition} onChange={(e) => run(() => patch(`/api/npcs/${npc.id}`, { disposition: e.target.value }))}>
-          {dispositions.map((d) => <option key={d} value={d}>{cap(d)}</option>)}
-        </select>
+      <p className="text-ink-soft">{[npc.race, npc.gender, npc.npc_class, npc.role, npc.alignment].filter(Boolean).join(' · ') || 'No details yet'}</p>
+      <label className="chip min-h-[44px]"><input type="checkbox" checked={npc.revealed} onChange={(e) => run(() => patch(`/api/npcs/${npc.id}`, { revealed: e.target.checked }))} /> Party has met them</label>
+      <div className="grid gap-3 md:grid-cols-2">
+        <section className="rounded-lg border-2 border-rule p-3" aria-labelledby={`combat-${npc.id}`}>
+          <h3 id={`combat-${npc.id}`} className="font-display mb-2 text-lg font-semibold">Combat</h3>
+          <div className="grid grid-cols-4 gap-1.5">
+            <Stat label="AC" value={npc.armor_class} />
+            <Stat label="HP" value={`${npc.current_hp}/${npc.max_hp}`} />
+            <Stat label="Speed" value={npc.speed} />
+            <Stat label="CR" value={npc.challenge_rating} />
+          </div>
+          <p className="mt-2 text-sm text-ink-soft">Saves: {ABILITIES.map((a) => `${a.slice(0, 3)} ${signed(npc.derived.saves[a])}`).join(' · ')}</p>
+          <div className="mt-2"><StatblockView npc={npc} /></div>
+        </section>
+        <section className="rounded-lg border-2 border-rule p-3" aria-labelledby={`roleplay-${npc.id}`}>
+          <h3 id={`roleplay-${npc.id}`} className="font-display mb-2 text-lg font-semibold">Roleplay</h3>
+          <div className="mb-2 flex flex-wrap gap-2">
+            <label className="sr-only" htmlFor={`disp-${npc.id}`}>Disposition</label>
+            <select id={`disp-${npc.id}`} className="field w-auto" value={npc.disposition} onChange={(e) => run(() => patch(`/api/npcs/${npc.id}`, { disposition: e.target.value }))}>
+              {dispositions.map((d) => <option key={d} value={d}>{cap(d)}</option>)}
+            </select>
+            <label className="chip min-h-[44px]"><input type="checkbox" checked={npc.active} onChange={(e) => run(() => patch(`/api/npcs/${npc.id}`, { active: e.target.checked }))} /> In the current scene</label>
+          </div>
+          <RoleplayBlock npc={npc} editable />
+        </section>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <section><h3 className="font-display mb-1 font-semibold">Roleplay</h3><RoleplayBlock npc={npc} editable /></section>
-        <section><h3 className="font-display mb-1 font-semibold">Description</h3><DescriptionBlock npc={npc} editable /></section>
-      </div>
+      <section><h3 className="font-display mb-1 font-semibold">Description</h3><DescriptionBlock npc={npc} editable /></section>
       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void run(() => patch(`/api/npcs/${npc.id}`, { tags: tags.split(',').map((t) => t.trim()).filter(Boolean) })); }}>
         <div className="flex-1"><label className="label" htmlFor={`tags-${npc.id}`}>Tags (comma separated)</label><input id={`tags-${npc.id}`} className="field mt-1" value={tags} onChange={(e) => setTags(e.target.value)} /></div>
         <button className="btn">Save tags</button>
       </form>
-      <section><h3 className="font-display mb-1 font-semibold">Stat block</h3><StatblockView npc={npc} /></section>
-      <p className="text-sm text-ink-soft">Saves: {ABILITIES.map((a) => `${a.slice(0, 3)} ${signed(npc.derived.saves[a])}`).join(' · ')}</p>
       <button className="btn btn-danger" onClick={() => { if (confirm(`Delete ${npc.name}?`)) void run(() => del(`/api/creatures/${npc.id}`)).then(onClose); }}>Delete NPC</button>
       <ErrorText>{error}</ErrorText>
     </div>

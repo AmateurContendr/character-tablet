@@ -173,7 +173,7 @@ test('campaign menu: import a campaign, see it as current, and switch back', asy
     npcs: [{ name: 'Old Fennick', location: 'Lantern Square', revealed: true }],
     items: [{ name: 'Brass Lantern', description: 'Gift to Tess from the town.' }],
   };
-  await page.getByLabel('Choose campaign file').setInputFiles({
+  await page.getByLabel('Import a campaign file').setInputFiles({
     name: 'campaign.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)),
   });
   await expect(page).toHaveURL(/#\/c\/\d+\/dm$/);

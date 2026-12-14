@@ -46,3 +46,6 @@
   recovery key or a co-DM), not into the old account. A player's access is restored by a DM giving their new
   account access to the character.
 - The sign-in form reveals whether an email or user name has an account (the owner's choice; see DECISIONS).
+- Campaign export leaves out the ledger, loot log, maps, encounters, access and players' NPC notes; items in
+  containers nobody carries come back in the party fund.
+- Premade characters start without armor or equipment (AC shown is unarmored) and without spells chosen.

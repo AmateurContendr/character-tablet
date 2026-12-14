@@ -299,6 +299,89 @@ def class_by_name(name: str) -> ClassInfo | None:
     return next((c for c in classes().values() if c.name.lower() == name.lower()), None)
 
 
+# --- character building (used by the premade characters) -----------------------------------------------------
+
+
+def _skill_keys(names: str) -> list[str]:
+    # Matched without spaces: the snapshot has stray ones inside words ("Na ture", "In sight").
+    by_name = {sk.name.lower().replace(" ", ""): sk.key for sk in rules().skills}
+    out = []
+    for n in re.split(r",\s*(?:or\s+)?|\s+and\s+|\s+or\s+", names.strip().rstrip(".")):
+        key = by_name.get(n.strip().lower().replace(" ", ""))
+        if key is None:
+            raise ValueError(f"Unknown skill {n!r} in the SRD snapshot")
+        out.append(key)
+    return out
+
+
+@cache
+def class_skill_choices() -> dict[str, tuple[int, tuple[str, ...]]]:
+    """Class key -> (how many to choose, skill keys to choose from).
+    SRD 5.2.1 › <class> › Core <class> Traits table, "Skill Proficiencies" row ("Choose 2: Athletics, ...")."""
+    words = {"1": 1, "2": 2, "3": 3, "4": 4, "one": 1, "two": 2, "three": 3, "four": 4}
+    out: dict[str, tuple[int, tuple[str, ...]]] = {}
+    for c in raw("classes"):
+        if c.get("subclass_of"):
+            continue
+        for f in c["features"]:
+            # "Choose 2: Athletics, ..." or "Choose any 3 skills".
+            m = re.search(r"\|Skill Proficiencies\|Choose (any )?(\w+)(?: skills)?:? ?([^|]*)\|", f.get("desc") or "")
+            if m:
+                opts = tuple(sk.key for sk in rules().skills) if m.group(1) else tuple(_skill_keys(m.group(3)))
+                out[c["key"]] = (words[m.group(2).lower()], opts)
+    return out
+
+
+@cache
+def backgrounds() -> dict[str, dict[str, Any]]:
+    """SRD 5.2.1 backgrounds by name, with their skill keys.
+    SRD 5.2.1 › Character Origins › <background> › "Skill Proficiencies" (e.g. "Insight and Religion")."""
+    out = {}
+    for b in raw("backgrounds"):
+        skills = next((x["desc"] for x in b["benefits"] if x["type"] == "skill_proficiency"), "")
+        out[b["name"]] = {"key": b["key"], "name": b["name"], "skills": tuple(_skill_keys(skills)) if skills else ()}
+    return out
+
+
+@cache
+def standard_array() -> tuple[int, ...]:
+    """SRD 5.2.1 › Creating a Character › Step 3 (rules srd-2024_create-your-character_ability-scores):
+    "**Standard Array.** Use the following six scores for your abilities: 15, 14, 13, 12, 10, 8." """
+    for r in raw("rules"):
+        m = re.search(r"\*\*Standard Array\.\*\*[^:]*: ([\d, ]+)", r.get("desc") or "")
+        if m:
+            return tuple(int(x) for x in m.group(1).split(","))
+    raise ValueError("Could not parse the Standard Array from the SRD snapshot")
+
+
+@cache
+def unarmored_ac_base() -> int:
+    """SRD 5.2.1 › Creating a Character › Character Creation Details (rules srd-2024_create-your-character_...):
+    "Without armor or a shield, your base Armor Class is 10 plus your Dexterity modifier." """
+    for r in raw("rules"):
+        m = re.search(
+            r"Without armor or a shield, your base Armor Class is (\d+) plus your Dexterity", r.get("desc") or ""
+        )
+        if m:
+            return int(m.group(1))
+    raise ValueError("Could not parse base Armor Class from the SRD snapshot")
+
+
+def level1_hp_base(class_key: str) -> int:
+    """SRD 5.2.1 › <class> › "Hit Points at 1st Level: 12 + your Constitution modifier" -> 12."""
+    c = next(c for c in raw("classes") if c["key"] == class_key)
+    return int(
+        _must(re.match(r"(\d+)", c["hit_points"]["hit_points_at_1st_level"]), f"{class_key} level-1 HP").group(1)
+    )
+
+
+def species_speed(name: str) -> int:
+    """SRD 5.2.1 › <species> › Speed trait ("30 feet")."""
+    s = next(s for s in species().values() if s["name"].lower() == name.lower())
+    trait = next(t for t in s["traits"] if t.get("type") == "SPEED")
+    return int(_must(re.match(r"(\d+)", trait["desc"]), f"{name} speed").group(1))
+
+
 @cache
 def species() -> dict[str, dict[str, Any]]:
     """SRD 5.2.1 species (no subspecies in the 2024 SRD)."""

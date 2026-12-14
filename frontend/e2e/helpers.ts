@@ -52,7 +52,7 @@ export async function previewPlayer(page: Page, name: string, campaign = 'The Gu
 
 /** Follow a sidebar link: the sidebar on desktop, the Menu drawer on phones. */
 export async function openNav(page: Page, name: string) {
-  const menu = page.getByRole('navigation', { name: 'Quick links' }).getByRole('button', { name: 'Menu' });
+  const menu = page.getByRole('button', { name: 'Menu', exact: true }).filter({ visible: true }).first();
   if (await menu.isVisible()) {
     await menu.click();
     await page.getByRole('dialog').getByRole('link', { name, exact: true }).click();

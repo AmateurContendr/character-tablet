@@ -71,24 +71,26 @@ export default function CampaignsPage() {
       )}
       <ul className="grid gap-3 md:grid-cols-2">{data?.map((c) => <CampaignCard key={c.id} c={c} />)}</ul>
       {data && !data.length && <p className="text-ink-soft">No campaigns yet. Create one below. If a DM invited you, ask them to check they used this email address.</p>}
-      <form className="card flex flex-wrap items-end gap-2 p-4" onSubmit={(e) => {
-        e.preventDefault();
-        void m.run(() => post<Campaign>('/api/campaigns', { name })).then(async (c) => { if (c) { await refresh(); nav(`/c/${c.id}/dm`); } });
-      }}>
-        <div className="min-w-[12rem] flex-1">
-          <label className="label" htmlFor="new-campaign">New campaign name</label>
-          <input id="new-campaign" className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} />
+      <section className="card space-y-3 p-4" aria-labelledby="new-h">
+        <h2 id="new-h" className="font-display text-lg font-semibold">New campaign</h2>
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
+          e.preventDefault();
+          void m.run(() => post<Campaign>('/api/campaigns', { name })).then(async (c) => { if (c) { await refresh(); nav(`/c/${c.id}/dm`); } });
+        }}>
+          <div className="min-w-[12rem] flex-1">
+            <label className="label" htmlFor="new-campaign">Start an empty campaign named</label>
+            <input id="new-campaign" className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <button className="btn btn-primary" disabled={!name.trim() || m.busy}>Create campaign</button>
+        </form>
+        <div className="border-t border-rule pt-3">
+          <p className="mb-2 text-sm">
+            …or <strong>import one</strong> from a campaign file (made by <em>Export campaign</em> in Campaign settings, or
+            written by hand as described in <code>docs/campaign-import.md</code>). You become its DM; it stays private on this server.
+          </p>
+          <JsonFileButton label="Import a campaign file" disabled={m.busy} onData={(json) =>
+            void m.run(() => post<Campaign>('/api/campaigns/import', json)).then(async (c) => { if (c) { await refresh(); nav(`/c/${c.id}/dm`); } })} />
         </div>
-        <button className="btn btn-primary" disabled={!name.trim() || m.busy}>Create campaign</button>
-      </form>
-      <section className="card space-y-2 p-4" aria-labelledby="import-h">
-        <h2 id="import-h" className="font-display text-lg font-semibold">Import a campaign</h2>
-        <p className="text-sm text-ink-soft">
-          Load a whole campaign (locations, characters, NPCs, items and session notes) from one JSON file. You become its
-          DM. It stays private on this server. The format is described in <code>docs/campaign-import.md</code>.
-        </p>
-        <JsonFileButton label="Choose campaign file" disabled={m.busy} onData={(json) =>
-          void m.run(() => post<Campaign>('/api/campaigns/import', json)).then(async (c) => { if (c) { await refresh(); nav(`/c/${c.id}/dm`); } })} />
       </section>
       <p className="text-sm text-ink-soft">Locked out of a campaign you ran? <Link className="underline" to="/account">Use its DM recovery key</Link> in Account settings.</p>
       <ErrorText>{m.error}</ErrorText>

@@ -19,7 +19,7 @@ const ChooseUsername = lazy(() => import('@/ui/pages/ChooseUsername'));
 const PUBLIC = ['/about', '/legal', '/privacy', '/auth/verify'];
 
 type NavItem = { to: string; label: string; icon?: IconName; active: boolean; level?: 0 | 1 | 2; heading?: boolean };
-type Nav = { main: NavItem[]; more: NavItem[]; phone: NavItem[] };
+type Nav = { main: NavItem[]; more: NavItem[]; phone: NavItem[]; top: NavItem[] };
 
 /**
  * The sidebar, from the user's spec. DM view:
@@ -54,8 +54,7 @@ function useNav(): Nav {
       item(`${b}/map`, 'Map', 1, 'map'),
       compendium,
     ];
-    const more = [item(`${b}/combat`, 'Combat', 1, 'shield')];
-    return { main, more, phone: [main[2]!, main[3]!, main[6]!, more[0]!] };
+    return { main, more: [], phone: [main[2]!, main[3]!, main[6]!, main[9]!], top: [] };
   }
   if (cid && isDmOf) {
     const b = `/c/${cid}/dm`;
@@ -71,12 +70,20 @@ function useNav(): Nav {
       item(`${b}/map`, 'Map', 1, 'map'),
       compendium,
     ];
-    const more = [item(`${b}/combat`, 'Combat', 1, 'shield'), item(`${b}/roleplay`, 'Roleplay', 1, 'book'), item(`${b}/settings`, 'Campaign settings', 1, 'cog')];
-    const at = (label: string) => main.find((n) => n.label === label)!;
-    return { main, more, phone: [at('Party'), at('Current location'), more[0]!, at('Map')] };
+    const more = [item(`${b}/settings`, 'Campaign settings', 1, 'cog')];
+    // The horizontal menu across the top (DM view): the five main sections.
+    const under = (...prefixes: string[]) => prefixes.some((x) => path === x || path.startsWith(x + '/'));
+    const top: NavItem[] = [
+      { to: `${b}/notes`, label: 'Notes', icon: 'edit', active: under(`${b}/notes`) },
+      { to: b, label: 'Party', icon: 'heart', active: path === b || under(`${b}/inventory`, `${b}/players`) },
+      { to: `${b}/here`, label: 'Current Location', icon: 'home', active: under(`${b}/here`, `${b}/npcs`, `${b}/places`) },
+      { to: `${b}/map`, label: 'Map', icon: 'map', active: under(`${b}/map`) },
+      { ...compendium, level: 1 },
+    ];
+    return { main, more, phone: [], top };
   }
   const about = item('/about', 'About', 1, 'info');
-  return { main: [compendium, about], more: [], phone: [compendium, about] };
+  return { main: [compendium, about], more: [], phone: [compendium, about], top: [] };
 }
 
 function SideLink({ n, onPick }: { n: NavItem; onPick?: () => void }) {
@@ -159,6 +166,19 @@ export function Shell() {
             <div className="ml-auto shrink-0"><CampaignMenu /></div>
           </header>
         )}
+        {me && !signedOut && nav.top.length > 0 && (
+          <nav aria-label="DM sections" className="no-print sticky top-[52px] z-10 flex gap-1 overflow-x-auto border-b border-rule bg-card px-2 md:px-6">
+            {nav.top.map((n) => (
+              <Link key={n.to} to={n.to} aria-current={n.active ? 'page' : undefined}
+                className={`flex min-h-[48px] shrink-0 items-center gap-2 border-b-4 px-3 font-semibold ${n.active ? 'border-accent text-accent' : 'border-transparent text-ink-soft hover:text-ink'}`}>
+                {n.icon && <Icon name={n.icon} size={18} />}{n.label}
+              </Link>
+            ))}
+            <button type="button" className="ml-auto flex min-h-[48px] shrink-0 items-center gap-2 px-3 font-semibold text-ink-soft md:hidden" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}>
+              <Icon name="more" size={18} /> Menu
+            </button>
+          </nav>
+        )}
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-3 pt-3 pb-28 md:px-6 md:pt-6 md:pb-8" tabIndex={-1}>
           <div className="min-h-[calc(100dvh-7rem)]">
             <Suspense fallback={<p className="p-6 text-ink-soft" role="status">Loading…</p>}>
@@ -170,7 +190,7 @@ export function Shell() {
         </main>
       </div>
 
-      {!signedOut && <nav aria-label="Quick links" className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-card/95 backdrop-blur safe-bottom md:hidden">
+      {!signedOut && nav.phone.length > 0 && <nav aria-label="Quick links" className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-card/95 backdrop-blur safe-bottom md:hidden">
         {nav.phone.map((n) => (
           <Link key={n.label + n.to} to={n.to} aria-current={n.active ? 'page' : undefined} className={bottomClass(n.active)}>
             <Icon name={n.icon ?? 'scroll'} /> <span className="max-w-[6rem] truncate">{n.label}</span>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openNav, previewPlayer, signIn } from './helpers';
+import { apiCall, openNav, previewPlayer, signIn } from './helpers';
 
 async function noConsoleErrors(page: Page) {
   const errors: string[] = [];
@@ -17,28 +17,70 @@ test('campaign list shows the sample campaign and the SRD attribution', async ({
   expect(errors).toEqual([]);
 });
 
-test('DM view: sidebar sections, NPCs, map pin panel, and the NPC generator', async ({ page }) => {
+test('DM view: horizontal menu, NPC table with filters, map pin panel, and creating an NPC', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/c/1/dm');
+  const sections = page.getByRole('navigation', { name: 'DM sections' });
+  for (const name of ['Notes', 'Party', 'Current Location', 'Map', 'Compendium']) await expect(sections.getByRole('link', { name })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Party' })).toBeVisible();
+
   await openNav(page, 'NPCs');
   await expect(page.getByRole('heading', { level: 1, name: 'NPCs' })).toBeVisible();
-  const library = page.getByRole('region', { name: 'NPC library' });
-  await page.getByLabel(/Search name/).fill('brightwater');
-  await expect(library.getByRole('button', { name: /Odile Brightwater/ })).toBeVisible();
-  await expect(library.getByRole('button', { name: /Pipkin/ })).toHaveCount(0);
+  const table = page.getByRole('table');
+  await page.getByLabel('Search', { exact: true }).fill('brightwater');
+  await expect(table.getByRole('button', { name: 'Odile Brightwater' })).toBeVisible();
+  await expect(table.getByRole('button', { name: /Pipkin/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear search and filters' }).click();
+  await page.getByLabel('Sort by').selectOption('cr');
+  await table.getByRole('button', { name: 'Odile Brightwater' }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('heading', { name: 'Combat' })).toBeVisible();
+  await expect(sheet.getByRole('heading', { name: 'Roleplay' })).toBeVisible();
+  await sheet.getByRole('button', { name: /close/i }).first().click();
 
-  await openNav(page, 'Map');
+  await sections.getByRole('link', { name: 'Map' }).click();
   await page.getByRole('button', { name: 'Cragwatch Keep' }).click();
   await expect(page.getByRole('complementary', { name: /Cragwatch Keep/ })).toContainText('Kethra Coalbrow');
 
   await openNav(page, 'NPCs');
+  await page.getByRole('link', { name: 'Create NPC' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Create NPC' })).toBeVisible();
   await page.getByLabel('Race', { exact: true }).selectOption({ label: '🔒 Orc' });
   await page.getByRole('button', { name: 'Generate NPC' }).click();
   await expect(page.getByText(/Race:\s*Orc/)).toBeVisible();
   await page.getByRole('button', { name: 'Reroll Voice' }).click();
   await page.getByRole('button', { name: 'Save NPC' }).click();
   await expect(page.getByText(/^Saved .* to the NPC library\.$/)).toBeVisible();
+});
+
+test('DM view: add a premade character, then export the campaign and import the file', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/c/1/dm');
+  await page.getByRole('button', { name: 'Add a premade character' }).click();
+  await page.getByLabel('Class', { exact: true }).selectOption('Wizard');
+  await page.getByRole('button', { name: 'Add Archibald Fizzwick to the party' }).click();
+  await expect(page.getByRole('heading', { name: 'Archibald Fizzwick' })).toBeVisible();
+
+  await page.goto('/#/c/1/dm/settings');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download campaign file' }).click();
+  const file = await (await download).path();
+  const { readFileSync } = await import('node:fs');
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  expect(data.format).toBe('character-tablet-campaign/1');
+  expect(data.players.map((p: { name: string }) => p.name)).toContain('Archibald Fizzwick');
+
+  data.campaign.name = `Exported copy ${test.info().project.name}`;
+  await page.goto('/#/');
+  await page.getByLabel('Import a campaign file').setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+  await expect(page).toHaveURL(/#\/c\/\d+\/dm$/);
+  const cid = Number(/#\/c\/(\d+)\/dm/.exec(page.url())![1]);
+  await expect(page.getByRole('heading', { name: 'Archibald Fizzwick' })).toBeVisible();
+
+  // Clean up so the other device project starts from the same campaign.
+  await apiCall(page, 'DELETE', `/api/campaigns/${cid}`);
+  const players = await apiCall<{ id: number; name: string }[]>(page, 'GET', '/api/campaigns/1/players');
+  for (const p of players.filter((x) => x.name === 'Archibald Fizzwick')) await apiCall(page, 'DELETE', `/api/creatures/${p.id}`);
 });
 
 test('DM view: set the current location, reveal it, and a player sees it with its NPCs', async ({ page }) => {
@@ -99,7 +141,4 @@ test('Player views: DM opens a player view from the home page and never sees unm
   await page.getByRole('button', { name: /^Stop sharing / }).first().click();
   await expect(page.getByRole('button', { name: /^Stop sharing / })).toHaveCount(0);
 
-  await openNav(page, 'Combat');
-  await expect(page.getByRole('heading', { name: /Initiative/ })).toBeVisible();
-  await expect(page.getByText('Veshra')).toHaveCount(0);
 });

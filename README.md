@@ -113,11 +113,12 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
   can see exactly what one player sees: on the home page (All campaigns), press **View as a player…**, pick the
   player and press **Open player view**. **Back to DM view** in the header returns.
 - **View badge** (top left of the header): **DM view** or **Player view**, always visible.
+- **Horizontal menu, DM view** (across the top): Notes · Party · Current Location · Map · Compendium. On phones it
+  scrolls sideways and has a **Menu** button for the full sidebar.
 - **Sidebar, DM view**: DM notes · Party (› Party inventory, › each character) · Current location (› NPCs,
-  › Points of interest) · Map · Compendium. Under **More**: Combat, Roleplay, Settings (people & access,
-  currencies).
+  › Points of interest) · Map · Compendium. Under **More**: Campaign settings.
 - **Sidebar, Player view**: Player notes · Character sheet · Character inventory (› Shared items, › Personal
-  items) · Current location (› NPCs, › Points of interest) · Map · Compendium. Under **More**: Combat.
+  items) · Current location (› NPCs, › Points of interest) · Map · Compendium.
 - On phones the bottom bar has the most used pages and a **Menu** button that opens the whole sidebar.
 - **Current location**: the DM picks where the party is (DM view › Current location). Players see it, its revealed
   NPCs and its revealed places (points of interest: the locations inside it) once the DM reveals it.
@@ -128,15 +129,18 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
 - **Compendium**: browse SRD spells (level, school, class, concentration, ritual), weapons (category,
   property, mastery) creatures (CR range, type, size) with full stat blocks potions (rarity) and conditions, plus anything in your content
   packs. DMs can add a creature to a campaign as an NPC straight from its stat block.
-- **DM · Campaign**: party, NPC library (search + tags), NPC generator, map (upload an image, drop pins, select a
-  pin for location details, items and NPCs there, sub-maps), party fund and loot log, campaign notes, currencies.
-- **DM · Combat**: every PC's HP, AC, passive Perception and spell save DC; initiative mixing PCs and NPCs; quick
-  damage, healing and temp HP; conditions; concentration (the save DC is shown after damage); NPC stat blocks inline;
-  "Players see" toggle per combatant.
-- **DM · Roleplay**: active NPCs with the roleplay block first and the description beside it, quick NPC generator,
-  party passive Perception and Insight, award money, settle trades.
-- **Player · Combat**: own HP, AC, conditions, spell slots and attacks; the initiative order shows only what the DM
-  reveals; quick self actions.
+- **NPCs** (Current Location › NPCs): a table of every NPC in the campaign with a search box, **Sort by** name or
+  challenge rating, and filters for species, gender, alignment, role and class. Open an NPC to see two cards:
+  **Combat** (AC, HP, Speed, CR, saves and the full stat block) and **Roleplay** (disposition, in-scene, voice,
+  mannerisms, personality, goals, secrets). **Create NPC** opens a separate page with the NPC generator, SRD stat
+  blocks and a blank NPC.
+- **Premade characters** (Party › **Add a premade character**): 36 original level-1 characters, three per SRD class,
+  with light nods to public-domain stories and internet culture. Scores use the SRD Standard Array; skills, hit
+  points, unarmored AC and Speed follow the SRD for their class, species and background.
+- **Export and import**: Campaign settings › **Export campaign** downloads the whole campaign as one file. On All
+  campaigns, **New campaign** can start empty or **Import a campaign file** (an export, or a hand-written file:
+  `docs/campaign-import.md`).
+- **Map**: upload an image, drop pins, select a pin for location details, items and NPCs there, sub-maps.
 - **Player · Character**: full sheet, wallet with transaction history, inventory, personal notes on NPCs met.
   Players never receive DM secrets: those fields are left out on the server, not hidden in the browser.
 
@@ -153,7 +157,8 @@ All routes are under `/api`; interactive docs at `/docs`.
 | Player views | `/campaigns/{cid}/as-player/{pid}/sheet · party · npcs · combat · maps` and quick actions |
 | Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout · username · change-email · recover-campaign`, `GET /auth/username-available`, `PATCH /auth/me`, `/campaigns/{cid}/members`, `/campaigns/{cid}/recovery-key` |
 | Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · potions(/{key}) · conditions · packs`, `POST /compendium/packs · packs/reload`, `DELETE /compendium/packs/{key}` |
-| Import | `POST /campaigns/import` (format in `docs/campaign-import.md`) |
+| Import and export | `POST /campaigns/import`, `GET /campaigns/{cid}/export` (format in `docs/campaign-import.md`) |
+| Premades | `GET /premades`, `POST /campaigns/{cid}/players/premade` |
 | SRD reference | `/srd/meta · conditions · classes · skills · races · alignments · statblocks · items · spells` |
 
 ## Content and licensing

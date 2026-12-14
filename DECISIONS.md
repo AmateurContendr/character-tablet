@@ -105,3 +105,16 @@
   its own table so it can never appear in campaign data). Entering it from any signed-in account makes that
   account a DM and uses the key up. Co-DMs and a server-side command (`python -m app.recover`) are the other
   ways back. There is no account-level recovery: the account itself is only the email.
+- **Horizontal menu for the DM** (owner's spec): Notes, Party, Current Location, Map, Compendium. Combat and
+  Roleplay are no longer menu sections: each NPC shows a **Combat** card and a **Roleplay** card instead. The old
+  initiative tracker (`/dm/combat`) and scene page (`/dm/roleplay`) still exist at their addresses but are no
+  longer linked, pending the owner's call on removing them.
+- **NPC table**: filtering and sorting happen in the browser on the full NPC list (a campaign has dozens of NPCs,
+  not thousands). CR sorting parses "1/2" style values only to order rows; no rule uses it.
+- **Premade characters** are original writing (`app/premades.py`); every number comes from the SRD snapshot via new
+  catalog parsers (class skill lists, background skills, Standard Array, level-1 HP, unarmored AC, species
+  Speed). Pop-culture nods stay with public-domain works, memes and tropes; no trademarked characters or real
+  people.
+- **Export uses the import format** (plus `format`, coins, currencies, current location, item locations), so one
+  file format covers backups, moving servers and hand-written campaigns. Tests check an export imports back
+  identically.

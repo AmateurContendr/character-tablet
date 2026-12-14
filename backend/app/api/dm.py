@@ -92,6 +92,18 @@ def post_campaign(body: S.CampaignIn, request: Request, db: Session = DB):
     return {**views.columns(c), "role": "dm", "player_id": None}
 
 
+@router.get("/campaigns/{cid}/export")
+def export_campaign(cid: int, db: Session = DB):
+    """The whole campaign as one file in the import format (download it, import it again elsewhere)."""
+    from fastapi.responses import JSONResponse
+
+    from app.services.exporter import export_campaign as build
+
+    c = get_or_404(db, Campaign, cid)
+    safe = "".join(ch if ch.isalnum() else "-" for ch in c.name.lower()).strip("-") or "campaign"
+    return JSONResponse(build(db, c), headers={"Content-Disposition": f'attachment; filename="{safe}.campaign.json"'})
+
+
 @router.post("/campaigns/import", status_code=201)
 def import_campaign(body: importer.CampaignImport, request: Request, db: Session = DB):
     """Create a campaign from one JSON file (docs/campaign-import.md). The importing user becomes its DM."""
@@ -442,6 +454,27 @@ def post_player(cid: int, body: S.PlayerIn, db: Session = DB):
     money.inventory_container(db, p)
     commit(db)
     return views.creature_dm(db, p)
+
+
+@router.get("/premades")
+def list_premades():
+    """Ready-made level-1 characters (three per SRD class) a DM can add to a party."""
+    from app import premades
+
+    return premades.listing()
+
+
+@router.post("/campaigns/{cid}/players/premade", status_code=201)
+def add_premade(cid: int, body: S.PremadeIn, db: Session = DB):
+    from app import premades
+
+    pm = premades.by_id(body.premade_id)
+    if pm is None:
+        raise HTTPException(404, "No such premade character")
+    fields = premades.build(pm)
+    if body.name:
+        fields["name"] = body.name
+    return post_player(cid, S.PlayerIn(**fields, player_name=body.player_name), db)
 
 
 @router.get("/campaigns/{cid}/npcs")

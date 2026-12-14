@@ -12,10 +12,11 @@ from typing import Any
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import schemas as S
-from app.models import NPC, Campaign, Item, Location, Membership, Player, User
+from app.models import NPC, Campaign, Currency, Item, Location, Membership, Player, User
 from app.services import money
 
 
@@ -32,9 +33,15 @@ class ImportLocation(_Entry):
     source: str = ""
 
 
+class ImportPlayer(S.PlayerIn):
+    location: str | None = None
+    coins: dict[str, int] = {}
+
+
 class ImportNpc(S.NpcIn):
     location: str | None = None
     source: str = ""
+    coins: dict[str, int] = {}
 
 
 class ImportItem(_Entry):
@@ -46,7 +53,10 @@ class ImportItem(_Entry):
     rarity: str = ""
     requires_attunement: bool = False
     description: str = ""
+    magic_properties: str = ""
+    shared: bool = False
     owner: str | None = None  # a player or NPC name; otherwise read from the description, else the party fund
+    location: str | None = None  # or lying at this location (not carried by anyone)
 
 
 class StoryNote(_Entry):
@@ -55,12 +65,21 @@ class StoryNote(_Entry):
     summary: str = ""
 
 
+EXPORT_FORMAT = "character-tablet-campaign/1"
+
+
 class CampaignImport(BaseModel):
     # Unknown top-level keys (such as a "_format" comment) are ignored; entries themselves are strict.
     model_config = ConfigDict(extra="ignore")
+    # Set by the app's own export. Hand-written files leave it out, and then a character's "notes" are taken to be
+    # the DM's notes (see below); in an export, "notes" are the player's own and "dm_notes" the DM's.
+    format: str | None = None
     campaign: S.CampaignIn
+    current_location: str | None = None
+    currencies: list[S.CurrencyIn] = []
+    party_fund_coins: dict[str, int] = {}
     locations: list[ImportLocation] = []
-    players: list[S.PlayerIn] = []
+    players: list[ImportPlayer] = []
     npcs: list[ImportNpc] = []
     items: list[ImportItem] = []
     story_notes: list[StoryNote] = []
@@ -123,17 +142,33 @@ def import_campaign(db: Session, data: CampaignImport, user: User) -> Campaign:
             return loc.id
 
         creatures: dict[str, Any] = {}
+        known = {c.abbreviation for c in db.scalars(select(Currency).where(Currency.campaign_id == cid))}
+        for cur in data.currencies:
+            if cur.abbreviation not in known:
+                db.add(Currency(campaign_id=cid, standard=False, **cur.model_dump()))
+                known.add(cur.abbreviation)
+        db.flush()
+        if data.current_location:
+            campaign.current_location_id = loc_id(data.current_location, "current_location")
+
+        creatures: dict[str, Any] = {}
+        coins: list[tuple[Any, dict[str, int]]] = []
         for p in data.players:
-            fields = _creature_data(db, cid, p)
-            # The DM wrote the file, so a character's "notes" are the DM's notes on them and players never see them.
-            # The player's own notes start empty.
-            fields["dm_notes"] = "\n\n".join(x for x in (fields.get("dm_notes") or "", fields.get("notes") or "") if x)
-            fields["notes"] = ""
+            fields = _creature_data(db, cid, S.PlayerIn(**p.model_dump(exclude={"location", "coins"})))
+            fields["location_id"] = loc_id(p.location, f"Player {p.name!r}") or fields.get("location_id")
+            if data.format is None:
+                # A hand-written file: a character's "notes" are the DM's notes on them and players never see them.
+                # The player's own notes start empty.
+                fields["dm_notes"] = "\n\n".join(
+                    x for x in (fields.get("dm_notes") or "", fields.get("notes") or "") if x
+                )
+                fields["notes"] = ""
             row = Player(campaign_id=cid, **fields)
             db.add(row)
             creatures[p.name.lower()] = row
+            coins.append((row, p.coins))
         for n in data.npcs:
-            body = S.NpcIn(**n.model_dump(exclude={"location", "source"}))
+            body = S.NpcIn(**n.model_dump(exclude={"location", "source", "coins"}))
             fields = _creature_data(db, cid, body)
             fields["location_id"] = loc_id(n.location, f"NPC {n.name!r}") or fields.get("location_id")
             if n.source:
@@ -141,12 +176,33 @@ def import_campaign(db: Session, data: CampaignImport, user: User) -> Campaign:
             row = NPC(campaign_id=cid, **fields)
             db.add(row)
             creatures[n.name.lower()] = row
+            coins.append((row, n.coins))
         db.flush()
         for row in creatures.values():
             money.inventory_container(db, row)
 
         fund = money.party_fund(db, cid)
+        # Coins arrive from outside the party, like loot, so each balance gets a ledger entry.
+        for row, purse in [*coins, (fund, data.party_fund_coins)]:
+            purse = {a: n for a, n in purse.items() if n}
+            if purse:
+                unknown = sorted(set(purse) - known)
+                if unknown:
+                    raise HTTPException(422, f"{row.name}: unknown currencies {unknown}")
+                ref = f"container:{row.id}" if row is fund else f"creature:{row.id}"
+                money.transfer_coins(db, cid, "world", ref, purse, reason="Imported")
         for it in data.items:
+            if it.location and it.owner is None:
+                item = Item(
+                    campaign_id=cid,
+                    source="custom",
+                    location_id=loc_id(it.location, f"Item {it.name!r}"),
+                    **it.model_dump(exclude={"owner", "location"}),
+                )
+                db.add(item)
+                db.flush()
+                _log_item_arrival(db, item, "Imported")
+                continue
             owner_name = it.owner
             if owner_name is None:
                 m = _OWNER_HINT.search(it.description)
@@ -158,7 +214,7 @@ def import_campaign(db: Session, data: CampaignImport, user: User) -> Campaign:
                 campaign_id=cid,
                 source="custom",
                 container_id=container.id,
-                **it.model_dump(exclude={"owner"}),
+                **it.model_dump(exclude={"owner", "location"}),
             )
             db.add(item)
             db.flush()

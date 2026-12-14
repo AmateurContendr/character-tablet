@@ -36,6 +36,7 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/players/:pid', element: <DmCampaignPage section="player" /> },
       { path: 'c/:cid/dm/here', element: <DmCampaignPage section="here" /> },
       { path: 'c/:cid/dm/npcs', element: <DmCampaignPage section="npcs" /> },
+      { path: 'c/:cid/dm/npcs/new', element: <DmCampaignPage section="npc-new" /> },
       { path: 'c/:cid/dm/places', element: <DmCampaignPage section="places" /> },
       { path: 'c/:cid/dm/settings', element: <DmCampaignPage section="settings" /> },
       { path: 'c/:cid/dm/combat', element: <DmCombatPage /> },

@@ -1,6 +1,6 @@
 # Campaign import format
 
-**All campaigns → Import a campaign** loads a whole campaign from one JSON file. Whoever imports it becomes its
+**All campaigns → New campaign → Import a campaign file** loads a whole campaign from one JSON file. Whoever imports it becomes its
 DM. The campaign stays private on the server that runs the app. Nothing in the file is checked against the SRD
 or added to it.
 
@@ -48,3 +48,21 @@ SRD), nothing is created and the error names the entry.
 
 Your campaign file is your own data. Keep it out of the repository: if you put it inside the project folder, use
 `backend/var/`, which git ignores.
+
+## Exported files
+
+**Campaign settings → Export campaign** writes the same format with `"format": "character-tablet-campaign/1"` and a
+few extra keys, so an export imports back as the same campaign:
+
+- `current_location`: the name of the location where the party is.
+- `currencies`: custom (non-standard) currencies, `{ "name", "abbreviation", "value_in_copper", "convertible" }`.
+- `party_fund_coins` and each character's `coins`: `{ "gp": 12, "sp": 3 }`, by currency abbreviation. Imported
+  coins get an "Imported" ledger entry.
+- Players and NPCs: `location` (a location name).
+- Items: `location` (lying at that location instead of carried), `shared`, `magic_properties`.
+- With `format` set, a character's `notes` are the player's own notes and `dm_notes` the DM's. Without it (a
+  hand-written file), `notes` are treated as DM notes, as described above.
+
+Names must be unique in an import, so an export adds " (2)", " (3)"… to repeated names. Not exported: the ledger and
+loot log, maps and pins, encounters, accounts and access, and players' notes on NPCs. Items inside containers that
+nobody carries (a chest in a cellar, say) come back in the party fund.
