@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session
 from app import schemas as S
 from app.api import dm
 from app.api.deps import get_or_404
+from app.auth.deps import require_player_view
 from app.db import get_session
 from app.models import NPC, Encounter, Location, Map, Participant, Player, PlayerNpcNote
 from app.services import views
 
-router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}")
+router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}", dependencies=[Depends(require_player_view)])
 DB = Depends(get_session)
 
 
@@ -103,6 +104,8 @@ def maps(cid: int, pid: int, db: Session = DB):
             if loc and not loc.revealed:
                 continue
         d = views.map_out(db, m, for_player=True)
+        if d["image_url"]:
+            d["image_url"] = f"/api/campaigns/{cid}/as-player/{pid}/maps/{m.id}/image"
         d["pins"] = [
             {k: pin[k] for k in ("id", "x", "y", "label", "location_id", "location_name")} for pin in d["pins"]
         ]
@@ -163,3 +166,17 @@ def slots(cid: int, pid: int, body: S.SlotChange, db: Session = DB):
 @router.post("/pact-slots")
 def pact(cid: int, pid: int, body: S.PactSlotChange, db: Session = DB):
     return dm.change_pact_slot(db, me(db, cid, pid), body.delta)
+
+
+@router.get("/maps/{mid}/image")
+def map_image(cid: int, pid: int, mid: int, db: Session = DB):
+    """A map image the player may see: a campaign map that isn't the sub-map of an unrevealed location."""
+    me(db, cid, pid)
+    m = db.get(Map, mid)
+    if m is None or m.campaign_id != cid:
+        raise HTTPException(404, "Not found")
+    if m.location_id:
+        loc = db.get(Location, m.location_id)
+        if loc and not loc.revealed:
+            raise HTTPException(404, "Not found")
+    return dm.map_image(m.id, db)

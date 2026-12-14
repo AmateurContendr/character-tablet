@@ -1,0 +1,208 @@
+"""Sign-in (magic links), the signed-in user, and campaign members."""
+
+from __future__ import annotations
+
+import smtplib
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.auth import service
+from app.auth import settings as cfg
+from app.auth.deps import check_csrf, current_user, require_dm
+from app.db import get_session
+from app.models import Campaign, Creature, Membership, Player, User
+from app.services import views
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+members = APIRouter(prefix="/api/campaigns/{cid}/members", tags=["members"], dependencies=[Depends(require_dm)])
+DB = Depends(get_session)
+
+
+class LinkRequest(BaseModel):
+    email: EmailStr
+
+
+class VerifyRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+
+
+class MeIn(BaseModel):
+    display_name: str = Field(min_length=1, max_length=120)
+
+
+class MemberIn(BaseModel):
+    email: EmailStr
+    role: str = Field(pattern="^(dm|player)$")
+    player_id: int | None = None
+
+
+@router.get("/config")
+def auth_config():
+    return {"delivery": "email" if service.smtp_configured() else "console", "signups": cfg.flag("ALLOW_SIGNUPS", True)}
+
+
+@router.post("/request-link", status_code=202)
+def request_link(body: LinkRequest, request: Request, db: Session = DB):
+    check_csrf(request)
+    base = service.link_base(request.headers.get("origin"))
+    if base is None:
+        raise HTTPException(
+            400, "This server doesn't know its own address for sign-in links. Set PUBLIC_URL in backend/.env."
+        )
+    email = service.normalize_email(body.email)
+    token = service.issue_login_token(db, email)
+    out: dict = {"sent": True, "delivery": "email" if service.smtp_configured() else "console"}
+    if token is not None:
+        link = service.build_link(base, token)
+        try:
+            service.deliver(email, link)
+        except (OSError, smtplib.SMTPException) as e:
+            db.rollback()
+            raise HTTPException(502, f"Couldn't send the email: {e}") from e
+        if cfg.flag("AUTH_EXPOSE_LINKS", False):
+            out["link"] = link
+    db.commit()
+    # Same answer whether or not the address may sign in, so the form can't be used to probe for accounts.
+    return out
+
+
+def _set_cookie(response: Response, request: Request, token: str) -> None:
+    response.set_cookie(
+        cfg.COOKIE_NAME,
+        token,
+        max_age=cfg.SESSION_DAYS * 86400,
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+        path="/",
+    )
+
+
+@router.post("/verify")
+def verify(body: VerifyRequest, request: Request, response: Response, db: Session = DB):
+    check_csrf(request)
+    try:
+        user, session_token = service.redeem_login_token(db, body.token)
+    except service.SignInRefused as e:
+        db.commit()
+        raise HTTPException(400, str(e)) from e
+    db.commit()
+    _set_cookie(response, request, session_token)
+    return me_out(db, user)
+
+
+@router.post("/logout", status_code=204)
+def logout(request: Request, response: Response, db: Session = DB):
+    check_csrf(request)
+    service.end_session(db, request.cookies.get(cfg.COOKIE_NAME))
+    db.commit()
+    response.delete_cookie(cfg.COOKIE_NAME, path="/")
+
+
+def me_out(db: Session, user: User) -> dict:
+    rows = db.execute(
+        select(Membership, Campaign)
+        .join(Campaign, Campaign.id == Membership.campaign_id)
+        .where(Membership.user_id == user.id)
+    ).all()
+    campaigns = []
+    for m, c in sorted(rows, key=lambda r: r[1].id):
+        player = db.get(Player, m.player_id) if m.player_id else None
+        campaigns.append(
+            {
+                "id": c.id,
+                "name": c.name,
+                "role": m.role,
+                "player_id": m.player_id,
+                "player_name": player.name if player else None,
+            }
+        )
+    return {"id": user.id, "email": user.email, "display_name": user.display_name, "campaigns": campaigns}
+
+
+@router.get("/me")
+def me(user: User = Depends(current_user), db: Session = DB):
+    return me_out(db, user)
+
+
+@router.patch("/me")
+def edit_me(body: MeIn, user: User = Depends(current_user), db: Session = DB):
+    user.display_name = body.display_name
+    db.commit()
+    return me_out(db, user)
+
+
+def member_out(db: Session, m: Membership) -> dict:
+    u = db.get(User, m.user_id)
+    p = db.get(Creature, m.player_id) if m.player_id else None
+    return {
+        "id": m.id,
+        "email": u.email if u else "",
+        "display_name": u.display_name if u else "",
+        "role": m.role,
+        "player_id": m.player_id,
+        "player_name": p.name if p else None,
+        "signed_in_before": bool(u and u.last_login_at),
+    }
+
+
+@members.get("")
+def list_members(cid: int, db: Session = DB):
+    ms = db.scalars(select(Membership).where(Membership.campaign_id == cid).order_by(Membership.id))
+    return [member_out(db, m) for m in ms]
+
+
+def _dm_count(db: Session, cid: int) -> int:
+    return len(list(db.scalars(select(Membership).where(Membership.campaign_id == cid, Membership.role == "dm"))))
+
+
+@members.post("", status_code=201)
+def add_member(cid: int, body: MemberIn, db: Session = DB):
+    """Give an email address access: as a DM, or as the player of one player character. They then sign in with
+    that address (no password)."""
+    if body.role == "player":
+        p = db.get(Player, body.player_id) if body.player_id else None
+        if p is None or p.campaign_id != cid:
+            raise HTTPException(422, "Pick a player character from this campaign")
+        taken = db.scalar(
+            select(Membership).where(Membership.campaign_id == cid, Membership.player_id == body.player_id)
+        )
+        user_email = service.normalize_email(body.email)
+        if taken and db.get(User, taken.user_id).email != user_email:
+            raise HTTPException(409, f"{p.name} already belongs to someone else. Remove that access first.")
+    user = service.get_or_create_user(db, service.normalize_email(body.email))
+    m = db.scalar(select(Membership).where(Membership.campaign_id == cid, Membership.user_id == user.id))
+    if m and m.role == "dm" and body.role != "dm" and _dm_count(db, cid) == 1:
+        raise HTTPException(409, "A campaign needs at least one DM")
+    if m is None:
+        m = Membership(campaign_id=cid, user_id=user.id, role=body.role)
+        db.add(m)
+    m.role = body.role
+    m.player_id = body.player_id if body.role == "player" else None
+    db.commit()
+    return member_out(db, m)
+
+
+@members.delete("/{mid}", status_code=204)
+def remove_member(cid: int, mid: int, db: Session = DB):
+    m = db.get(Membership, mid)
+    if m is None or m.campaign_id != cid:
+        raise HTTPException(404, "Not found")
+    if m.role == "dm" and _dm_count(db, cid) == 1:
+        raise HTTPException(409, "A campaign needs at least one DM")
+    db.delete(m)
+    db.commit()
+
+
+# Used by dm.py when the DM lists or creates campaigns.
+def campaigns_for(db: Session, user: User) -> list[dict]:
+    rows = db.execute(
+        select(Campaign, Membership)
+        .join(Membership, Membership.campaign_id == Campaign.id)
+        .where(Membership.user_id == user.id)
+        .order_by(Campaign.id)
+    ).all()
+    return [{**views.columns(c), "role": m.role, "player_id": m.player_id} for c, m in rows]

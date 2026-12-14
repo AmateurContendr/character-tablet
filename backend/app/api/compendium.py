@@ -1,0 +1,70 @@
+"""Spell and weapon browser (SRD 5.2.1 plus personal content packs) and content-pack status."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.auth.deps import current_user
+from app.db import get_session
+from app.models import Membership, User
+from app.services import compendium
+from app.srd import catalog
+
+router = APIRouter(prefix="/api/compendium", tags=["compendium"], dependencies=[Depends(current_user)])
+
+
+@router.get("/filters")
+def get_filters():
+    return compendium.filters()
+
+
+@router.get("/spells")
+def list_spells(
+    q: str = "",
+    level: int | None = None,
+    school: str = "",
+    cls: str = "",
+    concentration: bool | None = None,
+    ritual: bool | None = None,
+    source: str = "",
+):
+    return compendium.search_spells(q, level, school, cls, concentration, ritual, source)
+
+
+@router.get("/spells/{key}")
+def get_spell(key: str):
+    s = catalog.spells().get(key)
+    if not s:
+        raise HTTPException(404, "Unknown spell")
+    return compendium.spell_detail(s)
+
+
+@router.get("/weapons")
+def list_weapons(q: str = "", category: str = "", prop: str = "", mastery: str = "", source: str = ""):
+    return compendium.search_weapons(q, category, prop, mastery, source)
+
+
+@router.get("/weapons/{key}")
+def get_weapon(key: str):
+    w = catalog.weapons().get(key)
+    if not w:
+        raise HTTPException(404, "Unknown weapon")
+    return compendium.weapon_detail(w)
+
+
+@router.get("/packs")
+def get_packs():
+    p = catalog.packs()
+    return {"packs": p.packs, "errors": p.errors}
+
+
+@router.post("/packs/reload")
+def reload_packs(user: User = Depends(current_user), db: Session = Depends(get_session)):
+    """Re-read the pack files after editing them. Packs are shared by the whole server, so any DM may reload."""
+    if db.scalar(select(Membership.id).where(Membership.user_id == user.id, Membership.role == "dm")) is None:
+        raise HTTPException(403, "Only a DM can reload content packs")
+    catalog.reload_packs()
+    p = catalog.packs()
+    return {"packs": p.packs, "errors": p.errors}

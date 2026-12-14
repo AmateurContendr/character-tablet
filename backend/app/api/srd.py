@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
+from app.auth.deps import current_user
 from app.config import ATTRIBUTION, ATTRIBUTION_SRD51, DISCLAIMER
 from app.services.npcgen import alignments
 from app.srd import catalog
 
-router = APIRouter(prefix="/api/srd")
+router = APIRouter(prefix="/api/srd", dependencies=[Depends(current_user)])
+public = APIRouter(prefix="/api/srd")
 
 
-@router.get("/meta")
+@public.get("/meta")
 def meta():
     return {
         "attribution": ATTRIBUTION,

@@ -9,7 +9,10 @@ from pathlib import Path
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-BACKEND_DIR = Path(__file__).resolve().parent.parent
+from app import envfile
+
+envfile.load()
+BACKEND_DIR = envfile.BACKEND_DIR
 DATA_DIR = Path(os.environ.get("CAMPAIGN_DATA_DIR", BACKEND_DIR / "var"))
 UPLOAD_DIR = DATA_DIR / "uploads"
 DATABASE_URL = os.environ.get("CAMPAIGN_DB_URL", f"sqlite:///{DATA_DIR / 'campaign.db'}")
@@ -55,3 +58,8 @@ def init_db(bind=None) -> None:
     from app import models  # noqa: F401  (register tables)
 
     Base.metadata.create_all(bind=bind or engine)
+    from app.migrate import upgrade_srd_keys
+
+    with Session(bind or engine) as s:
+        if upgrade_srd_keys(s):
+            s.commit()

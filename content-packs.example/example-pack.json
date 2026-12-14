@@ -1,0 +1,45 @@
+{
+  "name": "Example Pack",
+  "description": "A made-up sample showing the pack format. Copy this file into backend/var/packs/ and edit it.",
+  "spells": [
+    {
+      "name": "Lantern Thread",
+      "level": 1,
+      "school": "Evocation",
+      "classes": ["Wizard", "Bard"],
+      "casting_time": "Action",
+      "range": "60 feet",
+      "components": "V, S, M (a strand of waxed string)",
+      "duration": "1 hour",
+      "concentration": false,
+      "ritual": true,
+      "description": "A glowing thread stretches between two points you can see within range, shedding dim light in a 5-foot line along its length.",
+      "higher_levels": "Each slot level above 1 adds another thread."
+    }
+  ],
+  "weapons": [
+    {
+      "name": "Hookstaff",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d8",
+      "damage_type": "Bludgeoning",
+      "properties": ["Reach", "Two-Handed"],
+      "mastery": "Topple",
+      "cost_gp": 12,
+      "weight": 5,
+      "description": "A long pole ending in an iron hook."
+    }
+  ],
+  "items": [
+    {
+      "name": "Tidewatch Compass",
+      "type": "Wondrous Item",
+      "rarity": "Uncommon",
+      "requires_attunement": true,
+      "cost_gp": 0,
+      "weight": 1,
+      "description": "Its needle points toward the nearest body of salt water."
+    }
+  ]
+}

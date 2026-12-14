@@ -320,16 +320,58 @@ def creatures() -> dict[str, dict[str, Any]]:
 
 
 @cache
+def packs():  # -> app.content.packs.Packs
+    """The user's personal content packs (app/content/packs.py), merged into the lists below."""
+    from app.content import packs as content_packs
+
+    return content_packs.load()
+
+
+def reload_packs() -> None:
+    """Re-read the content pack files (after the user edits them)."""
+    for f in (packs, items_catalog, spells, weapons):
+        f.cache_clear()
+
+
+def is_srd(entry: dict[str, Any]) -> bool:
+    return entry.get("document") in (DOC_KEY, SUPPLEMENT_DOC_KEY)
+
+
+@cache
 def items_catalog() -> dict[str, dict[str, Any]]:
-    """SRD equipment and magic items keyed by Open5e key."""
+    """SRD equipment and magic items keyed by Open5e key, plus content-pack items and weapons."""
     out = {i["key"]: i for i in raw("items")}
     out.update({i["key"]: i for i in raw("magicitems")})
+    out.update({i["key"]: i for i in packs().items})
     return out
 
 
 @cache
 def spells() -> dict[str, dict[str, Any]]:
-    return {s["key"]: s for s in raw("spells")}
+    """SRD spells plus content-pack spells."""
+    out = {s["key"]: s for s in raw("spells")}
+    out.update({s["key"]: s for s in packs().spells})
+    return out
+
+
+@cache
+def weapons() -> dict[str, dict[str, Any]]:
+    """SRD weapons (joined with their equipment entry for cost and weight) plus content-pack weapons."""
+    items = {i["key"]: i for i in raw("items")}
+    out = {}
+    for w in raw("weapons"):
+        item = items.get(w["key"]) or {}
+        out[w["key"]] = {**w, "cost": item.get("cost"), "weight": item.get("weight"), "desc": item.get("desc", "")}
+    for w in packs().weapons:
+        item = next(i for i in packs().items if i["key"] == w["key"])
+        out[w["key"]] = {**w, "cost": item["cost"], "weight": item["weight"]}
+    return out
+
+
+@cache
+def weapon_properties() -> dict[str, dict[str, Any]]:
+    """SRD 5.2.1 weapon property and mastery definitions by name (Open5e weaponproperties)."""
+    return {p["name"]: p for p in raw("weaponproperties")}
 
 
 def cr_value(cr: float | str | Fraction | None) -> Fraction:

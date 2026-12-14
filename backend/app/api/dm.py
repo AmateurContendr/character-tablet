@@ -5,13 +5,14 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import schemas as S
 from app.api.deps import apply_patch, campaign_or_404, check_refs, get_or_404
+from app.auth.deps import require_dm
 from app.db import UPLOAD_DIR, get_session
 from app.domain import combat
 from app.models import (
@@ -25,6 +26,7 @@ from app.models import (
     Location,
     LootLogEntry,
     Map,
+    Membership,
     Participant,
     Pin,
     Player,
@@ -34,7 +36,7 @@ from app.models import (
 from app.services import money, npcgen, views
 from app.srd import catalog
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", dependencies=[Depends(require_dm)])
 DB = Depends(get_session)
 
 
@@ -75,15 +77,19 @@ def create_campaign(db: Session, data: S.CampaignIn) -> Campaign:
 
 
 @router.get("/campaigns")
-def list_campaigns(db: Session = DB):
-    return [views.columns(c) for c in db.scalars(select(Campaign).order_by(Campaign.id))]
+def list_campaigns(request: Request, db: Session = DB):
+    """Campaigns the signed-in user belongs to, with their role."""
+    from app.api.auth import campaigns_for
+
+    return campaigns_for(db, request.state.user)
 
 
 @router.post("/campaigns", status_code=201)
-def post_campaign(body: S.CampaignIn, db: Session = DB):
+def post_campaign(body: S.CampaignIn, request: Request, db: Session = DB):
     c = create_campaign(db, body)
+    db.add(Membership(campaign_id=c.id, user_id=request.state.user.id, role="dm"))
     commit(db)
-    return views.columns(c)
+    return {**views.columns(c), "role": "dm", "player_id": None}
 
 
 @router.get("/campaigns/{cid}")
@@ -719,7 +725,7 @@ def _log_item_arrival(db: Session, i: Item, reason: str) -> None:
 def srd_item_fields(key: str) -> dict[str, Any]:
     entry = catalog.items_catalog().get(key)
     if entry is None:
-        raise HTTPException(422, "Unknown SRD item")
+        raise HTTPException(422, "Unknown SRD or content-pack item")
     # Open5e v2 item `cost` is in gold pieces; converted with the coin table's gp value in copper.
     gp = catalog.rules().coin_values_cp["gp"]
     cost = entry.get("cost")
@@ -735,7 +741,7 @@ def srd_item_fields(key: str) -> dict[str, Any]:
         "description": "" if is_magic else entry.get("desc", ""),
         "magic_properties": entry.get("desc", "") if is_magic else "",
         "requires_attunement": bool(entry.get("requires_attunement")),
-        "source": "srd",
+        "source": "srd" if catalog.is_srd(entry) else "custom",
         "srd_key": key,
     }
 

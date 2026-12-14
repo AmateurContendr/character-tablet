@@ -344,3 +344,22 @@ def test_player_combat_view_hides_hidden_turns(seeded, client, db):
         assert all("hp" not in json.dumps(o).lower() for o in v["order"])
         client.post(f"/api/encounters/{enc['id']}/next")
     assert seen.count(True) == 1  # exactly one hidden creature's turn
+
+
+def test_old_srd_51_keys_are_upgraded(seeded, db):
+    from sqlalchemy import select
+
+    from app.migrate import upgrade_srd_keys
+    from app.models import NPC, Item, Player
+
+    p = db.scalar(select(Player).where(Player.class_key == "srd-2024_wizard"))
+    n = db.scalar(select(NPC).where(NPC.statblock_key == "srd-2024_warrior-veteran"))
+    i = db.scalar(select(Item).where(Item.srd_key == "srd-2024_rope"))
+    p.class_key, n.statblock_key, i.srd_key = "srd_wizard", "srd_veteran", "srd_rope-hempen-50-feet"
+    p.spells = [{**s, "srd_key": s["srd_key"].replace("srd-2024_", "srd_")} for s in p.spells]
+    db.commit()
+    assert upgrade_srd_keys(db) == 3 + len(p.spells)
+    db.commit()
+    assert (p.class_key, n.statblock_key, i.srd_key) == ("srd-2024_wizard", "srd-2024_warrior-veteran", "srd-2024_rope")
+    assert all(s["srd_key"].startswith("srd-2024_") for s in p.spells)
+    assert upgrade_srd_keys(db) == 0

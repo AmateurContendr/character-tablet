@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import dm, player, srd
+from app.api import auth, compendium, dm, player, srd
 from app.config import APP_NAME
 from app.db import init_db
 
@@ -24,7 +24,11 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title=f"{APP_NAME} API", version="0.1.0", lifespan=lifespan)
+app.include_router(auth.router)
+app.include_router(auth.members)
+app.include_router(srd.public)
 app.include_router(srd.router)
+app.include_router(compendium.router)
 app.include_router(player.router)
 app.include_router(dm.router)
 

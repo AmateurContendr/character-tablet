@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.13"
 license = "AGPL-3.0-only"
 # Exact pins; uv.lock pins transitive dependencies.
 dependencies = [
+    "email-validator==2.4.0",
     "fastapi==0.168.0",
     "pydantic==2.14.4",
     "python-multipart==0.0.34",

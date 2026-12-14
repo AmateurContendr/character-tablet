@@ -5,6 +5,10 @@ import tempfile
 _tmp = tempfile.mkdtemp(prefix="campaign-test-")
 os.environ["CAMPAIGN_DATA_DIR"] = _tmp
 os.environ["CAMPAIGN_DB_URL"] = "sqlite://"
+os.environ["AUTH_EXPOSE_LINKS"] = "true"
+os.environ["CHARACTER_TABLET_SKIP_DOTENV"] = "1"
+for _k in ("SMTP_HOST", "PUBLIC_URL", "ALLOW_SIGNUPS"):
+    os.environ.pop(_k, None)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -21,16 +25,46 @@ def db():
         yield s
 
 
+DM_EMAIL = "dm@example.com"
+ORIGIN = "http://localhost:5173"
+HEADERS = {"X-Character-Tablet": "1", "Origin": ORIGIN}
+
+
+def sign_in(c: TestClient, email: str) -> dict:
+    """Request a magic link (exposed in tests) and redeem it; the session cookie stays on the client."""
+    r = c.post("/api/auth/request-link", json={"email": email})
+    assert r.status_code == 202, r.text
+    token = r.json()["link"].split("token=", 1)[1]
+    r = c.post("/api/auth/verify", json={"token": token})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def new_client() -> TestClient:
+    return TestClient(app, headers=HEADERS)
+
+
+@pytest.fixture()
+def anon(db):
+    with new_client() as c:
+        yield c
+
+
 @pytest.fixture()
 def client(db):
-    with TestClient(app) as c:
+    """Signed in as the DM."""
+    with new_client() as c:
+        sign_in(c, DM_EMAIL)
         yield c
 
 
 @pytest.fixture()
 def seeded(db):
+    from app.auth import service
+    from app.models import Membership
     from app.seed import seed
 
     c = seed(db)
+    db.add(Membership(campaign_id=c.id, user_id=service.get_or_create_user(db, DM_EMAIL).id, role="dm"))
     db.commit()
     return c

@@ -1,0 +1,67 @@
+"""Upgrade a database made with the SRD 5.1 version of the app (keys like "srd_fighter") to SRD 5.2.1 keys.
+
+Runs at startup and changes nothing once every key is current. A key with no SRD 5.2.1 counterpart is left as
+it is; the app then treats it as custom (no SRD lookup) instead of failing.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Creature, Item
+from app.srd import catalog
+
+OLD_PREFIX = "srd_"
+NEW_PREFIX = f"{catalog.DOC_KEY}_"
+
+# SRD 5.1 names that SRD 5.2.1 renamed. Each target is checked against the snapshot before use.
+RENAMED = {
+    "srd_veteran": "srd-2024_warrior-veteran",
+    "srd_cult-fanatic": "srd-2024_cultist-fanatic",
+    "srd_acolyte": "srd-2024_priest-acolyte",
+    "srd_thug": "srd-2024_tough",
+    "srd_tribal-warrior": "srd-2024_warrior-infantry",
+    "srd_rations-1-day": "srd-2024_rations",
+    "srd_rope-hempen-50-feet": "srd-2024_rope",
+    "srd_spellbook": "srd-2024_book",
+}
+
+
+def _new_key(old: str | None, known: dict) -> str | None:
+    if not old or not old.startswith(OLD_PREFIX):
+        return old
+    candidate = RENAMED.get(old) or NEW_PREFIX + old[len(OLD_PREFIX) :]
+    return candidate if candidate in known else old
+
+
+def upgrade_srd_keys(db: Session) -> int:
+    changed = 0
+    classes, creatures, items, spells = (
+        catalog.classes(),
+        catalog.creatures(),
+        catalog.items_catalog(),
+        catalog.spells(),
+    )
+    for c in db.scalars(select(Creature)):
+        if getattr(c, "class_key", None):
+            new = _new_key(c.class_key, classes)
+            if new != c.class_key:
+                c.class_key, changed = new, changed + 1
+        if getattr(c, "statblock_key", None):
+            new = _new_key(c.statblock_key, creatures)
+            if new != c.statblock_key:
+                c.statblock_key, changed = new, changed + 1
+        if getattr(c, "spells", None):
+            updated = []
+            for s in c.spells:
+                new = _new_key(s.get("srd_key"), spells)
+                if new != s.get("srd_key"):
+                    s, changed = {**s, "srd_key": new}, changed + 1
+                updated.append(s)
+            c.spells = updated
+    for i in db.scalars(select(Item)):
+        new = _new_key(i.srd_key, items)
+        if new != i.srd_key:
+            i.srd_key, changed = new, changed + 1
+    return changed
