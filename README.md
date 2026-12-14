@@ -52,9 +52,9 @@ draft: anyone who can reach the server can open every view, so don't expose it t
 
 ### Windows: one-click start
 
-Double-click `start-app.bat` in the repo root. It opens one window for the back end and one for the front end,
-loads the sample campaign if it isn't there yet, and opens http://localhost:5173. Close both windows to stop
-the app. For a desktop icon, right-click `start-app.bat` → **Show more options** → **Send to → Desktop (create
+Double-click `start-app.bat` in the repo root. It starts the back end and front end as two tabs in one Windows
+Terminal window (two separate windows if Windows Terminal isn't installed), loads the sample campaign if it isn't
+there yet, and opens http://localhost:5173. Close the window to stop the app. For a desktop icon, right-click `start-app.bat` → **Show more options** → **Send to → Desktop (create
 shortcut)**.
 
 ## Using it
