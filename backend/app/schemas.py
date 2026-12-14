@@ -29,6 +29,7 @@ class CampaignPatch(Model):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
     notes: str | None = None
+    current_location_id: int | None = None
 
 
 class CurrencyIn(Model):
@@ -164,6 +165,7 @@ class PlayerIn(CreatureBase):
     features: list[Feature] = []
     backstory: str = ""
     notes: str = ""
+    dm_notes: str = ""
 
 
 class NpcIn(CreatureBase):
@@ -229,6 +231,7 @@ class ItemIn(Model):
     description: str = ""
     magic_properties: str = ""
     requires_attunement: bool = False
+    shared: bool = False
     attuned_to_id: int | None = None
     container_id: int | None = None
     location_id: int | None = None
@@ -371,6 +374,10 @@ class SaveGenerated(Model):
     npc: dict[str, Any]
     location_id: int | None = None
     active: bool = False
+
+
+class ShareIn(Model):
+    shared: bool
 
 
 class NoteIn(Model):

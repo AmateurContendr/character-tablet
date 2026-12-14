@@ -124,7 +124,12 @@ def import_campaign(db: Session, data: CampaignImport, user: User) -> Campaign:
 
         creatures: dict[str, Any] = {}
         for p in data.players:
-            row = Player(campaign_id=cid, **_creature_data(db, cid, p))
+            fields = _creature_data(db, cid, p)
+            # The DM wrote the file, so a character's "notes" are the DM's notes on them and players never see them.
+            # The player's own notes start empty.
+            fields["dm_notes"] = "\n\n".join(x for x in (fields.get("dm_notes") or "", fields.get("notes") or "") if x)
+            fields["notes"] = ""
+            row = Player(campaign_id=cid, **fields)
             db.add(row)
             creatures[p.name.lower()] = row
         for n in data.npcs:

@@ -37,6 +37,8 @@
 - No real-time push: the player combat view polls every 4 seconds; other views refresh after your own changes.
 - Currency values must be whole copper amounts.
 - No dice rolling (by design); initiative is entered by hand.
-- No database migrations yet: schema changes need `python -m app.seed --reset` or a fresh database.
+- Only additive database upgrades: new columns are added automatically on start-up, but renamed or removed
+  columns would still need `python -m app.seed --reset` or a fresh database.
+- The player Map page is read-only and shows pins only; pins don't open a location panel for players yet.
 - Item editing in the UI is limited (add from SRD via the API, move via trades); full item forms come next.
 - Offline: the PWA shell opens offline, but campaign data needs the server.

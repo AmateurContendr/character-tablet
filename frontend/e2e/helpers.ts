@@ -31,9 +31,24 @@ export async function apiCall<T>(page: Page, method: string, path: string, body?
   }, { method, path, body }) as Promise<T>;
 }
 
-/** DM previews a player's view: the sidebar lists every character on desktop; phones use the header switcher. */
-export async function previewPlayer(page: Page, name: string) {
-  const switcher = page.getByLabel('Switch view');
-  if (await switcher.isVisible()) await switcher.selectOption({ label: `Switch to: ${name} (player)` });
-  else await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).first().click();
+/** A DM opens a player's view from the home page: "View as a player…", pick the player, open. */
+export async function previewPlayer(page: Page, name: string, campaign = 'The Gullwater Reach') {
+  await page.goto('/#/');
+  const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: campaign }) });
+  await card.getByRole('button', { name: 'View as a player…' }).click();
+  const select = card.getByLabel('Which player’s view?');
+  const value = await select.locator('option', { hasText: name }).first().getAttribute('value');
+  await select.selectOption(value!);
+  await card.getByRole('button', { name: 'Open player view' }).click();
+}
+
+/** Follow a sidebar link: the sidebar on desktop, the Menu drawer on phones. */
+export async function openNav(page: Page, name: string) {
+  const menu = page.getByRole('navigation', { name: 'Quick links' }).getByRole('button', { name: 'Menu' });
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page.getByRole('dialog').getByRole('link', { name, exact: true }).click();
+  } else {
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click();
+  }
 }

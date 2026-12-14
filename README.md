@@ -91,11 +91,23 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
 
 - **Campaign menu** (top right): shows the campaign you're in and switches to another. **All campaigns** in that
   menu is where you create or import a campaign.
+- **Which view you get comes from your sign-in.** A campaign can have several DMs (add co-DMs under DM view ›
+  More › Settings). DMs get the **DM view**. Players only ever get the **Player view** of their own character. A DM
+  can see exactly what one player sees: on the home page (All campaigns), press **View as a player…**, pick the
+  player and press **Open player view**. **Back to DM view** in the header returns.
 - **View badge** (top left of the header): **DM view** or **Player view**, always visible.
-- **Sidebar** (DMs): **DM view**, then every character in the party (opens what that player sees), then **Map**
-  and **Compendium**. Campaign, Combat and Roleplay are tabs at the top of the DM view; Character and Combat at the
-  top of a player view. On phones the bottom bar has DM view, Map and Compendium, and a **Switch to** menu in the
-  header opens any character.
+- **Sidebar, DM view**: DM notes · Party (› Party inventory, › each character) · Current location (› NPCs,
+  › Points of interest) · Map · Compendium. Under **More**: Combat, Roleplay, Settings (people & access,
+  currencies).
+- **Sidebar, Player view**: Player notes · Character sheet · Character inventory (› Shared items, › Personal
+  items) · Current location (› NPCs, › Points of interest) · Map · Compendium. Under **More**: Combat.
+- On phones the bottom bar has the most used pages and a **Menu** button that opens the whole sidebar.
+- **Current location**: the DM picks where the party is (DM view › Current location). Players see it, its revealed
+  NPCs and its revealed places (points of interest: the locations inside it) once the DM reveals it.
+- **Shared items**: a player marks one of their own items **Share**. The whole party then sees it (with who holds
+  it) under Shared items, but it stays in the holder's inventory and only they or the DM can move it.
+- **Notes**: player notes are written by the player and readable by the DM, not by other players. Each character
+  also has **DM notes** (DM view › Party › the character) that players never see.
 - **Compendium**: browse SRD spells (level, school, class, concentration, ritual), weapons (category,
   property, mastery) creatures (CR range, type, size) with full stat blocks potions (rarity) and conditions, plus anything in your content
   packs. DMs can add a creature to a campaign as an NPC straight from its stat block.

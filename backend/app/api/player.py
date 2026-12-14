@@ -13,7 +13,7 @@ from app.api import dm
 from app.api.deps import get_or_404
 from app.auth.deps import require_player_view
 from app.db import get_session
-from app.models import NPC, Encounter, Location, Map, Participant, Player, PlayerNpcNote
+from app.models import NPC, Campaign, Encounter, Item, Location, Map, Participant, Player, PlayerNpcNote
 from app.services import views
 
 router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}", dependencies=[Depends(require_player_view)])
@@ -89,7 +89,7 @@ def my_combat(cid: int, pid: int, db: Session = DB):
         .order_by(Encounter.id.desc())
     )
     return {
-        "me": views.creature_dm(db, p),
+        "me": views.own_character(db, p),
         "encounter": views.encounter_player(db, enc, pid) if enc else None,
     }
 
@@ -128,6 +128,33 @@ def location(cid: int, pid: int, lid: int, db: Session = DB):
             for n in db.scalars(select(NPC).where(NPC.location_id == lid, NPC.revealed.is_(True)))
         ],
     }
+
+
+@router.get("/here")
+def here(cid: int, pid: int, db: Session = DB):
+    """Where the party is now (if the DM has revealed it), the NPCs there and the places inside it."""
+    me(db, cid, pid)
+    return views.current_location(db, get_or_404(db, Campaign, cid), player_id=pid)
+
+
+@router.get("/shared-items")
+def shared_items(cid: int, pid: int, db: Session = DB):
+    """Items the party's characters hold and have marked as shared."""
+    me(db, cid, pid)
+    return views.shared_items(db, cid)
+
+
+@router.post("/items/{iid}/share")
+def share_item(cid: int, pid: int, iid: int, body: S.ShareIn, db: Session = DB):
+    """Show or hide one of your own items to the rest of the party. It stays in your inventory either way."""
+    me(db, cid, pid)
+    item = db.get(Item, iid)
+    holder = views.holder_of(db, item)[0] if item and item.campaign_id == cid else None
+    if holder is None or holder.id != pid:
+        raise HTTPException(404, "You don't hold that item")
+    item.shared = body.shared
+    db.commit()
+    return views.item_public(item)
 
 
 # ---- quick actions on your own character ---------------------------------------------------------------------

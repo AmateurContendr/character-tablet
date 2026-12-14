@@ -56,9 +56,10 @@ def get_session() -> Iterator[Session]:
 
 def init_db(bind=None) -> None:
     from app import models  # noqa: F401  (register tables)
+    from app.migrate import add_missing_columns, upgrade_srd_keys
 
     Base.metadata.create_all(bind=bind or engine)
-    from app.migrate import upgrade_srd_keys
+    add_missing_columns(bind or engine)
 
     with Session(bind or engine) as s:
         if upgrade_srd_keys(s):

@@ -65,3 +65,36 @@ def upgrade_srd_keys(db: Session) -> int:
         if new != i.srd_key:
             i.srd_key, changed = new, changed + 1
     return changed
+
+
+def add_missing_columns(engine) -> list[str]:
+    """Add columns that newer versions of the models define to an existing SQLite database.
+
+    create_all() makes new tables but never changes existing ones. Every column added this way is nullable or has a
+    plain default, so old rows stay valid. Returns "table.column" for each column added.
+    """
+    from sqlalchemy import inspect
+
+    from app.db import Base
+
+    added: list[str] = []
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if not insp.has_table(table.name):
+                continue
+            have = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in have:
+                    continue
+                ddl = f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {col.type.compile(engine.dialect)}'
+                default = getattr(col.default, "arg", None)
+                if isinstance(default, bool):
+                    ddl += f" NOT NULL DEFAULT {int(default)}"
+                elif isinstance(default, int | float):
+                    ddl += f" NOT NULL DEFAULT {default}"
+                elif isinstance(default, str):
+                    ddl += " DEFAULT '" + default.replace("'", "''") + "'"
+                conn.exec_driver_sql(ddl)
+                added.append(f"{table.name}.{col.name}")
+    return added

@@ -27,6 +27,11 @@
       front-end unit tests; Playwright smoke at phone + desktop.
 - [x] Five views: DM Campaign, DM Combat, DM Roleplay, Player Combat, Player Roleplay (character).
 
+- [x] Sidebar per view (owner's spec): DM notes, Party (inventory, characters), Current location (NPCs, points of
+      interest), Map, Compendium; Player notes, Character sheet, Character inventory (shared, personal), Current
+      location (NPCs, points of interest), Map, Compendium. View follows the sign-in; DMs open a player's view from
+      the home page. Shared items, DM-only character notes, current location, automatic column upgrades.
+
 ## Next (suggested)
 
 1. Live updates (server-sent events) instead of polling in combat.

@@ -113,9 +113,23 @@ def get_campaign(cid: int, db: Session = DB):
 @router.patch("/campaigns/{cid}")
 def patch_campaign(cid: int, body: S.CampaignPatch, db: Session = DB):
     c = campaign_or_404(db, cid)
-    apply_patch(c, body.model_dump(exclude_unset=True))
+    data = body.model_dump(exclude_unset=True)
+    check_refs(db, cid, data)
+    apply_patch(c, data)
     commit(db)
     return views.columns(c)
+
+
+@router.get("/campaigns/{cid}/here")
+def campaign_here(cid: int, db: Session = DB):
+    """The party's current location with every NPC and place there (DM view, including unrevealed ones)."""
+    return views.current_location(db, campaign_or_404(db, cid))
+
+
+@router.get("/campaigns/{cid}/shared-items")
+def campaign_shared_items(cid: int, db: Session = DB):
+    campaign_or_404(db, cid)
+    return views.shared_items(db, cid)
 
 
 @router.delete("/campaigns/{cid}", status_code=204)

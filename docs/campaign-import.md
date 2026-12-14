@@ -41,6 +41,8 @@ SRD), nothing is created and the error names the entry.
 - **Items** go to the `owner`'s inventory (a player or NPC name). Without an `owner`, an item goes to the person
   named after "Gift to" or "Owner:" in its description, if that name is a character in the file. Anything else
   goes to the party fund. Every item gets an "Imported" ledger entry.
+- A player's `notes` go into that character's **DM notes** (`dm_notes`), which players never see, because
+  campaign notes are usually written for the DM. Players write their own notes in the app.
 - **story_notes** and **open_items** are added to the campaign notes as "Session log" and "Open items".
 - Keys starting with `_` at the top level (such as `_format`) are ignored, so you can leave comments there.
 

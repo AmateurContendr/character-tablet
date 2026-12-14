@@ -300,12 +300,20 @@ def test_player_views_never_leak_dm_secrets(seeded, client, db):
     secrets = [n.secrets for n in npcs] + [n.goals for n in npcs] + [n.voice for n in npcs]
     hidden_names = [n.name for n in npcs if not n.revealed]
     players = db.scalars(select(Player)).all()
+    for p in players:
+        client.patch(f"/api/players/{p.id}", json={"dm_notes": f"DM-ONLY-{p.id}"})
+    secrets += [f"DM-ONLY-{p.id}" for p in players]
+    # put the party somewhere revealed so the location view has content
+    revealed = client.get(f"/api/campaigns/{cid}/locations").json()
+    here = next(x for x in revealed if x["revealed"])
+    client.patch(f"/api/campaigns/{cid}", json={"current_location_id": here["id"]})
     # start the encounter so the combat view has content
     enc = client.get(f"/api/campaigns/{cid}/encounters").json()[0]
     client.post(f"/api/encounters/{enc['id']}/start")
     for p in players:
         base = f"/api/campaigns/{cid}/as-player/{p.id}"
-        bodies = [client.get(base + path) for path in ("/sheet", "/party", "/npcs", "/combat", "/maps")]
+        paths = ("/sheet", "/party", "/npcs", "/combat", "/maps", "/here", "/shared-items")
+        bodies = [client.get(base + path) for path in paths]
         for r in bodies:
             assert r.status_code == 200, r.text
         blob = json.dumps([r.json() for r in bodies])
@@ -317,6 +325,7 @@ def test_player_views_never_leak_dm_secrets(seeded, client, db):
         for f in SECRET_FIELDS:
             assert f'"{f}"' not in json.dumps(bodies[2].json())
         assert "Cult stash" not in blob and "The Hollow Well" not in json.dumps(bodies[4].json())
+        assert '"dm_notes"' not in blob
     # NPC notes are private per player
     p1, p2 = players[0], players[1]
     met = client.get(f"/api/campaigns/{cid}/as-player/{p1.id}/npcs").json()[0]

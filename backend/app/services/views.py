@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.domain import combat, rules
 from app.models import (
     NPC,
+    Campaign,
     CoinBalance,
     Container,
     Creature,
@@ -210,8 +211,27 @@ def transactions_for(db: Session, campaign_id: int, refs: list[str] | None = Non
     ]
 
 
-def player_sheet(db: Session, p: Player) -> dict[str, Any]:
+# Fields of a player character that only the DM sees.
+PLAYER_DM_ONLY = ("dm_notes",)
+
+
+def own_character(db: Session, p: Player) -> dict[str, Any]:
+    """A player's own character as they may see it: everything except the DM's notes on them."""
     d = creature_dm(db, p)
+    for k in PLAYER_DM_ONLY:
+        d.pop(k, None)
+    return d
+
+
+def item_public(i: Item) -> dict[str, Any]:
+    return {
+        k: getattr(i, k)
+        for k in ("id", "name", "type", "quantity", "weight", "rarity", "description", "requires_attunement", "shared")
+    }
+
+
+def player_sheet(db: Session, p: Player) -> dict[str, Any]:
+    d = own_character(db, p)
     inv = money.inventory_container(db, p)
     d["inventory"] = container_tree(db, inv, include_hidden=False)
     others = db.scalars(
@@ -324,3 +344,57 @@ def coin_balance_out(b: CoinBalance) -> dict[str, Any]:
 
 def pin_out(p: Pin) -> dict[str, Any]:
     return columns(p)
+
+
+def holder_of(db: Session, item: Item) -> tuple[Creature | None, bool]:
+    """The creature holding an item (walking up nested containers) and whether any container on the way is hidden
+    from players."""
+    hidden, cid = False, item.container_id
+    while cid:
+        c = db.get(Container, cid)
+        if c is None:
+            break
+        hidden = hidden or c.hidden_from_players
+        if c.owner_creature_id:
+            return db.get(Creature, c.owner_creature_id), hidden
+        cid = c.parent_id
+    return None, hidden
+
+
+def shared_items(db: Session, campaign_id: int) -> list[dict[str, Any]]:
+    """Items marked shared that a player character holds (not in hidden containers), with who holds them."""
+    out = []
+    for i in db.scalars(select(Item).where(Item.campaign_id == campaign_id, Item.shared.is_(True)).order_by(Item.name)):
+        holder, hidden = holder_of(db, i)
+        if isinstance(holder, Player) and not hidden:
+            out.append({**item_public(i), "holder_id": holder.id, "holder_name": holder.name})
+    return out
+
+
+def current_location(db: Session, campaign: Campaign, player_id: int | None = None) -> dict[str, Any]:
+    """Where the party is, the NPCs there and the places inside it. With player_id, only what that player may see:
+    nothing unless the location is revealed, then only revealed NPCs and revealed places."""
+    loc = db.get(Location, campaign.current_location_id) if campaign.current_location_id else None
+    for_player = player_id is not None
+    if loc is None or (for_player and not loc.revealed):
+        return {"location": None, "npcs": [], "places": []}
+    trail, parent = [], loc.parent_id
+    while parent and len(trail) < 20:
+        p = db.get(Location, parent)
+        if p is None or (for_player and not p.revealed):
+            break
+        trail.insert(0, p.name)
+        parent = p.parent_id
+    npc_q = select(NPC).where(NPC.location_id == loc.id).order_by(NPC.name)
+    kids_q = select(Location).where(Location.parent_id == loc.id).order_by(Location.name)
+    if for_player:
+        npc_q = npc_q.where(NPC.revealed.is_(True))
+        kids_q = kids_q.where(Location.revealed.is_(True))
+        place = {"id": loc.id, "name": loc.name, "details": loc.details, "trail": trail}
+        npcs = [npc_public(db, n, player_id) for n in db.scalars(npc_q)]
+        places = [{"id": k.id, "name": k.name, "details": k.details} for k in db.scalars(kids_q)]
+    else:
+        place = {**columns(loc), "trail": trail}
+        npcs = [creature_dm(db, n, full=False) for n in db.scalars(npc_q)]
+        places = [columns(k) for k in db.scalars(kids_q)]
+    return {"location": place, "npcs": npcs, "places": places}

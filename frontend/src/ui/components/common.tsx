@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
-import type { Coins, ContainerTree, Creature, Currency, Transaction } from '@/api/types';
+import type { Coins, ContainerTree, Creature, Currency, Item, Transaction } from '@/api/types';
 
 export const signed = (n: number | null | undefined) => (n == null ? '—' : n >= 0 ? `+${n}` : `${n}`);
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -128,7 +128,7 @@ export function TransactionList({ items, empty = 'No transactions yet.' }: { ite
   );
 }
 
-export function ContainerView({ c, currencies, depth = 0, onItem }: { c: ContainerTree; currencies?: Currency[]; depth?: number; onItem?: (itemId: number) => ReactNode }) {
+export function ContainerView({ c, currencies, depth = 0, onItem }: { c: ContainerTree; currencies?: Currency[]; depth?: number; onItem?: (item: Item) => ReactNode }) {
   return (
     <div className={depth ? 'mt-2 border-l-2 border-rule pl-3' : ''}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -145,7 +145,7 @@ export function ContainerView({ c, currencies, depth = 0, onItem }: { c: Contain
                 {i.rarity && <span className="ml-1 text-ink-soft">· {i.rarity}</span>}
                 {i.requires_attunement && <span className="ml-1 text-ink-soft">· attunement</span>}
               </span>
-              <span className="flex items-center gap-2 text-ink-soft">{formatCp(i.value_cp)}{onItem?.(i.id)}</span>
+              <span className="flex items-center gap-2 text-ink-soft">{formatCp(i.value_cp)}{i.shared && <span className="chip">Shared</span>}{onItem?.(i)}</span>
             </li>
           ))}
         </ul>

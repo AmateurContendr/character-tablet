@@ -28,6 +28,7 @@ REF_FIELDS: dict[str, type] = {
     "attuned_to_id": Creature,
     "loot_container_id": Container,
     "creature_id": Creature,
+    "current_location_id": Location,
 }
 
 

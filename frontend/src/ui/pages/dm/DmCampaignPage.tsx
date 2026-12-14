@@ -1,9 +1,12 @@
 import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { del, patch, post, useMutation, useQuery } from '@/api/client';
-import type { Campaign, Currency, MapT, Member, Npc, Player, Transaction } from '@/api/types';
+import type { Campaign, Currency, Here, Location, MapT, Member, Npc, Place, Player, PlayerSheet, SharedItem, Transaction } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { BottomSheet } from '@/ui/components/BottomSheet';
 import { ContainerView, ErrorText, HpBar, KeyStats, Loading, Section, Tabs, TextArea, TransactionList, cap, formatCoins } from '@/ui/components/common';
+import { Markdown } from '@/ui/components/Markdown';
+import { SharedItemList } from '@/ui/components/SharedItemList';
 import { NpcDetail, PlayerEditor } from '@/ui/components/editors';
 import { MapView } from '@/ui/components/MapView';
 import { SplitForm, TransferForm } from '@/ui/components/money';
@@ -11,34 +14,30 @@ import { NpcGenerator } from '@/ui/components/NpcGenerator';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 
-type Tab = 'party' | 'npcs' | 'generator' | 'money' | 'notes' | 'currencies' | 'access';
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'party', label: 'Party' }, { id: 'npcs', label: 'NPCs' }, { id: 'generator', label: 'NPC generator' },
-  { id: 'money', label: 'Party fund & loot' }, { id: 'notes', label: 'Notes' },
-  { id: 'currencies', label: 'Currencies' }, { id: 'access', label: 'Players & access' },
-];
+export type DmSection = 'notes' | 'party' | 'inventory' | 'player' | 'here' | 'npcs' | 'places' | 'settings';
 
-export default function DmCampaignPage() {
+const TITLES: Record<DmSection, string> = {
+  notes: 'DM notes', party: 'Party', inventory: 'Party inventory', player: 'Character', here: 'Current location',
+  npcs: 'NPCs', places: 'Points of interest', settings: 'Campaign settings',
+};
+
+/** One DM page per sidebar entry (see Shell.tsx). */
+export default function DmCampaignPage({ section }: { section: DmSection }) {
   const { cid } = useRole();
-  const [tab, setTab] = useState<Tab>(() => {
-    const saved = sessionStorage.getItem('dm-tab') as Tab | null;
-    return saved && TABS.some((x) => x.id === saved) ? saved : 'party';
-  });
-  const campaign = useQuery<Campaign>(`/api/campaigns/${cid}`);
+  const campaign = useQuery<Campaign>(cid ? `/api/campaigns/${cid}` : null);
   if (!cid) return null;
   if (!campaign.data) return campaign.error ? <ErrorText>{campaign.error}</ErrorText> : <Loading />;
-  const choose = (t: Tab) => { setTab(t); sessionStorage.setItem('dm-tab', t); };
   return (
     <div>
-      <PageHeader title={campaign.data.name} subtitle="DM · Campaign" />
-      <Tabs label="Campaign sections" tabs={TABS} value={tab} onChange={choose} />
-      {tab === 'party' && <PartyTab cid={cid} />}
-      {tab === 'npcs' && <NpcsTab cid={cid} />}
-      {tab === 'generator' && <Section title="NPC generator"><NpcGenerator cid={cid} /></Section>}
-      {tab === 'money' && <MoneyTab cid={cid} campaign={campaign.data} />}
-      {tab === 'notes' && <NotesTab campaign={campaign.data} />}
-      {tab === 'currencies' && <CurrencyTab cid={cid} />}
-      {tab === 'access' && <AccessTab cid={cid} />}
+      {section !== 'player' && <PageHeader title={TITLES[section]} subtitle={`DM · ${campaign.data.name}`} />}
+      {section === 'notes' && <NotesTab campaign={campaign.data} />}
+      {section === 'party' && <PartyTab cid={cid} />}
+      {section === 'inventory' && <InventorySection cid={cid} campaign={campaign.data} />}
+      {section === 'player' && <DmPlayerSection cid={cid} />}
+      {section === 'here' && <HereSection cid={cid} campaign={campaign.data} />}
+      {section === 'npcs' && <NpcsSection cid={cid} />}
+      {section === 'places' && <PlacesSection cid={cid} />}
+      {section === 'settings' && <SettingsSection cid={cid} />}
     </div>
   );
 }
@@ -55,7 +54,7 @@ function PartyTab({ cid }: { cid: number }) {
           <li key={p.id} className="rounded-lg border border-rule p-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="font-display text-lg font-semibold">{p.name}</h3>
+                <h3 className="font-display text-lg font-semibold"><Link className="underline-offset-2 hover:underline" to={`/c/${cid}/dm/players/${p.id}`}>{p.name}</Link></h3>
                 <p className="text-sm text-ink-soft">{[p.race, p.class_name && `${p.class_name} ${p.level}`, p.player_name].filter(Boolean).join(' · ')}</p>
               </div>
               <button className="btn btn-ghost text-sm" onClick={() => setEditing(p)}>Edit</button>
@@ -191,7 +190,7 @@ function MoneyTab({ cid, campaign }: { cid: number; campaign: Campaign }) {
 function NotesTab({ campaign }: { campaign: Campaign }) {
   const { run, error } = useMutation();
   return (
-    <Section title="Campaign notes">
+    <Section title="Campaign notes (only DMs see these)">
       <div className="space-y-3">
         <TextArea label="Description" rows={2} value={campaign.description} onSave={(v) => run(() => patch(`/api/campaigns/${campaign.id}`, { description: v }))} />
         <TextArea label="Notes (DM only)" rows={12} value={campaign.notes} onSave={(v) => run(() => patch(`/api/campaigns/${campaign.id}`, { notes: v }))} />
@@ -247,7 +246,7 @@ function AccessTab({ cid }: { cid: number }) {
   const m = useMutation();
   const taken = new Set(members.data?.filter((x) => x.player_id).map((x) => x.player_id));
   return (
-    <Section title="Players & access">
+    <Section title="People & access">
       <p className="mb-3 text-sm text-ink-soft">
         Add the email address each person will sign in with. Players only see their own character and what you reveal.
         Co-DMs see everything. Nobody needs a password: they get a one-time sign-in link.
@@ -291,5 +290,189 @@ function AccessTab({ cid }: { cid: number }) {
       </form>
       <ErrorText>{m.error}</ErrorText>
     </Section>
+  );
+}
+
+/** Items the characters have marked shared, then the party fund, loot log and ledger. */
+function InventorySection({ cid, campaign }: { cid: number; campaign: Campaign }) {
+  const shared = useQuery<SharedItem[]>(`/api/campaigns/${cid}/shared-items`).data;
+  return (
+    <div className="space-y-3">
+      <Section title="Shared items">
+        <p className="mb-2 text-sm text-ink-soft">Items a character holds and has shared with the party. Everyone can see them; only the holder (or you) can move them.</p>
+        <SharedItemList items={shared} />
+      </Section>
+      <MoneyTab cid={cid} campaign={campaign} />
+    </div>
+  );
+}
+
+/** Party > a character, as the DM sees it: stats, their stuff, their notes and your private DM notes. */
+function DmPlayerSection({ cid }: { cid: number }) {
+  const pid = Number(useParams().pid);
+  const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`);
+  const sheet = useQuery<PlayerSheet>(pid ? `/api/campaigns/${cid}/as-player/${pid}/sheet` : null).data;
+  const currencies = useQuery<Currency[]>(`/api/campaigns/${cid}/currencies`).data;
+  const [editing, setEditing] = useState(false);
+  const { run, error } = useMutation();
+  const p = players.data?.find((x) => x.id === pid);
+  if (!players.data) return <Loading />;
+  if (!p) return <ErrorText>That character isn’t in this campaign.</ErrorText>;
+  return (
+    <div>
+      <PageHeader title={p.name} subtitle={['DM', p.race, p.class_name && `${p.class_name} ${p.level}`, p.player_name && `played by ${p.player_name}`].filter(Boolean).join(' · ')} />
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Section title="At a glance" actions={<button className="btn" onClick={() => setEditing(true)}>Edit character</button>}>
+          <HpBar c={p} />
+          <div className="mt-2"><KeyStats c={p} /></div>
+          {p.conditions.length > 0 && <p className="mt-1 text-sm text-warn">{p.conditions.join(', ')}</p>}
+          <p className="mt-2">Wallet: <strong>{formatCoins(p.wallet, currencies)}</strong></p>
+        </Section>
+        <Section title="DM notes (only DMs see these)">
+          <TextArea label="DM notes" rows={6} value={p.dm_notes ?? ''} onSave={(v) => run(() => patch(`/api/players/${p.id}`, { dm_notes: v }))} />
+          <ErrorText>{error}</ErrorText>
+        </Section>
+        <Section title="Inventory">
+          {sheet ? <ContainerView c={sheet.inventory} currencies={currencies} /> : <Loading />}
+          {sheet?.other_containers.map((c) => <div key={c.id} className="mt-3"><ContainerView c={c} currencies={currencies} /></div>)}
+        </Section>
+        <Section title="Their notes">
+          {p.notes ? <Markdown text={p.notes} /> : <p className="text-ink-soft">No notes yet.</p>}
+          {p.backstory && <><h3 className="mt-3 font-semibold">Backstory</h3><Markdown text={p.backstory} /></>}
+        </Section>
+      </div>
+      <BottomSheet open={editing} onClose={() => setEditing(false)} title={`Edit ${p.name}`} wide>
+        {editing && <PlayerEditor cid={cid} player={p} onDone={() => setEditing(false)} />}
+      </BottomSheet>
+    </div>
+  );
+}
+
+function useHere(cid: number) {
+  return useQuery<Here<Npc>>(`/api/campaigns/${cid}/here`);
+}
+
+/** Current location: the DM picks where the party is; players see it once it is revealed. */
+function HereSection({ cid, campaign }: { cid: number; campaign: Campaign }) {
+  const here = useHere(cid).data;
+  const locations = useQuery<Location[]>(`/api/campaigns/${cid}/locations`).data ?? [];
+  const m = useMutation();
+  const loc = here?.location;
+  const full = locations.find((l) => l.id === loc?.id);
+  return (
+    <div className="space-y-3">
+      <Section title="Where is the party?">
+        <label className="label" htmlFor="here-pick">Current location</label>
+        <select id="here-pick" className="field mt-1" value={campaign.current_location_id ?? ''}
+          onChange={(e) => void m.run(() => patch(`/api/campaigns/${cid}`, { current_location_id: e.target.value ? Number(e.target.value) : null }))}>
+          <option value="">Nowhere set</option>
+          {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+        <ErrorText>{m.error}</ErrorText>
+      </Section>
+      {loc && full && (
+        <Section title={loc.name} actions={<RevealButton on={full.revealed} onToggle={(v) => m.run(() => patch(`/api/locations/${full.id}`, { revealed: v }))} />}>
+          {loc.trail.length > 0 && <p className="text-sm text-ink-soft">{loc.trail.join(' › ')} › {loc.name}</p>}
+          {!full.revealed && <p className="text-sm font-semibold text-warn">Hidden from players. They see this location once you reveal it.</p>}
+          <div className="mt-2 space-y-3">
+            <TextArea label="Details (players see these once revealed)" rows={4} value={full.details} onSave={(v) => m.run(() => patch(`/api/locations/${full.id}`, { details: v }))} />
+            <TextArea label="DM notes" rows={4} value={full.dm_notes} onSave={(v) => m.run(() => patch(`/api/locations/${full.id}`, { dm_notes: v }))} />
+          </div>
+          <p className="mt-2 text-sm text-ink-soft">{here.npcs.length} NPC{here.npcs.length === 1 ? '' : 's'} here · {here.places.length} point{here.places.length === 1 ? '' : 's'} of interest</p>
+        </Section>
+      )}
+    </div>
+  );
+}
+
+function RevealButton({ on, onToggle }: { on: boolean; onToggle: (v: boolean) => void }) {
+  return <button className={`btn ${on ? '' : 'btn-primary'}`} aria-pressed={on} onClick={() => onToggle(!on)}>{on ? 'Revealed · hide' : 'Reveal to players'}</button>;
+}
+
+function NoLocation({ cid }: { cid: number }) {
+  return <p className="text-ink-soft">No current location. Set one under <Link className="underline" to={`/c/${cid}/dm/here`}>Current location</Link>.</p>;
+}
+
+/** NPCs at the current location first, then the whole NPC library and the generator. */
+function NpcsSection({ cid }: { cid: number }) {
+  const here = useHere(cid).data;
+  const [openId, setOpenId] = useState<number | null>(null);
+  const m = useMutation();
+  const open = here?.npcs.find((n) => n.id === openId);
+  return (
+    <div className="space-y-3">
+      <Section title={here?.location ? `At ${here.location.name}` : 'At the current location'}>
+        {!here ? <Loading /> : !here.location ? <NoLocation cid={cid} /> : !here.npcs.length ? <p className="text-ink-soft">No NPCs placed here.</p> : (
+          <ul className="divide-y divide-rule">
+            {here.npcs.map((n) => (
+              <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                <button className="min-h-[44px] text-left" onClick={() => setOpenId(n.id)}>
+                  <strong>{n.name}</strong> <span className="text-ink-soft">· {[n.race, n.role].filter(Boolean).join(' ')}</span>
+                </button>
+                <RevealButton on={n.revealed} onToggle={(v) => m.run(() => patch(`/api/npcs/${n.id}`, { revealed: v }))} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <ErrorText>{m.error}</ErrorText>
+      </Section>
+      <NpcsTab cid={cid} />
+      <Section title="NPC generator"><NpcGenerator cid={cid} /></Section>
+      <BottomSheet open={!!open} onClose={() => setOpenId(null)} title={open?.name ?? ''} wide>
+        {open && <NpcDetail npc={open} onClose={() => setOpenId(null)} />}
+      </BottomSheet>
+    </div>
+  );
+}
+
+/** Points of interest: the places inside the current location. */
+function PlacesSection({ cid }: { cid: number }) {
+  const here = useHere(cid).data;
+  const [name, setName] = useState('');
+  const m = useMutation();
+  if (!here) return <Loading />;
+  if (!here.location) return <Section title="Points of interest"><NoLocation cid={cid} /></Section>;
+  const parent = here.location.id;
+  return (
+    <Section title={`Inside ${here.location.name}`}>
+      {!here.places.length && <p className="text-ink-soft">No places inside this location yet.</p>}
+      <ul className="space-y-3">
+        {here.places.map((pl: Place) => (
+          <li key={pl.id} className="rounded-lg border border-rule p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-lg font-semibold">{pl.name}</h3>
+              <div className="flex flex-wrap gap-2">
+                <RevealButton on={!!pl.revealed} onToggle={(v) => m.run(() => patch(`/api/locations/${pl.id}`, { revealed: v }))} />
+                <button className="btn" onClick={() => m.run(() => patch(`/api/campaigns/${cid}`, { current_location_id: pl.id }))}>Party goes here</button>
+              </div>
+            </div>
+            {pl.details && <Markdown text={pl.details} className="mt-1 text-sm" />}
+            {pl.dm_notes && <p className="mt-1 text-sm text-ink-soft"><strong>DM:</strong> {pl.dm_notes}</p>}
+          </li>
+        ))}
+      </ul>
+      <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => {
+        e.preventDefault();
+        void m.run(() => post(`/api/campaigns/${cid}/locations`, { name, parent_id: parent })).then((r) => r && setName(''));
+      }}>
+        <div className="min-w-[12rem] flex-1">
+          <label className="label" htmlFor="poi-name">New point of interest</label>
+          <input id="poi-name" className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. The old well" />
+        </div>
+        <button className="btn btn-primary" disabled={!name.trim() || m.busy}>Add</button>
+      </form>
+      <ErrorText>{m.error}</ErrorText>
+    </Section>
+  );
+}
+
+/** Currencies and who can open the campaign (players and co-DMs). */
+function SettingsSection({ cid }: { cid: number }) {
+  const [tab, setTab] = useState<'access' | 'currencies'>('access');
+  return (
+    <div>
+      <Tabs label="Settings" value={tab} onChange={setTab} tabs={[{ id: 'access', label: 'People & access' }, { id: 'currencies', label: 'Currencies' }]} />
+      {tab === 'access' ? <AccessTab cid={cid} /> : <CurrencyTab cid={cid} />}
+    </div>
   );
 }

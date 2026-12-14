@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@/api/client';
 import type { MyCampaign, Player } from '@/api/types';
 import { Icon } from '@/ui/components/Icon';
@@ -104,19 +104,24 @@ export function CampaignMenu() {
   );
 }
 
-/** A clear, always-visible label for which view you're in: "DM view" or "Player view". */
+/**
+ * A clear, always-visible label for which view you're in: "DM view" or "Player view". The view comes from your
+ * sign-in. A DM looking at a player's view (opened from the home page) gets a way back to the DM view.
+ */
 export function ViewBadge() {
-  const { pid, isDm, mine, inCampaignPage } = useCurrentCampaign();
+  const { cid, pid, isDm, mine, inCampaignPage } = useCurrentCampaign();
   const players = usePreviewPlayers();
   if (!inCampaignPage || !mine) return null;
-  const previewing = !isDm && mine.role === 'dm' ? players.find((p) => p.id === pid)?.name : null;
+  const previewing = !isDm && mine.role === 'dm';
+  const name = previewing ? players.find((p) => p.id === pid)?.name : null;
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1" role="status" aria-live="polite">
       {isDm
         ? <span className="whitespace-nowrap rounded-full bg-accent px-3 py-1 font-bold text-accent-ink">DM view</span>
         : <span className="whitespace-nowrap rounded-full bg-chrome-ink px-3 py-1 font-bold text-chrome">Player view</span>}
       {mine.role === 'player' && <span className="hidden text-sm sm:inline">Playing as <strong>{mine.player_name}</strong></span>}
-      {previewing && <span className="hidden text-sm sm:inline">Previewing <strong>{previewing}</strong></span>}
+      {previewing && <span className="text-sm">Seeing what <strong>{name ?? 'this player'}</strong> sees</span>}
+      {previewing && <Link to={`/c/${cid}/dm`} className="btn min-h-[44px] py-1 text-sm">Back to DM view</Link>}
     </div>
   );
 }
@@ -124,27 +129,4 @@ export function ViewBadge() {
 function usePreviewPlayers(): Player[] {
   const { cid, mine, inCampaignPage } = useCurrentCampaign();
   return useQuery<Player[]>(cid && mine?.role === 'dm' && inCampaignPage ? `/api/campaigns/${cid}/players` : null).data ?? [];
-}
-
-/** DMs only: switch between the DM view and previewing any player's view. */
-export function ViewSwitcher({ className = '' }: { className?: string }) {
-  const { cid, pid, isDm, mine, inCampaignPage } = useCurrentCampaign();
-  const players = usePreviewPlayers();
-  const nav = useNavigate();
-  const loc = useLocation();
-  if (!inCampaignPage || !cid || mine?.role !== 'dm') return null;
-  const combat = loc.pathname.endsWith('/combat');
-  return (
-    <div className={className}>
-      <label htmlFor="view-switch" className="sr-only">Switch view</label>
-      <select id="view-switch" className="field w-full min-w-0 py-1 md:w-auto" value={isDm ? 'dm' : `p${pid}`} onChange={(e) => {
-        const v = e.target.value;
-        if (v === 'dm') nav(`/c/${cid}/dm${combat ? '/combat' : ''}`);
-        else nav(`/c/${cid}/p/${v.slice(1)}/${combat ? 'combat' : 'sheet'}`);
-      }}>
-        <option value="dm">Switch to: DM</option>
-        {players.map((p) => <option key={p.id} value={`p${p.id}`}>Switch to: {p.name} (player)</option>)}
-      </select>
-    </div>
-  );
 }

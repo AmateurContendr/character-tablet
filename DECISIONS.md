@@ -77,6 +77,17 @@
   campaign's navigation and the menu still shows where you are.
 - **The view badge sits in the header on every campaign page**, colored differently for DM (accent) and Player
   (indigo), so the view never depends on reading the URL or the sidebar.
-- **Sidebar layout chosen by the owner**: DM view, the party's characters under it, then Map and Compendium. The
-  map moved from a DM campaign tab to its own page (`/c/:cid/dm/map`). Combat and Roleplay stay one tap away as
-  tabs at the top of the DM view, so no page was dropped.
+- **Sidebar layout chosen by the owner** (two trees, one per view; see README › Using it). Each sidebar entry is
+  its own page (`/c/:cid/dm/...`, `/c/:cid/p/:pid/...`). Combat, Roleplay and Settings sit under "More" so no
+  page was dropped. Phones get a bottom bar plus a Menu drawer with the full tree.
+- **The view follows the sign-in**: the header view switcher was removed. DMs (one or more per campaign) open
+  a player's view only from the home page ("View as a player…" → pick a player); the API already let DMs read
+  player views and blocks players from anyone else's.
+- **Defaults chosen for the new sections**: points of interest = revealed locations inside the current location;
+  shared items = a per-item flag the holder (or DM) sets, visible to the party but movable only by the holder or
+  DM, and never shown from a hidden container; player notes = readable by the DM, not other players; the DM sets
+  the current location (`campaigns.current_location_id`).
+- **Player `notes` are player-visible**, so imported character notes go to the new DM-only `dm_notes` field
+  (anything written for the DM stays hidden). `dm_notes` is removed from every player-view response.
+- **Small automatic schema upgrade** (`app/migrate.py::add_missing_columns`): on start-up, columns the models
+  have but an existing SQLite table lacks are added with their defaults, so existing databases keep working.

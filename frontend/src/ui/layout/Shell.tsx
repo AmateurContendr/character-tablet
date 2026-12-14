@@ -1,7 +1,8 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@/api/client';
 import type { Player } from '@/api/types';
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
+import { BottomSheet } from '@/ui/components/BottomSheet';
 import { APP_NAME } from '@/config';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { Footer } from './Footer';
@@ -9,82 +10,96 @@ import { useTheme } from '@/ui/theme';
 import { UpdatePrompt } from '@/ui/components/UpdatePrompt';
 import { useRole } from '@/ui/role';
 import { useAuth } from '@/ui/auth';
-import { CampaignMenu, useCurrentCampaign, ViewBadge, ViewSwitcher } from './CampaignMenu';
+import { CampaignMenu, useCurrentCampaign, ViewBadge } from './CampaignMenu';
 
 const LoginPage = lazy(() => import('@/ui/pages/LoginPage'));
 
 /** Pages anyone can open without signing in. */
 const PUBLIC = ['/about', '/legal', '/privacy', '/auth/verify'];
 
-type NavItem = { to: string; label: string; icon?: IconName; active: boolean; sub?: boolean; heading?: boolean };
+type NavItem = { to: string; label: string; icon?: IconName; active: boolean; level?: 0 | 1 | 2; heading?: boolean };
+type Nav = { main: NavItem[]; more: NavItem[]; phone: NavItem[] };
 
 /**
- * The campaign navigation. For a DM:
- *   DM VIEW
- *     - each character (opens that player's view)
- *   Map
- *   Compendium
- * Players get their own character and the Compendium. Combat and Roleplay are tabs at the top of those views.
+ * The sidebar, from the user's spec. DM view:
+ *   DM notes · Party (› Party inventory, › each character) · Current location (› NPCs, › Points of interest) · Map · Compendium
+ * Player view:
+ *   Player notes · Character sheet · Character inventory (› Shared items, › Personal items)
+ *   · Current location (› NPCs, › Points of interest) · Map · Compendium
+ * Which one you get comes from your sign-in: DMs get the DM view (and can open any player's view from the home page);
+ * players only ever get their own player view. Combat, Roleplay and Settings sit in a small "More" group.
  */
-function useNav(): { top: NavItem[]; bottom: NavItem[] } {
-  const { cid, pid, mine } = useCurrentCampaign();
+function useNav(): Nav {
+  const { cid, pid, isPlayer, mine } = useCurrentCampaign();
   const path = useLocation().pathname;
   const isDmOf = mine?.role === 'dm';
   const players = useQuery<Player[]>(cid && isDmOf ? `/api/campaigns/${cid}/players` : null).data ?? [];
-  const compendium: NavItem = { to: '/compendium', label: 'Compendium', icon: 'search', active: path.startsWith('/compendium') };
+  const item = (to: string, label: string, level: 0 | 1 | 2 = 1, icon?: IconName): NavItem => ({ to, label, level, icon, active: path === to });
+  const compendium: NavItem = { ...item('/compendium', 'Compendium', 1, 'search'), active: path.startsWith('/compendium') };
+  const viewing = isPlayer && pid ? pid : mine?.role === 'player' ? mine.player_id : null;
+  if (cid && viewing && (mine?.role === 'player' || isDmOf)) {
+    const b = `/c/${cid}/p/${viewing}`;
+    const name = isDmOf ? players.find((p) => p.id === viewing)?.name : mine?.player_name;
+    const main = [
+      { to: '', label: name ? `Player view · ${name}` : 'Player view', heading: true, active: false },
+      item(`${b}/notes`, 'Player notes', 1, 'edit'),
+      item(`${b}/sheet`, 'Character sheet', 1, 'scroll'),
+      item(`${b}/inventory`, 'Character inventory', 1, 'bag'),
+      item(`${b}/inventory/shared`, 'Shared items', 2),
+      item(`${b}/inventory/personal`, 'Personal items', 2),
+      item(`${b}/here`, 'Current location', 1, 'home'),
+      item(`${b}/here/npcs`, 'NPCs', 2),
+      item(`${b}/here/places`, 'Points of interest', 2),
+      item(`${b}/map`, 'Map', 1, 'map'),
+      compendium,
+    ];
+    const more = [item(`${b}/combat`, 'Combat', 1, 'shield')];
+    return { main, more, phone: [main[2]!, main[3]!, main[6]!, more[0]!] };
+  }
   if (cid && isDmOf) {
-    const map = `/c/${cid}/dm/map`;
-    return {
-      top: [
-        { to: `/c/${cid}/dm`, label: 'DM view', icon: 'book', heading: true, active: path.startsWith(`/c/${cid}/dm`) && !path.startsWith(map) },
-        ...players.map((p) => ({
-          to: `/c/${cid}/p/${p.id}/sheet`, label: p.name, sub: true, active: path.startsWith(`/c/${cid}/p/${p.id}/`),
-        })),
-      ],
-      bottom: [{ to: map, label: 'Map', icon: 'map', active: path.startsWith(map) }, compendium],
-    };
+    const b = `/c/${cid}/dm`;
+    const main = [
+      { to: '', label: 'DM view', heading: true, active: false },
+      item(`${b}/notes`, 'DM notes', 1, 'edit'),
+      item(b, 'Party', 1, 'heart'),
+      item(`${b}/inventory`, 'Party inventory', 2),
+      ...players.map((p) => item(`${b}/players/${p.id}`, p.name, 2)),
+      item(`${b}/here`, 'Current location', 1, 'home'),
+      item(`${b}/npcs`, 'NPCs', 2),
+      item(`${b}/places`, 'Points of interest', 2),
+      item(`${b}/map`, 'Map', 1, 'map'),
+      compendium,
+    ];
+    const more = [item(`${b}/combat`, 'Combat', 1, 'shield'), item(`${b}/roleplay`, 'Roleplay', 1, 'book'), item(`${b}/settings`, 'Settings', 1, 'cog')];
+    const at = (label: string) => main.find((n) => n.label === label)!;
+    return { main, more, phone: [at('Party'), at('Current location'), more[0]!, at('Map')] };
   }
-  if (cid && mine?.role === 'player' && (pid ?? mine.player_id)) {
-    const own = pid ?? mine.player_id;
-    return {
-      top: [
-        { to: '', label: 'Player view', heading: true, active: false },
-        { to: `/c/${cid}/p/${own}/sheet`, label: mine.player_name ?? 'My character', icon: 'scroll', sub: true, active: path.startsWith(`/c/${cid}/p/${own}/`) },
-      ],
-      bottom: [compendium],
-    };
-  }
-  return { top: [], bottom: [compendium, { to: '/about', label: 'About', icon: 'info', active: path === '/about' }] };
+  const about = item('/about', 'About', 1, 'info');
+  return { main: [compendium, about], more: [], phone: [compendium, about] };
 }
 
-function SideLink({ n }: { n: NavItem }) {
-  const base = 'flex items-center gap-3 rounded-lg min-h-[44px] font-semibold';
+function SideLink({ n, onPick }: { n: NavItem; onPick?: () => void }) {
+  if (n.heading || !n.to) return <p className="px-3 pt-2 pb-1 text-sm font-bold uppercase tracking-wider text-chrome-soft">{n.label}</p>;
   const look = n.active ? 'bg-accent text-white dark:text-accent-ink' : 'text-chrome-ink hover:bg-chrome-2';
-  const shape = n.heading ? 'px-3 uppercase tracking-wider text-sm' : n.sub ? 'ml-4 border-l-2 border-chrome-2 pl-4 pr-3' : 'px-3';
-  if (!n.to) return <p className="px-3 pt-2 text-sm font-semibold uppercase tracking-wider text-chrome-soft">{n.label}</p>;
+  const shape = n.level === 2 ? 'ml-5 border-l-2 border-chrome-2 pl-3 pr-3 font-medium' : 'px-3 font-semibold';
   return (
-    <Link to={n.to} aria-current={n.active ? 'page' : undefined} className={`${base} ${look} ${shape}`}>
+    <Link to={n.to} onClick={onPick} aria-current={n.active ? 'page' : undefined} className={`flex min-h-[44px] items-center gap-3 rounded-lg ${look} ${shape}`}>
       {n.icon && <Icon name={n.icon} />}<span className="truncate">{n.label}</span>
     </Link>
   );
 }
 
-/** Tabs across the top of the DM pages and the player pages, for the parts not in the sidebar. */
-function SectionTabs() {
-  const { cid, pid, isDm } = useRole();
-  const path = useLocation().pathname;
-  if (!cid || path.endsWith('/dm/map')) return null;
-  const tabs = isDm
-    ? [{ to: `/c/${cid}/dm`, label: 'Campaign' }, { to: `/c/${cid}/dm/combat`, label: 'Combat' }, { to: `/c/${cid}/dm/roleplay`, label: 'Roleplay' }]
-    : pid ? [{ to: `/c/${cid}/p/${pid}/sheet`, label: 'Character' }, { to: `/c/${cid}/p/${pid}/combat`, label: 'Combat' }] : [];
-  if (!tabs.length) return null;
+function NavTree({ nav, onPick }: { nav: Nav; onPick?: () => void }) {
   return (
-    <nav aria-label={isDm ? 'DM pages' : 'Player pages'} className="no-print mb-4 flex flex-wrap gap-2">
-      {tabs.map((x) => {
-        const on = path === x.to;
-        return <Link key={x.to} to={x.to} aria-current={on ? 'page' : undefined} className={`btn ${on ? 'btn-primary' : ''}`}>{x.label}</Link>;
-      })}
-    </nav>
+    <>
+      {nav.main.map((n) => <SideLink key={n.label + n.to} n={n} onPick={onPick} />)}
+      {nav.more.length > 0 && (
+        <>
+          <p className="mt-3 border-t border-chrome-2 px-3 pt-3 pb-1 text-sm font-bold uppercase tracking-wider text-chrome-soft">More</p>
+          {nav.more.map((n) => <SideLink key={n.to} n={n} onPick={onPick} />)}
+        </>
+      )}
+    </>
   );
 }
 
@@ -100,6 +115,7 @@ export function Shell() {
   const loc = useLocation();
   const mine = membership(cid);
   const nav = useNav();
+  const [menuOpen, setMenuOpen] = useState(false);
   const isPublic = PUBLIC.some((p) => loc.pathname === p || loc.pathname.startsWith(p + '/'));
   const signedOut = me === null && !isPublic;
 
@@ -115,9 +131,7 @@ export function Shell() {
         <div className="px-2 py-3 font-display text-xl font-bold text-chrome-ink">{APP_NAME}</div>
         {!signedOut && (
           <nav aria-label="Main" className="flex flex-col gap-1">
-            {nav.top.map((n) => <SideLink key={n.label + n.to} n={n} />)}
-            {nav.top.length > 0 && <hr className="my-2 border-chrome-2" />}
-            {nav.bottom.map((n) => <SideLink key={n.to} n={n} />)}
+            <NavTree nav={nav} />
           </nav>
         )}
         {me && (
@@ -137,7 +151,6 @@ export function Shell() {
           <header className="no-print sticky top-0 z-20 flex min-h-[52px] flex-wrap items-center gap-2 bg-chrome px-3 py-2 text-chrome-ink md:px-6">
             {!current.inCampaignPage && <span className="font-display font-semibold md:hidden">{APP_NAME}</span>}
             <ViewBadge />
-            <ViewSwitcher className="order-last w-full md:hidden" />
             <div className="ml-auto shrink-0"><CampaignMenu /></div>
           </header>
         )}
@@ -145,20 +158,28 @@ export function Shell() {
           <div className="min-h-[calc(100dvh-7rem)]">
             <Suspense fallback={<p className="p-6 text-ink-soft" role="status">Loading…</p>}>
               {me === undefined && !isPublic ? <p className="p-6 text-ink-soft" role="status">Loading…</p>
-                : signedOut ? <LoginPage /> : <><SectionTabs /><Outlet /></>}
+                : signedOut ? <LoginPage /> : <Outlet />}
             </Suspense>
           </div>
           <Footer />
         </main>
       </div>
 
-      {!signedOut && <nav aria-label="Main" className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-card/95 backdrop-blur safe-bottom md:hidden">
-        {[...nav.top.filter((n) => n.to && (n.heading || (n.sub && (n.active || n.icon)))), ...nav.bottom].map((n) => (
+      {!signedOut && <nav aria-label="Quick links" className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-card/95 backdrop-blur safe-bottom md:hidden">
+        {nav.phone.map((n) => (
           <Link key={n.label + n.to} to={n.to} aria-current={n.active ? 'page' : undefined} className={bottomClass(n.active)}>
             <Icon name={n.icon ?? 'scroll'} /> <span className="max-w-[6rem] truncate">{n.label}</span>
           </Link>
         ))}
+        <button type="button" className={bottomClass(false)} aria-haspopup="dialog" onClick={() => setMenuOpen(true)}>
+          <Icon name="more" /> <span>Menu</span>
+        </button>
       </nav>}
+      <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu">
+        <nav aria-label="Main" className="-mx-1 flex flex-col gap-1 rounded-lg bg-chrome p-2 text-chrome-ink">
+          <NavTree nav={nav} onPick={() => setMenuOpen(false)} />
+        </nav>
+      </BottomSheet>
       <UpdatePrompt />
     </div>
   );

@@ -9,18 +9,41 @@ import { useAuth } from '@/ui/auth';
 
 function CampaignCard({ c }: { c: Campaign }) {
   const isDm = c.role === 'dm';
-  const players = useQuery<Player[]>(isDm ? `/api/campaigns/${c.id}/players` : null).data ?? [];
   return (
     <li className="card p-4">
       <h2 className="font-display text-xl font-semibold">{c.name}</h2>
-      <p className="text-sm text-ink-soft">{isDm ? 'You are the DM' : 'You are a player'}</p>
+      <p className="text-sm text-ink-soft">{isDm ? 'You are a DM' : 'You are a player'}</p>
       {c.description && <p className="mt-1 text-ink-soft">{c.description}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        {isDm && <Link className="btn btn-primary" to={`/c/${c.id}/dm`}>Open as DM</Link>}
-        {isDm && players.map((p) => <Link key={p.id} className="btn" to={`/c/${c.id}/p/${p.id}/sheet`}>Preview {p.name}</Link>)}
+        {isDm && <Link className="btn btn-primary" to={`/c/${c.id}/dm`}>Open DM view</Link>}
         {!isDm && c.player_id && <Link className="btn btn-primary" to={`/c/${c.id}/p/${c.player_id}/sheet`}>Open my character</Link>}
       </div>
+      {isDm && <PlayerViewPicker cid={c.id} />}
     </li>
+  );
+}
+
+/** DMs only: open the player view for one player, to see exactly what they see. */
+function PlayerViewPicker({ cid }: { cid: number }) {
+  const [open, setOpen] = useState(false);
+  const [pick, setPick] = useState('');
+  const nav = useNavigate();
+  const players = useQuery<Player[]>(open ? `/api/campaigns/${cid}/players` : null).data;
+  const id = `pv-${cid}`;
+  if (!open) return <button type="button" className="btn mt-2" onClick={() => setOpen(true)}>View as a player…</button>;
+  return (
+    <form className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-rule p-3" onSubmit={(e) => { e.preventDefault(); if (pick) nav(`/c/${cid}/p/${pick}/sheet`); }}>
+      <div className="min-w-[12rem] flex-1">
+        <label className="label" htmlFor={id}>Which player’s view?</label>
+        <select id={id} className="field mt-1" value={pick} onChange={(e) => setPick(e.target.value)} autoFocus>
+          <option value="">Choose a player…</option>
+          {players?.map((p) => <option key={p.id} value={p.id}>{p.name}{p.player_name ? ` (${p.player_name})` : ''}</option>)}
+        </select>
+        {players && !players.length && <p className="mt-1 text-sm text-ink-soft">No characters in this campaign yet.</p>}
+      </div>
+      <button className="btn btn-primary" disabled={!pick}>Open player view</button>
+      <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+    </form>
   );
 }
 

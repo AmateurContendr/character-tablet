@@ -9,7 +9,7 @@ test('signed-out visitors get the sign-in form, and the link signs them in', asy
   await page.getByRole('button', { name: 'Send me a sign-in link' }).click();
   await expect(page.getByText(/Your sign-in link is in the/)).toBeVisible();
   await signIn(page);
-  await expect(page.getByText('You are the DM').first()).toBeVisible();
+  await expect(page.getByText('You are a DM').first()).toBeVisible();
   await page.goto('/#/');
   await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).click();
   await expect(page.getByRole('heading', { name: /Sign in to/ })).toBeVisible();
@@ -20,8 +20,7 @@ test('an invited player sees only their own character', async ({ page, browser }
   const players = await apiCall<{ id: number; name: string }[]>(page, 'GET', '/api/campaigns/1/players');
   const hollis = players.find((p) => p.name.startsWith('Hollis'))!;
   const email = `hollis-${test.info().project.name}@example.com`;
-  await page.goto('/#/c/1/dm');
-  await page.getByRole('tab', { name: 'Players & access' }).click();
+  await page.goto('/#/c/1/dm/settings');
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Access', { exact: true }).selectOption({ label: 'Player of Hollis Underbough' });
   await page.getByRole('button', { name: 'Give access' }).click();
@@ -31,10 +30,11 @@ test('an invited player sees only their own character', async ({ page, browser }
   const player = await ctx.newPage();
   await signIn(player, email);
   await expect(player.getByText('You are a player')).toBeVisible();
+  await expect(player.getByRole('button', { name: 'View as a player…' })).toHaveCount(0);
   await player.getByRole('link', { name: 'Open my character' }).click();
   await expect(player.getByRole('heading', { name: 'Hollis Underbough' })).toBeVisible();
   await expect(player.getByRole('banner').getByText('Player view', { exact: true })).toBeVisible();
-  await expect(player.getByLabel('Switch view')).toHaveCount(0);
+  await expect(player.getByText('DM view', { exact: true })).toHaveCount(0);
   // Typing a DM address sends the player back to their own sheet.
   await player.goto('/#/c/1/dm');
   await expect(player).toHaveURL(new RegExp(`#/c/1/p/${hollis.id}/sheet`));

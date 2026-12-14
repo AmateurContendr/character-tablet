@@ -37,6 +37,10 @@ class Campaign(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    # Where the party is now. Players see it (and what's there) only while the location is revealed.
+    current_location_id: Mapped[int | None] = mapped_column(
+        ForeignKey("locations.id", ondelete="SET NULL", use_alter=True), nullable=True
+    )
 
     currencies: Mapped[list[Currency]] = relationship(back_populates="campaign", cascade="all, delete-orphan")
 
@@ -136,7 +140,10 @@ class Player(Creature):
     spells: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True, default=list)
     features: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True, default=list)
     backstory: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
+    # notes: the player's own notes (they read and edit them). dm_notes: the DM's notes on this character, never
+    # sent to player views.
     notes: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
+    dm_notes: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
 
     __mapper_args__ = {"polymorphic_identity": "player"}
 
@@ -203,6 +210,8 @@ class Item(Base):
     # Item of interest lying at a location (not in any container).
     location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
     source: Mapped[str] = mapped_column(String(20), default="custom")  # "srd" or "custom"
+    # Shared with the party: other players can see it while a player holds it.
+    shared: Mapped[bool] = mapped_column(Boolean, default=False)
     srd_key: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
 

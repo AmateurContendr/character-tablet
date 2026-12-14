@@ -45,6 +45,8 @@ export interface Player extends CreatureBase {
   kind: 'player';
   player_name: string; class_key: string | null; class_name: string; subclass: string; level: number;
   background: string; proficiencies: string[]; spells: Spell[]; features: Feature[]; backstory: string; notes: string;
+  /** DM only: never sent to the player views. */
+  dm_notes?: string;
   hit_die: number | null;
   spell_slots: { max: number[]; used: number[]; pact_max: number; pact_used: number };
   class_features?: Feature[];
@@ -66,6 +68,8 @@ export interface Item {
   rarity: string; description: string; magic_properties: string; requires_attunement: boolean;
   attuned_to_id: number | null; container_id: number | null; location_id: number | null;
   source: 'srd' | 'custom'; srd_key: string | null;
+  /** Held by a character and visible to the whole party. */
+  shared?: boolean;
 }
 
 export interface ContainerTree {
@@ -76,6 +80,8 @@ export interface ContainerTree {
 
 export interface Campaign {
   id: number; name: string; description: string; notes: string; created_at: string;
+  /** Where the party is now (set by the DM). */
+  current_location_id?: number | null;
   party_fund?: ContainerTree; currencies?: Currency[];
   /** Your role in this campaign (only on the campaign list). */
   role?: 'dm' | 'player'; player_id?: number | null;
@@ -195,3 +201,14 @@ export interface Statblock {
   traits: { name: string; desc: string }[]; actions: { name: string; desc: string }[];
   languages: { as_string: string }; passive_perception: number;
 }
+
+/** A place inside the current location (a "point of interest"). DM copies carry every column. */
+export interface Place { id: number; name: string; details: string; revealed?: boolean; dm_notes?: string }
+
+/** Where the party is now. Players get nothing until the DM reveals the location. */
+export interface Here<N = NpcPublic> {
+  location: (Place & { trail: string[]; parent_id?: number | null }) | null;
+  npcs: N[]; places: Place[];
+}
+
+export interface SharedItem extends Item { holder_id: number; holder_name: string }

@@ -75,6 +75,10 @@ def test_import_creates_everything_and_makes_importer_dm(client):
 
     players = {p["name"]: p for p in client.get(f"/api/campaigns/{cid}/players").json()}
     assert players["Oska"]["subclass"] == "Lamplighter" and players["Oska"]["features"][0]["name"] == "Lamp sense"
+    # A character's notes in the file are the DM's: stored as dm_notes, never shown on the player's sheet.
+    assert players["Oska"]["dm_notes"] == "Secret: owes the miller." and players["Oska"]["notes"] == ""
+    sheet = client.get(f"/api/campaigns/{cid}/as-player/{players['Oska']['id']}/sheet").json()
+    assert "owes the miller" not in str(sheet)
     npc = client.get(f"/api/campaigns/{cid}/npcs").json()[0]
     assert npc["location_id"] == locs["Mill Cellar"]["id"] and "source:[Homebrew]" in npc["tags"]
 
