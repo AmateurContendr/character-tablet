@@ -158,8 +158,33 @@ test('compendium: filter potions by rarity, then look up a condition', async ({ 
 
   await page.getByRole('tab', { name: 'Conditions' }).click();
   await page.getByLabel('Search conditions').fill('blind');
-  await page.getByRole('button', { name: 'Blinded' }).click();
+  await page.getByRole('button', { name: 'Blinded', exact: true }).click();
   await expect(page.getByText('While you have the Blinded condition', { exact: false })).toBeVisible();
+});
+
+test('compendium bookmarks show up in the Bookmarks tab of Notes', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/compendium/spells');
+  await page.getByLabel('Search spells').fill('fireball');
+  const star = page.getByRole('button', { name: 'Bookmark Fireball', exact: true });
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('tab', { name: 'Conditions' }).click();
+  await page.getByLabel('Search conditions').fill('blind');
+  await page.getByRole('button', { name: 'Bookmark Blinded', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Bookmark Blinded', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.goto('/#/c/1/dm/notes');
+  await page.getByRole('tab', { name: 'Bookmarks' }).click();
+  await expect(page.getByRole('list', { name: 'Bookmarked conditions' }).getByRole('button', { name: 'Blinded', exact: true })).toBeVisible();
+  await page.getByRole('list', { name: 'Bookmarked spells' }).getByRole('button', { name: 'Fireball', exact: true }).click();
+  await expect(page.getByText('a ball of bat guano and sulfur', { exact: false })).toBeVisible();
+
+  // Un-bookmark both, so the other device project starts clean.
+  await page.getByRole('button', { name: 'Bookmark Fireball', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Bookmarked spells' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Bookmark Blinded', exact: true }).click();
+  await expect(page.getByText('Nothing bookmarked yet.', { exact: false })).toBeVisible();
 });
 
 test('campaign menu: import a campaign, see it as current, and switch back', async ({ page }) => {

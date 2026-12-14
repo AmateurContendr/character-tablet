@@ -136,6 +136,8 @@ export interface PotionRow {
   requires_attunement: boolean; source: string; user_created: boolean;
 }
 export interface PotionDetail extends PotionRow { attunement_detail: string; description: string }
+export type BookmarkKind = 'spells' | 'weapons' | 'creatures' | 'potions' | 'conditions';
+export interface Bookmark { kind: BookmarkKind; key: string; name: string; created_at: string }
 export interface ConditionRow { key: string; name: string; description: string; source: string }
 export interface CompendiumFilters {
   spell_levels: number[]; schools: string[]; classes: string[]; weapon_properties: string[]; masteries: string[];

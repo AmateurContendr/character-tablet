@@ -4,7 +4,8 @@ import { api, del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Campaign, Currency, Here, Location, MapT, Member, Npc, Place, Player, PlayerSheet, SharedItem, Transaction } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { BottomSheet } from '@/ui/components/BottomSheet';
-import { ContainerView, ErrorText, HpBar, KeyStats, Loading, Section, TextArea, TransactionList, formatCoins } from '@/ui/components/common';
+import { ContainerView, ErrorText, HpBar, KeyStats, Loading, Section, Tabs, TextArea, TransactionList, formatCoins } from '@/ui/components/common';
+import { BookmarksList } from '@/ui/pages/CompendiumPage';
 import { Markdown } from '@/ui/components/Markdown';
 import { SharedItemList } from '@/ui/components/SharedItemList';
 import { NpcDetail, PlayerEditor } from '@/ui/components/editors';
@@ -139,13 +140,19 @@ function MoneyTab({ cid, campaign }: { cid: number; campaign: Campaign }) {
 
 function NotesTab({ campaign }: { campaign: Campaign }) {
   const { run, error } = useMutation();
+  const [tab, setTab] = useState<'notes' | 'bookmarks'>('notes');
   return (
-    <Section title="Campaign notes (only DMs see these)">
-      <div className="space-y-3">
-        <TextArea label="Notes (DM only)" rows={12} value={campaign.notes} onSave={(v) => run(() => patch(`/api/campaigns/${campaign.id}`, { notes: v }))} />
-      </div>
-      <ErrorText>{error}</ErrorText>
-    </Section>
+    <>
+      <Tabs label="Notes sections" value={tab} onChange={setTab} tabs={[{ id: 'notes', label: 'Notes' }, { id: 'bookmarks', label: 'Bookmarks' }]} />
+      {tab === 'bookmarks' ? <BookmarksList /> : (
+        <Section title="Campaign notes (only DMs see these)">
+          <div className="space-y-3">
+            <TextArea label="Notes (DM only)" rows={12} value={campaign.notes} onSave={(v) => run(() => patch(`/api/campaigns/${campaign.id}`, { notes: v }))} />
+          </div>
+          <ErrorText>{error}</ErrorText>
+        </Section>
+      )}
+    </>
   );
 }
 

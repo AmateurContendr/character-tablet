@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.deps import current_user
 from app.content import packs
 from app.db import get_session
-from app.models import Membership, User
+from app.models import CompendiumBookmark, Membership, User
 from app.services import compendium
 from app.srd import catalog
 
@@ -87,6 +90,77 @@ def get_potion(key: str):
 @router.get("/conditions")
 def list_conditions(q: str = ""):
     return compendium.search_conditions(q)
+
+
+@router.get("/conditions/{key}")
+def get_condition(key: str):
+    c = catalog.conditions().get(key)
+    if not c:
+        raise HTTPException(404, "Unknown condition")
+    return {"key": c["key"], "name": c["name"], "description": c.get("desc") or "", "source": compendium.SRD_SOURCE}
+
+
+# --- Bookmarks: any compendium entry, per account; listed in the Bookmarks tab of Notes. ---
+
+Kind = Literal["spells", "weapons", "creatures", "potions", "conditions"]
+
+
+def _entry_name(kind: str, key: str) -> str | None:
+    found = {
+        "spells": lambda: catalog.spells().get(key),
+        "weapons": lambda: catalog.weapons().get(key),
+        "creatures": lambda: catalog.creatures().get(key),
+        "potions": lambda: compendium.potions().get(key),
+        "conditions": lambda: catalog.conditions().get(key),
+    }[kind]()
+    return found.get("name") if found else None
+
+
+class BookmarkIn(BaseModel):
+    kind: Kind
+    key: str
+
+
+def _bookmark_out(b: CompendiumBookmark) -> dict:
+    return {"kind": b.kind, "key": b.key, "name": b.name, "created_at": b.created_at}
+
+
+@router.get("/bookmarks")
+def list_bookmarks(user: User = Depends(current_user), db: Session = Depends(get_session)):
+    rows = db.scalars(select(CompendiumBookmark).where(CompendiumBookmark.user_id == user.id))
+    return sorted((_bookmark_out(b) for b in rows), key=lambda b: (b["kind"], b["name"].lower()))
+
+
+@router.post("/bookmarks", status_code=201)
+def add_bookmark(body: BookmarkIn, user: User = Depends(current_user), db: Session = Depends(get_session)):
+    name = _entry_name(body.kind, body.key)
+    if not name:
+        raise HTTPException(404, "That compendium entry doesn't exist")
+    b = db.scalar(
+        select(CompendiumBookmark).where(
+            CompendiumBookmark.user_id == user.id,
+            CompendiumBookmark.kind == body.kind,
+            CompendiumBookmark.key == body.key,
+        )
+    )
+    if not b:
+        b = CompendiumBookmark(user_id=user.id, kind=body.kind, key=body.key, name=name)
+        db.add(b)
+        db.commit()
+    return _bookmark_out(b)
+
+
+@router.delete("/bookmarks/{kind}/{key}", status_code=204)
+def remove_bookmark(kind: Kind, key: str, user: User = Depends(current_user), db: Session = Depends(get_session)):
+    b = db.scalar(
+        select(CompendiumBookmark).where(
+            CompendiumBookmark.user_id == user.id, CompendiumBookmark.kind == kind, CompendiumBookmark.key == key
+        )
+    )
+    if b:
+        db.delete(b)
+        db.commit()
+    return Response(status_code=204)
 
 
 @router.get("/packs")

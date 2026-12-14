@@ -134,6 +134,9 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
   **Combat** (AC, HP, Speed, CR, saves and the full stat block) and **Roleplay** (disposition, in-scene, voice,
   mannerisms, personality, goals, secrets). **Create NPC** opens a separate page with the NPC generator, SRD stat
   blocks and a blank NPC.
+- **Bookmarks**: press the star next to any spell, weapon, creature, potion or condition in the Compendium. Bookmarks
+  belong to your account and are listed, opening in place, in the **Bookmarks** tab of Notes (DM notes and player
+  notes alike).
 - **Premade characters** (Party › **Add a premade character**): 36 original level-1 characters, three per SRD class,
   with light nods to public-domain stories and internet culture. Scores use the SRD Standard Array; skills, hit
   points, unarmored AC and Speed follow the SRD for their class, species and background.
@@ -156,7 +159,7 @@ All routes are under `/api`; interactive docs at `/docs`.
 | NPC generator | `GET /npcgen/options`, `POST /npcgen/generate · reroll`, `POST /campaigns/{id}/npcgen/save` |
 | Player views | `/campaigns/{cid}/as-player/{pid}/sheet · party · npcs · combat · maps` and quick actions |
 | Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout · username · change-email · recover-campaign`, `GET /auth/username-available`, `PATCH /auth/me`, `/campaigns/{cid}/members`, `/campaigns/{cid}/recovery-key` |
-| Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · potions(/{key}) · conditions · packs`, `POST /compendium/packs · packs/reload`, `DELETE /compendium/packs/{key}` |
+| Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · potions(/{key}) · conditions(/{key}) · packs`, `GET·POST /compendium/bookmarks`, `DELETE /compendium/bookmarks/{kind}/{key}`, `POST /compendium/packs · packs/reload`, `DELETE /compendium/packs/{key}` |
 | Import and export | `POST /campaigns/import`, `GET /campaigns/{cid}/export` (format in `docs/campaign-import.md`) |
 | Premades | `GET /premades`, `POST /campaigns/{cid}/players/premade` |
 | SRD reference | `/srd/meta · conditions · classes · skills · races · alignments · statblocks · items · spells` |

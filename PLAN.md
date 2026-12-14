@@ -37,6 +37,7 @@
       lockout recovery (per-campaign recovery key, co-DMs, `python -m app.recover`).
 - [x] Horizontal DM menu; NPC table (search, sort by name/CR, filters) with Combat and Roleplay cards; separate
       Create NPC page; 36 premade characters; campaign export, and import when creating a campaign.
+- [x] Compendium bookmarks (every kind of entry), listed in a Bookmarks tab under Notes.
 
 ## Next (suggested)
 

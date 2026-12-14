@@ -4,6 +4,7 @@ import { API_BASE } from '@/config';
 import type { Currency, Here, Item, MapT, NpcPublic, PlayerSheet, SharedItem } from '@/api/types';
 import { ABILITIES } from '@/api/types';
 import { ContainerView, ErrorText, Loading, Section, Stat, Tabs, TextArea, TransactionList, formatCoins, signed } from '@/ui/components/common';
+import { BookmarksList } from '@/ui/pages/CompendiumPage';
 import { useSkills } from '@/ui/components/editors';
 import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -55,7 +56,11 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
 /** Your notes. The DM can read them; the other players can't. */
 function NotesSection({ p, base }: { p: PlayerSheet; base: string }) {
   const { run, error } = useMutation();
+  const [tab, setTab] = useState<'notes' | 'bookmarks'>('notes');
+  if (tab === 'bookmarks') return <><NotesTabs tab={tab} setTab={setTab} /><BookmarksList /></>;
   return (
+    <>
+    <NotesTabs tab={tab} setTab={setTab} />
     <div className="grid gap-3 lg:grid-cols-2">
       <Section title="My notes">
         <TextArea label="Notes (you and the DM can read these)" value={p.notes} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { notes: v }))} />
@@ -63,7 +68,12 @@ function NotesSection({ p, base }: { p: PlayerSheet; base: string }) {
       </Section>
       <Section title="Backstory"><TextArea label="Backstory" value={p.backstory} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { backstory: v }))} /></Section>
     </div>
+    </>
   );
+}
+
+function NotesTabs({ tab, setTab }: { tab: 'notes' | 'bookmarks'; setTab: (t: 'notes' | 'bookmarks') => void }) {
+  return <Tabs label="Notes sections" value={tab} onChange={setTab} tabs={[{ id: 'notes', label: 'Notes' }, { id: 'bookmarks', label: 'Bookmarks' }]} />;
 }
 
 function SharedSection({ base }: { base: string }) {

@@ -120,3 +120,6 @@
   identically.
 - **Top bar and sidebar don't repeat each other** (owner's request): in the DM view the horizontal menu spans the
   full page width above the sidebar, and the sidebar lists only sub-pages (under plain group labels) and settings.
+- **Compendium bookmarks belong to the account**, not a campaign, because the compendium itself isn't per campaign.
+  They show in a Bookmarks tab on Notes. A DM previewing a player's view sees their own bookmarks there, not the
+  player's. The entry name is copied into the bookmark so the list still reads if a content pack is removed.

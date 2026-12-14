@@ -370,3 +370,18 @@ class Membership(Base):
     role: Mapped[str] = mapped_column(String(10))
     player_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class CompendiumBookmark(Base):
+    """A compendium entry (spell, weapon, creature, potion or condition) a user bookmarked. Bookmarks belong to the
+    account, not a campaign, and show in the Bookmarks tab of Notes. The name is copied so the list still reads if a
+    content pack is removed."""
+
+    __tablename__ = "compendium_bookmarks"
+    __table_args__ = (UniqueConstraint("user_id", "kind", "key", name="uq_bookmark_user_kind_key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    key: Mapped[str] = mapped_column(String(200))
+    name: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
