@@ -58,8 +58,10 @@ test('Player views: DM previews a player, sees the sheet, and never sees unmet N
   await page.goto('/#/c/1/dm');
   await page.getByLabel('Viewing as').selectOption({ label: 'Player: Hollis Underbough' });
   await expect(page).toHaveURL(/#\/c\/1\/p\/\d+\/sheet/);
-  await expect(page.getByRole('heading', { name: 'Hollis Underbough' })).toBeVisible();
-  await expect(page.getByText('Pass. Perc.')).toBeVisible();
+  // Wait for the sheet itself: the DM roster also shows Hollis's name and stats until the lazy page loads.
+  await expect(page.getByRole('tab', { name: 'People met' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Hollis Underbough' })).toBeVisible();
+  await expect(page.getByText('Pass. Perc.')).toHaveCount(1);
   await page.getByRole('tab', { name: 'People met' }).click();
   await expect(page.getByRole('heading', { name: 'Odile Brightwater' })).toBeVisible();
   await expect(page.getByText('Veshra')).toHaveCount(0);
