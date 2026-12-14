@@ -94,6 +94,9 @@ export function CampaignMenu() {
             <Link to="/" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 font-semibold hover:bg-paper-2">
               <Icon name="plus" size={18} /> All campaigns, new or import
             </Link>
+            <Link to="/account" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 font-semibold hover:bg-paper-2 md:hidden">
+              <Icon name="cog" size={18} /> Account settings
+            </Link>
             <button type="button" className="btn btn-ghost w-full justify-start px-2 md:hidden" onClick={() => { setOpen(false); void signOut(); }}>
               <Icon name="back" size={18} /> Sign out
             </button>

@@ -98,3 +98,10 @@
   name has an account (it used to give the same answer either way). Rate limits on links still apply.
 - **Campaign settings page** holds the campaign name and description, DMs and players by user name, access
   (by user name or email) and currencies. The DM notes page keeps only the DM notes.
+- **Email change is confirmed by the new address**: the link (a login token carrying `new_email`) is sent there,
+  and opening it moves the account and signs in. The old address is told afterwards. An address that belongs to
+  another account is refused; one that only has a pending invitation is merged in (its campaign access moves over).
+- **Lockout recovery is per campaign**: a DM recovery key (24 hex digits, shown once, stored as a SHA-256 hash in
+  its own table so it can never appear in campaign data). Entering it from any signed-in account makes that
+  account a DM and uses the key up. Co-DMs and a server-side command (`python -m app.recover`) are the other
+  ways back. There is no account-level recovery: the account itself is only the email.

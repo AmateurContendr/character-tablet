@@ -139,6 +139,9 @@ export function Shell() {
         {me && (
           <div className="mt-auto space-y-1 border-t border-chrome-2 px-2 pt-3 text-sm">
             <p className="truncate text-chrome-soft" title={me.email}>Signed in as <strong className="text-chrome-ink">{me.username ?? me.email}</strong></p>
+            <Link to="/account" aria-current={loc.pathname === '/account' ? 'page' : undefined} className="btn btn-ghost w-full justify-start hover:bg-chrome-2">
+              <Icon name="cog" /> Account settings
+            </Link>
             <button type="button" className="btn btn-ghost w-full justify-start hover:bg-chrome-2" onClick={() => void signOut()}>Sign out</button>
           </div>
         )}

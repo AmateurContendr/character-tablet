@@ -26,6 +26,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title=f"{APP_NAME} API", version="0.1.0", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(auth.members)
+app.include_router(auth.recovery)
 app.include_router(srd.public)
 app.include_router(srd.router)
 app.include_router(compendium.router)

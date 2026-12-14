@@ -42,6 +42,7 @@
 - The player Map page is read-only and shows pins only; pins don't open a location panel for players yet.
 - Item editing in the UI is limited (add from SRD via the API, move via trades); full item forms come next.
 - Offline: the PWA shell opens offline, but campaign data needs the server.
-- A user name can't be changed from the app yet (the API allows it: `POST /api/auth/username`), and an account's
-  email can't be changed at all.
+- Losing access to your email means losing that account; recovery gets you back into campaigns (as DM, with a
+  recovery key or a co-DM), not into the old account. A player's access is restored by a DM giving their new
+  account access to the character.
 - The sign-in form reveals whether an email or user name has an account (the owner's choice; see DECISIONS).

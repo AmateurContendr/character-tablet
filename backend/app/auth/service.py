@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import settings as cfg
 from app.config import APP_NAME
-from app.models import AuthSession, Campaign, LoginToken, Membership, User
+from app.models import AuthSession, Campaign, CampaignRecoveryKey, LoginToken, Membership, User
 
 log = logging.getLogger("character_tablet.auth")
 
@@ -87,6 +87,35 @@ def smtp_configured() -> bool:
     return bool(cfg.env("SMTP_HOST"))
 
 
+def send_message(email: str, subject: str, body: str) -> str:
+    """Send a plain email (or print it to the console without SMTP). Returns "email" or "console"."""
+    if not smtp_configured():
+        bar = "=" * 72
+        print(f"\n{bar}\nTo {email}: {subject}\n\n{body}\n{bar}\n", flush=True)
+        return "console"
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = cfg.env("SMTP_FROM") or cfg.env("SMTP_USERNAME")
+    msg["To"] = email
+    msg.set_content(body)
+    _smtp_send(msg)
+    return "email"
+
+
+def _smtp_send(msg: EmailMessage) -> None:
+    host, port = cfg.env("SMTP_HOST"), int(cfg.env("SMTP_PORT", "587"))
+    security = cfg.env("SMTP_SECURITY", "starttls").lower()
+    context = ssl.create_default_context()
+    smtp_cls = smtplib.SMTP_SSL if security == "ssl" else smtplib.SMTP
+    kwargs = {"context": context} if security == "ssl" else {}
+    with smtp_cls(host, port, timeout=20, **kwargs) as smtp:
+        if security == "starttls":
+            smtp.starttls(context=context)
+        if cfg.env("SMTP_USERNAME"):
+            smtp.login(cfg.env("SMTP_USERNAME"), cfg.env("SMTP_PASSWORD"))
+        smtp.send_message(msg)
+
+
 def deliver(email: str, link: str, new_account: bool = False) -> str:
     """Send the link. Returns "email" or "console". A new account gets "create your account" wording."""
     what = "create-account" if new_account else "sign-in"
@@ -111,17 +140,7 @@ def deliver(email: str, link: str, new_account: bool = False) -> str:
         + f"It works once and expires in {cfg.LOGIN_TOKEN_MINUTES} minutes. "
         "If you didn't ask for it, ignore this email."
     )
-    host, port = cfg.env("SMTP_HOST"), int(cfg.env("SMTP_PORT", "587"))
-    security = cfg.env("SMTP_SECURITY", "starttls").lower()
-    context = ssl.create_default_context()
-    smtp_cls = smtplib.SMTP_SSL if security == "ssl" else smtplib.SMTP
-    kwargs = {"context": context} if security == "ssl" else {}
-    with smtp_cls(host, port, timeout=20, **kwargs) as smtp:
-        if security == "starttls":
-            smtp.starttls(context=context)
-        if cfg.env("SMTP_USERNAME"):
-            smtp.login(cfg.env("SMTP_USERNAME"), cfg.env("SMTP_PASSWORD"))
-        smtp.send_message(msg)
+    _smtp_send(msg)
     return "email"
 
 
@@ -147,12 +166,14 @@ def get_or_create_user(db: Session, email: str) -> User:
     return u
 
 
-def issue_login_token(db: Session, email: str) -> str | None:
-    """Create a one-time token for this email, or None if sign-in isn't allowed or the email is rate-limited."""
-    email = normalize_email(email)
-    if not may_sign_in(db, email):
-        return None
-    user = get_or_create_user(db, email)
+def issue_login_token(db: Session, email: str, user: User | None = None, new_email: str | None = None) -> str | None:
+    """Create a one-time token for this email, or None if sign-in isn't allowed or the email is rate-limited.
+    With user and new_email: an email-change link for that user, to be sent to new_email."""
+    if user is None:
+        email = normalize_email(email)
+        if not may_sign_in(db, email):
+            return None
+        user = get_or_create_user(db, email)
     window = now() - timedelta(minutes=cfg.LOGIN_TOKEN_MINUTES)
     recent = db.scalar(
         select(func.count(LoginToken.id)).where(LoginToken.user_id == user.id, LoginToken.created_at > window)
@@ -165,20 +186,26 @@ def issue_login_token(db: Session, email: str) -> str | None:
             user_id=user.id,
             token_hash=hash_token(token),
             expires_at=now() + timedelta(minutes=cfg.LOGIN_TOKEN_MINUTES),
+            new_email=new_email,
         )
     )
     db.flush()
     return token
 
 
-def redeem_login_token(db: Session, token: str) -> tuple[User, str]:
-    """Use a sign-in token once. Returns the user and a new session token."""
+def redeem_login_token(db: Session, token: str) -> tuple[User, str, str | None]:
+    """Use a sign-in token once. Returns the user, a new session token, and the old email if this link changed
+    the account's email."""
     lt = db.scalar(select(LoginToken).where(LoginToken.token_hash == hash_token(token)))
     if lt is None or lt.used_at is not None or _aware(lt.expires_at) < now():
         raise SignInRefused("This sign-in link is invalid, already used, or expired. Ask for a new one.")
     lt.used_at = now()
     user = db.get(User, lt.user_id)
     assert user is not None
+    old_email = None
+    if lt.new_email:
+        old_email = user.email
+        move_email(db, user, lt.new_email)
     user.last_login_at = now()
     session_token = secrets.token_urlsafe(32)
     db.add(
@@ -190,7 +217,7 @@ def redeem_login_token(db: Session, token: str) -> tuple[User, str]:
     )
     claim_unowned_campaigns(db, user)
     db.flush()
-    return user, session_token
+    return user, session_token, old_email
 
 
 def claim_unowned_campaigns(db: Session, user: User) -> list[int]:
@@ -260,3 +287,66 @@ def set_username(db: Session, user: User, name: str) -> None:
     if not user.display_name or user.display_name == user.email.split("@")[0]:
         user.display_name = name
     db.flush()
+
+
+# --- changing email -------------------------------------------------------------------------------------------
+
+
+def email_owner(db: Session, email: str) -> User | None:
+    return db.scalar(select(User).where(User.email == normalize_email(email)))
+
+
+def move_email(db: Session, user: User, new_email: str) -> None:
+    """Give the account a new email. An invitation waiting on that address (a user row with no account yet) is
+    merged in: its campaign access moves over, unless the account already has access to that campaign."""
+    new_email = normalize_email(new_email)
+    other = email_owner(db, new_email)
+    if other is not None and other.id != user.id:
+        if has_account(other):
+            raise SignInRefused("That email now belongs to another account, so the change was cancelled.")
+        mine = set(db.scalars(select(Membership.campaign_id).where(Membership.user_id == user.id)))
+        for m in db.scalars(select(Membership).where(Membership.user_id == other.id)).all():
+            if m.campaign_id in mine:
+                db.delete(m)
+            else:
+                m.user_id = user.id
+        db.flush()
+        db.delete(other)
+        db.flush()
+    user.email = new_email
+
+
+# --- DM recovery keys ------------------------------------------------------------------------------------------
+
+
+def new_recovery_key(db: Session, campaign_id: int) -> str:
+    """Make (or replace) a campaign's DM recovery key. The key is returned once and only its hash is kept."""
+    raw = secrets.token_hex(12).upper()
+    key = "-".join(raw[i : i + 4] for i in range(0, len(raw), 4))
+    row = db.get(CampaignRecoveryKey, campaign_id)
+    if row is None:
+        row = CampaignRecoveryKey(campaign_id=campaign_id, key_hash="")
+        db.add(row)
+    row.key_hash, row.created_at = hash_token(_norm_key(key)), now()
+    db.flush()
+    return key
+
+
+def _norm_key(key: str) -> str:
+    return re.sub(r"[^0-9A-Z]", "", key.upper())
+
+
+def redeem_recovery_key(db: Session, user: User, key: str) -> Campaign | None:
+    """Make the user a DM of the campaign the key belongs to. The key is used up."""
+    row = db.scalar(select(CampaignRecoveryKey).where(CampaignRecoveryKey.key_hash == hash_token(_norm_key(key))))
+    if row is None:
+        return None
+    m = db.scalar(select(Membership).where(Membership.campaign_id == row.campaign_id, Membership.user_id == user.id))
+    if m is None:
+        db.add(Membership(campaign_id=row.campaign_id, user_id=user.id, role="dm"))
+    else:
+        m.role, m.player_id = "dm", None
+    campaign = db.get(Campaign, row.campaign_id)
+    db.delete(row)
+    db.flush()
+    return campaign

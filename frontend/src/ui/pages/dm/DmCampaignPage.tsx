@@ -493,7 +493,37 @@ function SettingsSection({ campaign }: { campaign: Campaign }) {
         <ErrorText>{error}</ErrorText>
       </Section>
       <AccessTab cid={campaign.id} />
+      <RecoveryKeySection cid={campaign.id} />
       <CurrencyTab cid={campaign.id} />
     </div>
+  );
+}
+
+/** A DM recovery key: if every DM is locked out of their account, entering it from any account makes that account
+ * a DM again. Shown once; only a hash is stored. */
+function RecoveryKeySection({ cid }: { cid: number }) {
+  const status = useQuery<{ exists: boolean; created_at: string | null }>(`/api/campaigns/${cid}/recovery-key`).data;
+  const [key, setKey] = useState('');
+  const m = useMutation();
+  return (
+    <Section title="DM recovery key">
+      <p className="text-sm text-ink-soft">
+        If you lose access to your email, sign in with a new account and enter this key under Account settings to become
+        a DM of this campaign again. Keep it somewhere safe and private: anyone with it can become a DM. It works once.
+      </p>
+      <p className="mt-2">{status?.exists ? `A key exists (made ${new Date(status.created_at ?? '').toLocaleDateString()}).` : 'No key yet.'}</p>
+      {key && (
+        <div className="mt-2 rounded-lg border-2 border-accent p-3" role="status">
+          <p className="text-sm font-semibold">Your new key. Write it down now: it won’t be shown again.</p>
+          <p className="mt-1 select-all break-all font-mono text-lg font-bold" aria-label="Recovery key">{key}</p>
+          <button className="btn mt-2" onClick={() => void navigator.clipboard?.writeText(key)}>Copy</button>
+        </div>
+      )}
+      <button className="btn mt-2" disabled={m.busy} onClick={() => {
+        if (status?.exists && !confirm('Make a new key? The old one will stop working.')) return;
+        void m.run(() => post<{ key: string }>(`/api/campaigns/${cid}/recovery-key`)).then((r) => r && setKey(r.key));
+      }}>{status?.exists ? 'Make a new key' : 'Make a recovery key'}</button>
+      <ErrorText>{m.error}</ErrorText>
+    </Section>
   );
 }

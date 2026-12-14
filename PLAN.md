@@ -33,6 +33,8 @@
       the home page. Shared items, DM-only character notes, current location, automatic column upgrades.
 - [x] Accounts with user names: sign in with email or user name; unknown email gets "create account" wording and a
       user name step; Campaign settings lists DMs and players by user name.
+- [x] Account settings (change user name; change email via a confirmation link to the new address) and DM
+      lockout recovery (per-campaign recovery key, co-DMs, `python -m app.recover`).
 
 ## Next (suggested)
 

@@ -73,6 +73,15 @@ used the app before user names existed is asked to pick one the next time they o
 - **Real email:** create `backend/.env` (copy `backend/.env.example`) and fill in `SMTP_HOST`, `SMTP_PORT`,
   `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` and `SMTP_SECURITY` (`starttls`, `ssl` or `none`). Set `PUBLIC_URL` to the address players open (for example
   `http://192.168.1.20:8000`), so links in emails point at the right machine. `backend/.env` is gitignored.
+- **Account settings** (sidebar, under your name): change your user name, or your **email**. A new email takes
+  effect only when you open the confirmation link sent to it; the old address gets a note that it changed.
+- **Locked out?** Three ways back into a campaign you ran:
+  1. **DM recovery key**: in Campaign settings, press **Make a recovery key** and keep it somewhere safe (it's shown
+     once). If you lose your email, create a new account and enter the key under Account settings › **Recover a
+     campaign as DM**. Each key works once; making a new one cancels the old one.
+  2. Another DM of the campaign gives your new account access in Campaign settings.
+  3. The person running the server: `cd backend && uv run python -m app.recover` lists campaigns and their DMs;
+     `uv run python -m app.recover <campaign id> <email>` makes that email a DM.
 - `ALLOW_SIGNUPS=false` refuses new accounts except for emails a DM has invited.
 - The first person to sign in becomes DM of any existing campaign that has no DM yet (your old campaigns).
 - **Campaign settings** (DM view › More › Campaign settings): campaign name and description, the **DMs** and
@@ -142,7 +151,7 @@ All routes are under `/api`; interactive docs at `/docs`.
 | Money | `POST /campaigns/{id}/money/transfer · exchange · split · trade`, `POST /items/{id}/move`, `GET /campaigns/{id}/convert`, `GET /campaigns/{id}/holders/{ref}` |
 | NPC generator | `GET /npcgen/options`, `POST /npcgen/generate · reroll`, `POST /campaigns/{id}/npcgen/save` |
 | Player views | `/campaigns/{cid}/as-player/{pid}/sheet · party · npcs · combat · maps` and quick actions |
-| Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout · username`, `GET /auth/username-available`, `PATCH /auth/me`, `/campaigns/{cid}/members` |
+| Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout · username · change-email · recover-campaign`, `GET /auth/username-available`, `PATCH /auth/me`, `/campaigns/{cid}/members`, `/campaigns/{cid}/recovery-key` |
 | Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · potions(/{key}) · conditions · packs`, `POST /compendium/packs · packs/reload`, `DELETE /compendium/packs/{key}` |
 | Import | `POST /campaigns/import` (format in `docs/campaign-import.md`) |
 | SRD reference | `/srd/meta · conditions · classes · skills · races · alignments · statblocks · items · spells` |

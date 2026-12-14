@@ -330,6 +330,18 @@ class LoginToken(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Set for an email-change link: opening it (sent to this address) moves the account to it.
+    new_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+
+
+class CampaignRecoveryKey(Base):
+    """A DM recovery key for one campaign: whoever enters it becomes a DM of the campaign. Only a SHA-256 hash is
+    stored, in its own table so it can never ride along with campaign data. Used once, then gone."""
+
+    __tablename__ = "campaign_recovery_keys"
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), primary_key=True)
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class AuthSession(Base):

@@ -72,6 +72,45 @@ test('a new email creates an account with a user name, then the user name signs 
   await expect(page.getByText(/No account has that user name/)).toBeVisible();
 });
 
+test('account settings: change email by confirming a link, and recover a campaign with a DM recovery key', async ({ page, browser }) => {
+  const project = test.info().project.name;
+  // The DM makes a recovery key for the sample campaign.
+  await signIn(page);
+  await page.goto('/#/c/1/dm/settings');
+  page.once('dialog', (d) => void d.accept()); // "Make a new key?" when one already exists
+  await page.getByRole('button', { name: /Make (a recovery key|a new key)/ }).click();
+  const key = (await page.getByLabel('Recovery key', { exact: true }).textContent())!.trim();
+  expect(key).toMatch(/^[0-9A-F]{4}(-[0-9A-F]{4}){5}$/);
+
+  // Someone locked out signs in with a new account, changes its email, then uses the key.
+  const ctx = await browser.newContext();
+  const p2 = await ctx.newPage();
+  const username = `Rescued_${project}`;
+  await signIn(p2, `locked-${project}@example.com`, username);
+  await p2.goto('/#/account');
+  await p2.getByLabel('New email address').fill(`fresh-${project}@example.com`);
+  await p2.getByRole('button', { name: 'Change email' }).click();
+  await expect(p2.getByText(/confirmation link for/)).toBeVisible();
+  const link = await p2.evaluate(async (email) => {
+    const r = await fetch('/api/auth/change-email', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Character-Tablet': '1' }, body: JSON.stringify({ email }),
+    });
+    return (await r.json()).link as string;
+  }, `fresh-${project}@example.com`);
+  await p2.goto(link);
+  await expect(p2.getByText(`Done: your account now uses fresh-${project}@example.com.`)).toBeVisible();
+
+  await p2.getByLabel('DM recovery key').fill(key.toLowerCase());
+  await p2.getByRole('button', { name: 'Recover campaign' }).click();
+  await expect(p2).toHaveURL(/#\/c\/1\/dm$/);
+  await expect(p2.getByRole('banner').getByText('DM view', { exact: true })).toBeVisible();
+  await ctx.close();
+
+  // Clean up so the other device project can run the same test.
+  const members = await apiCall<{ id: number; username: string | null }[]>(page, 'GET', '/api/campaigns/1/members');
+  await apiCall(page, 'DELETE', `/api/campaigns/1/members/${members.find((m) => m.username === username)!.id}`);
+});
+
 test('compendium: search spells and weapons and read the details', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/compendium/spells');

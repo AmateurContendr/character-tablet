@@ -12,12 +12,14 @@ from sqlalchemy.orm import Session
 from app.auth import service
 from app.auth import settings as cfg
 from app.auth.deps import check_csrf, current_user, require_dm, signed_in_user
+from app.config import APP_NAME
 from app.db import get_session
-from app.models import Campaign, Creature, Membership, Player, User
+from app.models import Campaign, CampaignRecoveryKey, Creature, Membership, Player, User
 from app.services import views
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 members = APIRouter(prefix="/api/campaigns/{cid}/members", tags=["members"], dependencies=[Depends(require_dm)])
+recovery = APIRouter(prefix="/api/campaigns/{cid}/recovery-key", tags=["members"], dependencies=[Depends(require_dm)])
 DB = Depends(get_session)
 
 
@@ -26,6 +28,14 @@ class LinkRequest(BaseModel):
 
     identifier: str | None = Field(default=None, max_length=320)
     email: str | None = Field(default=None, max_length=320)
+
+
+class EmailIn(BaseModel):
+    email: EmailStr
+
+
+class KeyIn(BaseModel):
+    key: str = Field(min_length=4, max_length=64)
 
 
 class UsernameIn(BaseModel):
@@ -121,13 +131,66 @@ def _set_cookie(response: Response, request: Request, token: str) -> None:
 def verify(body: VerifyRequest, request: Request, response: Response, db: Session = DB):
     check_csrf(request)
     try:
-        user, session_token = service.redeem_login_token(db, body.token)
+        user, session_token, old_email = service.redeem_login_token(db, body.token)
     except service.SignInRefused as e:
         db.commit()
         raise HTTPException(400, str(e)) from e
     db.commit()
     _set_cookie(response, request, session_token)
-    return me_out(db, user)
+    if old_email:
+        # Tell the old address, so a change nobody asked for doesn't go unnoticed.
+        try:
+            service.send_message(
+                old_email,
+                f"Your {APP_NAME} email was changed",
+                f"The {APP_NAME} account {user.username or ''} now uses {user.email} instead of this address. "
+                "If you didn't do this, ask a DM or the person who runs the server for help.",
+            )
+        except (OSError, smtplib.SMTPException):
+            pass
+    return {**me_out(db, user), "email_changed": bool(old_email)}
+
+
+@router.post("/change-email", status_code=202)
+def change_email(body: EmailIn, request: Request, user: User = Depends(current_user), db: Session = DB):
+    """Send a confirmation link to the new address. The account moves to it only when that link is opened."""
+    base = service.link_base(request.headers.get("origin"))
+    if base is None:
+        raise HTTPException(400, "This server doesn't know its own address for links. Set PUBLIC_URL in backend/.env.")
+    new_email = service.normalize_email(body.email)
+    if new_email == user.email:
+        raise HTTPException(422, "That's already your email address")
+    if service.has_account(service.email_owner(db, new_email)):
+        raise HTTPException(409, "Another account already uses that email address")
+    token = service.issue_login_token(db, user.email, user=user, new_email=new_email)
+    if token is None:
+        raise HTTPException(429, "Too many links in the last few minutes. Try again shortly.")
+    link = service.build_link(base, token)
+    try:
+        delivery = service.send_message(
+            new_email,
+            f"Confirm your new {APP_NAME} email",
+            f"Open this link to use this address for your {APP_NAME} account ({user.username}):\n\n{link}\n\n"
+            f"It works once and expires in {cfg.LOGIN_TOKEN_MINUTES} minutes. If you didn't ask for this, ignore it.",
+        )
+    except (OSError, smtplib.SMTPException) as e:
+        db.rollback()
+        raise HTTPException(502, f"Couldn't send the email: {e}") from e
+    db.commit()
+    out: dict = {"sent": True, "delivery": delivery}
+    if cfg.flag("AUTH_EXPOSE_LINKS", False):
+        out["link"] = link
+    return out
+
+
+@router.post("/recover-campaign")
+def recover_campaign(body: KeyIn, user: User = Depends(current_user), db: Session = DB):
+    """Enter a campaign's DM recovery key to become one of its DMs (for a DM locked out of their old account)."""
+    campaign = service.redeem_recovery_key(db, user, body.key)
+    if campaign is None:
+        raise HTTPException(404, "That recovery key doesn't match any campaign (keys work once).")
+    db.commit()
+    return {"id": campaign.id, "name": campaign.name, "role": "dm", "player_id": None}
 
 
 @router.post("/logout", status_code=204)
@@ -283,3 +346,17 @@ def campaigns_for(db: Session, user: User) -> list[dict]:
         .order_by(Campaign.id)
     ).all()
     return [{**views.columns(c), "role": m.role, "player_id": m.player_id} for c, m in rows]
+
+
+@recovery.get("")
+def recovery_key_status(cid: int, db: Session = DB):
+    row = db.get(CampaignRecoveryKey, cid)
+    return {"exists": row is not None, "created_at": row.created_at if row else None}
+
+
+@recovery.post("", status_code=201)
+def make_recovery_key(cid: int, db: Session = DB):
+    """A new DM recovery key (any older one stops working). Shown once: only its hash is stored."""
+    key = service.new_recovery_key(db, cid)
+    db.commit()
+    return {"key": key}

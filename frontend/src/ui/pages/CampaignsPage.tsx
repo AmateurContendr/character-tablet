@@ -59,7 +59,7 @@ export default function CampaignsPage() {
       {me && (
         <div className="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm md:hidden">
           <span className="min-w-0 truncate">Signed in as <strong>{me.username ?? me.email}</strong></span>
-          <button className="btn" onClick={() => void signOut()}>Sign out</button>
+          <span className="flex gap-2"><Link className="btn" to="/account">Account</Link><button className="btn" onClick={() => void signOut()}>Sign out</button></span>
         </div>
       )}
       {loading && <Loading what="Loading campaigns" />}
@@ -90,6 +90,7 @@ export default function CampaignsPage() {
         <JsonFileButton label="Choose campaign file" disabled={m.busy} onData={(json) =>
           void m.run(() => post<Campaign>('/api/campaigns/import', json)).then(async (c) => { if (c) { await refresh(); nav(`/c/${c.id}/dm`); } })} />
       </section>
+      <p className="text-sm text-ink-soft">Locked out of a campaign you ran? <Link className="underline" to="/account">Use its DM recovery key</Link> in Account settings.</p>
       <ErrorText>{m.error}</ErrorText>
     </div>
   );

@@ -15,6 +15,7 @@ const PlayerCombatPage = lazy(() => import('./pages/player/PlayerCombatPage'));
 const PlayerSheetPage = lazy(() => import('./pages/player/PlayerSheetPage'));
 const VerifyPage = lazy(() => import('./pages/VerifyPage'));
 const CompendiumPage = lazy(() => import('./pages/CompendiumPage'));
+const AccountPage = lazy(() => import('./pages/AccountPage'));
 
 const router = createHashRouter([
   {
@@ -26,6 +27,7 @@ const router = createHashRouter([
       { path: 'legal', element: <AboutPage /> },
       { path: 'privacy', element: <PrivacyPage /> },
       { path: 'auth/verify', element: <VerifyPage /> },
+      { path: 'account', element: <AccountPage /> },
       { path: 'compendium', element: <CompendiumPage /> },
       { path: 'compendium/:tab', element: <CompendiumPage /> },
       { path: 'c/:cid/dm', element: <DmCampaignPage section="party" /> },
