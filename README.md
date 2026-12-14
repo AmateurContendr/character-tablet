@@ -50,6 +50,13 @@ cd backend && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 Open `http://<server>:8000` on any phone or computer on the same network. There are **no logins** in this
 draft: anyone who can reach the server can open every view, so don't expose it to the internet.
 
+### Windows: one-click start
+
+Double-click `start-app.bat` in the repo root. It opens one window for the back end and one for the front end,
+loads the sample campaign if it isn't there yet, and opens http://localhost:5173. Close both windows to stop
+the app. For a desktop icon, right-click `start-app.bat` → **Show more options** → **Send to → Desktop (create
+shortcut)**.
+
 ## Using it
 
 - **Campaigns** page: open a campaign as the DM or as one of its players.
