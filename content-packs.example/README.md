@@ -21,6 +21,11 @@ One JSON file per pack. Start from `example-pack.json` in this folder. Every lis
 | Required | `name`, `level` (0 for cantrips, 1-9) | `name` | `name` |
 | Optional | `school`, `classes` (list), `casting_time`, `range`, `components` (e.g. `"V, S, M (a feather)"`), `duration`, `concentration`, `ritual`, `description`, `higher_levels`, `damage`, `damage_types` (list), `saving_throw`, `attack_roll` | `category` (`simple`/`martial`), `kind` (`melee`/`ranged`), `damage` (e.g. `1d8`), `damage_type`, `properties` (list, e.g. `"Versatile (1d10)"`), `mastery`, `range` (e.g. `"80/320"`), `cost_gp`, `weight`, `description` | `type`, `rarity`, `requires_attunement`, `cost_gp`, `weight`, `description` |
 
+### Potions
+
+Add a potion as an item with `"type": "Potion"` (see the example pack). It appears under Potions in the Compendium
+and can be added to characters like any other item.
+
 ### Creatures
 
 Only `name` is required. Write the numbers as printed in the stat block you are copying.

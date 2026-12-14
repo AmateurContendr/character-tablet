@@ -57,7 +57,7 @@ def test_content_pack_entries_are_merged_and_labelled(client, pack_dir):
     shutil.copy(EXAMPLE, pack_dir / "example.json")
     catalog.reload_packs()
     p = client.get("/api/compendium/packs").json()
-    assert p["errors"] == [] and p["packs"][0]["counts"] == {"spells": 1, "weapons": 1, "items": 1, "creatures": 1}
+    assert p["errors"] == [] and p["packs"][0]["counts"] == {"spells": 1, "weapons": 1, "items": 2, "creatures": 1}
     spell = next(r for r in client.get("/api/compendium/spells", params={"q": "lantern"}).json())
     assert spell["source"] == "Example Pack" and spell["user_created"] and spell["ritual"]
     detail = client.get(f"/api/compendium/spells/{spell['key']}").json()
@@ -126,3 +126,26 @@ def test_bad_pack_creature_is_reported(client, pack_dir):
     catalog.reload_packs()
     p = client.get("/api/compendium/packs").json()
     assert p["packs"] == [] and "Unknown skill" in p["errors"][0]["error"]
+
+
+def test_potion_search_and_detail(client):
+    rows = client.get("/api/compendium/potions").json()
+    names = [r["name"] for r in rows]
+    assert "Potion of Healing" in names and "Potion of Flying" in names and "Longsword" not in names
+    assert all(r["source"] == "SRD 5.2.1" for r in rows)
+    rare = client.get("/api/compendium/potions", params={"rarity": "Rare"}).json()
+    assert rare and all(r["rarity"] == "Rare" for r in rare)
+    f = client.get("/api/compendium/filters").json()
+    assert f["potion_rarities"][0] == "Common" and "Very Rare" in f["potion_rarities"]
+    d = client.get("/api/compendium/potions/srd-2024_potion-of-flying").json()
+    raw = catalog.items_catalog()["srd-2024_potion-of-flying"]
+    assert d["description"] == raw["desc"] and d["rarity"] == raw["rarity"]["name"]
+    assert client.get("/api/compendium/potions/srd-2024_longsword").status_code == 404
+
+
+def test_pack_potions_are_listed(client, pack_dir):
+    shutil.copy(EXAMPLE, pack_dir / "example.json")
+    catalog.reload_packs()
+    rows = client.get("/api/compendium/potions", params={"source": "Example Pack"}).json()
+    assert [r["name"] for r in rows] == ["Draught of Quiet Steps"] and rows[0]["user_created"]
+    assert "Uncommon" in client.get("/api/compendium/filters").json()["potion_rarities"]

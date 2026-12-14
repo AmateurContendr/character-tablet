@@ -1,15 +1,16 @@
 import { useDeferredValue, useId, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { post, useMutation, useQuery } from '@/api/client';
-import type { CompendiumFilters, CreatureDetail, CreatureRow, Npc, PacksStatus, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
+import type { CompendiumFilters, CreatureDetail, CreatureRow, Npc, PacksStatus, PotionDetail, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { cap, ErrorText, Loading, Section, Tabs } from '@/ui/components/common';
 import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader } from '@/ui/components/PageHeader';
 
-type Tab = 'spells' | 'weapons' | 'creatures';
+type Tab = 'spells' | 'weapons' | 'creatures' | 'potions';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'spells', label: 'Spells' }, { id: 'weapons', label: 'Weapons' }, { id: 'creatures', label: 'Creatures' },
+  { id: 'potions', label: 'Potions' },
 ];
 
 function qs(params: Record<string, string | number | boolean | undefined>) {
@@ -58,12 +59,13 @@ export default function CompendiumPage() {
   const { tab = 'spells' } = useParams();
   const nav = useNavigate();
   const filters = useQuery<CompendiumFilters>('/api/compendium/filters').data;
-  const current: Tab = tab === 'weapons' || tab === 'creatures' ? tab : 'spells';
+  const current: Tab = TABS.find((t) => t.id === tab)?.id ?? 'spells';
   return (
     <div className="space-y-4">
-      <PageHeader title="Compendium" subtitle="Spells, weapons and creatures from the 2024 SRD (SRD 5.2.1), plus your own content packs." />
+      <PageHeader title="Compendium" subtitle="Spells, weapons, creatures and potions from the 2024 SRD (SRD 5.2.1), plus your own content packs." />
       <Tabs label="Compendium sections" tabs={TABS} value={current} onChange={(t) => nav(`/compendium/${t}`)} />
-      {!filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : current === 'weapons' ? <Weapons f={filters} /> : <Creatures f={filters} />}
+      {!filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : current === 'weapons' ? <Weapons f={filters} />
+        : current === 'creatures' ? <Creatures f={filters} /> : <Potions f={filters} />}
       <Packs />
     </div>
   );
@@ -341,6 +343,58 @@ function AddToCampaign({ c }: { c: CreatureRow }) {
       <p role="status" className="text-sm">{added}</p>
       <ErrorText>{m.error}</ErrorText>
     </div>
+  );
+}
+
+function Potions({ f }: { f: CompendiumFilters }) {
+  const [q, setQ] = useState('');
+  const [rarity, setRarity] = useState('');
+  const [source, setSource] = useState('');
+  const query = useDeferredValue(qs({ q, rarity, source }));
+  const rows = useQuery<PotionRow[]>(`/api/compendium/potions${query}`);
+  return (
+    <Section title={`Potions${rows.data ? ` (${rows.data.length})` : ''}`}>
+      <div className="mb-3 flex flex-wrap items-end gap-2">
+        <Search label="Search potions" value={q} onChange={setQ} />
+        <Pick label="Rarity" value={rarity} onChange={setRarity} options={f.potion_rarities.map((r) => ({ value: r, label: r }))} />
+        {f.sources.length > 1 && <Pick label="Source" value={source} onChange={setSource} options={f.sources.map((s) => ({ value: s, label: s }))} />}
+      </div>
+      {rows.error && <ErrorText>{rows.error}</ErrorText>}
+      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No potions match.</p> : (
+        <ul className="divide-y divide-rule" aria-label="Potions">
+          {rows.data.map((p) => <PotionItem key={p.key} p={p} />)}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function PotionItem({ p }: { p: PotionRow }) {
+  const [open, setOpen] = useState(false);
+  const d = useQuery<PotionDetail>(open ? `/api/compendium/potions/${encodeURIComponent(p.key)}` : null).data;
+  return (
+    <li>
+      <button className="flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="font-semibold">{p.name} <SourceBadge source={p.source} user={p.user_created} /></span>
+        <span className="text-sm text-ink-soft">{[p.rarity, p.cost_gp != null && `${p.cost_gp} GP`, p.requires_attunement && 'Attunement'].filter(Boolean).join(' · ')}</span>
+      </button>
+      {open && (
+        <div className="mb-3 rounded-lg border border-rule bg-paper-2/40 p-3 text-sm">
+          {!d ? <Loading /> : (
+            <>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                {d.rarity && <><dt className="font-semibold">Rarity</dt><dd>{d.rarity}</dd></>}
+                {d.requires_attunement && <><dt className="font-semibold">Attunement</dt><dd>Required{d.attunement_detail && ` (${d.attunement_detail})`}</dd></>}
+                {d.cost_gp != null && <><dt className="font-semibold">Cost</dt><dd>{d.cost_gp} GP</dd></>}
+                {d.weight != null && <><dt className="font-semibold">Weight</dt><dd>{d.weight} lb.</dd></>}
+                <dt className="font-semibold">Source</dt><dd>{d.user_created ? `User-created (${d.source})` : d.source}</dd>
+              </dl>
+              <Markdown className="mt-2" text={d.description} />
+            </>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 

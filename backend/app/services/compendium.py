@@ -1,4 +1,4 @@
-"""Spell, weapon and creature browser: one shape for SRD 5.2.1 and content-pack entries, with search and filters.
+"""Compendium (spells, weapons, creatures, potions): one shape for SRD 5.2.1 and pack entries, with search and filters.
 
 Everything shown comes from the SRD snapshot or the user's own packs (app/content/packs.py); nothing is written
 here. `source` says which: "SRD 5.2.1" or the pack's name (the UI labels pack entries "User-created").
@@ -149,6 +149,59 @@ def search_weapons(
     return sorted(out, key=lambda r: (r["category"] != "Simple", r["name"]))
 
 
+def _is_potion(i: dict[str, Any]) -> bool:
+    # Open5e srd-2024 files potions, oils and philters under the equipment/magic item category "Potion".
+    return _name(i.get("category")).lower() == "potion"
+
+
+def _price(v: Any) -> float | None:
+    """Open5e uses 0 for "no price listed" (most magic items), so 0 is shown as no price."""
+    try:
+        return float(v) or None
+    except (TypeError, ValueError):
+        return None
+
+
+def potion_summary(i: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "key": i["key"],
+        "name": i["name"],
+        "rarity": _name(i.get("rarity")),
+        "cost_gp": _price(i.get("cost")),
+        "weight": _price(i.get("weight")),
+        "requires_attunement": bool(i.get("requires_attunement")),
+        "source": _source(i),
+        "user_created": not catalog.is_srd(i),
+    }
+
+
+def potion_detail(i: dict[str, Any]) -> dict[str, Any]:
+    return {
+        **potion_summary(i),
+        "attunement_detail": i.get("attunement_detail") or "",
+        "description": i.get("desc") or "",
+    }
+
+
+def potions() -> dict[str, dict[str, Any]]:
+    return {k: i for k, i in catalog.items_catalog().items() if _is_potion(i)}
+
+
+def search_potions(q: str = "", rarity: str = "", source: str = "") -> list[dict[str, Any]]:
+    ql = q.strip().lower()
+    out = []
+    for i in potions().values():
+        row = potion_summary(i)
+        if ql and ql not in row["name"].lower():
+            continue
+        if rarity and row["rarity"].lower() != rarity.lower():
+            continue
+        if source and row["source"] != source:
+            continue
+        out.append(row)
+    return sorted(out, key=lambda r: r["name"])
+
+
 # Size names in the order SRD 5.2.1 stat blocks use them, for sorting the size filter (labels only, no rule).
 _SIZE_ORDER = ("Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan")
 _ACTION_GROUPS = (
@@ -297,6 +350,8 @@ def filters() -> dict[str, Any]:
     creatures = list(catalog.creatures().values())
     sizes = {_name(c.get("size")) for c in creatures}
     crs = sorted({catalog.cr_value(c.get("challenge_rating")) for c in creatures})
+    # Rarities in the SRD's own order: Open5e gives each rarity a `rank`.
+    ranks = {_name(i.get("rarity")): (i["rarity"].get("rank") or 99) for i in potions().values() if i.get("rarity")}
     return {
         "spell_levels": sorted({s["level"] for s in spells}),
         "schools": sorted({s["school"] for s in spells if s["school"]}),
@@ -306,5 +361,6 @@ def filters() -> dict[str, Any]:
         "creature_types": sorted({_name(c.get("type")) for c in creatures}),
         "sizes": [x for x in _SIZE_ORDER if x in sizes] + sorted(sizes - set(_SIZE_ORDER)),
         "challenge_ratings": [_cr_label(v) for v in crs],
+        "potion_rarities": sorted(ranks, key=lambda r: (ranks[r], r)),
         "sources": sources,
     }

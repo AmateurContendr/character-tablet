@@ -46,6 +46,14 @@
       "cost_gp": 0,
       "weight": 1,
       "description": "Its needle points toward the nearest body of salt water."
+    },
+    {
+      "name": "Draught of Quiet Steps",
+      "type": "Potion",
+      "rarity": "Uncommon",
+      "cost_gp": 0,
+      "weight": 0.5,
+      "description": "For 1 hour after drinking this pale blue draught, your footsteps make no sound."
     }
   ],
   "creatures": [

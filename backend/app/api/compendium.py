@@ -1,4 +1,4 @@
-"""Spell, weapon and creature browser (SRD 5.2.1 plus personal content packs) and content-pack status."""
+"""Spell, weapon, creature and potion browser (SRD 5.2.1 plus personal content packs) and content-pack status."""
 
 from __future__ import annotations
 
@@ -68,6 +68,19 @@ def get_creature(key: str):
     if not c:
         raise HTTPException(404, "Unknown creature")
     return compendium.creature_detail(c)
+
+
+@router.get("/potions")
+def list_potions(q: str = "", rarity: str = "", source: str = ""):
+    return compendium.search_potions(q, rarity, source)
+
+
+@router.get("/potions/{key}")
+def get_potion(key: str):
+    i = compendium.potions().get(key)
+    if not i:
+        raise HTTPException(404, "Unknown potion")
+    return compendium.potion_detail(i)
 
 
 @router.get("/packs")

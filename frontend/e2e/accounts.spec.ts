@@ -81,3 +81,12 @@ test('compendium: filter creatures, read a stat block and add it to a campaign',
   const npcs = await apiCall<{ id: number; name: string }[]>(page, 'GET', '/api/campaigns/1/npcs?q=Adult Red Dragon');
   for (const n of npcs) await apiCall(page, 'DELETE', `/api/creatures/${n.id}`);
 });
+
+test('compendium: filter potions by rarity and read one', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/compendium/potions');
+  await page.getByLabel('Rarity').selectOption('Very Rare');
+  await expect(page.getByRole('button', { name: /^Potion of Climbing/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Potion of Flying/ }).click();
+  await expect(page.getByText('Fly Speed equal to your Speed', { exact: false })).toBeVisible();
+});

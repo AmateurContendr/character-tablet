@@ -22,6 +22,9 @@
 - **Multiclassing** isn't supported (one class per player).
 
 ## App
+- **Potion prices**: Open5e's `srd-2024` copy lists no price for most magic potions (stored as 0), so the
+  Compendium shows none; Potion of Giant Strength and Potions of Healing have no rarity there (it varies by type
+  and is given in their tables).
 - **Creature stat blocks** in the Compendium show what Open5e's `srd-2024` copy has. It has no "Legendary Action
   Uses" count, lair notes or Gear line, so those are missing; legendary actions themselves are listed.
 - **Sign-in email** needs your own SMTP server; without one, links are printed in the back-end console.

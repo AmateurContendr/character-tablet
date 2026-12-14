@@ -16,6 +16,8 @@
 - [x] Compendium: spell and weapon browser with filters; private content packs labelled "User-created".
 - [x] Compendium creatures: SRD 5.2.1 stat blocks (search, CR range, type, size, source), full stat block view,
       pack creatures, and "Add to campaign as NPC" for DMs (reuses `npcs/from-statblock`).
+- [x] Compendium potions: SRD 5.2.1 potions, oils and philters (Open5e category "Potion"), rarity filter; pack
+      items with `"type": "Potion"` show up there too.
 - [x] Seed campaign: 3 players, 5 NPCs, 3 mapped locations (+ an inn), containers, items, an encounter.
 - [x] Tests: 103 back-end tests (derived stats, currency, combat, NPC generator, API, secret filtering, sign-in,
       compendium);

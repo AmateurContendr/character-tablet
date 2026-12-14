@@ -119,9 +119,15 @@ export interface CreatureDetail extends CreatureRow {
   traits: StatblockEntry[]; actions: StatblockEntry[]; bonus_actions: StatblockEntry[]; reactions: StatblockEntry[];
   legendary_actions: StatblockEntry[];
 }
+export interface PotionRow {
+  key: string; name: string; rarity: string; cost_gp: number | null; weight: number | null;
+  requires_attunement: boolean; source: string; user_created: boolean;
+}
+export interface PotionDetail extends PotionRow { attunement_detail: string; description: string }
 export interface CompendiumFilters {
   spell_levels: number[]; schools: string[]; classes: string[]; weapon_properties: string[]; masteries: string[];
-  creature_types: string[]; sizes: string[]; challenge_ratings: string[]; sources: string[];
+  creature_types: string[]; sizes: string[]; challenge_ratings: string[]; potion_rarities: string[];
+  sources: string[];
 }
 export interface PacksStatus {
   packs: { key: string; name: string; description: string; file: string; counts: Record<string, number> }[];
