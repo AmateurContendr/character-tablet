@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiCall, DM_EMAIL, signIn } from './helpers';
+import { apiCall, DM_EMAIL, signIn, signOut } from './helpers';
 
 test('signed-out visitors get the sign-in form, and the link signs them in', async ({ page }) => {
   await page.goto('/#/c/1/dm');
@@ -10,8 +10,7 @@ test('signed-out visitors get the sign-in form, and the link signs them in', asy
   await expect(page.getByText(/Your (sign-in|create-account) link is in the/)).toBeVisible();
   await signIn(page);
   await expect(page.getByText('You are a DM').first()).toBeVisible();
-  await page.goto('/#/');
-  await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).click();
+  await signOut(page);
   await expect(page.getByRole('heading', { name: /Sign in to/ })).toBeVisible();
 });
 
@@ -59,7 +58,7 @@ test('a new email creates an account with a user name, then the user name signs 
 
   await signIn(page, email, username); // opens the link and chooses the user name
   await expect(page.getByText(username).filter({ visible: true }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).click();
+  await signOut(page);
 
   await page.getByLabel('Email or user name').fill(username.toLowerCase());
   await page.getByRole('button', { name: 'Send me a sign-in link' }).click();
@@ -185,6 +184,30 @@ test('compendium bookmarks show up in the Bookmarks tab of Notes', async ({ page
   await expect(page.getByRole('list', { name: 'Bookmarked spells' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Bookmark Blinded', exact: true }).click();
   await expect(page.getByText('Nothing bookmarked yet.', { exact: false })).toBeVisible();
+});
+
+test('account settings: dark mode and color themes', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/account');
+  const html = page.locator('html');
+  await page.getByRole('switch', { name: 'Dark mode' }).check();
+  await expect(html).toHaveAttribute('data-mode', 'dark');
+  await page.getByRole('radio', { name: 'Forest' }).check();
+  await expect(html).toHaveAttribute('data-palette', 'forest');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-mode', 'dark');
+  await expect(html).toHaveAttribute('data-palette', 'forest');
+  await page.getByRole('switch', { name: 'Dark mode' }).uncheck();
+  await page.getByRole('radio', { name: 'Parchment' }).check();
+  await expect(html).toHaveAttribute('data-mode', 'light');
+});
+
+test('DM notes: the Player notes tab shows every player', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/c/1/dm/notes');
+  await page.getByRole('tab', { name: 'Player notes' }).click();
+  await expect(page.getByRole('heading', { name: 'Hollis Underbough' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Brisa Tamsworth' })).toBeVisible();
 });
 
 test('campaign menu: import a campaign, see it as current, and switch back', async ({ page }) => {

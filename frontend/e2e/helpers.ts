@@ -51,12 +51,27 @@ export async function previewPlayer(page: Page, name: string, campaign = 'The Gu
 }
 
 /** Follow a sidebar link: the sidebar on desktop, the Menu drawer on phones. */
+/** Pages that live inside a top-menu section, as tabs under it. */
+const PARENT: Record<string, string> = {
+  NPCs: 'Current Location', 'Points of interest': 'Current Location', 'Party inventory': 'Party',
+  'All items': 'Inventory', 'Shared items': 'Inventory', 'Personal items': 'Inventory',
+};
+
+/** Go to a section in the top menu, or to a page inside one (opening its section first when needed). */
 export async function openNav(page: Page, name: string) {
-  const menu = page.getByRole('button', { name: 'Menu', exact: true }).filter({ visible: true }).first();
-  if (await menu.isVisible()) {
-    await menu.click();
-    await page.getByRole('dialog').getByRole('link', { name, exact: true }).click();
-  } else {
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click();
+  const top = page.getByRole('navigation', { name: 'Sections' });
+  const parent = PARENT[name];
+  if (!parent) {
+    await top.getByRole('link', { name, exact: true }).click();
+    return;
   }
+  const sub = page.getByRole('navigation', { name: `${parent} pages` });
+  if (!(await sub.isVisible())) await top.getByRole('link', { name: parent, exact: true }).click();
+  await sub.getByRole('link', { name, exact: true }).click();
+}
+
+/** Sign out from Account settings. */
+export async function signOut(page: Page) {
+  await page.goto('/#/account');
+  await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
 }

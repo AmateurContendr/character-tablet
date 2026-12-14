@@ -445,6 +445,32 @@ def list_players(cid: int, db: Session = DB):
     return _list_creatures(db, cid, Player)
 
 
+@router.get("/campaigns/{cid}/player-notes")
+def all_player_notes(cid: int, db: Session = DB):
+    """Every player's own notes, backstory and notes on NPCs, for the DM's Notes page."""
+    campaign_or_404(db, cid)
+    players = db.scalars(select(Player).where(Player.campaign_id == cid).order_by(Player.name)).all()
+    npc_names = dict(db.execute(select(NPC.id, NPC.name).where(NPC.campaign_id == cid)).all())
+    notes = db.scalars(select(PlayerNpcNote).where(PlayerNpcNote.player_id.in_([p.id for p in players]))).all()
+    out = []
+    for p in players:
+        on_npcs = [
+            {"npc_id": n.npc_id, "npc_name": npc_names.get(n.npc_id, "?"), "text": n.text, "updated_at": n.updated_at}
+            for n in notes
+            if n.player_id == p.id and n.text.strip()
+        ]
+        out.append(
+            {
+                "id": p.id,
+                "name": p.name,
+                "notes": p.notes,
+                "backstory": p.backstory,
+                "npc_notes": sorted(on_npcs, key=lambda x: x["npc_name"].lower()),
+            }
+        )
+    return out
+
+
 @router.post("/campaigns/{cid}/players", status_code=201)
 def post_player(cid: int, body: S.PlayerIn, db: Session = DB):
     campaign_or_404(db, cid)

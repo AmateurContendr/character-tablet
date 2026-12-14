@@ -84,7 +84,7 @@ used the app before user names existed is asked to pick one the next time they o
      `uv run python -m app.recover <campaign id> <email>` makes that email a DM.
 - `ALLOW_SIGNUPS=false` refuses new accounts except for emails a DM has invited.
 - The first person to sign in becomes DM of any existing campaign that has no DM yet (your old campaigns).
-- **Campaign settings** (DM view › More › Campaign settings): campaign name and description, the **DMs** and
+- **Campaign settings** (DM view › campaign menu › Campaign settings): campaign name and description, the **DMs** and
   **Players** listed by user name, and **Give access**: enter someone's user name (if they have an account) or
   email (to invite them), and pick "Player of <character>" or "DM". Players see only their own character. The
   server enforces this.
@@ -107,19 +107,24 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
 ## Using it
 
 - **Campaign menu** (top right): shows the campaign you're in and switches to another. **All campaigns** in that
-  menu is where you create or import a campaign.
-- **Which view you get comes from your sign-in.** A campaign can have several DMs (add them under DM view ›
-  More › Campaign settings). DMs get the **DM view**. Players only ever get the **Player view** of their own character. A DM
+  menu is where you create or import a campaign; it also has **Campaign settings** (DMs), Account settings and
+  Sign out.
+- **Which view you get comes from your sign-in.** A campaign can have several DMs (add them under Campaign settings, in the
+  campaign menu). DMs get the **DM view**. Players only ever get the **Player view** of their own character. A DM
   can see exactly what one player sees: on the home page (All campaigns), press **View as a player…**, pick the
   player and press **Open player view**. **Back to DM view** in the header returns.
 - **View badge** (top left of the header): **DM view** or **Player view**, always visible.
-- **Horizontal menu, DM view**: a bar across the full width of the top of the page: Notes · Party · Current
-  Location · Map · Compendium. On phones it scrolls sideways and has a **Menu** button.
-- **Sidebar, DM view**: only what isn't in the top bar: Party › Party inventory and each character; Current
-  location › NPCs and Points of interest; More › Campaign settings.
-- **Sidebar, Player view**: Player notes · Character sheet · Character inventory (› Shared items, › Personal
-  items) · Current location (› NPCs, › Points of interest) · Map · Compendium.
-- On phones the bottom bar has the most used pages and a **Menu** button that opens the whole sidebar.
+- **Top menu** (across the full width of the page; scrolls sideways on phones):
+  - DM view: Notes · Party · Current Location · Map · Compendium.
+  - Player view: Notes · Character sheet · Inventory · Current Location · Map · Compendium.
+  - Pages inside a section are tabs under the menu: Party › Overview, Party inventory, each character; Current
+    Location › Overview, NPCs, Points of interest; Inventory › All items, Shared items, Personal items.
+- **Side menu** (desktop): only "Signed in as" and **Account settings**. **Collapse** shrinks it to an icon; the
+  choice is remembered on that device.
+- **Notes**: tabs for **Notes**, **Bookmarks** and, for DMs, **Player notes** (every player's notes, backstory and
+  notes on NPCs, read only).
+- **Account settings › Appearance**: **Dark mode** and seven color themes (Parchment, Forest, Ocean, Ember, Rose,
+  Slate, Gold). Saved on the device.
 - **Current location**: the DM picks where the party is (DM view › Current location). Players see it, its revealed
   NPCs and its revealed places (points of interest: the locations inside it) once the DM reveals it.
 - **Shared items**: a player marks one of their own items **Share**. The whole party then sees it (with who holds
@@ -135,8 +140,7 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
   mannerisms, personality, goals, secrets). **Create NPC** opens a separate page with the NPC generator, SRD stat
   blocks and a blank NPC.
 - **Bookmarks**: press the star next to any spell, weapon, creature, potion or condition in the Compendium. Bookmarks
-  belong to your account and are listed, opening in place, in the **Bookmarks** tab of Notes (DM notes and player
-  notes alike).
+  belong to your account and are listed, opening in place, in the **Bookmarks** tab of Notes.
 - **Premade characters** (Party › **Add a premade character**): 36 original level-1 characters, three per SRD class,
   with light nods to public-domain stories and internet culture. Scores use the SRD Standard Array; skills, hit
   points, unarmored AC and Speed follow the SRD for their class, species and background.
@@ -157,6 +161,7 @@ All routes are under `/api`; interactive docs at `/docs`.
 | Combat | `POST /creatures/{id}/damage · heal · temp-hp · conditions · concentration`, `POST /players/{id}/slots · pact-slots · long-rest`, `POST /encounters/{id}/start · next · prev · end` |
 | Money | `POST /campaigns/{id}/money/transfer · exchange · split · trade`, `POST /items/{id}/move`, `GET /campaigns/{id}/convert`, `GET /campaigns/{id}/holders/{ref}` |
 | NPC generator | `GET /npcgen/options`, `POST /npcgen/generate · reroll`, `POST /campaigns/{id}/npcgen/save` |
+| Player notes (DM) | `GET /campaigns/{cid}/player-notes` |
 | Player views | `/campaigns/{cid}/as-player/{pid}/sheet · party · npcs · combat · maps` and quick actions |
 | Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout · username · change-email · recover-campaign`, `GET /auth/username-available`, `PATCH /auth/me`, `/campaigns/{cid}/members`, `/campaigns/{cid}/recovery-key` |
 | Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · potions(/{key}) · conditions(/{key}) · packs`, `GET·POST /compendium/bookmarks`, `DELETE /compendium/bookmarks/{kind}/{key}`, `POST /compendium/packs · packs/reload`, `DELETE /compendium/packs/{key}` |

@@ -123,3 +123,12 @@
 - **Compendium bookmarks belong to the account**, not a campaign, because the compendium itself isn't per campaign.
   They show in a Bookmarks tab on Notes. A DM previewing a player's view sees their own bookmarks there, not the
   player's. The entry name is copied into the bookmark so the list still reads if a content pack is removed.
+- **All navigation is in the top menu** (owner's request): sections across the top, the pages inside a section as
+  tabs under it. The side menu only holds the account and collapses (remembered per device). Campaign settings and
+  Sign out moved to the campaign menu; Sign out is also on Account settings. The phone bottom bar is gone.
+- **Themes**: dark mode is a switch, separate from the color theme (`data-mode` and `data-palette` on `<html>`), so
+  all seven color themes work in both modes. Every one of the 14 color sets was checked for WCAG AA: text, accent and
+  status colors at 4.5:1 on card and page backgrounds, accent-on-accent-ink, header text, and 3:1 for field
+  outlines. Saved per device in localStorage (applied before first paint), not on the account.
+- **DM sees all player notes** in Notes › Player notes, read only, from one endpoint
+  (`/campaigns/{cid}/player-notes`): each player's notes, backstory and their notes on NPCs.

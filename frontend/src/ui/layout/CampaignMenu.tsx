@@ -91,13 +91,18 @@ export function CampaignMenu() {
             {!campaigns.length && <li className="px-2 py-1 text-sm text-ink-soft">No campaigns yet.</li>}
           </ul>
           <div className="mt-1 border-t border-rule pt-1">
+            {mine?.role === 'dm' && (
+              <Link to={`/c/${mine.id}/dm/settings`} onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 font-semibold hover:bg-paper-2">
+                <Icon name="cog" size={18} /> Campaign settings
+              </Link>
+            )}
             <Link to="/" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 font-semibold hover:bg-paper-2">
               <Icon name="plus" size={18} /> All campaigns, new or import
             </Link>
-            <Link to="/account" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 font-semibold hover:bg-paper-2 md:hidden">
+            <Link to="/account" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 font-semibold hover:bg-paper-2">
               <Icon name="cog" size={18} /> Account settings
             </Link>
-            <button type="button" className="btn btn-ghost w-full justify-start px-2 md:hidden" onClick={() => { setOpen(false); void signOut(); }}>
+            <button type="button" className="btn btn-ghost w-full justify-start px-2" onClick={() => { setOpen(false); void signOut(); }}>
               <Icon name="back" size={18} /> Sign out
             </button>
           </div>

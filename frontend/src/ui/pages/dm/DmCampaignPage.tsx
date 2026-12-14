@@ -140,11 +140,12 @@ function MoneyTab({ cid, campaign }: { cid: number; campaign: Campaign }) {
 
 function NotesTab({ campaign }: { campaign: Campaign }) {
   const { run, error } = useMutation();
-  const [tab, setTab] = useState<'notes' | 'bookmarks'>('notes');
+  const [tab, setTab] = useState<'notes' | 'players' | 'bookmarks'>('notes');
   return (
     <>
-      <Tabs label="Notes sections" value={tab} onChange={setTab} tabs={[{ id: 'notes', label: 'Notes' }, { id: 'bookmarks', label: 'Bookmarks' }]} />
-      {tab === 'bookmarks' ? <BookmarksList /> : (
+      <Tabs label="Notes sections" value={tab} onChange={setTab}
+        tabs={[{ id: 'notes', label: 'Notes' }, { id: 'players', label: 'Player notes' }, { id: 'bookmarks', label: 'Bookmarks' }]} />
+      {tab === 'bookmarks' ? <BookmarksList /> : tab === 'players' ? <PlayerNotesList cid={campaign.id} /> : (
         <Section title="Campaign notes (only DMs see these)">
           <div className="space-y-3">
             <TextArea label="Notes (DM only)" rows={12} value={campaign.notes} onSave={(v) => run(() => patch(`/api/campaigns/${campaign.id}`, { notes: v }))} />
@@ -153,6 +154,35 @@ function NotesTab({ campaign }: { campaign: Campaign }) {
         </Section>
       )}
     </>
+  );
+}
+
+type PlayerNotes = { id: number; name: string; notes: string; backstory: string; npc_notes: { npc_id: number; npc_name: string; text: string }[] };
+
+/** Every player's own notes, backstory and notes on NPCs (read only: they're the players' words). */
+function PlayerNotesList({ cid }: { cid: number }) {
+  const q = useQuery<PlayerNotes[]>(`/api/campaigns/${cid}/player-notes`);
+  if (q.error) return <ErrorText>{q.error}</ErrorText>;
+  if (!q.data) return <Loading />;
+  if (!q.data.length) return <Section title="Player notes"><p className="text-ink-soft">No player characters yet.</p></Section>;
+  return (
+    <div className="space-y-3">
+      {q.data.map((p) => (
+        <Section key={p.id} title={p.name}>
+          <h3 className="label">Notes</h3>
+          {p.notes.trim() ? <Markdown text={p.notes} /> : <p className="text-ink-soft">No notes yet.</p>}
+          {p.backstory.trim() && <><h3 className="label mt-3">Backstory</h3><Markdown text={p.backstory} /></>}
+          {p.npc_notes.length > 0 && (
+            <>
+              <h3 className="label mt-3">Notes on NPCs</h3>
+              <ul className="mt-1 space-y-2">
+                {p.npc_notes.map((n) => <li key={n.npc_id}><strong>{n.npc_name}:</strong> <Markdown className="inline [&>*:first-child]:inline" text={n.text} /></li>)}
+              </ul>
+            </>
+          )}
+        </Section>
+      ))}
+    </div>
   );
 }
 

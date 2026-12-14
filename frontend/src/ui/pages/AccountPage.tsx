@@ -5,10 +5,12 @@ import type { MyCampaign } from '@/api/types';
 import { ErrorText, Section } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useAuth } from '@/ui/auth';
+import { Icon } from '@/ui/components/Icon';
+import { PALETTES, setMode, setPalette, useTheme } from '@/ui/theme';
 
 /** Your account: user name, email (changed by confirming a link sent to the new address), and campaign recovery. */
 export default function AccountPage() {
-  const { me, refresh } = useAuth();
+  const { me, refresh, signOut } = useAuth();
   const [params] = useSearchParams();
   if (!me) return null;
   return (
@@ -19,7 +21,11 @@ export default function AccountPage() {
       )}
       <UsernameSection current={me.username ?? ''} onDone={refresh} />
       <EmailSection current={me.email} />
+      <AppearanceSection />
       <RecoverSection onDone={refresh} />
+      <Section title="Sign out">
+        <button type="button" className="btn" onClick={() => void signOut()}><Icon name="back" size={18} /> Sign out</button>
+      </Section>
     </div>
   );
 }
@@ -102,6 +108,34 @@ function RecoverSection({ onDone }: { onDone: () => Promise<void> }) {
         <button className="btn btn-primary" disabled={m.busy || key.trim().length < 4}>Recover campaign</button>
       </form>
       <ErrorText>{m.error}</ErrorText>
+    </Section>
+  );
+}
+
+/** Dark mode and color theme. Saved on this device, so each phone or computer can look its own way. */
+function AppearanceSection() {
+  const { mode, palette } = useTheme();
+  return (
+    <Section title="Appearance">
+      <label className="flex min-h-[44px] items-center gap-3 font-semibold">
+        <input type="checkbox" role="switch" className="h-6 w-6 accent-[var(--accent)]" checked={mode === 'dark'} onChange={(e) => setMode(e.target.checked ? 'dark' : 'light')} />
+        Dark mode
+      </label>
+      <fieldset className="mt-3">
+        <legend className="label">Color theme</legend>
+        <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {PALETTES.map((p) => (
+            <label key={p.id} className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border-2 px-2 py-1 font-semibold ${palette === p.id ? 'border-accent' : 'border-rule'}`}>
+              <input type="radio" name="palette" className="h-5 w-5 accent-[var(--accent)]" value={p.id} checked={palette === p.id} onChange={() => setPalette(p.id)} />
+              <span className="flex overflow-hidden rounded border border-line" aria-hidden="true">
+                {p.swatch.map((c) => <span key={c} className="block h-6 w-4" style={{ background: c }} />)}
+              </span>
+              {p.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <p className="mt-2 text-sm text-ink-soft">Saved on this device. Every theme works in light and dark mode.</p>
     </Section>
   );
 }

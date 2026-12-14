@@ -6,7 +6,7 @@
 @import "@fontsource/eb-garamond/latin-600.css";
 @import "@fontsource/eb-garamond/latin-400-italic.css";
 
-@custom-variant dark (&:where([data-theme=candlelit], [data-theme=candlelit] *));
+@custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));
 
 /* Design tokens. Colors are original; contrast pairs checked for WCAG AA (see DECISIONS.md). */
 @theme {
@@ -34,7 +34,7 @@
   --color-chrome-accent: var(--chrome-accent);
 }
 
-:root, [data-theme="parchment"] {
+:root {
   color-scheme: light;
   /* Warm off-white page, white cards, charcoal chrome, purple accent. */
   --paper: #f5f3ee;
@@ -59,7 +59,7 @@
   --texture-opacity: 0.035;
 }
 
-[data-theme="candlelit"] {
+[data-mode="dark"] {
   color-scheme: dark;
   --paper: #17171a;
   --paper-2: #1e1e22;
@@ -81,6 +81,105 @@
   --custom: #b7b9ff;
   --override: #ffb36b;
   --texture-opacity: 0.05;
+}
+
+/* Color themes (Account settings). Each sets page tint, accent and header colors for light and dark mode; the
+   pairs were checked for WCAG AA against the shared text colors (see DECISIONS.md). Parchment is the default. */
+[data-palette="forest"] {
+  --paper: #f0f3ec;
+  --paper-2: #e3e9dc;
+  --accent: #2e6b34;
+  --chrome: #1f2b22;
+  --chrome-2: #2b3a2e;
+  --chrome-accent: #a8e0b0;
+}
+[data-palette="forest"][data-mode="dark"] {
+  --paper: #141815;
+  --paper-2: #1b201c;
+  --accent: #8fd49a;
+  --chrome: #0d120e;
+  --chrome-2: #18201a;
+  --chrome-accent: #a8e0b0;
+}
+[data-palette="ocean"] {
+  --paper: #eef3f6;
+  --paper-2: #e0e9ef;
+  --accent: #0b5c8a;
+  --chrome: #1a2733;
+  --chrome-2: #263544;
+  --chrome-accent: #9fd3f5;
+}
+[data-palette="ocean"][data-mode="dark"] {
+  --paper: #13171b;
+  --paper-2: #1a1f24;
+  --accent: #7cc4f0;
+  --chrome: #0c1218;
+  --chrome-2: #161e26;
+  --chrome-accent: #9fd3f5;
+}
+[data-palette="ember"] {
+  --paper: #f6f0ec;
+  --paper-2: #ece2db;
+  --accent: #a3361a;
+  --chrome: #2e1f1b;
+  --chrome-2: #3d2a25;
+  --chrome-accent: #ffb59a;
+}
+[data-palette="ember"][data-mode="dark"] {
+  --paper: #1a1514;
+  --paper-2: #211b19;
+  --accent: #ff9e7a;
+  --chrome: #140e0c;
+  --chrome-2: #211816;
+  --chrome-accent: #ffb59a;
+}
+[data-palette="rose"] {
+  --paper: #f7eff2;
+  --paper-2: #eee0e6;
+  --accent: #a3245e;
+  --chrome: #2e1d26;
+  --chrome-2: #3d2833;
+  --chrome-accent: #f7b3d2;
+}
+[data-palette="rose"][data-mode="dark"] {
+  --paper: #1a1418;
+  --paper-2: #211a1f;
+  --accent: #f59ac4;
+  --chrome: #140c10;
+  --chrome-2: #21161c;
+  --chrome-accent: #f7b3d2;
+}
+[data-palette="slate"] {
+  --paper: #f0f2f4;
+  --paper-2: #e2e6ea;
+  --accent: #3f5266;
+  --chrome: #22272d;
+  --chrome-2: #2f363e;
+  --chrome-accent: #c3d2e1;
+}
+[data-palette="slate"][data-mode="dark"] {
+  --paper: #15171a;
+  --paper-2: #1c1f23;
+  --accent: #a9bdd2;
+  --chrome: #0e1013;
+  --chrome-2: #191c21;
+  --chrome-accent: #c3d2e1;
+}
+[data-palette="gold"] {
+  --paper: #f6f2e7;
+  --paper-2: #ece5d3;
+  --accent: #7a5200;
+  --chrome: #2b2618;
+  --chrome-2: #3a3322;
+  --chrome-accent: #ecd08a;
+}
+[data-palette="gold"][data-mode="dark"] {
+  --paper: #18160f;
+  --paper-2: #1f1c14;
+  --accent: #e8c060;
+  --chrome: #12100a;
+  --chrome-2: #1e1b12;
+  --chrome-accent: #ecd08a;
 }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -168,7 +267,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: 0.
 
 @media print {
   body::before { display: none; }
-  :root, [data-theme] { --paper: #fff; --card: #fff; --ink: #000; --ink-soft: #333; --rule: #999; }
+  :root, [data-mode], [data-palette] { --paper: #fff; --card: #fff; --ink: #000; --ink-soft: #333; --rule: #999; }
   .no-print { display: none !important; }
   .print-only { display: block !important; }
   body { font-size: 11pt; }

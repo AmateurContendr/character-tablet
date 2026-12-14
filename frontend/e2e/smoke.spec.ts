@@ -20,12 +20,19 @@ test('campaign list shows the sample campaign and the SRD attribution', async ({
 test('DM view: horizontal menu, NPC table with filters, map pin panel, and creating an NPC', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/c/1/dm');
-  const sections = page.getByRole('navigation', { name: 'DM sections' });
+  const sections = page.getByRole('navigation', { name: 'Sections' });
   for (const name of ['Notes', 'Party', 'Current Location', 'Map', 'Compendium']) await expect(sections.getByRole('link', { name })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Party' })).toBeVisible();
-  // Nothing in the horizontal menu is repeated in the sidebar.
-  for (const name of ['Notes', 'DM notes', 'Party', 'Current location', 'Map', 'Compendium']) {
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true })).toHaveCount(0);
+  // Party's pages are tabs inside Party.
+  await expect(page.getByRole('navigation', { name: 'Party pages' }).getByRole('link', { name: 'Party inventory' })).toBeVisible();
+  // The side menu (desktop) only holds the account, and collapses.
+  const side = page.getByRole('complementary', { name: 'Account' });
+  if (await side.isVisible()) {
+    await expect(side.getByRole('link')).toHaveCount(1);
+    await expect(side.getByText('Signed in as')).toBeVisible();
+    await side.getByRole('button', { name: 'Collapse the side menu' }).click();
+    await expect(side.getByText('Signed in as')).toHaveCount(0);
+    await side.getByRole('button', { name: 'Expand the side menu' }).click();
   }
 
   await openNav(page, 'NPCs');
@@ -90,14 +97,14 @@ test('DM view: add a premade character, then export the campaign and import the 
 test('DM view: set the current location, reveal it, and a player sees it with its NPCs', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/c/1/dm/here');
-  await page.getByLabel('Current location').selectOption({ label: 'Cragwatch Keep' });
+  await page.getByLabel('Current location', { exact: true }).selectOption({ label: 'Cragwatch Keep' });
   await expect(page.getByRole('heading', { name: 'Cragwatch Keep' })).toBeVisible();
   const reveal = page.getByRole('button', { name: 'Reveal to players' });
   if (await reveal.isVisible()) await reveal.click();
   await expect(page.getByRole('button', { name: 'Revealed · hide' })).toBeVisible();
 
   await previewPlayer(page, 'Hollis Underbough');
-  await openNav(page, 'Current location');
+  await openNav(page, 'Current Location');
   await expect(page.getByRole('heading', { name: 'Cragwatch Keep' })).toBeVisible();
   await openNav(page, 'NPCs');
   await expect(page.getByRole('heading', { name: 'At Cragwatch Keep' })).toBeVisible();

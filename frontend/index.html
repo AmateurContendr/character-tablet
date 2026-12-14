@@ -1,19 +1,25 @@
 <!doctype html>
-<html lang="en" data-theme="parchment">
+<html lang="en" data-mode="light" data-palette="parchment">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#26282b" />
-    <meta name="description" content="A campaign manager for the DM and players. Works with the 2014 SRD rules. Unofficial fan tool." />
+    <meta name="description" content="A campaign manager for the DM and players. Works with the 2024 SRD rules. Unofficial fan tool." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>%APP_NAME%</title>
     <script>
       // Apply the saved theme before first paint (no external script; inline and self-contained).
-      try { var t = localStorage.getItem('character-tablet.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+      try {
+        var d = document.documentElement, s = localStorage;
+        var m = s.getItem('character-tablet.mode') || (s.getItem('character-tablet.theme') === 'candlelit' ? 'dark' : null);
+        var p = s.getItem('character-tablet.palette');
+        if (m) d.dataset.mode = m;
+        if (p) d.dataset.palette = p;
+      } catch (e) {}
     </script>
   </head>
   <body>
