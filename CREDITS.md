@@ -27,6 +27,8 @@
   for this project, AGPL-3.0 along with the code.
 - Shard tracker obelisk (`backend/app/data/addons/shard-tracker/`: a pedestal and seven shard layers on one
   1024 × 1536 canvas): generated artwork provided by the project owner for this app.
+- Spell Forge commission menu (`backend/app/data/addons/item-commission/menu.json`): written by the project owner
+  for this app.
 - Paper grain texture: an inline SVG noise filter written for this project.
 
 No third-party images, icon fonts, or CDN assets are used.

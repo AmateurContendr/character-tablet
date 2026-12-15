@@ -12,6 +12,7 @@ tracker images and the commission menu come from the DM.
 
 from __future__ import annotations
 
+import functools
 import io
 import json
 import re
@@ -44,9 +45,10 @@ CATALOG: list[dict[str, Any]] = [
     {
         "key": "item-commission",
         "name": "Item commissions",
-        "summary": "Players order custom-made items from a menu you upload; you approve them.",
+        "summary": "Players order custom-made items from a commission menu; you approve them.",
         "description": (
-            "Upload a commission menu (JSON). Players pick a base item and upgrades and see the total cost and days. "
+            "Comes with the Spell Forge menu (weapons, armor, materials, enchantments, detailing), which you can "
+            "edit, or upload your own. Players pick a base item and upgrades and see the total cost and days. "
             "You approve or reject each order, optionally charge their coins, then the item is named and added "
             "to their inventory."
         ),
@@ -90,7 +92,7 @@ def _ready(key: str, settings: dict[str, Any]) -> bool:
     if key == "shard-tracker":
         return True  # the built-in obelisk until the DM uploads their own pack
     if key == "item-commission":
-        return bool(settings.get("menu"))
+        return bool(effective_menu(settings))
     return True
 
 
@@ -414,7 +416,8 @@ class MenuStep(BaseModel):
     description: str = Field(default="", max_length=1000)
     required: bool = False
     max: int = Field(default=1, ge=1, le=20)
-    options: list[MenuOption] = Field(min_length=1, max_length=1000)
+    # An empty step is allowed while the DM is still filling the menu in.
+    options: list[MenuOption] = Field(default_factory=list, max_length=1000)
 
     @model_validator(mode="after")
     def _unique(self):
@@ -458,3 +461,54 @@ def read_menu(data: bytes) -> dict[str, Any]:
     except (ValueError, ValidationError) as e:
         raise HTTPException(422, f"Not a valid commission menu: {e}") from e
     return menu.model_dump(by_alias=True)
+
+
+def check_menu(menu: dict[str, Any]) -> dict[str, Any]:
+    """Validate an edited menu; the same rules as an uploaded one."""
+    try:
+        return CommissionMenu.model_validate(menu).model_dump(by_alias=True)
+    except ValidationError as e:
+        msgs = "; ".join(f"{'.'.join(str(x) for x in err['loc'])}: {err['msg']}" for err in e.errors())
+        raise HTTPException(422, msgs) from e
+
+
+def blank_menu() -> dict[str, Any]:
+    return {
+        "schema": MENU_SCHEMA,
+        "title": "",
+        "currency": "gp",
+        "rules": [],
+        "rarities": [],
+        "steps": [
+            {"key": "base", "title": "Choose item", "description": "", "required": True, "max": 1, "options": []}
+        ],
+    }
+
+
+def new_id(name: str, taken: set[str]) -> str:
+    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60] or "option"
+    out, n = base, 2
+    while out in taken:
+        out, n = f"{base}-{n}", n + 1
+    return out
+
+
+# The built-in menu: the Spell Forge, written by the project owner for this app (see CREDITS.md). A campaign uses
+# it until the DM edits, replaces or removes the menu (then its own copy lives in the add-on's settings).
+BUILTIN_MENU = Path(__file__).resolve().parents[1] / "data" / "addons" / "item-commission" / "menu.json"
+
+
+@functools.cache
+def _builtin_menu() -> str:
+    return json.dumps(read_menu(BUILTIN_MENU.read_bytes()))
+
+
+def builtin_menu() -> dict[str, Any]:
+    return json.loads(_builtin_menu())
+
+
+def effective_menu(settings: dict[str, Any]) -> dict[str, Any] | None:
+    """The campaign's menu: its own copy, none if the DM removed it, or the built-in one."""
+    if "menu" in settings:
+        return settings["menu"]
+    return builtin_menu()

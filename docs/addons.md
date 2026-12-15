@@ -43,13 +43,17 @@ and removes the uploaded images.
 
 ## Item commissions
 
-Players order custom-made items from a **commission menu** the DM uploads. The order form walks through the menu's
+Players order custom-made items from a **commission menu**. It comes with a built-in menu, **the Spell Forge**
+(written by the project owner for this app: weapons, armor and accessories, materials, enchantments, an
+improvement and detailing styles), in `backend/app/data/addons/item-commission/menu.json`. The DM can edit it in the
+app (menu name, currency, rules, rarity order, steps, and each option: add, edit, remove), which gives the campaign
+its own copy; download it as JSON; replace it with an upload; start a blank menu; or go back to the built-in one. The order form walks through the menu's
 steps; the server checks the order and adds up cost and days. A player's order waits for the DM, who approves it
 (with a "Charge the total to this character" box, ticked by default) or turns it down. The DM can also order items
 directly (approved at once, never charged). An approved order is then named, by the player or the DM, and becomes an
 item in the character's inventory (or the party inventory for a DM order with no character), logged as a transaction.
 
-The menu is one JSON file (`commission-menu/1`). This example is original placeholder content:
+A menu file is one JSON file (`commission-menu/1`). This example is original placeholder content:
 
 ```json
 {

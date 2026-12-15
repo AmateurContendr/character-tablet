@@ -227,7 +227,8 @@ def test_commission_player_request_approve_charge_and_name(party, db):
     dm, player, cid, pid = party
     enable(dm, cid, COMMISSION)
     pv = f"/api/campaigns/{cid}/as-player/{pid}"
-    assert player.get(f"{pv}/addons/{COMMISSION}").json()["menu"] is None
+    built_in = player.get(f"{pv}/addons/{COMMISSION}").json()
+    assert built_in["builtin_menu"] and built_in["menu"]["title"] == "The Spell Forge"
     r = dm.put(f"/api/campaigns/{cid}/addons/{COMMISSION}/menu", files={"file": ("m.json", menu_bytes())})
     assert r.status_code == 200, r.text
 
@@ -321,3 +322,67 @@ def test_bad_menus(party):
     assert dm.put(url, files={"file": ("m.json", b"{nope")}).status_code == 422
     assert dm.put(url, files={"file": ("m.json", menu_bytes(schema="other/1"))}).status_code == 422
     assert dm.put(url, files={"file": ("m.json", menu_bytes(currency="zz"))}).status_code == 422
+
+
+def test_dm_edits_the_menu(party):
+    dm, player, cid, pid = party
+    enable(dm, cid, COMMISSION)
+    m = f"/api/campaigns/{cid}/addons/{COMMISSION}/menu"
+    # It starts with the built-in menu; a blank one needs that removed first, and the built-in can come back.
+    assert dm.post(f"{m}/blank").status_code == 409
+    assert dm.delete(m).status_code == 204
+    assert dm.get(f"/api/campaigns/{cid}/addons/{COMMISSION}").json()["menu"] is None
+    assert dm.post(f"{m}/builtin").json()["title"] == "The Spell Forge"
+    dm.delete(m)
+    r = dm.post(f"{m}/blank")
+    assert r.status_code == 200 and r.json()["steps"][0]["key"] == "base"
+    assert dm.post(f"{m}/blank").status_code == 409
+    dm.patch(m, json={"title": "Tinker's Bench", "rules": ["Be nice. ", ""], "rarities": ["Plain", "Fancy"]})
+    r = dm.post(f"{m}/steps/base/options", json={"name": "Teapot", "cost": 4, "days": 1, "tags": [" Metal ", "metal"]})
+    opt = r.json()["steps"][0]["options"][0]
+    assert opt["id"] == "teapot" and opt["tags"] == ["metal"]
+    r = dm.post(f"{m}/steps", json={"title": "Charm"})
+    charm = r.json()["steps"][1]["key"]
+    dm.post(
+        f"{m}/steps/{charm}/options",
+        json={"name": "Whistling", "cost": 6, "rarity": "Fancy", "requires_any": ["metal"]},
+    )
+    r = dm.put(f"{m}/steps/base/options/teapot", json={"name": "Big teapot", "cost": 5, "days": 2, "tags": ["metal"]})
+    assert r.json()["steps"][0]["options"][0] == {**r.json()["steps"][0]["options"][0], "name": "Big teapot", "cost": 5}
+    q = player.post(
+        f"/api/campaigns/{cid}/as-player/{pid}/addons/{COMMISSION}/quote",
+        json={"picks": {"base": ["teapot"], charm: ["whistling"]}},
+    ).json()
+    assert q["total_cost"] == 11 and q["rarity"] == "Fancy"
+    # Players can't edit; the base step can't go; removing an option and a step works.
+    assert player.post(f"{m}/steps/base/options", json={"name": "X"}).status_code == 403
+    assert dm.delete(f"{m}/steps/base").status_code == 422
+    assert dm.delete(f"{m}/steps/{charm}/options/nope").status_code == 404
+    assert dm.delete(f"{m}/steps/{charm}/options/whistling").status_code == 200
+    r = dm.delete(f"{m}/steps/{charm}")
+    assert [s["key"] for s in r.json()["steps"]] == ["base"]
+    assert dm.patch(m, json={"currency": "zz"}).status_code == 422
+    d = dm.get(f"{m}/download")
+    assert d.headers["content-disposition"].endswith('"tinker-s-bench.json"') and d.json()["title"] == "Tinker's Bench"
+
+
+def test_builtin_menu_orders_and_edits(party):
+    dm, player, cid, pid = party
+    enable(dm, cid, COMMISSION)
+    pv = f"/api/campaigns/{cid}/as-player/{pid}/addons/{COMMISSION}"
+    menu = player.get(pv).json()["menu"]
+    assert [s["key"] for s in menu["steps"]] == ["base", "material", "enchantment", "improvement", "detailing"]
+    q = player.post(f"{pv}/quote", json={"picks": {"base": ["longsword"], "enchantment": ["weapon-flaming"]}}).json()
+    assert q["total_cost"] == 315 and q["total_days"] == 3
+    # Armor enchantments don't fit a sword.
+    r = player.post(f"{pv}/quote", json={"picks": {"base": ["longsword"], "enchantment": ["armor-fearless"]}})
+    assert r.status_code == 422
+    # Editing the built-in menu makes the campaign's own copy.
+    m = f"/api/campaigns/{cid}/addons/{COMMISSION}/menu"
+    dm.put(f"{m}/steps/base/options/longsword", json={"name": "Longsword", "cost": 20, "days": 1, "tags": ["weapon"]})
+    view = dm.get(f"/api/campaigns/{cid}/addons/{COMMISSION}").json()
+    assert not view["builtin_menu"]
+    assert next(o for o in view["menu"]["steps"][0]["options"] if o["id"] == "longsword")["cost"] == 20
+    from app.services import addons
+
+    assert next(o for o in addons.builtin_menu()["steps"][0]["options"] if o["id"] == "longsword")["cost"] == 15

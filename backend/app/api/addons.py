@@ -7,11 +7,13 @@ the party hasn't found.
 
 from __future__ import annotations
 
+import json
+import re
 from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -95,7 +97,7 @@ def _serve(name: str) -> FileResponse:
 
 
 def _menu(a: CampaignAddon) -> dict[str, Any]:
-    menu = (a.settings or {}).get("menu")
+    menu = addons.effective_menu(a.settings or {})
     if not menu:
         raise HTTPException(409, "No commission menu yet: the DM uploads one on the Item commissions page")
     return menu
@@ -208,7 +210,7 @@ def _commission(db: Session, cid: int, coid: int) -> Commission:
 
 
 def _commission_view(db: Session, cid: int, a: CampaignAddon, rows: list[Commission], dm: bool) -> dict[str, Any]:
-    menu = (a.settings or {}).get("menu")
+    menu = addons.effective_menu(a.settings or {})
     currency = (menu or {}).get("currency") or "gp"
     cur = money.currencies(db, cid).get(currency)
     value = cur.value_in_copper if cur else 0
@@ -216,6 +218,7 @@ def _commission_view(db: Session, cid: int, a: CampaignAddon, rows: list[Commiss
     return {
         "title": (a.settings or {}).get("title") or (menu or {}).get("title") or "Item commissions",
         "menu": menu,
+        "builtin_menu": "menu" not in (a.settings or {}),
         "commissions": [commission_out(r, names, dm, currency, value) for r in rows],
     }
 
@@ -370,6 +373,174 @@ def delete_menu(cid: int, db: Session = DB):
     _commit(db)
 
 
+# ---- DM: editing the menu in the app -------------------------------------------------------------------------
+
+
+class MenuMetaIn(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    currency: str | None = Field(default=None, max_length=12)
+    rules: list[str] | None = Field(default=None, max_length=50)
+    rarities: list[str] | None = Field(default=None, max_length=20)
+
+
+class StepIn(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=1000)
+    required: bool = False
+    max: int = Field(default=1, ge=1, le=20)
+
+
+class OptionIn(BaseModel):
+    """An option as the DM edits it; the id is made from the name when it is new."""
+
+    name: str = Field(min_length=1, max_length=120)
+    group: str = Field(default="", max_length=120)
+    cost: float = Field(default=0, ge=0, le=10_000_000)
+    days: int = Field(default=0, ge=0, le=100_000)
+    rarity: str = Field(default="", max_length=40)
+    details: str = Field(default="", max_length=200)
+    properties: str = Field(default="", max_length=300)
+    effect: str = Field(default="", max_length=2000)
+    restriction: str = Field(default="", max_length=200)
+    requires_any: list[str] = Field(default_factory=list, max_length=20)
+    excludes: list[str] = Field(default_factory=list, max_length=20)
+    tags: list[str] = Field(default_factory=list, max_length=30)
+    item_type: str = Field(default="", max_length=40)
+    attunement: bool = False
+    rarity_bonus: int = Field(default=0, ge=0, le=10)
+    rarity_cap: str = Field(default="", max_length=40)
+
+
+def _editable_menu(a: CampaignAddon) -> dict[str, Any]:
+    import copy
+
+    return copy.deepcopy(addons.effective_menu(a.settings or {}) or addons.blank_menu())
+
+
+def _save_menu(db: Session, cid: int, a: CampaignAddon, menu: dict[str, Any]) -> dict[str, Any]:
+    menu = addons.check_menu(menu)
+    _value_of(db, cid, menu.get("currency") or "gp")
+    addons.set_settings(a, menu=menu)
+    _commit(db)
+    return menu
+
+
+def _step(menu: dict[str, Any], key: str) -> dict[str, Any]:
+    for st in menu["steps"]:
+        if st["key"] == key:
+            return st
+    raise HTTPException(404, "No such step")
+
+
+def _clean_tags(xs: list[str]) -> list[str]:
+    return list(dict.fromkeys(t.strip().lower() for t in xs if t.strip()))
+
+
+def _option_data(body: OptionIn) -> dict[str, Any]:
+    d = body.model_dump()
+    for k in ("requires_any", "excludes", "tags"):
+        d[k] = _clean_tags(d[k])
+    return {k: (v.strip() if isinstance(v, str) else v) for k, v in d.items()}
+
+
+@dm_router.post(f"/addons/{COMMISSION}/menu/blank")
+def blank_menu(cid: int, db: Session = DB):
+    """Start an empty menu to fill in by hand."""
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    if addons.effective_menu(a.settings or {}):
+        raise HTTPException(409, "There is already a menu: edit it, or remove it first")
+    return _save_menu(db, cid, a, addons.blank_menu())
+
+
+@dm_router.post(f"/addons/{COMMISSION}/menu/builtin")
+def use_builtin_menu(cid: int, db: Session = DB):
+    """Go back to the built-in menu (drops this campaign's edits)."""
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    a.settings = {k: v for k, v in (a.settings or {}).items() if k != "menu"}
+    _commit(db)
+    return addons.effective_menu(a.settings)
+
+
+@dm_router.get(f"/addons/{COMMISSION}/menu/download")
+def download_menu(cid: int, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    menu = _menu(a)
+    name = re.sub(r"[^A-Za-z0-9]+", "-", menu.get("title") or "commission-menu").strip("-").lower() or "commission-menu"
+    headers = {"Content-Disposition": f'attachment; filename="{name}.json"'}
+    return Response(json.dumps(menu, indent=1, ensure_ascii=False), media_type="application/json", headers=headers)
+
+
+@dm_router.patch(f"/addons/{COMMISSION}/menu")
+def edit_menu_meta(cid: int, body: MenuMetaIn, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    menu = _editable_menu(a)
+    for k, v in body.model_dump(exclude_none=True).items():
+        menu[k] = [x.strip() for x in v if x.strip()] if isinstance(v, list) else v.strip()
+    return _save_menu(db, cid, a, menu)
+
+
+@dm_router.post(f"/addons/{COMMISSION}/menu/steps", status_code=201)
+def add_step(cid: int, body: StepIn, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    menu = _editable_menu(a)
+    key = addons.new_id(body.title, {s["key"] for s in menu["steps"]})[:40]
+    menu["steps"].append({**body.model_dump(), "key": key, "options": []})
+    return _save_menu(db, cid, a, menu)
+
+
+@dm_router.patch(f"/addons/{COMMISSION}/menu/steps/{{key}}")
+def edit_step(cid: int, key: str, body: StepIn, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    menu = _editable_menu(a)
+    _step(menu, key).update(body.model_dump())
+    return _save_menu(db, cid, a, menu)
+
+
+@dm_router.delete(f"/addons/{COMMISSION}/menu/steps/{{key}}")
+def remove_step(cid: int, key: str, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    menu = _editable_menu(a)
+    if menu["steps"] and menu["steps"][0]["key"] == key:
+        raise HTTPException(422, "The first step (the base item) can't be removed")
+    _step(menu, key)
+    menu["steps"] = [s for s in menu["steps"] if s["key"] != key]
+    return _save_menu(db, cid, a, menu)
+
+
+@dm_router.post(f"/addons/{COMMISSION}/menu/steps/{{key}}/options", status_code=201)
+def add_option(cid: int, key: str, body: OptionIn, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    menu = _editable_menu(a)
+    st = _step(menu, key)
+    oid = addons.new_id(body.name, {o["id"] for o in st["options"]})
+    st["options"].append({"id": oid, **_option_data(body)})
+    return _save_menu(db, cid, a, menu)
+
+
+@dm_router.put(f"/addons/{COMMISSION}/menu/steps/{{key}}/options/{{oid}}")
+def edit_option(cid: int, key: str, oid: str, body: OptionIn, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    menu = _editable_menu(a)
+    st = _step(menu, key)
+    for i, o in enumerate(st["options"]):
+        if o["id"] == oid:
+            st["options"][i] = {"id": oid, **_option_data(body)}
+            return _save_menu(db, cid, a, menu)
+    raise HTTPException(404, "No such option")
+
+
+@dm_router.delete(f"/addons/{COMMISSION}/menu/steps/{{key}}/options/{{oid}}")
+def remove_option(cid: int, key: str, oid: str, db: Session = DB):
+    """Orders already made keep their copy of the option."""
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    menu = _editable_menu(a)
+    st = _step(menu, key)
+    if not any(o["id"] == oid for o in st["options"]):
+        raise HTTPException(404, "No such option")
+    st["options"] = [o for o in st["options"] if o["id"] != oid]
+    return _save_menu(db, cid, a, menu)
+
+
 @dm_router.post(f"/addons/{COMMISSION}/quote")
 def dm_quote(cid: int, body: OrderIn, db: Session = DB):
     a = addons.enabled_addon(db, cid, COMMISSION)
@@ -395,7 +566,7 @@ def approve(cid: int, coid: int, body: DecisionIn, db: Session = DB):
         raise HTTPException(409, "Only a pending commission can be approved")
     if body.charge and c.for_player_id and c.total_cp > 0:
         a = addons.enabled_addon(db, cid, COMMISSION)
-        currency = ((a.settings or {}).get("menu") or {}).get("currency") or "gp"
+        currency = (addons.effective_menu(a.settings or {}) or {}).get("currency") or "gp"
         value = _value_of(db, cid, currency)
         amounts = {currency: c.total_cp // value} if c.total_cp % value == 0 else {"cp": c.total_cp}
         try:

@@ -5,6 +5,7 @@ import type { Player } from '@/api/types';
 import { ErrorText, FileButton, Loading, Section } from '@/ui/components/common';
 import { Icon } from '@/ui/components/Icon';
 import { PageHeader } from '@/ui/components/PageHeader';
+import { MenuEditor } from './MenuEditor';
 import {
   addonBase, COMMISSION, days, money,
   type Commission, type CommissionMenu, type CommissionView, type MenuOption, type MenuStep, type Quote,
@@ -39,7 +40,7 @@ export default function CommissionsPage() {
   return (
     <div className="space-y-4">
       <PageHeader title={data.title} subtitle={dm ? 'Approve requests, order items, and keep the menu up to date.' : 'Order a custom item. The DM approves every request.'} />
-      {dm && <MenuSetup cid={cid} menu={menu} />}
+      {dm && <MenuSetup cid={cid} menu={menu} builtin={data.builtin_menu} />}
       {!menu && !dm && <Section title="Not open yet"><p>The DM hasn’t uploaded a commission menu yet.</p></Section>}
       {menu && menu.rules.length > 0 && (
         <Section title="Rules">
@@ -71,7 +72,7 @@ export default function CommissionsPage() {
   );
 }
 
-function MenuSetup({ cid, menu }: { cid: number; menu: CommissionMenu | null }) {
+function MenuSetup({ cid, menu, builtin }: { cid: number; menu: CommissionMenu | null; builtin: boolean }) {
   const { run, busy, error } = useMutation();
   const url = `/api/campaigns/${cid}/addons/${COMMISSION}/menu`;
   const upload = (f: File) => run(() => {
@@ -86,14 +87,28 @@ function MenuSetup({ cid, menu }: { cid: number; menu: CommissionMenu | null }) 
         <FileButton label="Upload a commission menu" accept=".json,application/json" disabled={busy} onFile={upload}>
           <Icon name="upload" size={18} /> {menu ? 'Replace menu' : 'Upload menu'}
         </FileButton>
+        {!builtin && <button type="button" className="btn" disabled={busy}
+          onClick={() => { if (confirm('Go back to the built-in Spell Forge menu? Your changes to the menu are lost; orders already made are kept.')) void run(() => post(`${url}/builtin`)); }}>Use the built-in menu</button>}
+        {menu && <a className="btn" href={`${url}/download`} download><Icon name="download" size={18} /> Download</a>}
         {menu && <button type="button" className="btn btn-danger" disabled={busy}
           onClick={() => { if (confirm('Remove the commission menu? Orders already made are kept.')) void run(() => del(url)); }}>Remove</button>}
       </>
     }>
       {menu
-        ? <p><strong>{menu.title || 'Untitled menu'}</strong>: {menu.steps.length} steps, {count} options, prices in {menu.currency}.</p>
-        : <p>Upload a commission menu file (<code>commission-menu/1</code> JSON): the steps (base item, material, enchantment…), each option’s cost, days, rarity and effect, and which base items it fits.</p>}
+        ? <p><strong>{menu.title || 'Untitled menu'}</strong>{builtin ? ' (built in)' : ''}: {menu.steps.length} steps, {count} options, prices in {menu.currency}.</p>
+        : (
+          <div className="space-y-2">
+            <p>Upload a commission menu file (<code>commission-menu/1</code> JSON), start a blank menu and add the options here, or go back to the built-in menu.</p>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run(() => post(`${url}/blank`))}>Start a blank menu</button>
+          </div>
+        )}
       <ErrorText>{error}</ErrorText>
+      {menu && (
+        <details className="mt-3">
+          <summary className="btn inline-flex cursor-pointer"><Icon name="edit" size={18} /> Edit the menu: add, change or remove options</summary>
+          <div className="mt-3"><MenuEditor cid={cid} menu={menu} /></div>
+        </details>
+      )}
     </Section>
   );
 }

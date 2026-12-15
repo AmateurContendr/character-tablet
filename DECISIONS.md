@@ -231,6 +231,12 @@
   no menu) has one small About & Legal link. `/about` and `/privacy` open without signing in.
 - CC-BY-4.0 allows attribution "in any reasonable manner"; a credits page in the app's own menu meets that, and the
   AGPL section 13 source offer is the same page.
+- **Built-in Spell Forge menu** (owner's request and confirmation that they wrote it, 2026-12-15): ships in
+  `backend/app/data/addons/item-commission/menu.json` and is a campaign's menu until the DM edits, replaces or
+  removes it (the add-on's settings then hold the campaign's own copy; `"menu": null` means removed). Setting-
+  specific proper names in the owner's original (a dwarf clan, a city, a drow house and deity, and "eladrin") were
+  reworded generically to follow the legal rules. The DM edits the menu in the app; every edit is validated by the
+  same model as an upload, and orders keep their own copy of what was chosen.
 
 ## Create New Campaign page (2026-12-15)
 

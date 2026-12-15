@@ -1,0 +1,2764 @@
+{
+ "schema": "commission-menu/1",
+ "title": "The Spell Forge",
+ "currency": "gp",
+ "rules": [
+  "The Spell Forge may reject requests",
+  "Total Cost = Add costs from each step",
+  "Total Time = Add days from each step",
+  "One enchantment per item from step 3",
+  "Payment is due at time of ordering"
+ ],
+ "rarities": [
+  "Common",
+  "Uncommon",
+  "Rare",
+  "Very Rare",
+  "Legendary"
+ ],
+ "steps": [
+  {
+   "key": "base",
+   "title": "Step 1: Choose item",
+   "required": true,
+   "options": [
+    {
+     "id": "club",
+     "name": "Club",
+     "group": "Simple Melee Weapons",
+     "cost": 1.0,
+     "days": 1,
+     "details": "1d4 B",
+     "properties": "Light",
+     "tags": [
+      "weapon",
+      "melee"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "dagger",
+     "name": "Dagger",
+     "group": "Simple Melee Weapons",
+     "cost": 2.0,
+     "days": 1,
+     "details": "1d4 P",
+     "properties": "Finesse, Light, Thrown 20/60",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon",
+      "thrown"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "greatclub",
+     "name": "Greatclub",
+     "group": "Simple Melee Weapons",
+     "cost": 1.0,
+     "days": 1,
+     "details": "1d8 B",
+     "properties": "Two-Handed",
+     "tags": [
+      "weapon",
+      "melee"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "handaxe",
+     "name": "Handaxe",
+     "group": "Simple Melee Weapons",
+     "cost": 5.0,
+     "days": 1,
+     "details": "1d6 S",
+     "properties": "Light, Thrown 20/60",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon",
+      "thrown"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "javelin",
+     "name": "Javelin",
+     "group": "Simple Melee Weapons",
+     "cost": 1.0,
+     "days": 1,
+     "details": "1d6 P",
+     "properties": "Thrown 30/120",
+     "tags": [
+      "weapon",
+      "melee",
+      "thrown"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "light-hammer",
+     "name": "Light Hammer",
+     "group": "Simple Melee Weapons",
+     "cost": 2.0,
+     "days": 1,
+     "details": "1d4 B",
+     "properties": "Light, Thrown 20/60",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon",
+      "thrown"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "mace",
+     "name": "Mace",
+     "group": "Simple Melee Weapons",
+     "cost": 5.0,
+     "days": 1,
+     "details": "1d6 B",
+     "properties": "",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "quarterstaff",
+     "name": "Quarterstaff",
+     "group": "Simple Melee Weapons",
+     "cost": 1.0,
+     "days": 1,
+     "details": "1d6 B",
+     "properties": "Versatile (1d8)",
+     "tags": [
+      "weapon",
+      "melee"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "sickle",
+     "name": "Sickle",
+     "group": "Simple Melee Weapons",
+     "cost": 1.0,
+     "days": 1,
+     "details": "1d4 S",
+     "properties": "Light",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "spear",
+     "name": "Spear",
+     "group": "Simple Melee Weapons",
+     "cost": 1.0,
+     "days": 1,
+     "details": "1d6 P",
+     "properties": "Thrown 20/60, Versatile (1d8)",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon",
+      "thrown"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "dart-x-5",
+     "name": "Dart x 5",
+     "group": "Simple Ranged Weapons",
+     "cost": 1.0,
+     "days": 1,
+     "details": "1d4 P",
+     "properties": "Finesse, Thrown 20/60",
+     "tags": [
+      "weapon",
+      "ranged",
+      "thrown"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "light-crossbow",
+     "name": "Light Crossbow",
+     "group": "Simple Ranged Weapons",
+     "cost": 25.0,
+     "days": 1,
+     "details": "1d8 P",
+     "properties": "Ammo 80/320, Loading, Two-Handed",
+     "tags": [
+      "weapon",
+      "ranged"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "shortbow",
+     "name": "Shortbow",
+     "group": "Simple Ranged Weapons",
+     "cost": 25.0,
+     "days": 1,
+     "details": "1d6 P",
+     "properties": "Ammo 80/320, Two-Handed",
+     "tags": [
+      "weapon",
+      "ranged"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "sling",
+     "name": "Sling",
+     "group": "Simple Ranged Weapons",
+     "cost": 1.0,
+     "days": 1,
+     "details": "1d4 B",
+     "properties": "Ammo 30/120",
+     "tags": [
+      "weapon",
+      "ranged"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "battleaxe",
+     "name": "Battleaxe",
+     "group": "Martial Melee Weapons",
+     "cost": 10.0,
+     "days": 1,
+     "details": "1d8 S",
+     "properties": "Versatile (1d10)",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "flail",
+     "name": "Flail",
+     "group": "Martial Melee Weapons",
+     "cost": 10.0,
+     "days": 1,
+     "details": "1d8 B",
+     "properties": "",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "glaive",
+     "name": "Glaive",
+     "group": "Martial Melee Weapons",
+     "cost": 20.0,
+     "days": 1,
+     "details": "1d10 S",
+     "properties": "Heavy, Reach, Two-Handed",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon",
+      "reach"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "greataxe",
+     "name": "Greataxe",
+     "group": "Martial Melee Weapons",
+     "cost": 30.0,
+     "days": 1,
+     "details": "1d12 S",
+     "properties": "Heavy, Two-Handed",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "greatsword",
+     "name": "Greatsword",
+     "group": "Martial Melee Weapons",
+     "cost": 50.0,
+     "days": 2,
+     "details": "2d6 S",
+     "properties": "Heavy, Two-Handed",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "halberd",
+     "name": "Halberd",
+     "group": "Martial Melee Weapons",
+     "cost": 20.0,
+     "days": 1,
+     "details": "1d10 S",
+     "properties": "Heavy, Reach, Two-Handed",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon",
+      "reach"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "lance",
+     "name": "Lance",
+     "group": "Martial Melee Weapons",
+     "cost": 10.0,
+     "days": 1,
+     "details": "1d10 P",
+     "properties": "Heavy, Reach, 2H unless mounted",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon",
+      "reach"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "longsword",
+     "name": "Longsword",
+     "group": "Martial Melee Weapons",
+     "cost": 15.0,
+     "days": 1,
+     "details": "1d8 S",
+     "properties": "Versatile (1d10)",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "maul",
+     "name": "Maul",
+     "group": "Martial Melee Weapons",
+     "cost": 10.0,
+     "days": 1,
+     "details": "2d6 B",
+     "properties": "Heavy, Two-Handed",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "morningstar",
+     "name": "Morningstar",
+     "group": "Martial Melee Weapons",
+     "cost": 15.0,
+     "days": 1,
+     "details": "1d8 P",
+     "properties": "",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "pike",
+     "name": "Pike",
+     "group": "Martial Melee Weapons",
+     "cost": 5.0,
+     "days": 1,
+     "details": "1d10 P",
+     "properties": "Heavy, Reach, Two-Handed",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon",
+      "reach"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "rapier",
+     "name": "Rapier",
+     "group": "Martial Melee Weapons",
+     "cost": 25.0,
+     "days": 1,
+     "details": "1d8 P",
+     "properties": "Finesse",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "scimitar",
+     "name": "Scimitar",
+     "group": "Martial Melee Weapons",
+     "cost": 25.0,
+     "days": 1,
+     "details": "1d6 S",
+     "properties": "Finesse, Light",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "shortsword",
+     "name": "Shortsword",
+     "group": "Martial Melee Weapons",
+     "cost": 10.0,
+     "days": 1,
+     "details": "1d6 P",
+     "properties": "Finesse, Light",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "trident",
+     "name": "Trident",
+     "group": "Martial Melee Weapons",
+     "cost": 5.0,
+     "days": 1,
+     "details": "1d8 P",
+     "properties": "Thrown 20/60, Versatile (1d10)",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon",
+      "thrown"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "warhammer",
+     "name": "Warhammer",
+     "group": "Martial Melee Weapons",
+     "cost": 15.0,
+     "days": 1,
+     "details": "1d8 B",
+     "properties": "Versatile (1d10)",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "war-pick",
+     "name": "War Pick",
+     "group": "Martial Melee Weapons",
+     "cost": 5.0,
+     "days": 1,
+     "details": "1d8 P",
+     "properties": "Versatile (1d10)",
+     "tags": [
+      "weapon",
+      "melee",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "whip",
+     "name": "Whip",
+     "group": "Martial Melee Weapons",
+     "cost": 2.0,
+     "days": 1,
+     "details": "1d4 S",
+     "properties": "Finesse, Reach",
+     "tags": [
+      "weapon",
+      "melee",
+      "reach",
+      "whip"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "blowgun",
+     "name": "Blowgun",
+     "group": "Martial Ranged Weapons",
+     "cost": 10.0,
+     "days": 1,
+     "details": "1P",
+     "properties": "Ammo 25/100, Loading",
+     "tags": [
+      "weapon",
+      "ranged"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "hand-crossbow",
+     "name": "Hand Crossbow",
+     "group": "Martial Ranged Weapons",
+     "cost": 75.0,
+     "days": 3,
+     "details": "1d6 P",
+     "properties": "Ammo 30/120, Light, Loading",
+     "tags": [
+      "weapon",
+      "ranged"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "heavy-crossbow",
+     "name": "Heavy Crossbow",
+     "group": "Martial Ranged Weapons",
+     "cost": 50.0,
+     "days": 2,
+     "details": "1d10 P",
+     "properties": "Ammo 100/400, Heavy, Loading, Two-Handed",
+     "tags": [
+      "weapon",
+      "ranged"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "longbow",
+     "name": "Longbow",
+     "group": "Martial Ranged Weapons",
+     "cost": 50.0,
+     "days": 2,
+     "details": "1d8 P",
+     "properties": "Ammo 150/600, Heavy, Two-Handed",
+     "tags": [
+      "weapon",
+      "ranged"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "musket",
+     "name": "Musket",
+     "group": "Martial Ranged Weapons",
+     "cost": 250.0,
+     "days": 12,
+     "details": "1d12 P",
+     "properties": "Ammo 40/120, Loading, Two-Handed",
+     "tags": [
+      "weapon",
+      "ranged",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "pistol",
+     "name": "Pistol",
+     "group": "Martial Ranged Weapons",
+     "cost": 250.0,
+     "days": 12,
+     "details": "1d10 P",
+     "properties": "Ammo 30/90, Loading",
+     "tags": [
+      "weapon",
+      "ranged",
+      "metal",
+      "metal-weapon"
+     ],
+     "item_type": "weapon"
+    },
+    {
+     "id": "padded-armor",
+     "name": "Padded Armor",
+     "group": "Light Armor",
+     "cost": 5.0,
+     "days": 1,
+     "details": "11 + Dex",
+     "properties": "Stealth Disadv.",
+     "tags": [
+      "armor",
+      "light-armor",
+      "fabric"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "leather-armor",
+     "name": "Leather Armor",
+     "group": "Light Armor",
+     "cost": 10.0,
+     "days": 1,
+     "details": "11 + Dex",
+     "properties": "",
+     "tags": [
+      "armor",
+      "light-armor"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "studded-leather",
+     "name": "Studded Leather",
+     "group": "Light Armor",
+     "cost": 45.0,
+     "days": 2,
+     "details": "12 + Dex",
+     "properties": "",
+     "tags": [
+      "armor",
+      "light-armor"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "hide-armor",
+     "name": "Hide Armor",
+     "group": "Medium Armor",
+     "cost": 40.0,
+     "days": 2,
+     "details": "12 + Dex (max 2)",
+     "properties": "",
+     "tags": [
+      "armor",
+      "medium-armor"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "chain-shirt",
+     "name": "Chain Shirt",
+     "group": "Medium Armor",
+     "cost": 100.0,
+     "days": 5,
+     "details": "13 + Dex (max 2)",
+     "properties": "",
+     "tags": [
+      "armor",
+      "medium-armor",
+      "metal",
+      "metal-armor"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "scale-mail",
+     "name": "Scale Mail",
+     "group": "Medium Armor",
+     "cost": 100.0,
+     "days": 5,
+     "details": "14 + Dex (max 2)",
+     "properties": "Stealth Disadv.",
+     "tags": [
+      "armor",
+      "medium-armor",
+      "metal",
+      "metal-armor"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "breastplate",
+     "name": "Breastplate",
+     "group": "Medium Armor",
+     "cost": 400.0,
+     "days": 20,
+     "details": "14 + Dex (max 2)",
+     "properties": "",
+     "tags": [
+      "armor",
+      "medium-armor",
+      "metal",
+      "metal-armor"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "half-plate",
+     "name": "Half Plate",
+     "group": "Medium Armor",
+     "cost": 750.0,
+     "days": 37,
+     "details": "15 + Dex (max 2)",
+     "properties": "Stealth Disadv.",
+     "tags": [
+      "armor",
+      "medium-armor",
+      "metal",
+      "metal-armor"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "ring-mail",
+     "name": "Ring Mail",
+     "group": "Heavy Armor",
+     "cost": 40.0,
+     "days": 2,
+     "details": "14",
+     "properties": "Stealth Disadv.",
+     "tags": [
+      "armor",
+      "heavy-armor",
+      "metal",
+      "metal-armor"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "chain-mail",
+     "name": "Chain Mail",
+     "group": "Heavy Armor",
+     "cost": 100.0,
+     "days": 5,
+     "details": "16",
+     "properties": "Str 13, Stealth Disadv.",
+     "tags": [
+      "armor",
+      "heavy-armor",
+      "metal",
+      "metal-armor"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "splint-armor",
+     "name": "Splint Armor",
+     "group": "Heavy Armor",
+     "cost": 200.0,
+     "days": 10,
+     "details": "17",
+     "properties": "Str 15, Stealth Disadv.",
+     "tags": [
+      "armor",
+      "heavy-armor",
+      "metal",
+      "metal-armor"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "plate-armor",
+     "name": "Plate Armor",
+     "group": "Heavy Armor",
+     "cost": 1500.0,
+     "days": 75,
+     "details": "18",
+     "properties": "Str 15, Stealth Disadv.",
+     "tags": [
+      "armor",
+      "heavy-armor",
+      "metal",
+      "metal-armor"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "shield",
+     "name": "Shield",
+     "group": "Shield & Accessories",
+     "cost": 100.0,
+     "days": 5,
+     "details": "+2 AC",
+     "properties": "",
+     "tags": [
+      "shield",
+      "armor"
+     ],
+     "item_type": "armor"
+    },
+    {
+     "id": "robe",
+     "name": "Robe",
+     "group": "Shield & Accessories",
+     "cost": 10.0,
+     "days": 1,
+     "details": "Dex",
+     "properties": "Fabric",
+     "tags": [
+      "accessory",
+      "fabric"
+     ],
+     "item_type": "gear"
+    },
+    {
+     "id": "hat",
+     "name": "Hat",
+     "group": "Shield & Accessories",
+     "cost": 10.0,
+     "days": 1,
+     "details": "",
+     "properties": "Fabric",
+     "tags": [
+      "accessory",
+      "fabric"
+     ],
+     "item_type": "gear"
+    },
+    {
+     "id": "circlet",
+     "name": "Circlet",
+     "group": "Shield & Accessories",
+     "cost": 15.0,
+     "days": 2,
+     "details": "",
+     "properties": "Jewelry",
+     "tags": [
+      "accessory",
+      "jewelry"
+     ],
+     "item_type": "gear"
+    },
+    {
+     "id": "ring",
+     "name": "Ring",
+     "group": "Shield & Accessories",
+     "cost": 10.0,
+     "days": 1,
+     "details": "",
+     "properties": "Jewelry",
+     "tags": [
+      "accessory",
+      "jewelry"
+     ],
+     "item_type": "gear"
+    },
+    {
+     "id": "bracelet",
+     "name": "Bracelet",
+     "group": "Shield & Accessories",
+     "cost": 10.0,
+     "days": 1,
+     "details": "",
+     "properties": "Jewelry",
+     "tags": [
+      "accessory",
+      "jewelry"
+     ],
+     "item_type": "gear"
+    },
+    {
+     "id": "pendant",
+     "name": "Pendant",
+     "group": "Shield & Accessories",
+     "cost": 10.0,
+     "days": 1,
+     "details": "",
+     "properties": "Jewelry",
+     "tags": [
+      "accessory",
+      "jewelry"
+     ],
+     "item_type": "gear"
+    }
+   ]
+  },
+  {
+   "key": "material",
+   "title": "Step 2: Pick material",
+   "description": "Materials upgrade the item's base composition. Some are restricted by item type.",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic Materials",
+     "cost": 0,
+     "days": 0,
+     "effect": "No additional effect",
+     "restriction": "",
+     "requires_any": []
+    },
+    {
+     "id": "silver",
+     "name": "Silver",
+     "cost": 100,
+     "days": 0,
+     "effect": "Cosmetic",
+     "restriction": "Jewelry only",
+     "requires_any": [
+      "jewelry"
+     ]
+    },
+    {
+     "id": "gold",
+     "name": "Gold",
+     "cost": 200,
+     "days": 0,
+     "effect": "Cosmetic",
+     "restriction": "Jewelry only",
+     "requires_any": [
+      "jewelry"
+     ]
+    },
+    {
+     "id": "cold-iron",
+     "name": "Cold Iron",
+     "cost": 150,
+     "days": 0,
+     "effect": "Weapons: Attacks count as magical; +1d4 damage vs. fey, demons, and ghasts. Armor: +1 to all spell saving throws.",
+     "restriction": "Metal armor and weapons only",
+     "requires_any": [
+      "metal"
+     ]
+    },
+    {
+     "id": "spider-silk",
+     "name": "Spider Silk",
+     "cost": 250,
+     "days": 0,
+     "effect": "+3 to Stealth checks in dim light or darkness.",
+     "restriction": "Fabric armor only",
+     "requires_any": [
+      "fabric"
+     ]
+    },
+    {
+     "id": "mithral",
+     "name": "Mithral",
+     "cost": 400,
+     "days": 0,
+     "effect": "Armor: No Strength requirement; removes Stealth disadvantage. Weapons: Gains the Finesse property.",
+     "restriction": "Metal armor and weapons only",
+     "requires_any": [
+      "metal"
+     ]
+    },
+    {
+     "id": "adamantine",
+     "name": "Adamantine",
+     "cost": 500,
+     "days": 0,
+     "effect": "Armor: Critical hits against you become normal hits. Weapons: Critical hits against objects deal maximum damage.",
+     "restriction": "Metal weapons only; Medium or Heavy Armor",
+     "requires_any": [
+      "metal-weapon",
+      "medium-armor",
+      "heavy-armor"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "enchantment",
+   "title": "Step 3: Pick enchantment",
+   "description": "One enchantment per item. Ⓐ requires attunement.",
+   "max": 1,
+   "options": [
+    {
+     "id": "weapon-1-improvement",
+     "name": "+1 Improvement",
+     "group": "Weapon · Improved",
+     "cost": 500.0,
+     "days": 10,
+     "rarity": "Uncommon",
+     "effect": "Attack and damage rolls +1",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-2-improvement",
+     "name": "+2 Improvement",
+     "group": "Weapon · Improved",
+     "cost": 3000.0,
+     "days": 20,
+     "rarity": "Rare",
+     "effect": "Attack and damage rolls +2",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-blinding",
+     "name": "Blinding",
+     "group": "Weapon · Control",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "On hit, the target must succeed on a DC 10 Con save or be Blinded until the end of its next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-pushing",
+     "name": "Pushing",
+     "group": "Weapon · Control",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "On hit, the target must succeed on a DC 13 Str save or be pushed up to 10 ft. away.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-slowing",
+     "name": "Slowing",
+     "group": "Weapon · Control",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "On hit, the target's speed is halved until the start of your next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-flickering",
+     "name": "Flickering",
+     "group": "Weapon · Control",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "After a melee hit, teleport up to 10 ft. to an unoccupied space you can see.",
+     "restriction": "Melee only",
+     "requires_any": [
+      "melee"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-halting",
+     "name": "Halting",
+     "group": "Weapon · Control",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, the target must succeed on a DC 15 Str save or its speed becomes 0 until the end of its next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-hooking",
+     "name": "Hooking",
+     "group": "Weapon · Control",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, the target must succeed on a DC 13 Str save or be pulled up to 20 ft. toward you.",
+     "restriction": "Reach, Thrown, or Whip",
+     "requires_any": [
+      "reach",
+      "thrown",
+      "whip"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-isolating",
+     "name": "Isolating",
+     "group": "Weapon · Control",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, the target cannot benefit from Pack Tactics or flanking until the end of its next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-silencing",
+     "name": "Silencing",
+     "group": "Weapon · Control",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, the target cannot cast spells with Verbal components until the end of its next turn (no save).",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-disabling-strike",
+     "name": "Disabling Strike",
+     "group": "Weapon · Control",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, the target must succeed on a DC 15 Con save or cannot take multiattack actions for 2 turns.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-soulnumbing",
+     "name": "Soulnumbing",
+     "group": "Weapon · Control",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, the target must succeed on a DC 15 Con save or lose its bonus action until the end of its next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-terrifying",
+     "name": "Terrifying",
+     "group": "Weapon · Control",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, the target must succeed on a DC 14 Wis save or be Frightened of you until the end of its next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-tripping",
+     "name": "Tripping",
+     "group": "Weapon · Control",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, the target must succeed on a DC 12 Str save or fall Prone.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-closing",
+     "name": "Closing",
+     "group": "Weapon · Control",
+     "cost": 2500.0,
+     "days": 25,
+     "rarity": "Very Rare",
+     "effect": "After a ranged hit, teleport to within 5 ft. of the target.",
+     "restriction": "Ranged only",
+     "requires_any": [
+      "ranged"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-covering",
+     "name": "Covering",
+     "group": "Weapon · Defensive",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Once per turn, grant +2 AC to an adjacent ally until the start of your next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-unbreakable-grip",
+     "name": "Unbreakable Grip",
+     "group": "Weapon · Defensive",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "You cannot be disarmed while wielding this weapon.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-warding",
+     "name": "Warding",
+     "group": "Weapon · Defensive",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "+1 to all saving throws while wielding this weapon.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-elemental-absorption",
+     "name": "Elemental Absorption",
+     "group": "Weapon · Defensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "When you take elemental damage, absorb half; add it as bonus damage on your next hit.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-parrying",
+     "name": "Parrying",
+     "group": "Weapon · Defensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "As a reaction when hit by a melee attack, add your Dex modifier to your AC.",
+     "restriction": "Melee only",
+     "requires_any": [
+      "melee"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-retribution",
+     "name": "Retribution",
+     "group": "Weapon · Defensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "When you take damage from a melee attacker, deal 1d6 of that damage type back to them.",
+     "restriction": "Melee only",
+     "requires_any": [
+      "melee"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-riposte",
+     "name": "Riposte",
+     "group": "Weapon · Defensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "When a melee attacker misses you, use your reaction to make one melee attack against them.",
+     "restriction": "Melee only",
+     "requires_any": [
+      "melee"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-corroding",
+     "name": "Corroding",
+     "group": "Weapon · Elemental",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "On hit: +1d4 Acid damage.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-flaming",
+     "name": "Flaming",
+     "group": "Weapon · Elemental",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "On hit: +1d4 Fire damage.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-freezing",
+     "name": "Freezing",
+     "group": "Weapon · Elemental",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "On hit: +1d4 Cold damage.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-shocking",
+     "name": "Shocking",
+     "group": "Weapon · Elemental",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "On hit: +1d4 Lightning damage.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-thundering",
+     "name": "Thundering",
+     "group": "Weapon · Elemental",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "On hit: +1d4 Thunder damage.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-venomous",
+     "name": "Venomous",
+     "group": "Weapon · Elemental",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "On hit: +1d4 Poison damage.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-razor",
+     "name": "Razor",
+     "group": "Weapon · Offensive",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Weapon deals +1 additional damage on each hit.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-chilling",
+     "name": "Chilling",
+     "group": "Weapon · Offensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, the target's speed is reduced by 10 ft. until the start of your next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-exploiting",
+     "name": "Exploiting",
+     "group": "Weapon · Offensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "When you hit a creature with disadvantage on the roll, deal +1d6 damage.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-exposing",
+     "name": "Exposing",
+     "group": "Weapon · Offensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, the target loses any AC bonus from Dexterity until the start of your next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-giant-killer",
+     "name": "Giant Killer",
+     "group": "Weapon · Offensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Deal +2d6 damage against creatures of Large size or larger.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-keen",
+     "name": "Keen",
+     "group": "Weapon · Offensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Critical hit range increases by 1 (crits on 19-20).",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-predatory",
+     "name": "Predatory",
+     "group": "Weapon · Offensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "While a creature is below half HP, your attacks deal +1d4 damage against it.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-shield-piercing",
+     "name": "Shield Piercing",
+     "group": "Weapon · Offensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Ignore the target's AC bonus from shields.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-vampiric",
+     "name": "Vampiric",
+     "group": "Weapon · Offensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, regain HP equal to half the extra damage dealt (min 1).",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-vicious",
+     "name": "Vicious",
+     "group": "Weapon · Offensive",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On a critical hit, deal an extra 2d6 damage of the weapon's type.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-magic-piercing",
+     "name": "Magic Piercing",
+     "group": "Weapon · Offensive",
+     "cost": 2500.0,
+     "days": 25,
+     "rarity": "Very Rare",
+     "effect": "Your attacks ignore AC granted by Mage Armor, Shield, and Warding Bond spells.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-maximizing",
+     "name": "Maximizing",
+     "group": "Weapon · Offensive",
+     "cost": 2500.0,
+     "days": 25,
+     "rarity": "Very Rare",
+     "effect": "Once per turn, you may maximize one damage die.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-concentration-breaker",
+     "name": "Concentration Breaker",
+     "group": "Weapon · Spellcasting",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "On hit, the target must succeed on a DC 15 Con save to maintain concentration on any spell.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-spellblade",
+     "name": "Spellblade",
+     "group": "Weapon · Spellcasting",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "You may use this weapon as a spellcasting focus.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-arcane-channel",
+     "name": "Arcane Channel",
+     "group": "Weapon · Spellcasting",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "While wielding, your spell save DC increases by 1.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-spell-siphon",
+     "name": "Spell Siphon",
+     "group": "Weapon · Spellcasting",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "When you kill a creature with this weapon, regain a 1st-level spell slot (once per short rest).",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-guardian-s-will",
+     "name": "Guardian's Will",
+     "group": "Weapon · Sustain",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Once per long rest, use your action to stabilize a creature within 5 ft. that has 0 HP.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-inspiring-kill",
+     "name": "Inspiring Kill",
+     "group": "Weapon · Sustain",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "When you kill a creature, allies within 30 ft. regain 1d4 HP.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-lifedrain",
+     "name": "Lifedrain",
+     "group": "Weapon · Sustain",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, regain 1d4 HP.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-last-stand",
+     "name": "Last Stand",
+     "group": "Weapon · Sustain",
+     "cost": 5000.0,
+     "days": 25,
+     "rarity": "Very Rare",
+     "effect": "Once per long rest, when reduced to 0 HP, you immediately drop to 1 HP instead.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-alertness",
+     "name": "Alertness",
+     "group": "Weapon · Utility",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "While wielding, advantage on Perception checks.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-dashing",
+     "name": "Dashing",
+     "group": "Weapon · Utility",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "You may use the Dash action as a bonus action once per turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-detecting",
+     "name": "Detecting",
+     "group": "Weapon · Utility",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "While wielding, cast Detect Magic (no slots) once per short rest.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-intimidating",
+     "name": "Intimidating",
+     "group": "Weapon · Utility",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "While wielding, +3 bonus to Intimidation checks.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-night-eye",
+     "name": "Night Eye",
+     "group": "Weapon · Utility",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "While wielding, you have Darkvision out to 30 ft.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-pathfinding",
+     "name": "Pathfinding",
+     "group": "Weapon · Utility",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "While wielding, you cannot become lost by non-magical means.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-perceptive",
+     "name": "Perceptive",
+     "group": "Weapon · Utility",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "While wielding, passive Perception increases by 5.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-swift",
+     "name": "Swift",
+     "group": "Weapon · Utility",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Movement speed increases by 10 ft. while wielding.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-weapon-of-warning",
+     "name": "Weapon of Warning",
+     "group": "Weapon · Utility",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "You and allies within 30 ft. cannot be surprised. Advantage on Initiative.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": true
+    },
+    {
+     "id": "weapon-enduring",
+     "name": "Enduring",
+     "group": "Weapon · Utility",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "This weapon cannot be destroyed; ignores rust, acid, or magical deterioration.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-momentum",
+     "name": "Momentum",
+     "group": "Weapon · Utility",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "When you move at least 10 ft. before attacking, deal +1d4 damage on the first hit.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-sprinting",
+     "name": "Sprinting",
+     "group": "Weapon · Utility",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Dash as a bonus action and gain +10 ft. of movement on that turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-returning",
+     "name": "Returning",
+     "group": "Weapon · Utility",
+     "cost": 2500.0,
+     "days": 25,
+     "rarity": "Very Rare",
+     "effect": "After throwing, the weapon immediately returns to your hand.",
+     "restriction": "Thrown weapons",
+     "requires_any": [
+      "thrown"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-aberration-hunter",
+     "name": "Aberration Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Psychic damage to aberrations. Crit: aberrations lose damage immunities until end of its next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-beast-hunter",
+     "name": "Beast Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Piercing damage to beasts. Advantage on Survival checks to track beasts.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-celestial-hunter",
+     "name": "Celestial Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Necrotic damage to celestials. Celestials have disadvantage on saves against your spells.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-construct-hunter",
+     "name": "Construct Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Bludgeoning damage to constructs. Critical hits against constructs deal maximum damage.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-dragon-hunter",
+     "name": "Dragon Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Force damage to dragons on each of two consecutive turns. Stacks to 2d6 if both land.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-elemental-hunter",
+     "name": "Elemental Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Force damage to elementals. Crit: elementals must DC 15 Wis save or be banished.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-fey-hunter",
+     "name": "Fey Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Necrotic damage to fey. Fey has disadvantage on three saves of your choice until the end of its next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-fiend-hunter",
+     "name": "Fiend Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Radiant damage to fiends. Crit: fiends are Frightened of you until the end of their next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-giant-hunter",
+     "name": "Giant Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Thunder damage to giants, ettins, and trolls. Crit: giants, ettins, and trolls are knocked Prone.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-monstrosity-hunter",
+     "name": "Monstrosity Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Poison damage to monstrosities. Crit: monstrosities are Blinded until the end of its next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-ooze-hunter",
+     "name": "Ooze Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Acid damage to oozes. Crit: oozes lose nonmagical resistances and immunities until end of its next turn.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-plant-hunter",
+     "name": "Plant Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Fire damage to plants. Advantage on checks vs. plant terrain; move through it freely.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "weapon-undead-hunter",
+     "name": "Undead Hunter",
+     "group": "Weapon · Hunter",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "On hit, +1d6 Radiant damage to undead. Crit: undead with 25 HP or fewer are instantly destroyed.",
+     "restriction": "Weapons",
+     "requires_any": [
+      "weapon"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-evasive",
+     "name": "Evasive",
+     "group": "Armor · General",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Once per day, when you fail a Dex save, you may succeed instead.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": true
+    },
+    {
+     "id": "armor-glamered",
+     "name": "Glamered",
+     "group": "Armor · General",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Appears as regular non-magical clothing at will.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-gleaming",
+     "name": "Gleaming",
+     "group": "Armor · General",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "This armor never gets dirty or tarnished.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-guardian",
+     "name": "Guardian",
+     "group": "Armor · General",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Reaction: when a creature within 5 ft. is hit, add your Str modifier to their AC.",
+     "restriction": "Shields only",
+     "requires_any": [
+      "shield"
+     ],
+     "attunement": true
+    },
+    {
+     "id": "armor-1-improvement",
+     "name": "+1 Improvement",
+     "group": "Armor · Improved",
+     "cost": 500.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "AC + 1",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-2-improvement",
+     "name": "+2 Improvement",
+     "group": "Armor · Improved",
+     "cost": 3000.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "AC + 2",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-fearless",
+     "name": "Fearless",
+     "group": "Armor · Condition Immunity",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "You cannot be Frightened while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-grounded",
+     "name": "Grounded",
+     "group": "Armor · Condition Immunity",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "You cannot be knocked Prone while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-purified",
+     "name": "Purified",
+     "group": "Armor · Condition Immunity",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "You cannot be Poisoned while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-sighted",
+     "name": "Sighted",
+     "group": "Armor · Condition Immunity",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "You cannot be Blinded while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-resolute",
+     "name": "Resolute",
+     "group": "Armor · Condition Immunity",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "You cannot be Charmed while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-steadfast",
+     "name": "Steadfast",
+     "group": "Armor · Condition Immunity",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "You cannot be Paralyzed while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-unbound",
+     "name": "Unbound",
+     "group": "Armor · Condition Immunity",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "You cannot be Restrained while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-unstoppable",
+     "name": "Unstoppable",
+     "group": "Armor · Condition Immunity",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "You cannot be Stunned while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-swift",
+     "name": "Swift",
+     "group": "Armor · Mobility",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Movement speed increases by 10 ft. while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-night-eye",
+     "name": "Night Eye",
+     "group": "Armor · Perception",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Darkvision out to 30 ft. while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-vigilant",
+     "name": "Vigilant",
+     "group": "Armor · Perception",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "You cannot be surprised while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-stealthy",
+     "name": "Stealthy",
+     "group": "Armor · Perception",
+     "cost": 2500.0,
+     "days": 25,
+     "rarity": "Very Rare",
+     "effect": "Advantage on Stealth checks while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-rebuke",
+     "name": "Rebuke",
+     "group": "Armor · Reactive",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "When hit by a melee attack, the attacker takes 1d4 damage of a type chosen at commission.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-bludgeoning-resistant",
+     "name": "Bludgeoning Resistant",
+     "group": "Armor · Resistance",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Resistance to Bludgeoning damage from nonmagical weapons.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-elemental-ward",
+     "name": "Elemental Ward",
+     "group": "Armor · Resistance",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Resistance to one damage type chosen at commission (fire, cold, lightning, poison, acid, thunder, force, necrotic, radiant, or psychic).",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-piercing-resistant",
+     "name": "Piercing Resistant",
+     "group": "Armor · Resistance",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Resistance to Piercing damage from nonmagical weapons.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-slashing-resistant",
+     "name": "Slashing Resistant",
+     "group": "Armor · Resistance",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Resistance to Slashing damage from nonmagical weapons.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-blade-resistant",
+     "name": "Blade Resistant",
+     "group": "Armor · Resistance",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Resistance to Piercing and Slashing damage from nonmagical weapons.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-projectile-resistant",
+     "name": "Projectile Resistant",
+     "group": "Armor · Resistance",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Resistance to Piercing and Bludgeoning damage from nonmagical weapons.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-storm-resistant",
+     "name": "Storm Resistant",
+     "group": "Armor · Resistance",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Resistance to Lightning and Thunder damage.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-elemental-resistant",
+     "name": "Elemental Resistant",
+     "group": "Armor · Resistance",
+     "cost": 2500.0,
+     "days": 25,
+     "rarity": "Very Rare",
+     "effect": "Resistance to Fire, Cold, and Lightning damage.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-physically-resistant",
+     "name": "Physically Resistant",
+     "group": "Armor · Resistance",
+     "cost": 2500.0,
+     "days": 25,
+     "rarity": "Very Rare",
+     "effect": "Resistance to all physical damage types.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": true
+    },
+    {
+     "id": "armor-fortified",
+     "name": "Fortified",
+     "group": "Armor · Saving Throws",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "+1 bonus to one saving throw of your choice (chosen at commission).",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-bulwark",
+     "name": "Bulwark",
+     "group": "Armor · Saving Throws",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "+2 bonus to one saving throw of your choice (chosen at commission).",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-ironclad",
+     "name": "Ironclad",
+     "group": "Armor · Saving Throws",
+     "cost": 2500.0,
+     "days": 25,
+     "rarity": "Very Rare",
+     "effect": "+1 bonus to all saving throws.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-diplomatic",
+     "name": "Diplomatic",
+     "group": "Armor · Social",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "+3 bonus to Persuasion checks while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-imposing",
+     "name": "Imposing",
+     "group": "Armor · Social",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "+3 bonus to Intimidation checks while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-fortifying",
+     "name": "Fortifying",
+     "group": "Armor · Sustain",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Your HP maximum increases by your proficiency bonus while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-deathward",
+     "name": "Deathward",
+     "group": "Armor · Sustain",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Advantage on death saving throws while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-regenerating",
+     "name": "Regenerating",
+     "group": "Armor · Sustain",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Regain 1 HP at the start of each of your turns if you have at least 1 HP.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-survivalist",
+     "name": "Survivalist",
+     "group": "Armor · Utility",
+     "cost": 300.0,
+     "days": 2,
+     "rarity": "Uncommon",
+     "effect": "Advantage on Survival checks while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-courageous",
+     "name": "Courageous",
+     "group": "Armor · Aura",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Allies within 10 ft. cannot be Frightened while you wear this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-cantrip-infused-utility",
+     "name": "Cantrip Infused (Utility)",
+     "group": "Armor · Spellcasting",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Cast one utility cantrip at will, chosen at commission (Prestidigitation, Mage Hand, etc.).",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-spellweave",
+     "name": "Spellweave",
+     "group": "Armor · Spellcasting",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Your spell attack rolls increase by 1 while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-arcane-channel",
+     "name": "Arcane Channel",
+     "group": "Armor · Spellcasting",
+     "cost": 2500.0,
+     "days": 25,
+     "rarity": "Very Rare",
+     "effect": "Your spell save DC increases by 1 while wearing this armor.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-cantrip-infused-damage",
+     "name": "Cantrip Infused (Damage)",
+     "group": "Armor · Spellcasting",
+     "cost": 2500.0,
+     "days": 25,
+     "rarity": "Very Rare",
+     "effect": "Cast one damage cantrip at will, chosen at commission (Fire Bolt, Eldritch Blast, etc.).",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-focused",
+     "name": "Focused",
+     "group": "Armor · Spellcasting",
+     "cost": 2500.0,
+     "days": 25,
+     "rarity": "Very Rare",
+     "effect": "Advantage on Constitution saves to maintain concentration.",
+     "restriction": "Armor and shields",
+     "requires_any": [
+      "armor",
+      "shield"
+     ],
+     "attunement": false
+    },
+    {
+     "id": "armor-sentinel",
+     "name": "Sentinel",
+     "group": "Armor · Shield",
+     "cost": 1500.0,
+     "days": 10,
+     "rarity": "Rare",
+     "effect": "Advantage on Perception checks and Initiative rolls.",
+     "restriction": "Shields only",
+     "requires_any": [
+      "shield"
+     ],
+     "attunement": true
+    },
+    {
+     "id": "armor-spellguard",
+     "name": "Spellguard",
+     "group": "Armor · Shield",
+     "cost": 15000.0,
+     "days": 50,
+     "rarity": "Legendary",
+     "effect": "Advantage on saves against spells. Spell attacks against you have disadvantage.",
+     "restriction": "Shields only",
+     "requires_any": [
+      "shield"
+     ],
+     "attunement": true
+    }
+   ]
+  },
+  {
+   "key": "improvement",
+   "title": "Step 4: Improvement",
+   "options": [
+    {
+     "id": "plus-1",
+     "name": "+1 Improvement",
+     "cost": 1000,
+     "days": 10,
+     "effect": "Weapons: Attack and damage rolls +1. Armor: AC+1.",
+     "details": "Increases rarity by 1 up to Very Rare.",
+     "rarity_bonus": 1,
+     "rarity_cap": "Very Rare",
+     "requires_any": [
+      "weapon",
+      "armor",
+      "shield"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "detailing",
+   "title": "Step 5: Detailing",
+   "description": "Add cultural style to your item.",
+   "options": [
+    {
+     "id": "plain",
+     "name": "Plain",
+     "cost": 0.0,
+     "days": 0,
+     "details": "No decorative detailing."
+    },
+    {
+     "id": "dwarven",
+     "name": "Dwarven",
+     "cost": 150.0,
+     "days": 10,
+     "details": "Geometric etchings, interlocking knotwork, and runic symbols: the proud craft tradition of the dwarven clans."
+    },
+    {
+     "id": "human",
+     "name": "Human",
+     "cost": 100.0,
+     "days": 2,
+     "details": "Heraldic engravings, flowing scrollwork, and motifs rooted in the craft traditions of human cities."
+    },
+    {
+     "id": "drow",
+     "name": "Drow",
+     "cost": 150.0,
+     "days": 5,
+     "details": "Spiderweb filigree, dark inlays of deep stone and shadow, inspired by the rites of the drow noble houses."
+    }
+   ]
+  }
+ ]
+}

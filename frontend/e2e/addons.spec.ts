@@ -65,6 +65,15 @@ test('add-ons: a player commissions an item, the DM approves it, the player name
   await page.goto('/#/c/1/dm/addons/item-commission');
   await page.getByLabel('Upload a commission menu').setInputFiles({ name: 'menu.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(MENU)) });
   await expect(page.getByText('2 steps, 4 options, prices in gp.')).toBeVisible();
+  // The DM adds an option in the menu editor.
+  await page.getByText('Edit the menu: add, change or remove options').click();
+  await page.locator('summary', { hasText: 'Charm' }).click();
+  await page.getByRole('button', { name: 'Add option' }).first().click();
+  const form = page.getByRole('form', { name: 'New option in Charm' });
+  await form.getByLabel('Name').fill('Sparkly');
+  await form.getByLabel('Cost (gp)').fill('1');
+  await form.getByRole('button', { name: 'Add option' }).click();
+  await expect(page.getByText('2 steps, 5 options, prices in gp.')).toBeVisible();
 
   await previewPlayer(page, 'Hollis Underbough');
   const menu = await openSideMenu(page);
@@ -72,6 +81,7 @@ test('add-ons: a player commissions an item, the DM approves it, the player name
   await page.getByLabel('Choose item').selectOption('scarf');
   // A restricted option doesn't fit a scarf, so players can't pick it.
   await expect(page.getByLabel('Charm').locator('option', { hasText: 'Mirror-bright' })).toHaveCount(0);
+  await expect(page.getByLabel('Charm').locator('option', { hasText: 'Sparkly' })).toHaveCount(1);
   await page.getByLabel('Charm').selectOption('warm');
   await expect(page.getByText('Total: 8 gp · 3 days')).toBeVisible();
   const name = `Cosy Scarf ${Date.now()}`;

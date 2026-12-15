@@ -18,7 +18,7 @@ export type Tracker = {
 export type MenuOption = {
   id: string; name: string; group: string; cost: number; days: number; rarity: string; details: string;
   properties: string; effect: string; restriction: string; requires_any: string[]; excludes: string[]; tags: string[];
-  attunement: boolean;
+  attunement: boolean; item_type: string; rarity_bonus: number; rarity_cap: string;
 };
 export type MenuStep = { key: string; title: string; description: string; required: boolean; max: number; options: MenuOption[] };
 export type CommissionMenu = { title: string; currency: string; rules: string[]; rarities: string[]; steps: MenuStep[] };
@@ -38,7 +38,7 @@ export type Commission = {
   total_days: number; rarity: string; requires_attunement: boolean; dm_note: string; charged: boolean;
   item_id: number | null; item_name: string; created_at: string | null;
 };
-export type CommissionView = { title: string; menu: CommissionMenu | null; commissions: Commission[] };
+export type CommissionView = { title: string; menu: CommissionMenu | null; builtin_menu: boolean; commissions: Commission[] };
 
 export const TRACKER = 'shard-tracker';
 export const COMMISSION = 'item-commission';
