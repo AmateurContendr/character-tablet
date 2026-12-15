@@ -16,16 +16,18 @@ test('campaign list shows the sample campaign; SRD attribution and source link a
   await expect(page.getByRole('contentinfo')).toHaveCount(0);
   await expect(page.getByText('System Reference Document 5.2.1')).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Source code/ })).toHaveCount(0);
-  // About & Legal is in the side menu and carries the attribution, the AGPL source link and Privacy.
+  // About & Legal (with Privacy on the same page) is one quiet link at the bottom of the vertical menu.
   const menu = await openSideMenu(page);
-  // About & Legal and Privacy are the last links in the vertical menu.
-  await expect(menu.getByRole('navigation', { name: 'About this app' }).getByRole('link')).toHaveText([/About & Legal/, /Privacy/]);
+  await expect(menu.getByRole('navigation', { name: 'About this app' }).getByRole('link')).toHaveText(['About & Legal']);
   await menu.getByRole('link', { name: /About & Legal/ }).click();
   await expect(page.getByText('System Reference Document 5.2.1').first()).toBeVisible();
   await expect(page.getByText('System Reference Document 5.1').first()).toBeVisible();
   const legal = page.getByRole('navigation', { name: 'Legal' });
   await expect(legal.getByRole('link', { name: 'Source code (AGPL-3.0)' })).toBeVisible();
   await expect(legal.getByRole('link', { name: 'Privacy' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Privacy', level: 2 })).toBeVisible();
+  await page.goto('/#/privacy'); // the old address opens the same page
+  await expect(page).toHaveURL(/#\/about$/);
   expect(errors).toEqual([]);
 });
 
@@ -74,10 +76,11 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await page.getByRole('tab', { name: 'Food' }).click();
   await expect(page.getByRole('list', { name: 'Food' })).toContainText('Rations');
   // The side menu (desktop): the campaign (to its Campaign page), Combat, Scrying, Add-ons, then Account settings,
-  // About & Legal and Privacy at the bottom. No "Campaign" heading and no Campaign Library link. It collapses.
+  // About & Legal at the bottom; the DM's Add-ons page sits just above the Account settings divider. No "Campaign"
+  // heading and no Campaign Library link. It collapses.
   const side = page.getByRole('complementary', { name: 'Account' });
   if (await side.isVisible()) {
-    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /^Combat/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/, /Privacy/]);
+    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /^Combat/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/]);
     await expect(side.getByRole('heading', { name: 'Campaign', exact: true })).toHaveCount(0);
     await expect(side.getByText('Signed in as')).toHaveCount(0);
     await side.getByRole('button', { name: 'Collapse the side menu' }).click();

@@ -28,8 +28,9 @@ function MenuLink({ to, icon, label, sub, wide, tone, active, onGo }: {
 
 /**
  * The vertical menu: the campaign you're in (its name opens the Campaign page for a DM, with View All Campaigns;
- * your character for a player), Combat (DM or player), Scrying for a DM, View All Campaigns for players, Add-ons, and pinned to
- * the bottom Account settings, About & Legal (SRD attribution, licenses, the AGPL source-code link) and Privacy.
+ * your character for a player), Combat (DM or player), Scrying for a DM, View All Campaigns for players, switched-on add-ons,
+ * and pinned to the bottom the DM's Add-ons page, Account settings and a quiet About & Legal link (SRD attribution,
+ * licenses, the AGPL source-code link and privacy).
  * There is no page footer.
  */
 export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?: Tone; onGo?: () => void }) {
@@ -65,27 +66,32 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
           <MenuLink to="/campaigns/all" icon="library" label="View All Campaigns" wide={wide} tone={tone} onGo={onGo} active={path === '/campaigns/all'} />
         )}
       </nav>
-      {mine && (isDmOf || addons.length > 0) && (
+      {mine && addons.length > 0 && (
         <nav aria-label="Add-ons" className={`mt-2 flex flex-col gap-1 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
           {wide && <h2 className={`px-3 text-sm font-bold uppercase tracking-wide ${soft}`}>Add-ons</h2>}
           {addons.map((a) => {
             const to = viewPid ? `/c/${mine.id}/p/${viewPid}/addons/${a.key}` : `/c/${mine.id}/dm/addons/${a.key}`;
             return <MenuLink key={a.key} to={to} icon={a.icon} label={a.title} wide={wide} tone={tone} onGo={onGo} active={path === to || path.startsWith(`${to}/`)} />;
           })}
-          {isDmOf && !viewPid && (
-            <MenuLink to={`/c/${mine.id}/dm/addons`} icon="puzzle" label="Add-ons" sub="Browse and switch on tools" wide={wide} tone={tone} onGo={onGo}
-              active={path === `/c/${mine.id}/dm/addons`} />
-          )}
         </nav>
       )}
-      {/* Pinned to the very bottom (the app has no page footer): Account settings, then About & Legal and Privacy. */}
-      <div className={`mt-auto border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
-        <MenuLink to="/account" icon="cog" label="Account settings" wide={wide} tone={tone} onGo={onGo} active={path === '/account'} />
+      {/* Pinned to the bottom (the app has no page footer): the DM's Add-ons page, then a divider, Account settings,
+          and last a small, quiet About & Legal link (credits, licenses, source code and privacy). */}
+      <div className="mt-auto flex flex-col gap-1 pt-2">
+        {mine && isDmOf && !viewPid && (
+          <MenuLink to={`/c/${mine.id}/dm/addons`} icon="puzzle" label="Add-ons" sub="Browse and switch on tools" wide={wide} tone={tone} onGo={onGo}
+            active={path === `/c/${mine.id}/dm/addons`} />
+        )}
+        <div className={`border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
+          <MenuLink to="/account" icon="cog" label="Account settings" wide={wide} tone={tone} onGo={onGo} active={path === '/account'} />
+        </div>
+        <nav aria-label="About this app">
+          <Link to="/about" onClick={onGo} aria-current={path === '/about' ? 'page' : undefined} title="About & Legal" aria-label={wide ? undefined : 'About & Legal'}
+            className={`flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-xs underline-offset-2 hover:underline ${soft}`}>
+            {wide ? 'About & Legal' : <Icon name="info" size={16} />}
+          </Link>
+        </nav>
       </div>
-      <nav aria-label="About this app" className="flex flex-col gap-1">
-        <MenuLink to="/about" icon="info" label="About & Legal" sub="Credits, licenses, source code" wide={wide} tone={tone} onGo={onGo} active={path === '/about'} />
-        <MenuLink to="/privacy" icon="shield" label="Privacy" wide={wide} tone={tone} onGo={onGo} active={path === '/privacy'} />
-      </nav>
     </>
   );
 }

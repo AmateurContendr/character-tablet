@@ -307,3 +307,6 @@
   (the SRD budget counts characters). Creature XP is the stat block's own value; an NPC without one uses the XP
   of SRD stat blocks with its CR.
 
+- **Bottom of the vertical menu (owner, 2026-12-15)**: the DM's Add-ons page sits just above the divider before
+  Account settings (switched-on add-ons keep their own entries higher up). Privacy is merged into About & Legal, which
+  is a small, quiet text link with no subtitle at the very bottom; `/privacy` redirects to it.
