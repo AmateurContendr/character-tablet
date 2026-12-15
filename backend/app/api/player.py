@@ -13,8 +13,9 @@ from app.api import dm
 from app.api.deps import get_or_404
 from app.auth.deps import require_player_view
 from app.db import get_session
+from app.domain import combat
 from app.models import NPC, Campaign, Encounter, Item, Location, LoreDocument, Map, Participant, Player, PlayerNpcNote
-from app.services import notify, views
+from app.services import encounter_log, notify, views
 
 router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}", dependencies=[Depends(require_player_view)])
 DB = Depends(get_session)
@@ -308,3 +309,23 @@ def my_lore(cid: int, pid: int, db: Session = DB):
     me(db, cid, pid)
     rows = db.scalars(select(LoreDocument).where(LoreDocument.campaign_id == cid).order_by(LoreDocument.title))
     return [_lore_view(d) for d in rows if pid in (d.shared_with or [])]
+
+
+@router.post("/encounters/{eid}/end-turn")
+def end_my_turn(cid: int, pid: int, eid: int, db: Session = DB):
+    """End your own turn: only while the encounter runs and it is your character's turn (the DM can always move
+    the turn on). Returns your combat view."""
+    p = me(db, cid, pid)
+    e = db.get(Encounter, eid)
+    if e is None or e.campaign_id != cid or not any(x.creature_id == pid for x in e.participants):
+        raise HTTPException(404, "Not found")
+    order = views.ordered_participants(e)
+    if e.status != "active" or not order or order[e.turn_index].creature_id != pid:
+        raise HTTPException(409, "It is not your turn")
+    encounter_log.log(db, e, "turn_end", p)
+    before = e.round
+    e.turn_index, e.round = combat.advance(e.turn_index, e.round, len(order), 1)
+    if e.round > before:
+        encounter_log.log(db, e, "round")
+    db.commit()
+    return views.encounter_player(db, e, pid)

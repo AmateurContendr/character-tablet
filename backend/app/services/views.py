@@ -25,6 +25,7 @@ from app.models import (
     Item,
     Location,
     Map,
+    Participant,
     Pin,
     Player,
     PlayerNpcNote,
@@ -122,6 +123,7 @@ def creature_dm(db: Session, c: Creature, full: bool = True) -> dict[str, Any]:
     d = columns(c)
     derived = derived_for(c)
     d["derived"] = derived.as_dict()
+    d["derived"]["initiative_bonus"] = initiative_modifier(c)
     d["attacks"] = [
         {
             **a,
@@ -245,9 +247,42 @@ def player_sheet(db: Session, p: Player) -> dict[str, Any]:
     return d
 
 
+def initiative_modifier(c: Creature) -> int:
+    """The creature's Initiative modifier: the printed one for an NPC made from a stat block (SRD 5.2.1 creatures,
+    `initiative_bonus` in the snapshot, or a content pack's), else its Dexterity check modifier (rules.derive)."""
+    if isinstance(c, NPC) and c.statblock_key:
+        sb = catalog.creatures().get(c.statblock_key)
+        if sb and sb.get("initiative_bonus") is not None:
+            return int(sb["initiative_bonus"])
+    return derived_for(c).initiative_bonus
+
+
+def side_of(p: Participant) -> str:
+    if p.side in ("friendly", "enemy"):
+        return p.side
+    c = p.creature
+    return "friendly" if c.kind == "player" or (isinstance(c, NPC) and c.disposition == "friendly") else "enemy"
+
+
+def _entries(e: Encounter) -> list[combat.InitiativeEntry]:
+    return [
+        combat.InitiativeEntry(p.id, p.initiative, p.tiebreak or 0, p.creature.kind == "player") for p in e.participants
+    ]
+
+
+def ordered_participants(e: Encounter):
+    by_id = {p.id: p for p in e.participants}
+    return [by_id[i] for i in combat.turn_order(_entries(e), e.manual_order)]
+
+
+def out_of_place_ids(e: Encounter, order: list[Participant]) -> set[int]:
+    return combat.out_of_place([p.id for p in order], {p.id: p.initiative for p in order}, e.moved or [])
+
+
 def encounter_dm(db: Session, e: Encounter) -> dict[str, Any]:
     d = columns(e)
     order = ordered_participants(e)
+    starred = out_of_place_ids(e, order)
     parts = []
     for i, part in enumerate(order):
         c = part.creature
@@ -256,18 +291,16 @@ def encounter_dm(db: Session, e: Encounter) -> dict[str, Any]:
                 **columns(part),
                 "creature": creature_dm(db, c, full=False),
                 "kind": c.kind,
+                "side": side_of(part),
+                "initiative_modifier": initiative_modifier(c),
+                "out_of_place": part.id in starred,
                 "is_current": e.status == "active" and i == e.turn_index,
             }
         )
     d["participants"] = parts
+    d["hand_ordered"] = bool(e.manual_order)
     d["current_participant_id"] = order[e.turn_index].id if e.status == "active" and order else None
     return d
-
-
-def ordered_participants(e: Encounter):
-    by_id = {p.id: p for p in e.participants}
-    ids = combat.initiative_order(combat.InitiativeEntry(p.id, p.initiative, p.tiebreak) for p in e.participants)
-    return [by_id[i] for i in ids]
 
 
 def _event_text(ev: EncounterEvent, numbers: bool, hp: bool) -> str | None:
@@ -299,6 +332,8 @@ def _event_text(ev: EncounterEvent, numbers: bool, hp: bool) -> str | None:
             return f"{who} joins the encounter"
         case "left":
             return f"{who} leaves the encounter"
+        case "turn_end":
+            return f"{who} ends their turn"
     return None
 
 
@@ -349,6 +384,7 @@ def encounter_player(db: Session, e: Encounter, player_id: int) -> dict[str, Any
     order = ordered_participants(e)
     current = order[e.turn_index] if e.status == "active" and order else None
     visible = [p for p in order if p.visible_to_players or p.creature_id == player_id]
+    starred = out_of_place_ids(e, order)
     return {
         "id": e.id,
         "name": e.name,
@@ -360,6 +396,8 @@ def encounter_player(db: Session, e: Encounter, player_id: int) -> dict[str, Any
                 "name": p.creature.name,
                 "kind": p.creature.kind,
                 "initiative": p.initiative,
+                "side": side_of(p),
+                "out_of_place": p.id in starred,
                 "is_me": p.creature_id == player_id,
                 "is_current": current is not None and p.id == current.id,
             }

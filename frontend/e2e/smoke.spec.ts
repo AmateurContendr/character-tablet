@@ -209,6 +209,43 @@ test('DM combat: start the current encounter, apply damage, end it and find it i
   await expect(page.getByRole('heading', { name: 'Ambush at the Hollow Well' })).toBeVisible();
 });
 
+test('Initiative: enter rolls for the party, one roll for all NPCs, drag a combatant out of order', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/c/1/dm');
+  await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
+  await expect(page.getByRole('heading', { name: 'Current encounter' })).toBeVisible();
+  await page.getByRole('button', { name: 'Set Initiative…' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Set Initiative' });
+  await sheet.getByRole('button', { name: /Enter rolls/ }).click();
+  let first = true;
+  for (let i = 0; i < 20; i++) {
+    const q = sheet.getByLabel(/roll for Initiative\?$/);
+    if (await q.isVisible()) {
+      await q.fill(first ? '20' : '5');
+      first = false;
+      await sheet.getByRole('button', { name: 'Next' }).click();
+      continue;
+    }
+    await sheet.getByText('One roll for all NPCs').click();
+    await sheet.getByRole('button', { name: 'Next' }).click();
+    await sheet.getByLabel('The d20 you rolled for all NPCs').fill('12');
+    await sheet.getByRole('button', { name: 'Set turn order' }).click();
+    break;
+  }
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('list', { name: 'Enemies combatants' })).toBeVisible();
+  const order = page.getByRole('list', { name: 'Initiative order' });
+  const rows = order.locator(':scope > li');
+  const lastName = (await rows.last().locator('strong').first().innerText()).replace(/^▶ /, '');
+  // Drag the last combatant to the top: it is marked with * (placed out of Initiative order).
+  await rows.last().getByRole('button', { name: /^Drag / }).dragTo(rows.first().getByRole('button', { name: /^Drag / }), { targetPosition: { x: 5, y: 2 } });
+  await expect(rows.first()).toContainText(lastName);
+  await expect(rows.first()).toContainText('placed out of Initiative order');
+  await page.getByRole('button', { name: 'Back to Initiative order' }).click();
+  await expect(rows.first()).not.toContainText(lastName);
+  await expect(page.getByText('placed out of Initiative order')).toHaveCount(0);
+});
+
 test('Player views: DM opens a player view from the home page and never sees unmet NPCs or DM secrets', async ({ page }) => {
   await signIn(page);
   await previewPlayer(page, 'Hollis Underbough');

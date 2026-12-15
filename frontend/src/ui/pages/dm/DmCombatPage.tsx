@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Creature, Encounter, EncounterLog, Npc, Player } from '@/api/types';
 import { ConcentrationControl, ConditionPicker, HpControls, StatblockView } from '@/ui/components/combat';
 import { ErrorText, HpBar, KeyStats, Loading, Section } from '@/ui/components/common';
+import { InitiativeSetup, OutOfPlaceMark, SidesSummary, TurnOrderList } from '@/ui/components/initiative';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 
@@ -135,6 +136,7 @@ function Tracker({ enc }: { enc: Encounter }) {
   const { run, busy, error } = useMutation();
   const npcs = useQuery<Npc[]>(`/api/campaigns/${enc.campaign_id}/npcs`).data ?? [];
   const players = useQuery<Player[]>(`/api/campaigns/${enc.campaign_id}/players`).data ?? [];
+  const [setup, setSetup] = useState(false);
   const inIt = new Set(enc.participants.map((p) => p.creature_id));
   const addable: Creature[] = [...players, ...npcs].filter((c) => !inIt.has(c.id));
   return (
@@ -151,9 +153,15 @@ function Tracker({ enc }: { enc: Encounter }) {
         )}
       </div>
       <ErrorText>{error}</ErrorText>
-      <ol className="space-y-2" aria-label="Initiative order">
-        {enc.participants.map((p) => <ParticipantRow key={p.id} p={p} />)}
-      </ol>
+      <SidesSummary enc={enc} />
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 className="mr-auto font-semibold">Turn order</h4>
+        {enc.participants.some((p) => p.out_of_place) && <span className="text-sm text-ink-soft"><span className="font-bold text-warn">*</span> placed out of Initiative order</span>}
+        {enc.hand_ordered && <button className="btn" disabled={busy} onClick={() => run(() => del(`/api/encounters/${enc.id}/order`))}>Back to Initiative order</button>}
+        <button className="btn btn-primary" disabled={!enc.participants.length} onClick={() => setSetup(true)}>Set Initiative…</button>
+      </div>
+      <InitiativeSetup key={enc.id} enc={enc} open={setup} onClose={() => setSetup(false)} />
+      <TurnOrderList enc={enc} renderRow={(p, handle) => <ParticipantRow key={`${p.id}-${p.initiative}`} p={p} handle={handle} />} />
       {addable.length > 0 && (
         <div className="flex flex-wrap items-end gap-2">
           <div>
@@ -170,14 +178,15 @@ function Tracker({ enc }: { enc: Encounter }) {
   );
 }
 
-function ParticipantRow({ p }: { p: Encounter['participants'][number] }) {
+function ParticipantRow({ p, handle }: { p: Encounter['participants'][number]; handle: ReactNode }) {
   const c = p.creature;
   const { run, error } = useMutation();
   const [init, setInit] = useState(p.initiative == null ? '' : String(p.initiative));
   const base = `/api/creatures/${c.id}`;
   return (
-    <li className={`rounded-lg border p-2 ${p.is_current ? 'border-2 border-accent bg-paper-2/60' : 'border-rule'}`} aria-current={p.is_current ? 'step' : undefined}>
+    <div className={`rounded-lg border p-2 ${p.is_current ? 'border-2 border-accent bg-paper-2/60' : 'border-rule'}`} aria-current={p.is_current ? 'step' : undefined}>
       <div className="flex flex-wrap items-center gap-2">
+        {handle}
         <form onSubmit={(e) => { e.preventDefault(); void run(() => patch(`/api/participants/${p.id}`, { initiative: init === '' ? null : Number(init) })); }}>
           <label className="sr-only" htmlFor={`init-${p.id}`}>Initiative for {c.name}</label>
           <input id={`init-${p.id}`} className="field w-16 text-center font-bold" inputMode="numeric" placeholder="Init" value={init}
@@ -185,11 +194,17 @@ function ParticipantRow({ p }: { p: Encounter['participants'][number] }) {
         </form>
         <div className="min-w-[8rem] flex-1">
           <div className="flex flex-wrap items-baseline gap-2">
-            <strong>{p.is_current && '▶ '}{c.name}</strong>
+            <strong>{p.is_current && '▶ '}{c.name}<OutOfPlaceMark show={p.out_of_place} /></strong>
+            {p.roll != null && <span className="text-sm text-ink-soft">rolled {p.roll}</span>}
             <span className="text-sm text-ink-soft">{c.kind === 'npc' ? `NPC · CR ${(c as Npc).challenge_rating}` : 'PC'} · AC {c.armor_class} · PP {c.derived.passive_perception}{c.derived.spell_save_dc ? ` · DC ${c.derived.spell_save_dc}` : ''}</span>
           </div>
           <HpBar c={c} compact />
         </div>
+        <label className="sr-only" htmlFor={`side-${p.id}`}>Side for {c.name}</label>
+        <select id={`side-${p.id}`} className="field w-auto" value={p.side} onChange={(e) => run(() => patch(`/api/participants/${p.id}`, { side: e.target.value }))}>
+          <option value="friendly">Friendly</option>
+          <option value="enemy">Enemy</option>
+        </select>
         <label className="chip min-h-[44px]" title="Show this creature in the players' initiative list">
           <input type="checkbox" checked={p.visible_to_players} onChange={(e) => run(() => patch(`/api/participants/${p.id}`, { visible_to_players: e.target.checked }))} />
           Players see
@@ -208,7 +223,7 @@ function ParticipantRow({ p }: { p: Encounter['participants'][number] }) {
         </details>
       )}
       <ErrorText>{error}</ErrorText>
-    </li>
+    </div>
   );
 }
 

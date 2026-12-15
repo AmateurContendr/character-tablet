@@ -49,7 +49,8 @@ done and what is next.
 - Sign-in is magic links only (`app/auth/`): hashed single-use tokens, HttpOnly session cookie, and the
   `X-Character-Tablet` header on unsafe requests. Every campaign route checks membership through the router-level
   dependencies `require_dm` / `require_player_view`; never add a campaign route without one.
-- Never build: dice rolling, virtual tabletop, roleplay/AI chat.
+- Never build: dice rolling (dice are rolled at the table; the only randomness allowed is shuffling NPCs whose
+  Initiative ties, the owner's decision), roleplay/AI chat.
 - Touch targets ≥ 44px, no hover-only interactions, WCAG AA contrast, semantic HTML.
 
 ## Commands

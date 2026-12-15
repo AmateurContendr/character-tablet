@@ -195,12 +195,20 @@ export interface Transaction {
 export interface Participant {
   id: number; encounter_id: number; creature_id: number; initiative: number | null; tiebreak: number;
   visible_to_players: boolean; creature: Creature; kind: 'player' | 'npc'; is_current: boolean;
+  /** The d20 told at the table, when Initiative was entered as a roll. */
+  roll: number | null;
+  side: Side; initiative_modifier: number;
+  /** Moved by hand to a place its Initiative would not give it (shown with *). */
+  out_of_place: boolean;
 }
+export type Side = 'friendly' | 'enemy';
+export type NpcInitiativeMode = 'auto' | 'each' | 'group';
 
 export interface Encounter {
   id: number; campaign_id: number; name: string; location_id: number | null; status: 'planned' | 'active' | 'ended';
   round: number; turn_index: number; loot_container_id: number | null; participants: Participant[];
   current_participant_id: number | null; created_at: string | null; started_at: string | null; ended_at: string | null;
+  hand_ordered: boolean; initiative_mode: 'auto' | 'manual' | null; npc_mode: NpcInitiativeMode | null; npc_group_roll: number | null;
 }
 
 export interface EncounterEvent { id: number; created_at: string; round: number; text: string }
@@ -213,7 +221,7 @@ export interface EncounterHistoryItem { id: number; name: string; status: string
 
 export interface PlayerEncounter {
   id: number; name: string; status: string; round: number; current_hidden: boolean;
-  order: { participant_id: number; name: string; kind: string; initiative: number | null; is_me: boolean; is_current: boolean }[];
+  order: { participant_id: number; name: string; kind: string; initiative: number | null; side: Side; out_of_place: boolean; is_me: boolean; is_current: boolean }[];
 }
 
 export interface PlayerSheet extends Player {

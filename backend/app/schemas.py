@@ -308,9 +308,29 @@ class ParticipantIn(Model):
 
 
 class ParticipantPatch(Model):
-    initiative: int | None = None
+    initiative: int | None = Field(default=None, ge=-20, le=60)
     tiebreak: int | None = None
     visible_to_players: bool | None = None
+    side: Literal["friendly", "enemy"] | None = None
+
+
+class InitiativeEntryIn(Model):
+    participant_id: int
+    # The d20 rolled at the table (the app adds the creature's Initiative modifier), or the total already added up.
+    roll: int | None = Field(default=None, ge=1, le=20)
+    total: int | None = Field(default=None, ge=-20, le=60)
+
+
+class InitiativeSetup(Model):
+    mode: Literal["auto", "manual"]
+    npc_mode: Literal["auto", "each", "group"] = "auto"
+    group_roll: int | None = Field(default=None, ge=1, le=20)
+    entries: list[InitiativeEntryIn] = []
+
+
+class TurnOrderIn(Model):
+    participant_ids: list[int]
+    moved_id: int | None = None
 
 
 class Amount(Model):

@@ -64,6 +64,9 @@
       view, and read or delete that player's notifications in this campaign. Add people by email, user name or user
       ID. Demo players (fake accounts at demo.invalid) for up to five characters, added and removed in Campaign
       settings.
+- [x] Initiative tracking in Combat: friendly and enemy sides, Automatic (no dice) or entered rolls with three NPC
+      modes, players before NPCs on ties, tied NPCs shuffled, drag-and-drop turn order with "*" for out-of-order
+      combatants, players can end their own turn.
 
 ## Next (suggested)
 

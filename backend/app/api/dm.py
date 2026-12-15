@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from pathlib import Path
 from typing import Any
 
@@ -1320,7 +1321,99 @@ def patch_participant(id: int, body: S.ParticipantPatch, db: Session = DB):
     p = get_or_404(db, Participant, id)
     e = p.encounter
     current = _current_id(e)
-    apply_patch(p, body.model_dump(exclude_unset=True))
+    data = body.model_dump(exclude_unset=True)
+    apply_patch(p, data)
+    if "initiative" in data:
+        # A typed total replaces any roll, and the creature goes back to where its new Initiative puts it.
+        p.roll = None
+        _unplace(e, p.id)
+    db.flush()
+    _keep_current(e, current)
+    commit(db)
+    return views.encounter_dm(db, e)
+
+
+def _unplace(e: Encounter, pid: int) -> None:
+    if e.manual_order and pid in e.manual_order:
+        e.manual_order = [i for i in e.manual_order if i != pid] or None
+    if e.moved and pid in e.moved:
+        e.moved = [i for i in e.moved if i != pid] or None
+
+
+@router.post("/encounters/{id}/initiative")
+def set_initiative(id: int, body: S.InitiativeSetup, db: Session = DB):
+    """Set everyone's Initiative at once. The app never rolls dice.
+
+    mode "auto": every combatant gets its passive Initiative (combat.passive_initiative). mode "manual": each player
+    character's roll (or total) as told at the table; NPCs by `npc_mode`: "auto" (passive Initiative), "each" (a
+    roll or total per NPC) or "group" (one d20 roll for all NPCs, each adding its own Initiative modifier; SRD
+    5.2.1 › Combat › Initiative: "For a group of identical creatures, the GM makes a single roll"). Entries left out
+    keep no Initiative. NPCs that tie are shuffled at random; the hand-arranged order is cleared.
+    """
+    e = get_or_404(db, Encounter, id)
+    current = _current_id(e)
+    given = {x.participant_id: x for x in body.entries}
+    by_id = {p.id: p for p in e.participants}
+    if unknown := set(given) - set(by_id):
+        raise HTTPException(422, f"Not in this encounter: {sorted(unknown)}")
+    if body.mode == "manual" and body.npc_mode == "group" and body.group_roll is None:
+        raise HTTPException(422, "Enter the roll for the NPCs")
+    for p in e.participants:
+        mod = views.initiative_modifier(p.creature)
+        is_npc = p.creature.kind != "player"
+        if body.mode == "auto" or (is_npc and body.npc_mode == "auto"):
+            p.roll, p.initiative = None, combat.passive_initiative(mod)
+        elif is_npc and body.npc_mode == "group":
+            # SRD 5.2.1 › Combat › Initiative: Initiative is a Dexterity check, so the check total is d20 + modifier.
+            p.roll, p.initiative = body.group_roll, body.group_roll + mod
+        elif (x := given.get(p.id)) is not None and x.roll is not None:
+            p.roll, p.initiative = x.roll, x.roll + mod
+        elif x is not None and x.total is not None:
+            p.roll, p.initiative = None, x.total
+        else:
+            p.roll, p.initiative = None, None
+    npc_ids = [p.id for p in e.participants if p.creature.kind != "player"]
+    for pid, t in combat.shuffle_tiebreaks(npc_ids, random.SystemRandom()).items():
+        by_id[pid].tiebreak = t
+    for p in e.participants:
+        if p.creature.kind == "player":
+            p.tiebreak = 0
+    e.manual_order, e.moved = None, None
+    e.initiative_mode = body.mode
+    e.npc_mode = body.npc_mode if body.mode == "manual" else None
+    e.npc_group_roll = body.group_roll if body.mode == "manual" and body.npc_mode == "group" else None
+    db.flush()
+    _keep_current(e, current)
+    commit(db)
+    return views.encounter_dm(db, e)
+
+
+@router.put("/encounters/{id}/order")
+def set_turn_order(id: int, body: S.TurnOrderIn, db: Session = DB):
+    """Arrange the turn order by hand (drag and drop). `moved_id` is the combatant that was moved: it is marked
+    with * while its place differs from where its Initiative puts it."""
+    e = get_or_404(db, Encounter, id)
+    ids = {p.id for p in e.participants}
+    if sorted(body.participant_ids) != sorted(ids):
+        raise HTTPException(422, "Send every participant of this encounter exactly once")
+    if body.moved_id is not None and body.moved_id not in ids:
+        raise HTTPException(422, "That combatant is not in this encounter")
+    current = _current_id(e)
+    e.manual_order = list(body.participant_ids)
+    if body.moved_id is not None:
+        e.moved = sorted({*(e.moved or []), body.moved_id})
+    db.flush()
+    _keep_current(e, current)
+    commit(db)
+    return views.encounter_dm(db, e)
+
+
+@router.delete("/encounters/{id}/order")
+def reset_turn_order(id: int, db: Session = DB):
+    """Back to initiative order."""
+    e = get_or_404(db, Encounter, id)
+    current = _current_id(e)
+    e.manual_order, e.moved = None, None
     db.flush()
     _keep_current(e, current)
     commit(db)
@@ -1335,6 +1428,7 @@ def delete_participant(id: int, db: Session = DB):
     idx = order.index(p)
     if e.status == "active":
         encounter_log.log(db, e, "left", p.creature)
+    _unplace(e, p.id)
     e.participants.remove(p)
     db.flush()
     if idx < e.turn_index:

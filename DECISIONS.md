@@ -264,3 +264,20 @@
 - Shard tracker "Scrambled" mode (owner's ask: before the players know how many shards exist). The player response
   drops the base, the total and real piece ids (opaque per-campaign hashes instead), so the count can't be read from
   the API either.
+- **Initiative tracking without dice** (owner's request and rule: "Require dice rolling but do allow for the random
+  shuffling of NPCs that have the same initiative"): dice are rolled at the table; the app never rolls one. The DM
+  sets Initiative from the Combat tab either "Automatic" (everyone gets 10 + Initiative modifier: the snapshot has
+  no fixed Initiative score, so the SRD's passive-check formula, "Passive Perception = 10 + ... check modifier",
+  is applied to the Initiative check, which the SRD calls "a Dexterity check") or "Enter rolls": the app asks for
+  each player's d20 (it adds the modifier) or their total, then NPCs go automatic, one roll each, or one roll for
+  all (each adds its own modifier; SRD: "For a group of identical creatures, the GM makes a single roll").
+  NPC Initiative modifiers come from the creature's SRD stat block (`initiative_bonus`) when it has one.
+- **Ties and hand-arranged order**: the SRD leaves ties to the GM and players; the default is player characters
+  before NPCs, and tied NPCs are shuffled at random (the only randomness in the app). The DM can drag combatants
+  (or use Move up/down) to any place; a moved combatant whose place differs from its Initiative is marked "*".
+  Changing a combatant's Initiative puts it back where the new number belongs. "Back to Initiative order" clears
+  the hand-arranged order. Turns stay with the same creature through any re-ordering.
+- **Sides**: each combatant is Friendly or Enemy (player characters and friendly NPCs are friendly by default; the
+  DM can change it). Players see sides and the "*" for the combatants shown to them.
+- **Players end their own turn**: a player can end the turn while it is their character's; the DM can always move
+  the turn on. Both are logged.

@@ -4,6 +4,7 @@ import type { EncounterHistoryItem, Player, PlayerEncounter } from '@/api/types'
 import { EncounterLogView, when } from '@/ui/pages/dm/DmCombatPage';
 import { ConcentrationControl, ConditionPicker, HpControls } from '@/ui/components/combat';
 import { ErrorText, HpBar, KeyStats, Loading, Section, signed } from '@/ui/components/common';
+import { OutOfPlaceMark } from '@/ui/components/initiative';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 
@@ -40,6 +41,17 @@ export function SpellSlots({ p, base }: { p: Player; base: string }) {
   );
 }
 
+/** Ends your own turn (the DM can also move the turn on). */
+export function EndTurnButton({ path }: { path: string }) {
+  const { run, busy, error } = useMutation();
+  return (
+    <>
+      <button className="btn btn-primary" disabled={busy} onClick={() => run(() => post(path))}>End my turn</button>
+      <ErrorText>{error}</ErrorText>
+    </>
+  );
+}
+
 export default function PlayerCombatPage() {
   const { cid, pid } = useRole();
   const base = `/api/campaigns/${cid}/as-player/${pid}`;
@@ -50,7 +62,12 @@ export default function PlayerCombatPage() {
   return (
     <div className="space-y-3">
       <PageHeader title={me.name} subtitle={`Combat · ${me.class_name} ${me.level}`} />
-      {myTurn && <p className="card border-2 border-accent p-3 text-center font-display text-xl font-bold text-accent" role="status">It’s your turn!</p>}
+      {myTurn && encounter && (
+        <div className="card flex flex-wrap items-center justify-center gap-3 border-2 border-accent p-3" role="status">
+          <span className="font-display text-xl font-bold text-accent">It’s your turn!</span>
+          <EndTurnButton path={`${base}/encounters/${encounter.id}/end-turn`} />
+        </div>
+      )}
       <div className="grid gap-3 lg:grid-cols-2">
         <Section title="You">
           <HpBar c={me} />
@@ -65,7 +82,10 @@ export default function PlayerCombatPage() {
               {encounter.order.map((o) => (
                 <li key={o.participant_id} className={`flex min-h-[44px] items-center justify-between rounded-lg border px-3 ${o.is_current ? 'border-2 border-accent bg-paper-2/60 font-bold' : 'border-rule'}`}
                   aria-current={o.is_current ? 'step' : undefined}>
-                  <span>{o.is_current && '▶ '}{o.name}{o.is_me && ' (you)'}</span>
+                  <span>
+                    {o.is_current && '▶ '}{o.name}<OutOfPlaceMark show={o.out_of_place} />{o.is_me && ' (you)'}
+                    <span className="ml-2 text-sm font-normal text-ink-soft">{o.side === 'friendly' ? 'Friendly' : 'Enemy'}</span>
+                  </span>
                   <span className="text-ink-soft">{o.initiative ?? '—'}</span>
                 </li>
               ))}

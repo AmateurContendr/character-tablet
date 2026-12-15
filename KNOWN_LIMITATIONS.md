@@ -68,3 +68,6 @@
 - Library › Food: the SRD 5.2.1 snapshot has only Rations as food (no food, drink and lodging price table). Add
   more food in a content pack (item type "Food" or "Drink"); it is labelled User-created.
 - Player views don't show character pictures yet; only the DM views do.
+- The SRD 5.2.1 snapshot has no fixed Initiative score for creatures, so "Automatic" Initiative uses 10 + the
+  Initiative modifier (the passive-check formula; see DECISIONS). Surprise (Disadvantage on the roll) is applied at
+  the table: enter the roll you kept.

@@ -5,8 +5,9 @@ Each rule cites the SRD 5.2.1 entry it implements (Open5e srd-2024 keys).
 
 from __future__ import annotations
 
+import random
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 
@@ -129,22 +130,83 @@ class InitiativeEntry:
     participant_id: int
     initiative: int | None
     tiebreak: int = 0
+    is_player: bool = False
+
+
+def passive_initiative(initiative_modifier: int) -> int:
+    """Initiative without a roll (the tracker's "Automatic" setting).
+
+    SRD 5.2.1 › Combat › Initiative (rules srd-2024_combat_the-order-of-combat): Initiative is "a Dexterity check".
+    The snapshot has no fixed Initiative score, so the app uses the SRD's passive-check formula, SRD 5.2.1 ›
+    Character Creation › Step 5 (rules srd-2024_create-your-character_character-creation-details): "Passive
+    Perception = 10 + Wisdom (Perception) check modifier", applied to the Initiative check (DECISIONS.md).
+    """
+    return rules.passive_score(initiative_modifier)
 
 
 def initiative_order(entries: Iterable[InitiativeEntry]) -> list[int]:
     """Participant ids, highest initiative first.
 
     SRD 5.2.1 › Combat › Initiative (rules srd-2024_combat_the-order-of-combat): "The GM ranks the combatants, from
-    highest to lowest Initiative." Ties: "the GM decides the order among tied monsters, and the players decide"
-    among tied characters; recorded here as `tiebreak` (higher first). Participants without initiative yet go
-    last, in the order they were added.
+    highest to lowest Initiative." Ties: "the GM decides the order among tied monsters, and the players decide the
+    order among tied characters. The GM decides the order if the tie is between a monster and a player character."
+    This app's default for those decisions: player characters before NPCs, then `tiebreak` (higher first; the
+    tracker sets a random one for NPCs so tied NPCs are shuffled), then the order they were added. The DM changes
+    any of it by moving combatants by hand (`turn_order`). Participants without initiative yet go last.
     """
     items = list(entries)
     rolled = sorted(
-        (e for e in items if e.initiative is not None), key=lambda e: (-e.initiative, -e.tiebreak, e.participant_id)
+        (e for e in items if e.initiative is not None),
+        key=lambda e: (-e.initiative, not e.is_player, -e.tiebreak, e.participant_id),
     )
     unrolled = [e for e in items if e.initiative is None]
     return [e.participant_id for e in rolled + unrolled]
+
+
+def turn_order(entries: Iterable[InitiativeEntry], manual: Sequence[int] | None) -> list[int]:
+    """The order turns are taken in: the DM's hand-arranged order if there is one, else initiative order.
+
+    Participants missing from the hand-arranged order (added later, or whose initiative was changed) are slotted in
+    where initiative order puts them: straight after the nearest participant that precedes them in that order.
+    """
+    items = list(entries)
+    natural = initiative_order(items)
+    if not manual:
+        return natural
+    ids = set(natural)
+    out = [i for i in dict.fromkeys(manual) if i in ids]
+    placed = set(out)
+    for n, pid in enumerate(natural):
+        if pid in placed:
+            continue
+        before = [q for q in natural[:n] if q in placed]
+        out.insert(out.index(before[-1]) + 1 if before else 0, pid)
+        placed.add(pid)
+    return out
+
+
+def out_of_place(order: Sequence[int], initiative: dict[int, int | None], moved: Iterable[int]) -> set[int]:
+    """Participants the DM moved by hand to a place their Initiative would not give them: someone with a lower
+    Initiative ahead of them, or a higher one behind. Equal Initiative is never out of place (ties are the DM's
+    call, see `initiative_order`)."""
+    out = set()
+    for pid in set(moved):
+        if pid not in order or initiative.get(pid) is None:
+            continue
+        i, mine = order.index(pid), initiative[pid]
+        ahead = [initiative.get(q) for q in order[:i]]
+        behind = [initiative.get(q) for q in order[i + 1 :]]
+        if any(v is not None and v < mine for v in ahead) or any(v is not None and v > mine for v in behind):
+            out.add(pid)
+    return out
+
+
+def shuffle_tiebreaks(ids: Sequence[int], rng: random.Random) -> dict[int, int]:
+    """A random tiebreak per participant, so NPCs with equal Initiative are shuffled (the DM's tie decision,
+    `initiative_order`). Not a die roll: it only orders creatures that already tie."""
+    picks = list(range(len(ids)))
+    rng.shuffle(picks)
+    return dict(zip(ids, picks, strict=True))
 
 
 def advance(turn_index: int, round_no: int, count: int, step: int = 1) -> tuple[int, int]:

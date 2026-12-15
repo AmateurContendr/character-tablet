@@ -299,6 +299,13 @@ class Encounter(Base):
     # How everyone stood when the encounter ended: [{creature_id, name, kind, current_hp, max_hp, conditions,
     # visible_to_players}]. The creatures change afterwards; this keeps the record.
     summary: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    # Turn order arranged by hand (participant ids), and who the DM moved; NULL = initiative order.
+    manual_order: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
+    moved: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
+    # How initiative was last set: "auto" or "manual"; NPCs (manual only): "auto", "each" or "group".
+    initiative_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    npc_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    npc_group_roll: Mapped[int | None] = mapped_column(Integer, nullable=True)
     events: Mapped[list[EncounterEvent]] = relationship(
         back_populates="encounter", cascade="all, delete-orphan", order_by="EncounterEvent.id"
     )
@@ -332,6 +339,10 @@ class Participant(Base):
     # Breaks ties as the DM decides (SRD 5.1 › Combat › Initiative): higher goes first.
     tiebreak: Mapped[int] = mapped_column(Integer, default=0)
     visible_to_players: Mapped[bool] = mapped_column(Boolean, default=True)
+    # "friendly" or "enemy"; NULL = by kind (player characters and friendly NPCs are friendly).
+    side: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # The d20 the player or DM rolled at the table, when initiative was entered as a roll (the app never rolls).
+    roll: Mapped[int | None] = mapped_column(Integer, nullable=True)
     encounter: Mapped[Encounter] = relationship(back_populates="participants")
     creature: Mapped[Creature] = relationship()
 
