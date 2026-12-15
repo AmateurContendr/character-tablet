@@ -115,7 +115,7 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
 - **View badge** (top left of the header): **DM view** or **Player view**, always visible.
 - **Top menu** (across the full width of the page; scrolls sideways on phones):
   - DM view: Notes · Party · Current Location · Map · Compendium.
-  - Player view: Notes · Character sheet · Inventory · Current Location · Map · Compendium.
+  - Player view: Player (Character sheet and inventory) · Location (incl. Map) · Combat · Notes · Library.
   - Pages inside a section are tabs under the menu: Party › Overview, Party inventory, each character; Current
     Location › Overview, NPCs, Points of interest; Inventory › All items, Shared items, Personal items.
 - **Side menu** (desktop): only "Signed in as" and **Account settings**. **Collapse** shrinks it to an icon; the

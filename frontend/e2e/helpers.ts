@@ -62,7 +62,7 @@ export async function stopScrying(page: Page, cid = 1) {
 const PARENT: Record<string, string> = {
   NPCs: 'Location', 'Points of interest': 'Location', Map: 'Location', 'Party inventory': 'Party',
   'Lore documents': 'Vault', 'Player notes': 'Notes', 'Library bookmarks': 'Notes', 'DM notes': 'Notes',
-  'All items': 'Inventory', 'Shared items': 'Inventory', 'Personal items': 'Inventory',
+  'Character sheet': 'Player', 'All items': 'Player', 'Shared items': 'Player', 'Personal items': 'Player',
 };
 
 /** Go to a section in the top menu, or to a page inside one (opening its section first when needed). Pass the section
