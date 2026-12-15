@@ -270,3 +270,40 @@ test('side menu: the current campaign opens its Campaign page, and View All Camp
   await expect(menu.getByRole('navigation', { name: 'Campaign' })).not.toContainText('E2E Lantern Town');
   await apiCall(page, 'DELETE', `/api/campaigns/${cid}`);
 });
+
+test('the sign-in page has About & Legal in its bottom-right corner', async ({ page }) => {
+  await page.goto('/#/');
+  await expect(page.getByRole('heading', { name: /Sign in to/ })).toBeVisible();
+  const link = page.getByRole('link', { name: 'About & Legal' });
+  await expect(link).toBeVisible();
+  const box = (await link.boundingBox())!;
+  const view = page.viewportSize()!;
+  expect(box.x + box.width).toBeGreaterThan(view.width - 40);
+  expect(box.y + box.height).toBeGreaterThan(view.height - 40);
+  await link.click();
+  await expect(page).toHaveURL(/#\/about$/);
+});
+
+test('Delete my account signs out, keeps the account 10 days, and signing in again keeps it', async ({ page }) => {
+  const email = `typo-${test.info().project.name}@exampel.com`;
+  const name = `typo-${test.info().project.name}`;
+  await signIn(page, email, name);
+  await page.goto('/#/account');
+  await page.getByRole('button', { name: 'Delete my account…' }).click();
+  await expect(page.getByText(/No campaign is deleted/)).toBeVisible();
+  const go = page.getByRole('button', { name: 'Delete my account', exact: true });
+  await expect(go).toBeDisabled();
+  await page.getByLabel(/Type your user name/).fill(name);
+  await go.click();
+  await expect(page.getByRole('heading', { name: /Sign in to/ })).toBeVisible();
+  await expect(page.getByText(/will be deleted on/)).toBeVisible();
+  // Signing in during the 10 days brings the account back.
+  const link = await page.evaluate(async (address) => {
+    const r = await fetch('/api/auth/request-link', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Character-Tablet': '1' }, body: JSON.stringify({ identifier: address }),
+    });
+    return (await r.json()).link as string;
+  }, email);
+  await page.goto(link);
+  await expect(page.getByText('Welcome back: your account is no longer being deleted.')).toBeVisible();
+});

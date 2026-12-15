@@ -390,6 +390,8 @@ class User(Base):
     avatar_file: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # "Delete my account" sets this (10 days ahead); signing in before then clears it, after it the account is deleted.
+    delete_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class LoginToken(Base):

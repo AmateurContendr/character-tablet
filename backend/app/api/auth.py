@@ -16,7 +16,7 @@ from app.auth.deps import check_csrf, current_user, require_dm, signed_in_user
 from app.config import APP_NAME
 from app.db import get_session
 from app.models import Campaign, CampaignRecoveryKey, Creature, Membership, Player, User
-from app.services import demo, mappack, notify, views
+from app.services import account_delete, demo, mappack, notify, views
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 members = APIRouter(prefix="/api/campaigns/{cid}/members", tags=["members"], dependencies=[Depends(require_dm)])
@@ -65,6 +65,7 @@ def auth_config():
 @router.post("/request-link", status_code=202)
 def request_link(body: LinkRequest, request: Request, db: Session = DB):
     check_csrf(request)
+    account_delete.purge_due(db)  # accounts whose 10 days are over are gone before anyone signs in to them
     base = service.link_base(request.headers.get("origin"))
     if base is None:
         raise HTTPException(
@@ -136,6 +137,7 @@ def verify(body: VerifyRequest, request: Request, response: Response, db: Sessio
     except service.SignInRefused as e:
         db.commit()
         raise HTTPException(400, str(e)) from e
+    reactivated = account_delete.cancel(user)  # signing in during the 10 days keeps the account
     db.commit()
     _set_cookie(response, request, session_token)
     if old_email:
@@ -149,7 +151,7 @@ def verify(body: VerifyRequest, request: Request, response: Response, db: Sessio
             )
         except (OSError, smtplib.SMTPException):
             pass
-    return {**me_out(db, user), "email_changed": bool(old_email)}
+    return {**me_out(db, user), "email_changed": bool(old_email), "reactivated": reactivated}
 
 
 @router.post("/change-email", status_code=202)

@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, post, useQuery } from '@/api/client';
 import type { AuthConfig } from '@/api/types';
-import { APP_NAME } from '@/config';
+import { APP_NAME, DELETED_NOTE_KEY } from '@/config';
 import { ErrorText } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
 
@@ -16,6 +16,9 @@ export default function LoginPage() {
   const [sent, setSent] = useState<{ email: string; delivery: 'email' | 'console'; newAccount: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Just pressed "Delete my account": say when it goes for good (once; reading it forgets it).
+  const [deletedOn] = useState(() => { try { return sessionStorage.getItem(DELETED_NOTE_KEY); } catch { return null; } });
+  useEffect(() => { try { sessionStorage.removeItem(DELETED_NOTE_KEY); } catch { /* storage may be unavailable */ } }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -34,6 +37,12 @@ export default function LoginPage() {
     <div className="mx-auto max-w-md space-y-4">
       <PageHeader title={sent?.newAccount ? 'Create your account' : `Sign in to ${APP_NAME}`}
         subtitle={sent?.newAccount ? 'Almost there: open the link, then choose a user name.' : 'No password: we send you a one-time sign-in link.'} />
+      {deletedOn && (
+        <p className="card p-3 text-sm" role="status">
+          Your account is signed out and will be deleted on <strong>{new Date(deletedOn).toLocaleDateString()}</strong>.
+          Changed your mind? Sign in before then to keep it.
+        </p>
+      )}
       {!sent ? (
         <form className="card space-y-3 p-4" onSubmit={submit}>
           <div>
@@ -72,7 +81,10 @@ export default function LoginPage() {
           <button className="btn" onClick={() => setSent(null)}>Use a different email or user name</button>
         </div>
       )}
-      <p className="text-sm text-ink-soft"><Link className="inline-flex min-h-[44px] items-center underline" to="/about">About &amp; Legal</Link></p>
+      {/* The sign-in page's only footer: a small About & Legal link in the bottom-right corner (SRD and AGPL notices). */}
+      <footer className="fixed bottom-0 right-0 z-10 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)]">
+        <Link className="inline-flex min-h-[44px] items-center px-1 text-xs text-ink-soft underline" to="/about">About &amp; Legal</Link>
+      </footer>
     </div>
   );
 }

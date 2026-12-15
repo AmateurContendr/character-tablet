@@ -366,3 +366,12 @@
   our own (in the shop tables). Stock priced by a culture keeps that price; the server works it out again when the
   stock is added.
 
+- **Deleting accounts (owner, 2026-12-15; owner chose "both")**: Account settings › Delete my account, and a
+  double-click `delete-accounts.bat` (`python -m app.accounts`) for whoever runs the server. Owner's rule: Delete my
+  account keeps the account for 10 days (signed out everywhere) and signing in again during that time reactivates
+  it; after that it is deleted (checked at start-up, on every sign-in request and hourly). The server tool deletes at
+  once, since it is for accounts made with a mistyped email nobody can sign in to. Campaigns where the account is
+  the only DM are deleted with it; campaigns with another DM stay; its characters in other people's campaigns stay
+  with that DM, unclaimed.
+- **Sign-in page footer (owner, 2026-12-15)**: the one exception to "no page footer": the signed-out sign-in page
+  has a small About & Legal link in its bottom-right corner.

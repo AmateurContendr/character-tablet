@@ -26,7 +26,7 @@ done and what is next.
    attribution). Never add non-SRD official content. Anything beyond the SRD is user-entered custom data, labeled
    "User-created". NPC generator tables are original writing, not SRD text, and must not copy published name lists.
 5. Attribution (verbatim, on the About & Legal page, which also holds Privacy and is linked as a small, quiet link at
-   the very bottom of the vertical menu (side menu and phone Menu), in the profile menu and on the sign-in page. There is no page footer, by the owner's choice:
+   the very bottom of the vertical menu (side menu and phone Menu), in the profile menu and in the sign-in page's bottom-right corner. There is no other page footer, by the owner's choice:
    it should feel like an app, not a website): `SRD_ATTRIBUTION` in `frontend/src/config.ts` and `ATTRIBUTION`
    in `backend/app/config.py`, plus `SRD51_ATTRIBUTION` / `ATTRIBUTION_SRD51` for the supplement.
 6. No D&D logos or trade dress, no implication of Wizards endorsement, no Wizards trademarks in names. Say

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, del, patch, post, useMutation } from '@/api/client';
+import { api, del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Me, MyCampaign } from '@/api/types';
 import { Avatar } from '@/ui/components/Notifications';
 import { ErrorText, Section } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useAuth } from '@/ui/auth';
 import { Icon } from '@/ui/components/Icon';
-import { API_BASE } from '@/config';
+import { API_BASE, DELETED_NOTE_KEY } from '@/config';
 import { PALETTES, setMode, setPalette, useTheme } from '@/ui/theme';
 
 /** Your account: user name, email (changed by confirming a link sent to the new address), and campaign recovery. */
@@ -18,6 +18,9 @@ export default function AccountPage() {
   return (
     <div className="space-y-3">
       <PageHeader title="Account settings" subtitle={`Signed in as ${me.username ?? me.email}`} />
+      {params.get('reactivated') && (
+        <p className="card p-3 font-semibold text-good" role="status">Welcome back: your account is no longer being deleted.</p>
+      )}
       {params.get('email') === 'changed' && (
         <p className="card p-3 font-semibold text-good" role="status">Done: your account now uses {me.email}. Sign in with it or your user name.</p>
       )}
@@ -30,6 +33,7 @@ export default function AccountPage() {
       <Section title="Sign out">
         <button type="button" className="btn" onClick={() => void signOut()}><Icon name="back" size={18} /> Sign out</button>
       </Section>
+      <DeleteAccountSection username={me.username ?? ''} onDeleted={signOut} />
     </div>
   );
 }
@@ -209,6 +213,74 @@ function ExportMyData() {
         } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
       }}><Icon name="download" size={18} /> {busy ? 'Preparing…' : 'Export my data'}</button>
       <ErrorText>{error}</ErrorText>
+    </Section>
+  );
+}
+
+type DeletePlan = {
+  grace_days: number;
+  campaigns_deleted: { id: number; name: string }[];
+  campaigns_left: { id: number; name: string }[];
+  characters_kept: { id: number; name: string; campaign: string }[];
+};
+
+/**
+ * "Delete my account": shows what goes with it, then needs the user name typed to confirm. The account is kept for
+ * 10 days (signed out everywhere); signing in again during that time keeps it.
+ */
+function DeleteAccountSection({ username, onDeleted }: { username: string; onDeleted: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const plan = useQuery<DeletePlan>(open ? '/api/account/delete-plan' : null).data;
+  const m = useMutation();
+  const nav = useNavigate();
+  const matches = typed.trim().toLowerCase() === username.toLowerCase();
+  return (
+    <Section title="Delete my account">
+      {!open ? (
+        <>
+          <p className="text-sm">
+            Remove this account from this server, for example one made with a mistyped email. It is kept for 10 days
+            first: sign in again before then and it comes back as it was.
+          </p>
+          <button type="button" className="btn btn-danger mt-2" onClick={() => setOpen(true)}>Delete my account…</button>
+        </>
+      ) : (
+        <form className="space-y-2" onSubmit={(e) => {
+          e.preventDefault();
+          void m.run(() => post<{ delete_after: string }>('/api/account/delete', { confirm: typed.trim() })).then(async (r) => {
+            if (!r) return;
+            try { sessionStorage.setItem(DELETED_NOTE_KEY, r.delete_after); } catch { /* storage may be unavailable */ }
+            await onDeleted(); nav('/');
+          });
+        }}>
+          {!plan ? <p className="text-sm text-ink-soft" role="status">Checking what goes with it…</p> : (
+            <ul className="list-disc space-y-1 pl-5 text-sm">
+              <li>You’ll be signed out on every device. After <strong>{plan.grace_days} days</strong> the account is deleted for good. Sign in before then to keep it.</li>
+              <li>
+                {plan.campaigns_deleted.length
+                  ? <><strong>Deleted with it</strong> after the {plan.grace_days} days (you are their only DM): {plan.campaigns_deleted.map((c) => c.name).join(', ')}.</>
+                  : <>No campaign is deleted: you are not the only DM of any.</>}
+              </li>
+              {plan.campaigns_left.length > 0 && <li>You leave {plan.campaigns_left.map((c) => c.name).join(', ')}. Its other DM keeps it.</li>}
+              {plan.characters_kept.length > 0 && (
+                <li>Your characters stay with their DM: {plan.characters_kept.map((c) => `${c.name} (${c.campaign})`).join(', ')}.</li>
+              )}
+              <li>Your bookmarks, notifications and profile picture go too. Once the {plan.grace_days} days are over, this can’t be undone.</li>
+            </ul>
+          )}
+          <p className="rounded-lg border border-rule bg-paper-2 p-2 text-sm" role="note">Want a copy first? Use <strong>Export my data</strong> above.</p>
+          <div>
+            <label className="label" htmlFor="acct-delete">Type your user name, <strong>{username}</strong>, to confirm</label>
+            <input id="acct-delete" className="field mt-1" autoCapitalize="none" spellCheck={false} autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-danger" disabled={m.busy || !plan || !matches}>{m.busy ? 'Deleting…' : 'Delete my account'}</button>
+            <button type="button" className="btn btn-ghost" onClick={() => { setOpen(false); setTyped(''); }}>Cancel</button>
+          </div>
+          <ErrorText>{m.error}</ErrorText>
+        </form>
+      )}
     </Section>
   );
 }

@@ -1,16 +1,19 @@
-""" "Export my data" and importing such an export: only ever the signed-in user's own data."""
+""" "Export my data", importing such an export, and "Delete my account": only ever the signed-in user's own data."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, File, Response, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.auth import service
+from app.auth import settings as cfg
 from app.auth.deps import current_user
 from app.db import get_session
 from app.models import User
-from app.services import account_data, mappack, views
+from app.services import account_data, account_delete, mappack, views
 
 router = APIRouter(prefix="/api/account", tags=["account"], dependencies=[Depends(current_user)])
 
@@ -33,3 +36,27 @@ async def import_my_data(
     data = await file.read(mappack.MAX_ZIP_BYTES + 1)
     created = account_data.import_export(db, data, user)
     return [{**views.columns(c), "role": "dm", "player_id": None} for c in created]
+
+
+class DeleteAccountIn(BaseModel):
+    confirm: str = Field(max_length=320)  # the account's user name, typed to confirm
+
+
+@router.get("/delete-plan")
+def delete_plan(user: User = Depends(current_user), db: Session = Depends(get_session)):
+    """What "Delete my account" would remove and what it would leave with other DMs."""
+    return {**account_delete.plan(db, user), "grace_days": account_delete.GRACE_DAYS}
+
+
+@router.post("/delete")
+def delete_my_account(
+    body: DeleteAccountIn, response: Response, user: User = Depends(current_user), db: Session = Depends(get_session)
+):
+    """Schedule the signed-in account for deletion in 10 days and sign it out everywhere. Signing in again before
+    then keeps it. The user name must be typed to confirm."""
+    if not user.username_key or service.username_key(body.confirm) != user.username_key:
+        raise HTTPException(422, "Type your user name exactly to confirm")
+    plan = account_delete.plan(db, user)
+    when = account_delete.schedule(db, user)
+    response.delete_cookie(cfg.COOKIE_NAME, path="/")
+    return {**plan, "delete_after": when.isoformat(), "grace_days": account_delete.GRACE_DAYS}

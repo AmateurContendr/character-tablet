@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -12,8 +14,11 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api import account, addons, auth, compendium, dm, notifications, player, shops, srd
 from app.config import APP_NAME
-from app.db import init_db
-from app.services import touch  # noqa: F401  (registers the updated_at listener)
+from app.db import SessionLocal, init_db
+from app.services import (
+    account_delete,
+    touch,  # noqa: F401  (registers the updated_at listener)
+)
 
 FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", Path(__file__).resolve().parents[2] / "frontend" / "dist"))
 
@@ -21,7 +26,25 @@ FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", Path(__file__).resolve().pa
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    _purge_deleted_accounts()
+    task = asyncio.create_task(_purge_hourly())
     yield
+    task.cancel()
+
+
+def _purge_deleted_accounts() -> None:
+    """Delete accounts whose 10 days after "Delete my account" are over."""
+    try:
+        with SessionLocal() as db:
+            account_delete.purge_due(db)
+    except Exception:  # never stop the server over this; it runs again later
+        logging.getLogger(__name__).exception("Deleting accounts whose 10 days are over failed")
+
+
+async def _purge_hourly() -> None:
+    while True:
+        await asyncio.sleep(3600)
+        _purge_deleted_accounts()
 
 
 app = FastAPI(title=f"{APP_NAME} API", version="0.1.0", lifespan=lifespan)

@@ -82,6 +82,11 @@ used the app before user names existed is asked to pick one the next time they o
   2. Another DM of the campaign gives your new account access in Campaign settings.
   3. The person running the server: `cd backend && uv run python -m app.recover` lists campaigns and their DMs;
      `uv run python -m app.recover <campaign id> <email>` makes that email a DM.
+- **Deleting accounts.** Account settings › **Delete my account** signs the account out everywhere and keeps it for
+  10 days; signing in again during that time keeps it, after that it is deleted. The person running the server can
+  delete any account at once: double-click **delete-accounts.bat** (Windows), or `cd backend && uv run python -m
+  app.accounts`. It lists every account and asks which to delete. Either way, campaigns where the account is the only
+  DM are deleted with it; campaigns with another DM stay, and its characters stay with their DM.
 - `ALLOW_SIGNUPS=false` refuses new accounts except for emails a DM has invited.
 - The first person to sign in becomes DM of any existing campaign that has no DM yet (your old campaigns).
 - **Campaign settings** (DM view › campaign menu › Campaign settings): campaign name and description, the **DMs** and

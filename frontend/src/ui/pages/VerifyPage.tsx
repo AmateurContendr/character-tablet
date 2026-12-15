@@ -15,8 +15,11 @@ export default function VerifyPage() {
     if (once.current) return;
     once.current = true;
     const token = params.get('token') ?? '';
-    post<{ email_changed?: boolean }>('/api/auth/verify', { token })
-      .then(async (r) => { await refresh(); invalidate(); nav(r.email_changed ? '/account?email=changed' : '/', { replace: true }); })
+    post<{ email_changed?: boolean; reactivated?: boolean }>('/api/auth/verify', { token })
+      .then(async (r) => {
+        await refresh(); invalidate();
+        nav(r.email_changed ? '/account?email=changed' : r.reactivated ? '/account?reactivated=1' : '/', { replace: true });
+      })
       .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not reach the back end.'));
   }, [params, refresh, nav]);
   return (
