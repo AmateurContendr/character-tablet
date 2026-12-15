@@ -86,7 +86,7 @@ def _player(db: Session, cid: int, pid: int) -> Player:
 
 
 def _serve(name: str) -> FileResponse:
-    path = mappack.image_path(name)
+    path = addons.image_file(name)
     if path is None:
         raise HTTPException(404, "No image")
     media = mappack.IMAGE_MEDIA.get(path.suffix.lstrip("."), "application/octet-stream")
@@ -303,10 +303,20 @@ async def upload_tracker_pack(cid: int, file: UploadFile = File(...), db: Sessio
     return addons.tracker_out(a, _tracker_base(cid), for_player=False)
 
 
+@dm_router.post(f"/addons/{TRACKER}/builtin")
+def use_builtin(cid: int, db: Session = DB):
+    """Drop an uploaded pack and go back to the built-in obelisk."""
+    a = addons.enabled_addon(db, cid, TRACKER)
+    old = addons.use_builtin_tracker(a)
+    _commit(db)
+    addons.delete_files(old)
+    return addons.tracker_out(a, _tracker_base(cid), for_player=False)
+
+
 @dm_router.put(f"/addons/{TRACKER}/pieces/{{piece}}")
 def set_piece(cid: int, piece: str, body: FoundIn, db: Session = DB):
     a = addons.enabled_addon(db, cid, TRACKER)
-    s = a.settings or {}
+    s = addons.tracker_settings(a)
     pieces = {p["id"]: p for p in s.get("pieces") or []}
     if piece not in pieces:
         raise HTTPException(404, "No such piece")

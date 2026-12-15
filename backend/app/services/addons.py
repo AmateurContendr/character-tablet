@@ -17,7 +17,7 @@ import json
 import re
 import uuid
 import zipfile
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from fastapi import HTTPException
@@ -35,8 +35,8 @@ CATALOG: list[dict[str, Any]] = [
         "name": "Shard tracker",
         "summary": "Show the party which pieces of a broken artifact they have recovered.",
         "description": (
-            "Upload a tracker pack: a ZIP with a base image and one transparent image per piece, all the same size. "
-            "Mark pieces found or lost and players see the artifact fill in."
+            "Comes with a seven-shard obelisk on a pedestal. Mark shards found or lost and players see the artifact "
+            "fill in. You can also upload your own tracker pack (a base image plus one transparent image per piece)."
         ),
         "icon": "gem",
         "for_players": True,
@@ -88,7 +88,7 @@ def addon_out(entry: dict[str, Any], a: CampaignAddon | None) -> dict[str, Any]:
 
 def _ready(key: str, settings: dict[str, Any]) -> bool:
     if key == "shard-tracker":
-        return bool(settings.get("pieces"))
+        return True  # the built-in obelisk until the DM uploads their own pack
     if key == "item-commission":
         return bool(settings.get("menu"))
     return True
@@ -260,11 +260,64 @@ def read_tracker_pack(data: bytes) -> dict[str, Any]:
     return {"title": title, "base": base, "pieces": pieces, "width": width, "height": height}
 
 
+# The built-in tracker: a seven-shard obelisk on a pedestal, artwork provided by the project owner (see CREDITS.md).
+# Stored names start with "builtin:" and are served from this folder, never from UPLOAD_DIR.
+BUILTIN_DIR = Path(__file__).resolve().parents[1] / "data" / "addons" / "shard-tracker"
+BUILTIN_PREFIX = "builtin:"
+
+
+def builtin_tracker_settings() -> dict[str, Any]:
+    pieces = [
+        {"id": f"Shard-{i:02}", "label": f"Shard {i:02}", "file": f"{BUILTIN_PREFIX}Shard-{i:02}.png"}
+        for i in range(1, 8)
+    ]
+    return {
+        "base": f"{BUILTIN_PREFIX}Pedestal.png",
+        "pieces": pieces,
+        "width": 1024,
+        "height": 1536,
+        "builtin": True,
+        "version": "builtin1",
+    }
+
+
+def tracker_settings(a: CampaignAddon) -> dict[str, Any]:
+    """The tracker's settings, with the built-in obelisk standing in until the DM uploads a pack."""
+    s = a.settings or {}
+    if s.get("pieces"):
+        return s
+    return {**s, **builtin_tracker_settings()}
+
+
+def use_builtin_tracker(a: CampaignAddon) -> list[str]:
+    """Go back to the built-in obelisk. Keeps "found" for shards with the same ids; returns uploaded files to delete."""
+    old = tracker_files(a.settings or {})
+    ids = {p["id"] for p in builtin_tracker_settings()["pieces"]}
+    found = [i for i in (a.settings or {}).get("found") or [] if i in ids]
+    a.settings = {
+        k: v
+        for k, v in (a.settings or {}).items()
+        if k not in ("base", "pieces", "width", "height", "version", "builtin")
+    }
+    set_settings(a, found=found)
+    return old
+
+
+def image_file(stored: str):
+    """The file behind a stored image name: a built-in image, or an upload inside UPLOAD_DIR."""
+    if stored.startswith(BUILTIN_PREFIX):
+        name = stored.removeprefix(BUILTIN_PREFIX)
+        p = (BUILTIN_DIR / name).resolve()
+        return p if p.parent == BUILTIN_DIR.resolve() and p.is_file() else None
+    return mappack.image_path(stored)
+
+
 def install_tracker(cid: int, a: CampaignAddon, pack: dict[str, Any]) -> list[str]:
     """Store a read tracker pack in the add-on, replacing any earlier one. Returns the old files to delete once the
     change is committed."""
     old = tracker_files(a.settings or {})
     found_before = set((a.settings or {}).get("found") or [])
+    a.settings = {k: v for k, v in (a.settings or {}).items() if k != "builtin"}
     base = store_image(cid, a.key, pack["base"]) if pack["base"] else None
     pieces = [{"id": pid, "label": label, "file": store_image(cid, a.key, img)} for pid, label, img in pack["pieces"]]
     ids = {p["id"] for p in pieces}
@@ -282,11 +335,13 @@ def install_tracker(cid: int, a: CampaignAddon, pack: dict[str, Any]) -> list[st
 
 
 def tracker_files(settings: dict[str, Any]) -> list[str]:
-    return [f for f in [settings.get("base"), *(p["file"] for p in settings.get("pieces") or [])] if f]
+    """Uploaded files of a tracker (never the built-in images)."""
+    files = [settings.get("base"), *(p["file"] for p in settings.get("pieces") or [])]
+    return [f for f in files if f and not f.startswith(BUILTIN_PREFIX)]
 
 
 def tracker_out(a: CampaignAddon, image_base: str, for_player: bool) -> dict[str, Any]:
-    s = a.settings or {}
+    s = tracker_settings(a)
     found = set(s.get("found") or [])
     v = s.get("version", "")
     pieces = s.get("pieces") or []
@@ -307,11 +362,12 @@ def tracker_out(a: CampaignAddon, image_base: str, for_player: bool) -> dict[str
         "found_count": sum(1 for p in pieces if p["id"] in found),
         "total": len(pieces),
         "visible_to_players": a.visible_to_players,
+        "builtin": bool(s.get("builtin")),
     }
 
 
 def tracker_image_file(a: CampaignAddon, piece: str, for_player: bool) -> str:
-    s = a.settings or {}
+    s = tracker_settings(a)
     if piece == "base":
         if not s.get("base"):
             raise HTTPException(404, "No base image")

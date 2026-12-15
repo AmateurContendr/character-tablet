@@ -205,3 +205,7 @@
   bookmarks still open it. Food = SRD Rations plus content-pack items typed Food or Drink.
 - **Character pictures** are stored like map images (sniffed type, size limits, under `UPLOAD_DIR`); gender moved
   from NPC to the shared Creature base (same column).
+- **Built-in obelisk for the shard tracker** (owner's request, 2026-12-15): the owner's own generated artwork (a
+  pedestal and seven shards) ships in `backend/app/data/addons/shard-tracker/` and is the tracker's default, so it
+  works without an upload. Stored image names starting with `builtin:` are served from that folder only. The
+  add-on keeps its generic name; no adventure name appears in the code.

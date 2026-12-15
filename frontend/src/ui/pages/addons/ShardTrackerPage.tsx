@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import { api, patch, put, useMutation, useQuery } from '@/api/client';
+import { api, patch, post, put, useMutation, useQuery } from '@/api/client';
 import { ErrorText, FileButton, Loading, Section } from '@/ui/components/common';
 import { Icon } from '@/ui/components/Icon';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -33,9 +33,17 @@ export default function ShardTrackerPage() {
     <div>
       <PageHeader title={title} subtitle={data.total ? counter : undefined}
         actions={dm ? (
-          <FileButton label="Upload a tracker pack" accept=".zip,application/zip" disabled={busy} onFile={upload}>
-            <Icon name="upload" size={18} /> {data.total ? 'Replace tracker pack' : 'Upload tracker pack'}
-          </FileButton>
+          <>
+            <FileButton label="Upload a tracker pack" accept=".zip,application/zip" disabled={busy} onFile={upload}>
+              <Icon name="upload" size={18} /> {data.builtin ? 'Use your own images' : 'Replace tracker pack'}
+            </FileButton>
+            {!data.builtin && (
+              <button type="button" className="btn" disabled={busy}
+                onClick={() => { if (confirm('Go back to the built-in obelisk? Your uploaded images are removed.')) void run(() => post(`${base}/builtin`)); }}>
+                Use the built-in obelisk
+              </button>
+            )}
+          </>
         ) : undefined} />
       <ErrorText>{saveError}</ErrorText>
 

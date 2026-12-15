@@ -143,7 +143,7 @@ def test_addons_page_and_player_menu(party):
     # Players can't switch add-ons on.
     assert player.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"enabled": True}).status_code == 403
     out = enable(dm, cid, TRACKER)
-    assert out["enabled"] and not out["ready"]
+    assert out["enabled"] and out["ready"]  # the built-in obelisk needs no upload
     assert [a["key"] for a in player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json()] == [TRACKER]
     dm.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"visible_to_players": False})
     assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []
@@ -181,6 +181,34 @@ def test_shard_tracker_found_and_lost(party):
     assert player.get(f"{pv}/images/Piece-02").status_code == 404
     # Players can't change pieces.
     assert player.put(f"/api/campaigns/{cid}/addons/{TRACKER}/pieces/Piece-01", json={"found": True}).status_code == 403
+
+
+def test_builtin_obelisk_and_going_back_to_it(party):
+    dm, player, cid, pid = party
+    enable(dm, cid, TRACKER)
+    url = f"/api/campaigns/{cid}/addons/{TRACKER}"
+    t = dm.get(url).json()
+    assert t["builtin"] and t["total"] == 7 and (t["width"], t["height"]) == (1024, 1536)
+    assert [p["label"] for p in t["pieces"]][:2] == ["Shard 01", "Shard 02"]
+    r = dm.get(t["base_url"])
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert dm.get(t["pieces"][6]["image_url"]).status_code == 200
+    dm.put(f"{url}/pieces/Shard-03", json={"found": True})
+    pv = f"/api/campaigns/{cid}/as-player/{pid}/addons/{TRACKER}"
+    seen = player.get(pv).json()
+    assert seen["found_count"] == 1 and seen["pieces"][2].get("image_url")
+    assert player.get(seen["pieces"][2]["image_url"]).status_code == 200
+    assert player.get(f"{pv}/images/Shard-01").status_code == 404
+    # An uploaded pack replaces it (its pieces have other ids, so nothing is found any more); going back works.
+    t = dm.post(f"{url}/pack", files={"file": ("t.zip", tracker_zip(2))}).json()
+    assert not t["builtin"] and t["total"] == 2
+    t = dm.post(f"{url}/builtin").json()
+    assert t["builtin"] and t["total"] == 7 and t["found_count"] == 0
+    # No path tricks through the built-in folder.
+    from app.services import addons
+
+    assert addons.image_file("builtin:../../models.py") is None
+    assert dm.get(f"{url}/images/not-a-shard").status_code == 404
 
 
 def test_tracker_pack_with_manifest_and_bad_packs(party):

@@ -4,7 +4,7 @@ Add-ons are optional tools a DM switches on per campaign from **Add-ons** in the
 marketplace). A switched-on add-on gets its own entry in the side menu, for the DM and, unless the DM unticks
 "Players can see it", for the players.
 
-The add-ons are part of the app. What they show is **your own upload**, stored with the campaign under
+The add-ons are part of the app. Apart from the shard tracker's built-in obelisk, what they show is **your own upload**, stored with the campaign under
 `backend/var/uploads/campaign_<id>/addons/` (or in the database), never in this repository. Don't commit adventure
 artwork, price lists or other third-party material; keep it as your private upload.
 
@@ -13,7 +13,8 @@ artwork, price lists or other third-party material; keep it as your private uplo
 An artifact broken into pieces. The DM marks each piece found or lost; players see the base and the pieces the party
 holds (a missing piece's picture is never sent to players) and get a notification when one is found or lost.
 
-Upload a **tracker pack**: a ZIP of PNG/WebP/GIF/JPEG images that all share one canvas size, so they stack into the
+It comes with a **built-in obelisk**: seven shards on a pedestal (artwork provided by the project owner, see
+`CREDITS.md`), ready as soon as the add-on is switched on. To track something else, upload a **tracker pack**: a ZIP of PNG/WebP/GIF/JPEG images that all share one canvas size, so they stack into the
 whole artifact (transparent everywhere except their own piece).
 
 Without a manifest the images are found by name:
@@ -37,7 +38,8 @@ Or add a `manifest.json`:
 }
 ```
 
-Replacing the pack keeps "found" for pieces whose ids are unchanged.
+Replacing the pack keeps "found" for pieces whose ids are unchanged. "Use the built-in obelisk" goes back to it
+and removes the uploaded images.
 
 ## Item commissions
 
