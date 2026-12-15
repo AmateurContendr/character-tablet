@@ -191,8 +191,9 @@
 
 ## DM view menu (2026-12-15)
 
-- **Top menu follows the owner's spec**: campaign title (Home), Vault, Notes, Party, Location, Library, then Combat
-  and Map (the owner chose to keep both in the top menu). The side menu is unchanged (campaign, Campaign Library,
+- **Top menu follows the owner's spec**: campaign title (Home), Vault, Notes, Party, Location, Library, Combat.
+  Map is the last Location tab in both the DM and the player view (owner's follow-up), and the player view's
+  "Current Location" is called "Location". The side menu is unchanged (campaign, Campaign Library,
   Add-ons, Account settings).
 - **Vault items** live in one `vault` container per campaign, always hidden from players and impossible to delete;
   "Give to" moves an item to a character's inventory or the party fund with the usual item move, so it is logged

@@ -19,7 +19,7 @@ export type PlayerSection = 'notes' | 'sheet' | 'inventory' | 'shared' | 'person
 
 const TITLES: Record<PlayerSection, string> = {
   notes: 'Player notes', sheet: 'Character sheet', inventory: 'Character inventory', shared: 'Shared items',
-  personal: 'Personal items', here: 'Current location', npcs: 'NPCs', places: 'Points of interest', map: 'Map',
+  personal: 'Personal items', here: 'Location', npcs: 'NPCs', places: 'Points of interest', map: 'Map',
 };
 
 /** One player page per sidebar entry (see Shell.tsx). */

@@ -60,7 +60,7 @@ export async function stopScrying(page: Page, cid = 1) {
 /** Follow a sidebar link: the sidebar on desktop, the Menu drawer on phones. */
 /** Pages that live inside a top-menu section, as tabs under it. */
 const PARENT: Record<string, string> = {
-  NPCs: 'Current Location', 'Points of interest': 'Current Location', 'Party inventory': 'Party',
+  NPCs: 'Location', 'Points of interest': 'Location', Map: 'Location', 'Party inventory': 'Party',
   'Lore documents': 'Vault', 'Player notes': 'Notes', 'Library bookmarks': 'Notes', 'DM notes': 'Notes',
   'All items': 'Inventory', 'Shared items': 'Inventory', 'Personal items': 'Inventory',
 };

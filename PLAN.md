@@ -52,7 +52,7 @@
       notified). Item commissions (private commission-menu/1 JSON; player requests, DM approval with an optional
       charge, DM orders, naming, delivery to inventory with a transaction). See `docs/addons.md`.
 - [x] DM view menu (owner's spec, 2026-12-15): [campaign title] (Home) · Vault · Notes · Party · Location · Library ·
-      Combat · Map. Home dashboard (title + settings gear, this campaign's notifications, players at a glance,
+      Combat; Map is a Location tab in both views, and the player view's Current Location is now Location. Home dashboard (title + settings gear, this campaign's notifications, players at a glance,
       current location). Vault (Items kept hidden until given out, Lore documents, NPCs). Notes (DM notes, Player
       notes per player, Library bookmarks). Party (Overview with pictures and passive Perception, one tab per
       character, Party inventory). Location (any location; Info with nicknames, population, population notes and

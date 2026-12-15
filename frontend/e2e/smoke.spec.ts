@@ -51,7 +51,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await page.goto('/#/c/1/dm');
   const sections = page.getByRole('navigation', { name: 'Sections' });
   // The campaign title (Home), then the main pages, in this order.
-  await expect(sections.getByRole('link')).toHaveText(['The Gullwater Reach', 'Vault', 'Notes', 'Party', 'Location', 'Library', 'Combat', 'Map']);
+  await expect(sections.getByRole('link')).toHaveText(['The Gullwater Reach', 'Vault', 'Notes', 'Party', 'Location', 'Library', 'Combat']);
   // Home: title with a settings gear, notifications, players, current location.
   await expect(page.getByRole('heading', { level: 1, name: 'The Gullwater Reach' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Campaign settings' }).first()).toBeVisible();
@@ -97,7 +97,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await expect(sheet.getByRole('heading', { name: 'Roleplay' })).toBeVisible();
   await sheet.getByRole('button', { name: /close/i }).first().click();
 
-  await sections.getByRole('link', { name: 'Map' }).click();
+  await openNav(page, 'Map');
   await page.getByRole('button', { name: /^Cragwatch Keep \(/ }).click();
   await expect(page.getByRole('complementary', { name: /Cragwatch Keep/ })).toContainText('Kethra Coalbrow');
 
@@ -168,7 +168,7 @@ test('DM view: set the current location, reveal it, and a player sees it with it
   await expect(page.getByRole('button', { name: 'Revealed · hide' })).toBeVisible();
 
   await previewPlayer(page, 'Hollis Underbough');
-  await openNav(page, 'Current Location');
+  await openNav(page, 'Location');
   await expect(page.getByRole('heading', { name: 'Cragwatch Keep' })).toBeVisible();
   await openNav(page, 'NPCs');
   await expect(page.getByRole('heading', { name: 'At Cragwatch Keep' })).toBeVisible();

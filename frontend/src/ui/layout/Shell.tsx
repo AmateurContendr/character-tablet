@@ -27,9 +27,9 @@ type Section = NavItem & { sub: NavItem[] };
  * The vertical menu (the Menu button on phones) holds your account, the campaign and its add-ons.
  *   DM view:     [campaign title] (Home) · Vault (Items, Lore documents, NPCs) · Notes (DM notes, Player notes,
  *                Library bookmarks) · Party (Overview, each character, Party inventory) · Location (Info, NPCs,
- *                Points of interest) · Library · Combat · Map.
- *   Player view: Notes · Character sheet · Inventory (All items, Shared items, Personal items) · Current Location
- *                (Overview, NPCs, Points of interest) · Combat · Map · Library.
+ *                Points of interest, Map) · Library · Combat.
+ *   Player view: Notes · Character sheet · Inventory (All items, Shared items, Personal items) · Location
+ *                (Overview, NPCs, Points of interest, Map) · Combat · Library.
  * Which one you get comes from your sign-in: DMs get the DM view (and can open any player's view from the home page);
  * players only ever get their own player view.
  */
@@ -52,11 +52,10 @@ function useSections(): Section[] {
       section(`${b}/inventory`, 'Inventory', 'bag', under(`${b}/inventory`), [
         page(`${b}/inventory`, 'All items'), page(`${b}/inventory/shared`, 'Shared items'), page(`${b}/inventory/personal`, 'Personal items'),
       ]),
-      section(`${b}/here`, 'Current Location', 'home', under(`${b}/here`), [
-        page(`${b}/here`, 'Overview'), page(`${b}/here/npcs`, 'NPCs'), page(`${b}/here/places`, 'Points of interest'),
+      section(`${b}/here`, 'Location', 'pin', under(`${b}/here`, `${b}/map`), [
+        page(`${b}/here`, 'Overview'), page(`${b}/here/npcs`, 'NPCs'), page(`${b}/here/places`, 'Points of interest'), page(`${b}/map`, 'Map'),
       ]),
       section(`${b}/combat`, 'Combat', 'flame', under(`${b}/combat`)),
-      section(`${b}/map`, 'Map', 'map', under(`${b}/map`)),
       library,
     ];
   }
@@ -79,12 +78,12 @@ function useSections(): Section[] {
         ...players.map((p) => page(`${b}/party/${p.id}`, p.name)),
         page(`${b}/party/inventory`, 'Party inventory'),
       ]),
-      section(`${b}/location`, 'Location', 'pin', under(`${b}/location`), [
+      section(`${b}/location`, 'Location', 'pin', under(`${b}/location`, `${b}/map`), [
         locPage(`${b}/location`, 'Info'), locPage(`${b}/location/npcs`, 'NPCs'), locPage(`${b}/location/places`, 'Points of interest'),
+        page(`${b}/map`, 'Map'),
       ]),
       library,
       section(`${b}/combat`, 'Combat', 'flame', under(`${b}/combat`)),
-      section(`${b}/map`, 'Map', 'map', under(`${b}/map`)),
     ];
   }
   return [section('/', 'Campaigns', 'book', path === '/'), library];

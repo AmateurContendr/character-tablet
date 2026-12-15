@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
-import { apiCall, previewPlayer, signIn } from './helpers';
+import { apiCall, openNav, previewPlayer, signIn } from './helpers';
 
 /** A tiny original PNG (flat colour), made in the test. */
 function png(w: number, h: number): Buffer {
@@ -110,7 +110,7 @@ test('maps: add a map pack, place and edit pins, show it to players', async ({ p
 
   // A player (the DM previewing Hollis) sees the map and the visible pin, not the hidden one.
   await previewPlayer(page, 'Hollis');
-  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Map', exact: true }).click();
+  await openNav(page, 'Map');
   await page.getByLabel('Choose map').selectOption({ label: 'Thistle Vale' });
   await page.getByRole('button', { name: 'Old Pennyroyal Mill (Farm)' }).click();
   await expect(page.getByRole('complementary', { name: 'Pin: Old Pennyroyal Mill' })).toContainText('Farm');
