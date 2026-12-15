@@ -25,7 +25,7 @@ type Section = NavItem & { sub: NavItem[] };
 /**
  * Navigation. Every section is in the horizontal menu across the top; the pages inside a section are tabs under it.
  * The vertical menu (the Menu button on phones) holds your account, the campaign and its add-ons.
- *   DM view:     [campaign title] (Home) · Vault (Items, Lore documents, NPCs, Encounters) · Notes (DM notes, Player notes,
+ *   DM view:     Home · Vault (Items, Lore documents, NPCs, Encounters) · Notes (DM notes, Player notes,
  *                Library bookmarks) · Party (Overview, each character, Party inventory) · Location (Info, NPCs,
  *                Points of interest, Map) · Library. Combat is in the vertical menu.
  *   Player view: Player (Character sheet, All items, Shared items, Personal items) · Location
@@ -65,7 +65,7 @@ function useSections(): Section[] {
     const keep = under(`${b}/location`) && at ? `?at=${encodeURIComponent(at)}` : '';
     const locPage = (to: string, label: string): NavItem => ({ to: to + keep, label, active: path === to });
     return [
-      section(b, mine?.name ?? 'Home', 'book', path === b),
+      section(b, 'Home', 'home', path === b),
       section(`${b}/vault`, 'Vault', 'vault', under(`${b}/vault`), [
         page(`${b}/vault`, 'Items'), page(`${b}/vault/lore`, 'Lore documents'), { ...page(`${b}/vault/npcs`, 'NPCs'), active: under(`${b}/vault/npcs`) },
         page(`${b}/vault/encounters`, 'Encounters'),
@@ -86,6 +86,22 @@ function useSections(): Section[] {
     ];
   }
   return [section('/', 'Campaigns', 'book', path === '/'), library];
+}
+
+/** The campaign's name, centered in the top bar. For its DM (not while scrying) it opens the Campaign page. */
+function CampaignTitle() {
+  const { mine, inCampaignPage, scrying } = useCurrentCampaign();
+  const path = useLocation().pathname;
+  if (!mine || (!inCampaignPage && !scrying)) return <span />;
+  const cls = 'min-w-0 truncate font-display text-base font-bold md:max-w-[28rem] md:text-lg';
+  if (mine.role !== 'dm' || scrying) return <span className={`${cls} block text-center`}>{mine.name}</span>;
+  const to = `/c/${mine.id}/dm/settings`;
+  return (
+    <Link to={to} aria-current={path === to ? 'page' : undefined} title="Campaign"
+      className={`${cls} block min-h-[44px] rounded-lg px-1 text-center leading-[44px] md:px-2 underline-offset-4 hover:underline focus-visible:outline-2`}>
+      {mine.name}
+    </Link>
+  );
 }
 
 const SIDEBAR_KEY = 'character-tablet.sidebar';
@@ -141,10 +157,14 @@ export function Shell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-3 focus:bg-card">Skip to content</a>
       {signedIn && (
         <div className="no-print sticky top-0 z-20">
-          <header className="flex min-h-[52px] flex-wrap items-center gap-2 bg-chrome px-3 py-2 text-chrome-ink md:h-[52px] md:flex-nowrap md:px-4">
-            <span className={`font-display text-lg font-bold ${current.inCampaignPage ? 'hidden md:inline' : ''}`}>{APP_NAME}</span>
-            <ViewBadge />
-            <div className="ml-auto flex shrink-0 items-center gap-2"><ProfileMenu /><PhoneMenu /></div>
+          {/* Left: app name and view badge. Center: the campaign title (a DM's opens the Campaign page). Right: profile, Menu. */}
+          <header className="grid min-h-[52px] grid-cols-[auto_minmax(0,1fr)_auto] items-center md:grid-cols-[1fr_auto_1fr] gap-2 bg-chrome px-3 py-1 text-chrome-ink md:px-4">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className={`font-display text-lg font-bold ${current.inCampaignPage ? 'hidden lg:inline' : ''}`}>{APP_NAME}</span>
+              <ViewBadge />
+            </div>
+            <CampaignTitle />
+            <div className="flex shrink-0 items-center justify-end gap-2"><ProfileMenu /><PhoneMenu /></div>
           </header>
           <nav aria-label="Sections" className="flex h-[48px] gap-1 overflow-x-auto border-b border-rule bg-card px-2 md:px-4">
             {sections.map((n) => (

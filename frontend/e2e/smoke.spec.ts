@@ -52,11 +52,14 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await signIn(page);
   await page.goto('/#/c/1/dm');
   const sections = page.getByRole('navigation', { name: 'Sections' });
-  // The campaign title (Home), then the main pages, in this order.
-  await expect(sections.getByRole('link')).toHaveText(['The Gullwater Reach', 'Vault', 'Notes', 'Party', 'Location', 'Library']);
+  // Home, then the main pages, in this order. The campaign title is centered in the top bar and opens the Campaign page.
+  await expect(sections.getByRole('link')).toHaveText(['Home', 'Vault', 'Notes', 'Party', 'Location', 'Library']);
   // Home: title with a settings gear, notifications, players, current location.
   await expect(page.getByRole('heading', { level: 1, name: 'The Gullwater Reach' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Campaign', exact: true })).toBeVisible();
+  await page.getByRole('banner').getByRole('link', { name: 'The Gullwater Reach' }).click();
+  await expect(page).toHaveURL(/#\/c\/1\/dm\/settings$/);
+  await sections.getByRole('link', { name: 'Home', exact: true }).click();
   for (const h of ['Notifications', 'Current location', 'Players']) await expect(page.getByRole('heading', { name: h, exact: true })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Players' }).getByRole('link', { name: /Hollis Underbough/ })).toBeVisible();
   // Party's pages are tabs inside Party.

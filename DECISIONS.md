@@ -310,3 +310,6 @@
 - **Bottom of the vertical menu (owner, 2026-12-15)**: the DM's Add-ons page sits just above the divider before
   Account settings (switched-on add-ons keep their own entries higher up). Privacy is merged into About & Legal, which
   is a small, quiet text link with no subtitle at the very bottom; `/privacy` redirects to it.
+- **Top bar (owner, 2026-12-15)**: the campaign title sits in the center of the top bar; for its DM it opens the
+  Campaign page. Home is the first top-menu tab (owner's pick), so the DM top menu is Home · Vault · Notes · Party ·
+  Location · Library.
