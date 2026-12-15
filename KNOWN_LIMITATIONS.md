@@ -62,3 +62,6 @@
 - Premade characters start without armor or equipment (AC shown is unarmored) and without spells chosen.
 - Notifications appear in the app only (checked every 30 seconds); there are no push or email notifications.
 - Players share their whole Notes text, not single notes.
+- Add-ons: one shard tracker and one commission menu per campaign. Campaign export and "Export my data" leave out
+  add-on settings, tracker images and commissions. Deleting a campaign leaves its add-on image files on disk (as for
+  map images).

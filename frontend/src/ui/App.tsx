@@ -16,6 +16,9 @@ const PlayerSheetPage = lazy(() => import('./pages/player/PlayerSheetPage'));
 const VerifyPage = lazy(() => import('./pages/VerifyPage'));
 const CompendiumPage = lazy(() => import('./pages/CompendiumPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
+const AddonsPage = lazy(() => import('./pages/addons/AddonsPage'));
+const ShardTrackerPage = lazy(() => import('./pages/addons/ShardTrackerPage'));
+const CommissionsPage = lazy(() => import('./pages/addons/CommissionsPage'));
 
 const router = createHashRouter([
   {
@@ -42,6 +45,11 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/combat', element: <DmCombatPage /> },
       { path: 'c/:cid/dm/roleplay', element: <DmRoleplayPage /> },
       { path: 'c/:cid/dm/map', element: <DmMapPage /> },
+      { path: 'c/:cid/dm/addons', element: <AddonsPage /> },
+      { path: 'c/:cid/dm/addons/shard-tracker', element: <ShardTrackerPage /> },
+      { path: 'c/:cid/dm/addons/item-commission', element: <CommissionsPage /> },
+      { path: 'c/:cid/p/:pid/addons/shard-tracker', element: <ShardTrackerPage /> },
+      { path: 'c/:cid/p/:pid/addons/item-commission', element: <CommissionsPage /> },
       { path: 'c/:cid/p/:pid/combat', element: <PlayerCombatPage /> },
       { path: 'c/:cid/p/:pid/notes', element: <PlayerSheetPage section="notes" /> },
       { path: 'c/:cid/p/:pid/sheet', element: <PlayerSheetPage section="sheet" /> },

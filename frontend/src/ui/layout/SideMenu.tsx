@@ -4,6 +4,7 @@ import { BottomSheet } from '@/ui/components/BottomSheet';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { useAuth } from '@/ui/auth';
 import { useCurrentCampaign } from './CampaignMenu';
+import { useMenuAddons } from '@/ui/pages/addons/api';
 
 type Tone = 'chrome' | 'card';
 
@@ -31,8 +32,12 @@ function MenuLink({ to, icon, label, sub, wide, tone, active, onGo }: {
  */
 export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?: Tone; onGo?: () => void }) {
   const { me } = useAuth();
-  const { mine } = useCurrentCampaign();
+  const { mine, pid, isPlayer } = useCurrentCampaign();
   const path = useLocation().pathname;
+  const isDmOf = mine?.role === 'dm';
+  // A player's own add-ons; the DM gets theirs, or a player's while previewing that player's view.
+  const viewPid = isPlayer && pid ? pid : mine?.role === 'player' ? mine.player_id : null;
+  const addons = useMenuAddons(mine?.id ?? null, viewPid, isDmOf);
   if (!me) return null;
   const soft = tone === 'chrome' ? 'text-chrome-soft' : 'text-ink-soft';
   const campaignTo = mine ? (mine.role === 'dm' ? `/c/${mine.id}/dm/settings` : `/c/${mine.id}/p/${mine.player_id}/sheet`) : null;
@@ -51,6 +56,19 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
         )}
         <MenuLink to="/" icon="library" label="Campaign Library" sub="All your campaigns" wide={wide} tone={tone} onGo={onGo} active={path === '/'} />
       </nav>
+      {mine && (isDmOf || addons.length > 0) && (
+        <nav aria-label="Add-ons" className={`mt-2 flex flex-col gap-1 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
+          {wide && <h2 className={`px-3 text-sm font-bold uppercase tracking-wide ${soft}`}>Add-ons</h2>}
+          {addons.map((a) => {
+            const to = viewPid ? `/c/${mine.id}/p/${viewPid}/addons/${a.key}` : `/c/${mine.id}/dm/addons/${a.key}`;
+            return <MenuLink key={a.key} to={to} icon={a.icon} label={a.title} wide={wide} tone={tone} onGo={onGo} active={path === to} />;
+          })}
+          {isDmOf && !viewPid && (
+            <MenuLink to={`/c/${mine.id}/dm/addons`} icon="puzzle" label="Add-ons" sub="Browse and switch on tools" wide={wide} tone={tone} onGo={onGo}
+              active={path === `/c/${mine.id}/dm/addons`} />
+          )}
+        </nav>
+      )}
       <div className={`mt-2 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
         <MenuLink to="/account" icon="cog" label="Account settings" wide={wide} tone={tone} onGo={onGo} active={path === '/account'} />
       </div>

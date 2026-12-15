@@ -46,6 +46,11 @@
       ZIP with maps as map packs, offline map images.
 - [x] Combat in the top menu: current encounter, planned encounters, encounter history with a log and end summary
       (players see a filtered history); Compendium Items tab (mundane, wondrous, other magic items).
+- [x] Add-ons (owner's request): an Add-ons page in the side menu where the DM switches optional tools on per
+      campaign; switched-on add-ons get side-menu entries (players' too, unless hidden). Shard tracker (stacked
+      layer images from a private tracker pack; DM marks pieces found/lost; players see found pieces and get
+      notified). Item commissions (private commission-menu/1 JSON; player requests, DM approval with an optional
+      charge, DM orders, naming, delivery to inventory with a transaction). See `docs/addons.md`.
 
 ## Next (suggested)
 

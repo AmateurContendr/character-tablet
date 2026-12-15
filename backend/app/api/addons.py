@@ -1,0 +1,540 @@
+"""Add-on endpoints: the DM's Add-ons page (switch add-ons on/off), the shard tracker and item commissions.
+
+`dm_router` needs the DM of the campaign; `player_router` needs that player's membership (or the DM previewing).
+Player responses are built from whitelisted fields only: no DM notes on other players' orders, no images of pieces
+the party hasn't found.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import campaign_or_404
+from app.auth.deps import require_dm, require_player_view
+from app.db import get_session
+from app.domain import commission as rules
+from app.models import CampaignAddon, Commission, Container, Item, Membership, Player
+from app.services import addons, mappack, money, notify
+
+dm_router = APIRouter(prefix="/api/campaigns/{cid}", dependencies=[Depends(require_dm)])
+player_router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}", dependencies=[Depends(require_player_view)])
+DB = Depends(get_session)
+
+TRACKER = "shard-tracker"
+COMMISSION = "item-commission"
+
+
+def _commit(db: Session) -> None:
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+class AddonPatch(BaseModel):
+    enabled: bool | None = None
+    visible_to_players: bool | None = None
+    title: str | None = Field(default=None, max_length=120)
+
+
+class FoundIn(BaseModel):
+    found: bool
+
+
+class OrderIn(BaseModel):
+    picks: dict[str, list[str]] = Field(default_factory=dict)
+    note: str = Field(default="", max_length=2000)
+
+
+class DmOrderIn(OrderIn):
+    for_player_id: int | None = None
+
+
+class DecisionIn(BaseModel):
+    charge: bool = True
+    dm_note: str = Field(default="", max_length=2000)
+
+
+class NameIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+# ---- Shared helpers ------------------------------------------------------------------------------------------
+
+
+def _dm_user_ids(db: Session, cid: int) -> list[int]:
+    return list(db.scalars(select(Membership.user_id).where(Membership.campaign_id == cid, Membership.role == "dm")))
+
+
+def _player(db: Session, cid: int, pid: int) -> Player:
+    p = db.get(Player, pid)
+    if p is None or p.campaign_id != cid:
+        raise HTTPException(404, "Player not found")
+    return p
+
+
+def _serve(name: str) -> FileResponse:
+    path = mappack.image_path(name)
+    if path is None:
+        raise HTTPException(404, "No image")
+    media = mappack.IMAGE_MEDIA.get(path.suffix.lstrip("."), "application/octet-stream")
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=31536000, immutable"}
+    return FileResponse(path, media_type=media, headers=headers)
+
+
+def _menu(a: CampaignAddon) -> dict[str, Any]:
+    menu = (a.settings or {}).get("menu")
+    if not menu:
+        raise HTTPException(409, "No commission menu yet: the DM uploads one on the Item commissions page")
+    return menu
+
+
+def _value_of(db: Session, cid: int, abbr: str) -> int:
+    cur = money.currencies(db, cid).get(abbr)
+    if cur is None:
+        raise HTTPException(422, f"The menu prices things in {abbr!r}, which this campaign has no currency for")
+    return cur.value_in_copper
+
+
+def _quote(db: Session, cid: int, menu: dict[str, Any], picks: dict[str, list[str]], strict: bool) -> dict[str, Any]:
+    try:
+        order = rules.build_order(menu, picks, strict=strict)
+    except rules.OrderError as e:
+        raise HTTPException(422, str(e)) from e
+    value = _value_of(db, cid, menu.get("currency") or "gp")
+    lines = [
+        {
+            "step": ln.step,
+            "step_title": ln.step_title,
+            "option_id": ln.option["id"],
+            "name": ln.option["name"],
+            "group": ln.option.get("group", ""),
+            "details": ln.option.get("details", ""),
+            "properties": ln.option.get("properties", ""),
+            "effect": ln.option.get("effect", ""),
+            "rarity": ln.option.get("rarity", ""),
+            "cost": ln.option.get("cost", 0),
+            "days": ln.option.get("days", 0),
+            "attunement": bool(ln.option.get("attunement")),
+            "warnings": ln.warnings,
+        }
+        for ln in order.lines
+    ]
+    return {
+        "lines": lines,
+        "currency": menu.get("currency") or "gp",
+        "total_cost": order.total_cost,
+        "total_cp": rules.to_copper(order.total_cost, value),
+        "total_days": order.total_days,
+        "rarity": order.rarity,
+        "requires_attunement": order.requires_attunement,
+        "item_type": order.item_type,
+        "warnings": order.warnings,
+    }
+
+
+def _new_commission(db, cid, quote, note, requested_by, for_player, status) -> Commission:
+    c = Commission(
+        campaign_id=cid,
+        requested_by_id=requested_by,
+        for_player_id=for_player,
+        selections=quote["lines"],
+        note=note.strip(),
+        total_cp=quote["total_cp"],
+        total_days=quote["total_days"],
+        rarity=quote["rarity"],
+        requires_attunement=quote["requires_attunement"],
+        status=status,
+        decided_at=_now() if status == "approved" else None,
+    )
+    # The base item's type rides on the first line, so the finished Item gets it.
+    c.selections = [{**ln, "item_type": quote["item_type"]} if i == 0 else ln for i, ln in enumerate(quote["lines"])]
+    db.add(c)
+    db.flush()
+    return c
+
+
+def _names(db: Session, ids: set[int | None]) -> dict[int, str]:
+    return {i: p.name for i in ids if i and (p := db.get(Player, i))}
+
+
+def commission_out(c: Commission, names: dict[int, str], dm: bool, currency: str, value: int) -> dict[str, Any]:
+    d = {
+        "id": c.id,
+        "status": c.status,
+        "requested_by_id": c.requested_by_id,
+        "requested_by": names.get(c.requested_by_id or 0, "") if c.requested_by_id else "DM",
+        "for_player_id": c.for_player_id,
+        "for_player": names.get(c.for_player_id or 0, "") if c.for_player_id else "The party",
+        "lines": c.selections,
+        "note": c.note,
+        "total_cp": c.total_cp,
+        "total_cost": c.total_cp / value if value else 0,
+        "currency": currency,
+        "total_days": c.total_days,
+        "rarity": c.rarity,
+        "requires_attunement": c.requires_attunement,
+        "dm_note": c.dm_note,
+        "charged": c.charged,
+        "item_id": c.item_id,
+        "item_name": c.item_name,
+        "created_at": c.created_at.isoformat() if c.created_at else None,
+        "decided_at": c.decided_at.isoformat() if c.decided_at else None,
+        "completed_at": c.completed_at.isoformat() if c.completed_at else None,
+    }
+    if not dm:
+        # Players see only their own orders; warnings about exceptions are for the DM.
+        d["lines"] = [{k: v for k, v in ln.items() if k != "warnings"} for ln in c.selections]
+    return d
+
+
+def _commission(db: Session, cid: int, coid: int) -> Commission:
+    c = db.get(Commission, coid)
+    if c is None or c.campaign_id != cid:
+        raise HTTPException(404, "Commission not found")
+    return c
+
+
+def _commission_view(db: Session, cid: int, a: CampaignAddon, rows: list[Commission], dm: bool) -> dict[str, Any]:
+    menu = (a.settings or {}).get("menu")
+    currency = (menu or {}).get("currency") or "gp"
+    cur = money.currencies(db, cid).get(currency)
+    value = cur.value_in_copper if cur else 0
+    names = _names(db, {r.requested_by_id for r in rows} | {r.for_player_id for r in rows})
+    return {
+        "title": (a.settings or {}).get("title") or (menu or {}).get("title") or "Item commissions",
+        "menu": menu,
+        "commissions": [commission_out(r, names, dm, currency, value) for r in rows],
+    }
+
+
+def _complete(db: Session, cid: int, c: Commission, name: str) -> Item:
+    if c.status != "approved":
+        raise HTTPException(409, "Only an approved commission can be named and added to an inventory")
+    desc, magic = rules.describe(c.selections, c.note)
+    base = c.selections[0] if c.selections else {}
+    item = Item(
+        campaign_id=cid,
+        name=name.strip(),
+        type=str(base.get("item_type") or "gear")[:80],
+        quantity=1,
+        value_cp=c.total_cp,
+        rarity=c.rarity,
+        description=desc,
+        magic_properties=magic,
+        requires_attunement=c.requires_attunement,
+        source="custom",
+    )
+    db.add(item)
+    db.flush()
+    holder = db.get(Player, c.for_player_id) if c.for_player_id else None
+    target: Container = money.inventory_container(db, holder) if holder else money.party_fund(db, cid)
+    money.move_item(db, cid, item, target.id, reason="Commissioned item")
+    c.status, c.item_id, c.item_name, c.completed_at = "completed", item.id, item.name, _now()
+    return item
+
+
+# ---- DM: the Add-ons page ------------------------------------------------------------------------------------
+
+
+@dm_router.get("/addons")
+def list_addons(cid: int, db: Session = DB):
+    campaign_or_404(db, cid)
+    return addons.list_for_campaign(db, cid)
+
+
+@dm_router.patch("/addons/{key}")
+def patch_addon(cid: int, key: str, body: AddonPatch, db: Session = DB):
+    campaign_or_404(db, cid)
+    entry = addons.catalog_entry(key)
+    a = addons.get_addon(db, cid, key)
+    if a is None:
+        a = CampaignAddon(campaign_id=cid, key=key, enabled=False, visible_to_players=True, settings={})
+        db.add(a)
+    if body.enabled is not None:
+        a.enabled = body.enabled
+    if body.visible_to_players is not None:
+        a.visible_to_players = body.visible_to_players
+    if body.title is not None:
+        addons.set_settings(a, title=body.title.strip())
+    _commit(db)
+    return addons.addon_out(entry, a)
+
+
+# ---- DM: shard tracker ---------------------------------------------------------------------------------------
+
+
+def _tracker_base(cid: int) -> str:
+    return f"/api/campaigns/{cid}/addons/{TRACKER}/images"
+
+
+@dm_router.get(f"/addons/{TRACKER}")
+def dm_tracker(cid: int, db: Session = DB):
+    a = addons.enabled_addon(db, cid, TRACKER)
+    return addons.tracker_out(a, _tracker_base(cid), for_player=False)
+
+
+@dm_router.post(f"/addons/{TRACKER}/pack")
+async def upload_tracker_pack(cid: int, file: UploadFile = File(...), db: Session = DB):
+    a = addons.enabled_addon(db, cid, TRACKER)
+    pack = addons.read_tracker_pack(await file.read(mappack.MAX_ZIP_BYTES + 1))
+    written: list[str] = []
+    try:
+        old = addons.install_tracker(cid, a, pack)
+        written = addons.tracker_files(a.settings)
+        db.commit()
+    except Exception:
+        db.rollback()
+        addons.delete_files(written)
+        raise
+    addons.delete_files(old)
+    return addons.tracker_out(a, _tracker_base(cid), for_player=False)
+
+
+@dm_router.put(f"/addons/{TRACKER}/pieces/{{piece}}")
+def set_piece(cid: int, piece: str, body: FoundIn, db: Session = DB):
+    a = addons.enabled_addon(db, cid, TRACKER)
+    s = a.settings or {}
+    pieces = {p["id"]: p for p in s.get("pieces") or []}
+    if piece not in pieces:
+        raise HTTPException(404, "No such piece")
+    found = [i for i in s.get("found") or [] if i in pieces]
+    was = piece in found
+    if body.found and not was:
+        found.append(piece)
+    if not body.found and was:
+        found.remove(piece)
+    addons.set_settings(a, found=found)
+    if was != body.found and a.visible_to_players:
+        title = s.get("title") or "Shard tracker"
+        verb = "recovered" if body.found else "lost"
+        pids = list(db.scalars(select(Player.id).where(Player.campaign_id == cid)))
+        text = f"{title}: the party {verb} {pieces[piece]['label']} ({len(found)} of {len(pieces)})."
+        notify.to_players(db, cid, pids, "addon", text, f"addons/{TRACKER}")
+    _commit(db)
+    return addons.tracker_out(a, _tracker_base(cid), for_player=False)
+
+
+@dm_router.get(f"/addons/{TRACKER}/images/{{piece}}")
+def dm_tracker_image(cid: int, piece: str, db: Session = DB):
+    a = addons.enabled_addon(db, cid, TRACKER)
+    return _serve(addons.tracker_image_file(a, piece, for_player=False))
+
+
+# ---- DM: item commissions ------------------------------------------------------------------------------------
+
+
+@dm_router.get(f"/addons/{COMMISSION}")
+def dm_commissions(cid: int, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    rows = list(db.scalars(select(Commission).where(Commission.campaign_id == cid).order_by(Commission.id.desc())))
+    return _commission_view(db, cid, a, rows, dm=True)
+
+
+@dm_router.put(f"/addons/{COMMISSION}/menu")
+async def upload_menu(cid: int, file: UploadFile = File(...), db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    menu = addons.read_menu(await file.read(addons.MAX_MENU_BYTES + 1))
+    _value_of(db, cid, menu.get("currency") or "gp")
+    addons.set_settings(a, menu=menu)
+    _commit(db)
+    return {"title": menu.get("title") or "", "steps": len(menu["steps"])}
+
+
+@dm_router.delete(f"/addons/{COMMISSION}/menu", status_code=204)
+def delete_menu(cid: int, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    addons.set_settings(a, menu=None)
+    _commit(db)
+
+
+@dm_router.post(f"/addons/{COMMISSION}/quote")
+def dm_quote(cid: int, body: OrderIn, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    return _quote(db, cid, _menu(a), body.picks, strict=False)
+
+
+@dm_router.post("/commissions", status_code=201)
+def dm_order(cid: int, body: DmOrderIn, db: Session = DB):
+    """The DM's own commission (a reward, a shop's stock): approved from the start, never charged."""
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    if body.for_player_id is not None:
+        _player(db, cid, body.for_player_id)
+    quote = _quote(db, cid, _menu(a), body.picks, strict=False)
+    c = _new_commission(db, cid, quote, body.note, None, body.for_player_id, "approved")
+    _commit(db)
+    return {"id": c.id, "status": c.status}
+
+
+@dm_router.post("/commissions/{coid}/approve")
+def approve(cid: int, coid: int, body: DecisionIn, db: Session = DB):
+    c = _commission(db, cid, coid)
+    if c.status != "pending":
+        raise HTTPException(409, "Only a pending commission can be approved")
+    if body.charge and c.for_player_id and c.total_cp > 0:
+        a = addons.enabled_addon(db, cid, COMMISSION)
+        currency = ((a.settings or {}).get("menu") or {}).get("currency") or "gp"
+        value = _value_of(db, cid, currency)
+        amounts = {currency: c.total_cp // value} if c.total_cp % value == 0 else {"cp": c.total_cp}
+        try:
+            money.transfer_coins(db, cid, f"creature:{c.for_player_id}", "world", amounts, reason="Item commission")
+        except money.MoneyError as e:
+            db.rollback()
+            raise HTTPException(422, f"Can't charge: {e}") from e
+        c.charged = True
+    c.status, c.dm_note, c.decided_at = "approved", body.dm_note.strip(), _now()
+    if c.requested_by_id:
+        notify.to_players(
+            db,
+            cid,
+            [c.requested_by_id],
+            "addon",
+            "The DM approved your item commission. Name it to receive it.",
+            f"addons/{COMMISSION}",
+        )
+    _commit(db)
+    return {"id": c.id, "status": c.status, "charged": c.charged}
+
+
+@dm_router.post("/commissions/{coid}/reject")
+def reject(cid: int, coid: int, body: DecisionIn, db: Session = DB):
+    c = _commission(db, cid, coid)
+    if c.status != "pending":
+        raise HTTPException(409, "Only a pending commission can be rejected")
+    c.status, c.dm_note, c.decided_at = "rejected", body.dm_note.strip(), _now()
+    if c.requested_by_id:
+        why = f" {c.dm_note}" if c.dm_note else ""
+        notify.to_players(
+            db,
+            cid,
+            [c.requested_by_id],
+            "addon",
+            f"The DM turned down your item commission.{why}",
+            f"addons/{COMMISSION}",
+        )
+    _commit(db)
+    return {"id": c.id, "status": c.status}
+
+
+@dm_router.post("/commissions/{coid}/complete")
+def dm_complete(cid: int, coid: int, body: NameIn, db: Session = DB):
+    c = _commission(db, cid, coid)
+    item = _complete(db, cid, c, body.name)
+    _commit(db)
+    return {"id": c.id, "status": c.status, "item_id": item.id}
+
+
+@dm_router.delete("/commissions/{coid}", status_code=204)
+def delete_commission(cid: int, coid: int, db: Session = DB):
+    db.delete(_commission(db, cid, coid))
+    _commit(db)
+
+
+# ---- Player views --------------------------------------------------------------------------------------------
+
+
+@player_router.get("/addons")
+def player_addons(cid: int, pid: int, db: Session = DB):
+    rows = db.scalars(
+        select(CampaignAddon).where(
+            CampaignAddon.campaign_id == cid,
+            CampaignAddon.enabled.is_(True),
+            CampaignAddon.visible_to_players.is_(True),
+        )
+    )
+    by_key = {a.key: a for a in rows}
+    out = []
+    for e in addons.CATALOG:
+        a = by_key.get(e["key"])
+        if a and e["for_players"]:
+            d = addons.addon_out(e, a)
+            out.append({k: d[k] for k in ("key", "name", "title", "summary", "icon", "ready")})
+    return out
+
+
+@player_router.get(f"/addons/{TRACKER}")
+def player_tracker(cid: int, pid: int, db: Session = DB):
+    a = addons.enabled_addon(db, cid, TRACKER, for_player=True)
+    base = f"/api/campaigns/{cid}/as-player/{pid}/addons/{TRACKER}/images"
+    return addons.tracker_out(a, base, for_player=True)
+
+
+@player_router.get(f"/addons/{TRACKER}/images/{{piece}}")
+def player_tracker_image(cid: int, pid: int, piece: str, db: Session = DB):
+    a = addons.enabled_addon(db, cid, TRACKER, for_player=True)
+    return _serve(addons.tracker_image_file(a, piece, for_player=True))
+
+
+@player_router.get(f"/addons/{COMMISSION}")
+def player_commissions(cid: int, pid: int, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION, for_player=True)
+    rows = list(
+        db.scalars(
+            select(Commission)
+            .where(Commission.campaign_id == cid, Commission.for_player_id == pid)
+            .order_by(Commission.id.desc())
+        )
+    )
+    return _commission_view(db, cid, a, rows, dm=False)
+
+
+@player_router.post(f"/addons/{COMMISSION}/quote")
+def player_quote(cid: int, pid: int, body: OrderIn, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION, for_player=True)
+    q = _quote(db, cid, _menu(a), body.picks, strict=True)
+    q["lines"] = [{k: v for k, v in ln.items() if k != "warnings"} for ln in q["lines"]]
+    return q
+
+
+@player_router.post("/commissions", status_code=201)
+def player_order(cid: int, pid: int, body: OrderIn, request: Request, db: Session = DB):
+    a = addons.enabled_addon(db, cid, COMMISSION, for_player=True)
+    me = _player(db, cid, pid)
+    quote = _quote(db, cid, _menu(a), body.picks, strict=True)
+    c = _new_commission(db, cid, quote, body.note, pid, pid, "pending")
+    me_user = getattr(request.state, "user", None)
+    dms = [u for u in _dm_user_ids(db, cid) if not me_user or u != me_user.id]
+    notify.to_users(
+        db,
+        dms,
+        cid,
+        "addon",
+        f"{me.name} asked for an item commission ({quote['lines'][0]['name']}).",
+        f"/c/{cid}/dm/addons/{COMMISSION}",
+    )
+    _commit(db)
+    return {"id": c.id, "status": c.status}
+
+
+@player_router.post("/commissions/{coid}/cancel")
+def player_cancel(cid: int, pid: int, coid: int, db: Session = DB):
+    c = _commission(db, cid, coid)
+    if c.requested_by_id != pid:
+        raise HTTPException(404, "Commission not found")
+    if c.status != "pending":
+        raise HTTPException(409, "Only a pending request can be cancelled")
+    c.status = "cancelled"
+    _commit(db)
+    return {"id": c.id, "status": c.status}
+
+
+@player_router.post("/commissions/{coid}/complete")
+def player_complete(cid: int, pid: int, coid: int, body: NameIn, db: Session = DB):
+    c = _commission(db, cid, coid)
+    if c.for_player_id != pid:
+        raise HTTPException(404, "Commission not found")
+    item = _complete(db, cid, c, body.name)
+    _commit(db)
+    return {"id": c.id, "status": c.status, "item_id": item.id}

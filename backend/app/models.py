@@ -461,3 +461,51 @@ class Notification(Base):
     link: Mapped[str] = mapped_column(String(300), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# --- Add-ons (optional tools a DM switches on per campaign) ---------------------------------------------------
+
+
+class CampaignAddon(Base):
+    """An add-on switched on (or off) in a campaign, with its settings. The add-ons themselves are code
+    (app.services.addons.CATALOG); their content (images, menus) is the user's own upload, stored per campaign."""
+
+    __tablename__ = "campaign_addons"
+    __table_args__ = (UniqueConstraint("campaign_id", "key", name="uq_campaign_addon"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    key: Mapped[str] = mapped_column(String(40))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Whether players see the add-on in their menu (while it is enabled).
+    visible_to_players: Mapped[bool] = mapped_column(Boolean, default=True)
+    settings: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Commission(Base):
+    """A custom item ordered from a commission menu (the Item commissions add-on). A player's request waits for the
+    DM; the DM's own commissions start approved. Once approved it is named and becomes an Item in an inventory."""
+
+    __tablename__ = "commissions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    # The character who asked (NULL: the DM made it) and the character it is for (NULL: the party).
+    requested_by_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="SET NULL"), nullable=True)
+    for_player_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="SET NULL"), nullable=True)
+    # [{step, step_title, option_id, name, group, cost, days, rarity, effect, ...}] copied from the menu, so the
+    # order still reads if the menu changes later.
+    selections: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    note: Mapped[str] = mapped_column(Text, default="")
+    total_cp: Mapped[int] = mapped_column(Integer, default=0)
+    total_days: Mapped[int] = mapped_column(Integer, default=0)
+    rarity: Mapped[str] = mapped_column(String(40), default="")
+    requires_attunement: Mapped[bool] = mapped_column(Boolean, default=False)
+    # pending, approved, rejected, cancelled, completed
+    status: Mapped[str] = mapped_column(String(12), default="pending")
+    dm_note: Mapped[str] = mapped_column(Text, default="")
+    charged: Mapped[bool] = mapped_column(Boolean, default=False)
+    item_id: Mapped[int | None] = mapped_column(ForeignKey("items.id", ondelete="SET NULL"), nullable=True)
+    item_name: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

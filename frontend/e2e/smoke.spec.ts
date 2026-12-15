@@ -25,10 +25,10 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await expect(page.getByRole('heading', { level: 1, name: 'Party' })).toBeVisible();
   // Party's pages are tabs inside Party.
   await expect(page.getByRole('navigation', { name: 'Party pages' }).getByRole('link', { name: 'Party inventory' })).toBeVisible();
-  // The side menu (desktop) holds the account and the campaign (its settings, the Campaign Library), and collapses.
+  // The side menu (desktop) holds the account, the campaign (its settings, the Campaign Library) and Add-ons, and collapses.
   const side = page.getByRole('complementary', { name: 'Account' });
   if (await side.isVisible()) {
-    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /Campaign Library/, /Account settings/]);
+    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /Campaign Library/, /^Add-ons/, /Account settings/]);
     await expect(side.getByText('Signed in as')).toBeVisible();
     await side.getByRole('button', { name: 'Collapse the side menu' }).click();
     await expect(side.getByText('Signed in as')).toHaveCount(0);

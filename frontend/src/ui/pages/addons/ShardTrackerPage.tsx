@@ -1,0 +1,102 @@
+import { useParams } from 'react-router-dom';
+import { api, patch, put, useMutation, useQuery } from '@/api/client';
+import { ErrorText, FileButton, Loading, Section } from '@/ui/components/common';
+import { Icon } from '@/ui/components/Icon';
+import { PageHeader } from '@/ui/components/PageHeader';
+import { addonBase, TRACKER, type Tracker } from './api';
+
+/**
+ * The shard tracker: an artifact broken into pieces, drawn as stacked layers on one shared canvas (base first, then
+ * each piece). The DM marks pieces found or lost; players see the base and the pieces the party holds (the
+ * server never sends them a missing piece's picture). The DM sees missing pieces faint and grey.
+ */
+export default function ShardTrackerPage() {
+  const params = useParams();
+  const cid = Number(params.cid);
+  const pid = params.pid ? Number(params.pid) : null;
+  const dm = !pid;
+  const base = `${addonBase(cid, pid)}/addons/${TRACKER}`;
+  const { data, error } = useQuery<Tracker>(base, { pollMs: dm ? undefined : 15000 });
+  const { run, busy, error: saveError } = useMutation();
+  if (error) return <ErrorText>{error}</ErrorText>;
+  if (!data) return <Loading />;
+
+  const title = data.title || 'Shard tracker';
+  const upload = (f: File) => run(() => {
+    const fd = new FormData();
+    fd.append('file', f);
+    return api(`${base}/pack`, { method: 'POST', body: fd });
+  });
+  const counter = `${data.found_count} / ${data.total} shards found`;
+
+  return (
+    <div>
+      <PageHeader title={title} subtitle={data.total ? counter : undefined}
+        actions={dm ? (
+          <FileButton label="Upload a tracker pack" accept=".zip,application/zip" disabled={busy} onFile={upload}>
+            <Icon name="upload" size={18} /> {data.total ? 'Replace tracker pack' : 'Upload tracker pack'}
+          </FileButton>
+        ) : undefined} />
+      <ErrorText>{saveError}</ErrorText>
+
+      {!data.total ? (
+        <Section title="No tracker yet">
+          {dm ? (
+            <div className="space-y-2">
+              <p>Upload a tracker pack: a ZIP with one base image and one transparent image per shard, all the same size, so they stack into the whole artifact.</p>
+              <p className="text-ink-soft">Images named like “base” or “pedestal” become the base; names like “full”, “original” or “preview” are skipped; if there is an “aligned” folder, only it is used. The rest are the shards, in name order. A <code>manifest.json</code> (<code>tracker-pack/1</code>) can name them instead.</p>
+            </div>
+          ) : <p>The DM hasn’t set this up yet.</p>}
+        </Section>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className="rounded-xl bg-[#1d1c1a] p-3 md:p-6">
+            {/* Scaled as one unit, and kept short enough to see whole on a laptop screen. */}
+            <div className="relative mx-auto"
+              style={{ aspectRatio: `${data.width ?? 2} / ${data.height ?? 3}`, width: `min(100%, 28rem, calc(70dvh * ${data.width ?? 2} / ${data.height ?? 3}))` }}>
+              {data.base_url && <img src={data.base_url} alt="" className="pointer-events-none absolute inset-0 h-full w-full" />}
+              {data.pieces.map((p) => p.image_url && (
+                <img key={p.id} src={p.image_url} alt="" draggable={false}
+                  className={`pointer-events-none absolute inset-0 h-full w-full transition-[opacity,filter] duration-500 ${p.found ? '' : 'opacity-15 grayscale'}`} />
+              ))}
+            </div>
+            <p className="mt-3 text-center text-lg font-bold text-[#f3efe6]" aria-live="polite">{counter}</p>
+          </div>
+          <Section title={dm ? 'Shards' : 'Recovered'}>
+            {dm && <p className="mb-2 text-sm text-ink-soft">Tap a shard to mark it found or lost. {data.visible_to_players ? 'Players see the change and get a notification.' : 'Players can’t see this tracker right now (Add-ons page).'}</p>}
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+              {data.pieces.map((p) => (
+                <li key={p.id}>
+                  {dm ? (
+                    <button type="button" className={`btn w-full justify-start ${p.found ? 'btn-primary' : ''}`} aria-pressed={p.found} disabled={busy}
+                      onClick={() => void run(() => put(`${base}/pieces/${encodeURIComponent(p.id)}`, { found: !p.found }))}>
+                      <Icon name={p.found ? 'check' : 'minus'} size={18} />
+                      {p.label}<span className="sr-only">{p.found ? ' (found)' : ' (missing)'}</span>
+                    </button>
+                  ) : (
+                    <p className={`flex min-h-[44px] items-center gap-2 rounded-lg border px-3 ${p.found ? 'border-accent font-semibold' : 'border-rule text-ink-soft'}`}>
+                      <Icon name={p.found ? 'check' : 'minus'} size={18} /> {p.label} <span className="ml-auto text-sm">{p.found ? 'Found' : 'Missing'}</span>
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {dm && (
+              <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => {
+                e.preventDefault();
+                const v = String(new FormData(e.currentTarget).get('title') ?? '');
+                void run(() => patch(`/api/campaigns/${cid}/addons/${TRACKER}`, { title: v }));
+              }}>
+                <div className="min-w-0 flex-1">
+                  <label className="label" htmlFor="tracker-title">Name shown to players</label>
+                  <input id="tracker-title" name="title" className="field w-full" defaultValue={data.title} placeholder="Shard tracker" maxLength={120} />
+                </div>
+                <button type="submit" className="btn" disabled={busy}>Save name</button>
+              </form>
+            )}
+          </Section>
+        </div>
+      )}
+    </div>
+  );
+}

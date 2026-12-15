@@ -1,0 +1,295 @@
+"""Add-ons: the Add-ons page, the shard tracker and item commissions. Every pack and menu here is generated in the
+test: plain coloured squares and invented item names only."""
+
+import io
+import json
+import zipfile
+
+import pytest
+
+from tests.conftest import new_client, sign_in
+from tests.test_mappacks import png
+
+TRACKER = "shard-tracker"
+COMMISSION = "item-commission"
+
+
+def tracker_zip(n: int = 3, with_manifest: bool = False, sizes=None) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("README.md", "Test tracker.")
+        zf.writestr("Complete-Preview.png", png(8, 12))
+        zf.writestr("aligned/Base.png", png(8, 12))
+        for i in range(1, n + 1):
+            w, h = (sizes or {}).get(i, (8, 12))
+            zf.writestr(f"aligned/Piece-{i:02}.png", png(w, h, (i * 40, 10, 10)))
+            zf.writestr(f"trimmed/Piece-{i:02}.png", png(3, 3))
+        if with_manifest:
+            zf.writestr(
+                "aligned/manifest.json",
+                json.dumps(
+                    {
+                        "schema": "tracker-pack/1",
+                        "title": "The Lantern of Seven Panes",
+                        "base": "Base.png",
+                        "pieces": [{"id": f"p{i}", "label": f"Pane {i}", "file": f"Piece-{i:02}.png"} for i in (1, 2)],
+                    }
+                ),
+            )
+    return buf.getvalue()
+
+
+MENU = {
+    "schema": "commission-menu/1",
+    "title": "The Copper Kettle Workshop",
+    "currency": "gp",
+    "rules": ["One charm per item."],
+    "rarities": ["Plain", "Fancy", "Grand"],
+    "steps": [
+        {
+            "key": "base",
+            "title": "Choose item",
+            "required": True,
+            "options": [
+                {
+                    "id": "ladle",
+                    "name": "Ladle",
+                    "group": "Tools",
+                    "cost": 2,
+                    "days": 1,
+                    "tags": ["tool", "metal"],
+                    "item_type": "gear",
+                },
+                {
+                    "id": "scarf",
+                    "name": "Scarf",
+                    "group": "Clothes",
+                    "cost": 3,
+                    "days": 1,
+                    "tags": ["cloth"],
+                    "item_type": "gear",
+                },
+            ],
+        },
+        {
+            "key": "material",
+            "title": "Material",
+            "options": [
+                {"id": "tin", "name": "Tin", "cost": 0},
+                {
+                    "id": "brass",
+                    "name": "Polished brass",
+                    "cost": 15,
+                    "days": 2,
+                    "requires_any": ["metal"],
+                    "restriction": "Metal items only",
+                },
+            ],
+        },
+        {
+            "key": "charm",
+            "title": "Charm",
+            "options": [
+                {
+                    "id": "warm",
+                    "name": "Ever-warm",
+                    "cost": 50,
+                    "days": 3,
+                    "rarity": "Fancy",
+                    "effect": "Stays pleasantly warm.",
+                    "attunement": True,
+                },
+            ],
+        },
+        {
+            "key": "polish",
+            "title": "Polish",
+            "options": [{"id": "shine", "name": "Shine", "cost": 10.5, "days": 1, "rarity_bonus": 1}],
+        },
+    ],
+}
+
+
+def menu_bytes(**over) -> bytes:
+    return json.dumps({**MENU, **over}).encode()
+
+
+@pytest.fixture()
+def party(client, seeded, db):
+    from app.models import Player
+
+    brisa = db.query(Player).filter_by(campaign_id=seeded.id, name="Brisa Tamsworth").one()
+    client.post(
+        f"/api/campaigns/{seeded.id}/members",
+        json={"email": "brisa@example.com", "role": "player", "player_id": brisa.id},
+    )
+    player = new_client()
+    sign_in(player, "brisa@example.com")
+    return client, player, seeded.id, brisa.id
+
+
+def enable(dm, cid, key):
+    r = dm.patch(f"/api/campaigns/{cid}/addons/{key}", json={"enabled": True})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_addons_page_and_player_menu(party):
+    dm, player, cid, pid = party
+    listed = dm.get(f"/api/campaigns/{cid}/addons").json()
+    assert {a["key"] for a in listed} == {TRACKER, COMMISSION}
+    assert not any(a["enabled"] for a in listed)
+    assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []
+    # Players can't switch add-ons on.
+    assert player.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"enabled": True}).status_code == 403
+    out = enable(dm, cid, TRACKER)
+    assert out["enabled"] and not out["ready"]
+    assert [a["key"] for a in player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json()] == [TRACKER]
+    dm.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"visible_to_players": False})
+    assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []
+    assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons/{TRACKER}").status_code == 404
+    assert dm.patch(f"/api/campaigns/{cid}/addons/nope", json={"enabled": True}).status_code == 404
+
+
+def test_shard_tracker_found_and_lost(party):
+    dm, player, cid, pid = party
+    enable(dm, cid, TRACKER)
+    r = dm.post(f"/api/campaigns/{cid}/addons/{TRACKER}/pack", files={"file": ("t.zip", tracker_zip(3))})
+    assert r.status_code == 200, r.text
+    t = r.json()
+    # The aligned folder is used; the base and the preview are recognised by name.
+    assert [p["id"] for p in t["pieces"]] == ["Piece-01", "Piece-02", "Piece-03"]
+    assert t["base_url"] and t["width"] == 8 and t["height"] == 12 and t["found_count"] == 0
+    assert dm.get(t["pieces"][0]["image_url"]).status_code == 200
+
+    pv = f"/api/campaigns/{cid}/as-player/{pid}/addons/{TRACKER}"
+    seen = player.get(pv).json()
+    assert seen["found_count"] == 0 and all("image_url" not in p for p in seen["pieces"])
+    assert player.get(f"{pv}/images/Piece-02").status_code == 404
+    assert player.get(f"{pv}/images/base").status_code == 200
+
+    r = dm.put(f"/api/campaigns/{cid}/addons/{TRACKER}/pieces/Piece-02", json={"found": True})
+    assert r.json()["found_count"] == 1
+    seen = player.get(pv).json()
+    assert [p["found"] for p in seen["pieces"]] == [False, True, False]
+    assert player.get(seen["pieces"][1]["image_url"]).status_code == 200
+    texts = [n["text"] for n in player.get("/api/notifications").json()["items"]]
+    assert any("recovered Piece 02 (1 of 3)" in x for x in texts)
+
+    dm.put(f"/api/campaigns/{cid}/addons/{TRACKER}/pieces/Piece-02", json={"found": False})
+    assert player.get(pv).json()["found_count"] == 0
+    assert player.get(f"{pv}/images/Piece-02").status_code == 404
+    # Players can't change pieces.
+    assert player.put(f"/api/campaigns/{cid}/addons/{TRACKER}/pieces/Piece-01", json={"found": True}).status_code == 403
+
+
+def test_tracker_pack_with_manifest_and_bad_packs(party):
+    dm, _, cid, _ = party
+    enable(dm, cid, TRACKER)
+    url = f"/api/campaigns/{cid}/addons/{TRACKER}/pack"
+    t = dm.post(url, files={"file": ("t.zip", tracker_zip(3, with_manifest=True))}).json()
+    assert t["title"] == "The Lantern of Seven Panes"
+    assert [(p["id"], p["label"]) for p in t["pieces"]] == [("p1", "Pane 1"), ("p2", "Pane 2")]
+    r = dm.post(url, files={"file": ("t.zip", tracker_zip(2, sizes={2: (9, 12)}))})
+    assert r.status_code == 422 and "same size" in r.text
+    assert dm.post(url, files={"file": ("t.zip", b"not a zip")}).status_code == 422
+
+
+def test_commission_player_request_approve_charge_and_name(party, db):
+    dm, player, cid, pid = party
+    enable(dm, cid, COMMISSION)
+    pv = f"/api/campaigns/{cid}/as-player/{pid}"
+    assert player.get(f"{pv}/addons/{COMMISSION}").json()["menu"] is None
+    r = dm.put(f"/api/campaigns/{cid}/addons/{COMMISSION}/menu", files={"file": ("m.json", menu_bytes())})
+    assert r.status_code == 200, r.text
+
+    picks = {"base": ["ladle"], "material": ["brass"], "charm": ["warm"], "polish": ["shine"]}
+    q = player.post(f"{pv}/addons/{COMMISSION}/quote", json={"picks": picks}).json()
+    assert q["total_cost"] == 77.5 and q["total_cp"] == 7750 and q["total_days"] == 7
+    assert q["rarity"] == "Grand" and q["requires_attunement"] is True
+    # Restrictions bind players; the DM gets a warning instead.
+    bad = {"base": ["scarf"], "material": ["brass"]}
+    r = player.post(f"{pv}/addons/{COMMISSION}/quote", json={"picks": bad})
+    assert r.status_code == 422 and "Metal items only" in r.text
+    assert dm.post(f"/api/campaigns/{cid}/addons/{COMMISSION}/quote", json={"picks": bad}).json()["warnings"]
+    assert player.post(f"{pv}/addons/{COMMISSION}/quote", json={"picks": {"material": ["tin"]}}).status_code == 422
+
+    # Give Brisa enough coins, then order.
+    dm.post(
+        f"/api/campaigns/{cid}/money/transfer",
+        json={"from_ref": "world", "to_ref": f"creature:{pid}", "amounts": {"gp": 100}},
+    )
+    from app.services import money
+
+    before = money.balances(db, cid, f"creature:{pid}")
+    r = player.post(f"{pv}/commissions", json={"picks": picks, "note": "Engrave a kettle on it."})
+    assert r.status_code == 201 and r.json()["status"] == "pending"
+    coid = r.json()["id"]
+    # Can't name it before approval.
+    assert player.post(f"{pv}/commissions/{coid}/complete", json={"name": "Kettle Ladle"}).status_code == 409
+    dm_view = dm.get(f"/api/campaigns/{cid}/addons/{COMMISSION}").json()
+    assert dm_view["commissions"][0]["requested_by"] == "Brisa Tamsworth"
+    dm_texts = [n["text"] for n in dm.get("/api/notifications").json()["items"]]
+    assert any("asked for an item commission (Ladle)" in x for x in dm_texts)
+
+    r = dm.post(f"/api/campaigns/{cid}/commissions/{coid}/approve", json={"charge": True})
+    assert r.status_code == 200 and r.json()["charged"] is True
+    db.expire_all()
+    after = money.balances(db, cid, f"creature:{pid}")
+    value = {"gp": 100, "sp": 10, "cp": 1, "ep": 50, "pp": 1000}
+    spent = sum(n * value.get(a, 0) for a, n in before.items()) - sum(n * value.get(a, 0) for a, n in after.items())
+    assert spent == 7750
+
+    r = player.post(f"{pv}/commissions/{coid}/complete", json={"name": "Kettle Ladle"})
+    assert r.status_code == 200, r.text
+    from app.models import Item
+
+    item = db.get(Item, r.json()["item_id"])
+    assert item.name == "Kettle Ladle" and item.value_cp == 7750 and item.rarity == "Grand"
+    assert item.requires_attunement and "Stays pleasantly warm." in item.magic_properties
+    assert "Engrave a kettle" in item.description
+    inv = player.get(f"{pv}/sheet").json()
+    assert "Kettle Ladle" in json.dumps(inv)
+    mine = player.get(f"{pv}/addons/{COMMISSION}").json()["commissions"]
+    assert mine[0]["status"] == "completed" and mine[0]["item_name"] == "Kettle Ladle"
+
+
+def test_commission_reject_cancel_and_dm_orders(party):
+    dm, player, cid, pid = party
+    enable(dm, cid, COMMISSION)
+    dm.put(f"/api/campaigns/{cid}/addons/{COMMISSION}/menu", files={"file": ("m.json", menu_bytes())})
+    pv = f"/api/campaigns/{cid}/as-player/{pid}"
+    c1 = player.post(f"{pv}/commissions", json={"picks": {"base": ["scarf"]}}).json()["id"]
+    c2 = player.post(f"{pv}/commissions", json={"picks": {"base": ["ladle"]}}).json()["id"]
+    r = dm.post(f"/api/campaigns/{cid}/commissions/{c1}/reject", json={"dm_note": "The workshop is closed."})
+    assert r.json()["status"] == "rejected"
+    texts = [n["text"] for n in player.get("/api/notifications").json()["items"]]
+    assert any("turned down" in x and "closed" in x for x in texts)
+    assert player.post(f"{pv}/commissions/{c2}/cancel").json()["status"] == "cancelled"
+    assert dm.post(f"/api/campaigns/{cid}/commissions/{c2}/approve", json={}).status_code == 409
+    # Players can't approve.
+    assert player.post(f"/api/campaigns/{cid}/commissions/{c1}/approve", json={}).status_code == 403
+
+    # A DM commission for the player: approved at once, not charged, breaking a restriction is allowed.
+    r = dm.post(
+        f"/api/campaigns/{cid}/commissions",
+        json={"picks": {"base": ["scarf"], "material": ["brass"]}, "for_player_id": pid},
+    )
+    assert r.status_code == 201 and r.json()["status"] == "approved"
+    r = dm.post(f"/api/campaigns/{cid}/commissions/{r.json()['id']}/complete", json={"name": "Brass-thread Scarf"})
+    assert r.status_code == 200
+    # A DM commission for the party lands in the party fund.
+    r = dm.post(f"/api/campaigns/{cid}/commissions", json={"picks": {"base": ["ladle"]}})
+    assert (
+        dm.post(f"/api/campaigns/{cid}/commissions/{r.json()['id']}/complete", json={"name": "Spare Ladle"}).status_code
+        == 200
+    )
+
+
+def test_bad_menus(party):
+    dm, _, cid, _ = party
+    enable(dm, cid, COMMISSION)
+    url = f"/api/campaigns/{cid}/addons/{COMMISSION}/menu"
+    assert dm.put(url, files={"file": ("m.json", b"{nope")}).status_code == 422
+    assert dm.put(url, files={"file": ("m.json", menu_bytes(schema="other/1"))}).status_code == 422
+    assert dm.put(url, files={"file": ("m.json", menu_bytes(currency="zz"))}).status_code == 422

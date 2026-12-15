@@ -172,3 +172,19 @@
   item". Potions keep their own tab too.
 - **The header waits for a finished account**: on the sign-in link page a new account without a user name no
   longer gets the signed-in header (its notification bell asked the server too early and got a 403).
+
+## Add-ons
+
+- **Add-ons are built in, their content is private** (owner's request: a "mini-marketplace" of tools not every
+  campaign needs). The tools are code (`app/services/addons.py` CATALOG); a DM switches them on per campaign
+  (`campaign_addons`). Images and menus are the DM's own uploads, stored under `UPLOAD_DIR/campaign_<id>/addons/`
+  or in the add-on's settings, never in the repository, because the obvious uses (published adventures, homebrew
+  price lists) are third-party material. Names in code and tests are generic or invented ("shard tracker").
+- **Shard tracker**: layers on one shared canvas, stacked base first. Players never receive a missing piece's
+  image (their image route refuses it), so "disappear" really hides it. A pack without a manifest is read by file
+  name so an artist's folder (an `aligned/` folder, a base/pedestal image, previews) works as-is.
+- **Item commissions**: the order rules (`app/domain/commission.py`) are pure and know no item, price or rarity
+  names: the menu supplies them all, including the rarity order. Player orders must fit each option's
+  `requires_any`/`excludes` tags; the DM may make exceptions (shown as warnings). Charging happens at approval:
+  the DM chooses with a "Charge the total" box, ticked by default (owner's choice, 2026-12-15); DM-made orders are
+  never charged. Either the player or the DM names an approved order, which creates an Item and logs its arrival.

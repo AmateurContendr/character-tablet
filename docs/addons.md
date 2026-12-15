@@ -1,0 +1,95 @@
+# Add-ons
+
+Add-ons are optional tools a DM switches on per campaign from **Add-ons** in the side menu (a small built-in
+marketplace). A switched-on add-on gets its own entry in the side menu, for the DM and, unless the DM unticks
+"Players can see it", for the players.
+
+The add-ons are part of the app. What they show is **your own upload**, stored with the campaign under
+`backend/var/uploads/campaign_<id>/addons/` (or in the database), never in this repository. Don't commit adventure
+artwork, price lists or other third-party material; keep it as your private upload.
+
+## Shard tracker
+
+An artifact broken into pieces. The DM marks each piece found or lost; players see the base and the pieces the party
+holds (a missing piece's picture is never sent to players) and get a notification when one is found or lost.
+
+Upload a **tracker pack**: a ZIP of PNG/WebP/GIF/JPEG images that all share one canvas size, so they stack into the
+whole artifact (transparent everywhere except their own piece).
+
+Without a manifest the images are found by name:
+
+- if there is a folder named `aligned`, only it is used;
+- an image whose name contains `base`, `pedestal`, `background`, `stand` or `frame` is the base layer (always shown);
+- names containing `full`, `original`, `reference`, `preview`, `complete` or `thumb` are previews and are skipped;
+- every other image is a piece, in name order, labelled from its file name (`Shard-01.png` → "Shard 01").
+
+Or add a `manifest.json`:
+
+```json
+{
+  "schema": "tracker-pack/1",
+  "title": "The Lantern of Seven Panes",
+  "base": "frame.png",
+  "pieces": [
+    { "id": "p1", "label": "Red pane", "file": "pane-1.png" },
+    { "id": "p2", "label": "Blue pane", "file": "pane-2.png" }
+  ]
+}
+```
+
+Replacing the pack keeps "found" for pieces whose ids are unchanged.
+
+## Item commissions
+
+Players order custom-made items from a **commission menu** the DM uploads. The order form walks through the menu's
+steps; the server checks the order and adds up cost and days. A player's order waits for the DM, who approves it
+(with a "Charge the total to this character" box, ticked by default) or turns it down. The DM can also order items
+directly (approved at once, never charged). An approved order is then named, by the player or the DM, and becomes an
+item in the character's inventory (or the party inventory for a DM order with no character), logged as a transaction.
+
+The menu is one JSON file (`commission-menu/1`). This example is original placeholder content:
+
+```json
+{
+  "schema": "commission-menu/1",
+  "title": "The Copper Kettle Workshop",
+  "currency": "gp",
+  "rules": ["One charm per item.", "Payment is due when you order."],
+  "rarities": ["Plain", "Fancy", "Grand"],
+  "steps": [
+    {
+      "key": "base", "title": "Choose item", "required": true,
+      "options": [
+        { "id": "ladle", "name": "Ladle", "group": "Tools", "cost": 2, "days": 1, "tags": ["tool", "metal"], "item_type": "gear" },
+        { "id": "scarf", "name": "Scarf", "group": "Clothes", "cost": 3, "days": 1, "tags": ["cloth"], "item_type": "gear" }
+      ]
+    },
+    {
+      "key": "material", "title": "Material",
+      "options": [
+        { "id": "tin", "name": "Tin", "cost": 0 },
+        { "id": "brass", "name": "Polished brass", "cost": 15, "days": 2, "requires_any": ["metal"], "restriction": "Metal items only" }
+      ]
+    },
+    {
+      "key": "charm", "title": "Charm", "max": 1,
+      "options": [
+        { "id": "warm", "name": "Ever-warm", "cost": 50, "days": 3, "rarity": "Fancy", "effect": "Stays pleasantly warm.", "attunement": true }
+      ]
+    },
+    {
+      "key": "polish", "title": "Polish",
+      "options": [ { "id": "shine", "name": "Shine", "cost": 10, "days": 1, "rarity_bonus": 1, "rarity_cap": "Grand" } ]
+    }
+  ]
+}
+```
+
+- The first step is the base item and must be `required`. Its options carry `tags`; later options can say
+  `requires_any` (the base item needs one of these tags) or `excludes`. Players can't pick an option that doesn't
+  fit; the DM can, and sees it flagged as an exception.
+- `cost` is in the menu's `currency` (an abbreviation the campaign has, e.g. `gp`); totals are stored in copper.
+- The item's rarity is the highest `rarity` among the choices (ordered by `rarities`), raised by any
+  `rarity_bonus`, up to `rarity_cap`. Any option with `attunement` makes the item require attunement.
+- `item_type` on the base item becomes the item's type; `details`, `properties`, `effect` and the order notes go
+  into the item's description and magic properties.

@@ -1,0 +1,404 @@
+"""Add-ons: optional tools a DM switches on per campaign (the Add-ons page is a small built-in marketplace).
+
+The add-ons are code in this repository; what they show is the user's own data, uploaded per campaign and stored
+outside the source tree like map images (UPLOAD_DIR/campaign_<id>/addons/). Nothing third-party ships here: the
+tracker images and the commission menu come from the DM.
+
+- shard-tracker: an artifact broken into pieces. A tracker pack is a ZIP with a base layer and one transparent
+  layer per piece, all on the same canvas. The DM marks pieces found or lost; players see the found ones.
+- item-commission: players (or the DM) order custom items from a commission menu ("commission-menu/1" JSON).
+  Player orders wait for the DM's approval; approved orders are named and become inventory items.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import re
+import uuid
+import zipfile
+from pathlib import PurePosixPath
+from typing import Any
+
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db import UPLOAD_DIR
+from app.models import CampaignAddon
+from app.services import mappack
+
+CATALOG: list[dict[str, Any]] = [
+    {
+        "key": "shard-tracker",
+        "name": "Shard tracker",
+        "summary": "Show the party which pieces of a broken artifact they have recovered.",
+        "description": (
+            "Upload a tracker pack: a ZIP with a base image and one transparent image per piece, all the same size. "
+            "Mark pieces found or lost and players see the artifact fill in."
+        ),
+        "icon": "gem",
+        "for_players": True,
+    },
+    {
+        "key": "item-commission",
+        "name": "Item commissions",
+        "summary": "Players order custom-made items from a menu you upload; you approve them.",
+        "description": (
+            "Upload a commission menu (JSON). Players pick a base item and upgrades and see the total cost and days. "
+            "You approve or reject each order, optionally charge their coins, then the item is named and added "
+            "to their inventory."
+        ),
+        "icon": "hammer",
+        "for_players": True,
+    },
+]
+KEYS = {a["key"] for a in CATALOG}
+
+
+def catalog_entry(key: str) -> dict[str, Any]:
+    for a in CATALOG:
+        if a["key"] == key:
+            return a
+    raise HTTPException(404, f"No add-on {key!r}")
+
+
+def get_addon(db: Session, cid: int, key: str) -> CampaignAddon | None:
+    return db.scalar(select(CampaignAddon).where(CampaignAddon.campaign_id == cid, CampaignAddon.key == key))
+
+
+def enabled_addon(db: Session, cid: int, key: str, for_player: bool = False) -> CampaignAddon:
+    a = get_addon(db, cid, key)
+    if a is None or not a.enabled or (for_player and not a.visible_to_players):
+        raise HTTPException(404, "That add-on is not switched on in this campaign")
+    return a
+
+
+def addon_out(entry: dict[str, Any], a: CampaignAddon | None) -> dict[str, Any]:
+    settings = (a.settings or {}) if a else {}
+    return {
+        **entry,
+        "enabled": bool(a and a.enabled),
+        "visible_to_players": bool(a.visible_to_players) if a else True,
+        "title": settings.get("title") or entry["name"],
+        "ready": _ready(entry["key"], settings),
+    }
+
+
+def _ready(key: str, settings: dict[str, Any]) -> bool:
+    if key == "shard-tracker":
+        return bool(settings.get("pieces"))
+    if key == "item-commission":
+        return bool(settings.get("menu"))
+    return True
+
+
+def list_for_campaign(db: Session, cid: int) -> list[dict[str, Any]]:
+    rows = {a.key: a for a in db.scalars(select(CampaignAddon).where(CampaignAddon.campaign_id == cid))}
+    return [addon_out(e, rows.get(e["key"])) for e in CATALOG]
+
+
+def set_settings(a: CampaignAddon, **changes: Any) -> None:
+    # JSON columns only notice a new object.
+    a.settings = {**(a.settings or {}), **changes}
+
+
+# ---- Files ---------------------------------------------------------------------------------------------------
+
+
+def _folder(cid: int, key: str) -> str:
+    return f"campaign_{cid}/addons/{key}"
+
+
+def store_image(cid: int, key: str, img: mappack.Image) -> str:
+    folder = _folder(cid, key)
+    (UPLOAD_DIR / folder).mkdir(parents=True, exist_ok=True)
+    name = f"{folder}/{uuid.uuid4().hex[:12]}.{img.kind}"
+    (UPLOAD_DIR / name).write_bytes(img.data)
+    return name
+
+
+def delete_files(names: list[str]) -> None:
+    for n in names:
+        p = mappack.image_path(n)
+        if p:
+            p.unlink(missing_ok=True)
+
+
+# ---- Shard tracker -------------------------------------------------------------------------------------------
+
+TRACKER_SCHEMA = "tracker-pack/1"
+MAX_PIECES = 30
+_BASE_NAMES = re.compile(r"(pedestal|base|background|stand|frame)", re.I)
+_SKIP_NAMES = re.compile(r"(full|original|reference|preview|complete|thumb)", re.I)
+_IMAGE_EXT = (".png", ".webp", ".gif", ".jpg", ".jpeg")
+
+
+class TrackerPiece(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")
+    label: str = Field(min_length=1, max_length=80)
+    file: str = Field(min_length=1, max_length=300)
+
+
+class TrackerManifest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    schema_: str = Field(alias="schema")
+    title: str = Field(default="", max_length=120)
+    base: str | None = Field(default=None, max_length=300)
+    pieces: list[TrackerPiece] = Field(min_length=1, max_length=MAX_PIECES)
+
+    @field_validator("schema_")
+    @classmethod
+    def _schema(cls, v: str) -> str:
+        if v != TRACKER_SCHEMA:
+            raise ValueError(f"schema must be {TRACKER_SCHEMA!r}")
+        return v
+
+    @model_validator(mode="after")
+    def _unique(self):
+        ids = [p.id for p in self.pieces]
+        if len(set(ids)) != len(ids):
+            raise ValueError("piece ids must be unique")
+        return self
+
+
+def _label(stem: str) -> str:
+    return re.sub(r"[-_]+", " ", stem).strip()[:80] or stem
+
+
+def _read_zip(data: bytes) -> tuple[zipfile.ZipFile, dict[str, zipfile.ZipInfo]]:
+    if len(data) > mappack.MAX_ZIP_BYTES:
+        raise HTTPException(413, "The tracker pack is too large")
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as e:
+        raise HTTPException(422, "That isn't a ZIP file") from e
+    infos = zf.infolist()
+    if len(infos) > mappack.MAX_ENTRIES:
+        raise HTTPException(422, "The ZIP has too many files")
+    entries: dict[str, zipfile.ZipInfo] = {}
+    for info in infos:
+        if info.is_dir():
+            continue
+        p = PurePosixPath(info.filename.replace("\\", "/"))
+        if p.is_absolute() or ".." in p.parts or p.parts[0].startswith("__MACOSX"):
+            continue
+        entries[str(p)] = info
+    return zf, entries
+
+
+def _read_entry(zf: zipfile.ZipFile, info: zipfile.ZipInfo, budget: list[int]) -> bytes:
+    if info.file_size > mappack.MAX_IMAGE_BYTES:
+        raise HTTPException(413, f"{info.filename} is too large")
+    if info.compress_size and info.file_size > 1024 * 1024 and info.file_size / info.compress_size > mappack.MAX_RATIO:
+        raise HTTPException(422, f"{info.filename} looks like a zip bomb")
+    data = zf.read(info)
+    budget[0] += len(data)
+    if budget[0] > mappack.MAX_TOTAL_BYTES:
+        raise HTTPException(413, "The tracker pack is too large once unpacked")
+    return data
+
+
+def read_tracker_pack(data: bytes) -> dict[str, Any]:
+    """Read a tracker pack. With a manifest.json ("tracker-pack/1": title, base, pieces [{id, label, file}]) it is
+    followed exactly. Without one, the images are found by name: an "aligned" folder is preferred if there is one;
+    an image named like base/pedestal/background is the base layer; images named like full/original/reference are
+    previews and skipped; the rest are the pieces, in name order.
+
+    Returns {"title", "base": Image|None, "pieces": [(id, label, Image)], "width", "height"}."""
+    zf, entries = _read_zip(data)
+    budget = [0]
+    man_name = next((n for n in entries if PurePosixPath(n).name.lower() == "manifest.json"), None)
+    if man_name:
+        try:
+            raw = json.loads(_read_entry(zf, entries[man_name], budget))
+            man = TrackerManifest.model_validate(raw)
+        except (ValueError, ValidationError) as e:
+            raise HTTPException(422, f"manifest.json: {e}") from e
+        root = PurePosixPath(man_name).parent
+
+        def find(f: str) -> zipfile.ZipInfo:
+            n = str(root / f) if str(root) != "." else f
+            if n not in entries:
+                raise HTTPException(422, f"manifest.json names {f!r}, which isn't in the ZIP")
+            return entries[n]
+
+        title = man.title
+        base_info = find(man.base) if man.base else None
+        piece_infos = [(p.id, p.label, find(p.file)) for p in man.pieces]
+    else:
+        images = sorted(n for n in entries if n.lower().endswith(_IMAGE_EXT))
+        aligned = [n for n in images if "aligned" in (part.lower() for part in PurePosixPath(n).parts[:-1])]
+        pool = aligned or images
+        base_info = None
+        piece_infos = []
+        for n in pool:
+            stem = PurePosixPath(n).stem
+            if _SKIP_NAMES.search(stem):
+                continue
+            if _BASE_NAMES.search(stem) and base_info is None:
+                base_info = entries[n]
+                continue
+            pid = re.sub(r"[^A-Za-z0-9_-]+", "-", stem).strip("-")[:40] or f"piece-{len(piece_infos) + 1}"
+            piece_infos.append((pid, _label(stem), entries[n]))
+        if not piece_infos:
+            raise HTTPException(422, "No piece images found in the ZIP")
+        if len(piece_infos) > MAX_PIECES:
+            raise HTTPException(422, f"At most {MAX_PIECES} pieces")
+        title = ""
+
+    base = mappack.check_image(_read_entry(zf, base_info, budget), "Base image") if base_info else None
+    pieces = [
+        (pid, label, mappack.check_image(_read_entry(zf, info, budget), label)) for pid, label, info in piece_infos
+    ]
+    sizes = {(img.width, img.height) for _, _, img in pieces} | ({(base.width, base.height)} if base else set())
+    if len(sizes) != 1:
+        raise HTTPException(422, "Every layer must be the same size (one shared canvas), so the pieces line up")
+    ((width, height),) = sizes
+    return {"title": title, "base": base, "pieces": pieces, "width": width, "height": height}
+
+
+def install_tracker(cid: int, a: CampaignAddon, pack: dict[str, Any]) -> list[str]:
+    """Store a read tracker pack in the add-on, replacing any earlier one. Returns the old files to delete once the
+    change is committed."""
+    old = tracker_files(a.settings or {})
+    found_before = set((a.settings or {}).get("found") or [])
+    base = store_image(cid, a.key, pack["base"]) if pack["base"] else None
+    pieces = [{"id": pid, "label": label, "file": store_image(cid, a.key, img)} for pid, label, img in pack["pieces"]]
+    ids = {p["id"] for p in pieces}
+    set_settings(
+        a,
+        title=pack["title"] or (a.settings or {}).get("title") or "",
+        base=base,
+        pieces=pieces,
+        width=pack["width"],
+        height=pack["height"],
+        found=[i for i in (a.settings or {}).get("found") or [] if i in ids and i in found_before],
+        version=uuid.uuid4().hex[:8],
+    )
+    return old
+
+
+def tracker_files(settings: dict[str, Any]) -> list[str]:
+    return [f for f in [settings.get("base"), *(p["file"] for p in settings.get("pieces") or [])] if f]
+
+
+def tracker_out(a: CampaignAddon, image_base: str, for_player: bool) -> dict[str, Any]:
+    s = a.settings or {}
+    found = set(s.get("found") or [])
+    v = s.get("version", "")
+    pieces = s.get("pieces") or []
+    out_pieces = []
+    for p in pieces:
+        got = p["id"] in found
+        piece = {"id": p["id"], "label": p["label"], "found": got}
+        # Players only get the pictures of pieces they have: a missing piece's image stays on the server.
+        if got or not for_player:
+            piece["image_url"] = f"{image_base}/{p['id']}?v={v}"
+        out_pieces.append(piece)
+    return {
+        "title": s.get("title") or "",
+        "width": s.get("width"),
+        "height": s.get("height"),
+        "base_url": f"{image_base}/base?v={v}" if s.get("base") else None,
+        "pieces": out_pieces,
+        "found_count": sum(1 for p in pieces if p["id"] in found),
+        "total": len(pieces),
+        "visible_to_players": a.visible_to_players,
+    }
+
+
+def tracker_image_file(a: CampaignAddon, piece: str, for_player: bool) -> str:
+    s = a.settings or {}
+    if piece == "base":
+        if not s.get("base"):
+            raise HTTPException(404, "No base image")
+        return s["base"]
+    for p in s.get("pieces") or []:
+        if p["id"] == piece:
+            if for_player and piece not in (s.get("found") or []):
+                raise HTTPException(404, "Not found")
+            return p["file"]
+    raise HTTPException(404, "No such piece")
+
+
+# ---- Commission menu -----------------------------------------------------------------------------------------
+
+MENU_SCHEMA = "commission-menu/1"
+MAX_MENU_BYTES = 2 * 1024 * 1024
+
+
+class MenuOption(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(pattern=r"^[A-Za-z0-9_.:-]{1,80}$")
+    name: str = Field(min_length=1, max_length=120)
+    group: str = Field(default="", max_length=120)
+    cost: float = Field(default=0, ge=0, le=10_000_000)
+    days: int = Field(default=0, ge=0, le=100_000)
+    rarity: str = Field(default="", max_length=40)
+    details: str = Field(default="", max_length=200)
+    properties: str = Field(default="", max_length=300)
+    effect: str = Field(default="", max_length=2000)
+    restriction: str = Field(default="", max_length=200)
+    requires_any: list[str] = Field(default_factory=list, max_length=20)
+    excludes: list[str] = Field(default_factory=list, max_length=20)
+    tags: list[str] = Field(default_factory=list, max_length=30)
+    item_type: str = Field(default="", max_length=40)
+    attunement: bool = False
+    rarity_bonus: int = Field(default=0, ge=0, le=10)
+    rarity_cap: str = Field(default="", max_length=40)
+
+
+class MenuStep(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    key: str = Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")
+    title: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=1000)
+    required: bool = False
+    max: int = Field(default=1, ge=1, le=20)
+    options: list[MenuOption] = Field(min_length=1, max_length=1000)
+
+    @model_validator(mode="after")
+    def _unique(self):
+        ids = [o.id for o in self.options]
+        if len(set(ids)) != len(ids):
+            raise ValueError(f"step {self.key}: option ids must be unique")
+        return self
+
+
+class CommissionMenu(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+    schema_: str = Field(alias="schema")
+    title: str = Field(default="", max_length=120)
+    currency: str = Field(default="gp", max_length=12)
+    rules: list[str] = Field(default_factory=list, max_length=50)
+    rarities: list[str] = Field(default_factory=list, max_length=20)
+    steps: list[MenuStep] = Field(min_length=1, max_length=20)
+
+    @field_validator("schema_")
+    @classmethod
+    def _schema(cls, v: str) -> str:
+        if v != MENU_SCHEMA:
+            raise ValueError(f"schema must be {MENU_SCHEMA!r}")
+        return v
+
+    @model_validator(mode="after")
+    def _checks(self):
+        keys = [s.key for s in self.steps]
+        if len(set(keys)) != len(keys):
+            raise ValueError("step keys must be unique")
+        if not self.steps[0].required:
+            raise ValueError("the first step (the base item) must be required")
+        return self
+
+
+def read_menu(data: bytes) -> dict[str, Any]:
+    if len(data) > MAX_MENU_BYTES:
+        raise HTTPException(413, "The menu file is too large (2 MB max)")
+    try:
+        menu = CommissionMenu.model_validate(json.loads(data))
+    except (ValueError, ValidationError) as e:
+        raise HTTPException(422, f"Not a valid commission menu: {e}") from e
+    return menu.model_dump(by_alias=True)
