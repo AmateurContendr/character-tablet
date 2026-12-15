@@ -29,7 +29,7 @@ function MenuLink({ to, icon, label, sub, wide, tone, active, onGo }: {
 /**
  * The vertical menu: the campaign you're in (its name opens Campaign settings for a DM, your character
  * for a player), Scrying for a DM (see what a player sees), the Campaign Library (every campaign: open, create or import one), Account settings,
- * and About & Legal (SRD attribution, licenses, the AGPL source-code link and Privacy; there is no page footer).
+ * and, at the very bottom, About & Legal (SRD attribution, licenses, the AGPL source-code link) and Privacy. There is no page footer.
  */
 export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?: Tone; onGo?: () => void }) {
   const { me } = useAuth();
@@ -71,8 +71,12 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
       )}
       <div className={`mt-2 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
         <MenuLink to="/account" icon="cog" label="Account settings" wide={wide} tone={tone} onGo={onGo} active={path === '/account'} />
-        <MenuLink to="/about" icon="info" label="About & Legal" sub="Credits, licenses, source code, privacy" wide={wide} tone={tone} onGo={onGo} active={path === '/about'} />
       </div>
+      {/* Always the last thing in the menu, pushed to its very bottom (the app has no page footer). */}
+      <nav aria-label="About this app" className={`mt-auto flex flex-col gap-1 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
+        <MenuLink to="/about" icon="info" label="About & Legal" sub="Credits, licenses, source code" wide={wide} tone={tone} onGo={onGo} active={path === '/about'} />
+        <MenuLink to="/privacy" icon="shield" label="Privacy" wide={wide} tone={tone} onGo={onGo} active={path === '/privacy'} />
+      </nav>
     </>
   );
 }

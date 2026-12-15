@@ -10,7 +10,6 @@ import { useAuth } from '@/ui/auth';
 import { useCurrentCampaign, ViewBadge } from './CampaignMenu';
 import { PhoneMenu, SideMenu } from './SideMenu';
 import { ProfileMenu } from './ProfileMenu';
-import { Footer } from './Footer';
 
 const LoginPage = lazy(() => import('@/ui/pages/LoginPage'));
 const ChooseUsername = lazy(() => import('@/ui/pages/ChooseUsername'));
@@ -145,7 +144,7 @@ export function Shell() {
       )}
       <div className="flex flex-1">
         {signedIn && (
-          <aside aria-label="Account" className={`no-print hidden shrink-0 flex-col gap-1 bg-chrome p-2 text-chrome-ink md:sticky md:top-[100px] md:flex md:h-[calc(100dvh-100px)] ${sideOpen ? 'md:w-60 lg:w-64' : 'md:w-16'}`}>
+          <aside aria-label="Account" className={`no-print hidden shrink-0 flex-col gap-1 bg-chrome p-2 text-chrome-ink md:sticky md:top-[100px] md:flex md:h-[calc(100dvh-100px)] md:overflow-y-auto ${sideOpen ? 'md:w-60 lg:w-64' : 'md:w-16'}`}>
             <button type="button" className="btn btn-ghost justify-start hover:bg-chrome-2" aria-expanded={sideOpen} onClick={toggleSide}
               aria-label={sideOpen ? 'Collapse the side menu' : 'Expand the side menu'} title={sideOpen ? 'Collapse' : 'Expand'}>
               <Icon name="back" className={sideOpen ? '' : 'rotate-180'} />
@@ -171,7 +170,6 @@ export function Shell() {
               </Suspense>
             </div>
           </main>
-          <Footer />
         </div>
       </div>
       <UpdatePrompt />

@@ -222,12 +222,12 @@
   use addresses at demo.invalid, a reserved domain that can never receive mail. That address is what marks them as
   demo data; "Remove demo players" deletes them.
 
-## Legal footer moved to About & Legal (2026-12-15)
+## No page footer; About & Legal at the bottom of the vertical menu (2026-12-15)
 
-- The owner asked for no legal text in the page footer, and for the footer to sit at the very bottom of the window
-  (it used to float mid-page). The footer is now one row of links (About & Legal, Privacy) pinned to the bottom:
-  the Shell is a full-height flex column and the footer comes last. The SRD 5.2.1 and SRD 5.1 attributions, the
-  unofficial-fan-tool disclaimer and the "Source code (AGPL-3.0)" link now live only on About & Legal (`/about`),
-  which also links Privacy. It is reachable without signing in, and linked from the footer, the side menu, the
-  phone Menu and the profile menu. CC-BY-4.0 allows attribution "in any reasonable manner"; a credits page one tap from
-  every menu meets that, and the AGPL section 13 source offer is the same link.
+- The owner wants the app to feel like an application, not a website, so there is no page footer. The SRD 5.2.1 and
+  SRD 5.1 attributions, the unofficial-fan-tool disclaimer and the "Source code (AGPL-3.0)" link live only on About
+  & Legal (`/about`), which also links Privacy. About & Legal and Privacy are the last group in the vertical menu,
+  pushed to its very bottom on desktop; About & Legal is also in the profile menu, and the sign-in page (which has
+  no menu) has one small About & Legal link. `/about` and `/privacy` open without signing in.
+- CC-BY-4.0 allows attribution "in any reasonable manner"; a credits page in the app's own menu meets that, and the
+  AGPL section 13 source offer is the same page.

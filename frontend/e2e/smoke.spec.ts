@@ -12,17 +12,14 @@ test('campaign list shows the sample campaign; SRD attribution and source link a
   const errors = await noConsoleErrors(page);
   await signIn(page);
   await expect(page.getByRole('heading', { name: 'The Gullwater Reach' })).toBeVisible();
-  // The footer holds only About & Legal and Privacy, pinned to the bottom of the window even on a short page.
-  const footer = page.getByRole('contentinfo');
-  await expect(footer.getByRole('link')).toHaveText(['About & Legal', 'Privacy']);
+  // No page footer; no legal text or source link on the main pages.
+  await expect(page.getByRole('contentinfo')).toHaveCount(0);
   await expect(page.getByText('System Reference Document 5.2.1')).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Source code/ })).toHaveCount(0);
-  await page.goto('/#/privacy');
-  const box = await footer.boundingBox();
-  const viewport = page.viewportSize();
-  expect(box && viewport && Math.abs(box.y + box.height - viewport.height)).toBeLessThanOrEqual(1);
   // About & Legal is in the side menu and carries the attribution, the AGPL source link and Privacy.
   const menu = await openSideMenu(page);
+  // About & Legal and Privacy are the last links in the vertical menu.
+  await expect(menu.getByRole('navigation', { name: 'About this app' }).getByRole('link')).toHaveText([/About & Legal/, /Privacy/]);
   await menu.getByRole('link', { name: /About & Legal/ }).click();
   await expect(page.getByText('System Reference Document 5.2.1').first()).toBeVisible();
   await expect(page.getByText('System Reference Document 5.1').first()).toBeVisible();
@@ -62,7 +59,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   // The side menu (desktop) holds the account, the campaign (its settings, the Campaign Library) and Add-ons, and collapses.
   const side = page.getByRole('complementary', { name: 'Account' });
   if (await side.isVisible()) {
-    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /^Scrying/, /Campaign Library/, /^Add-ons/, /Account settings/, /About & Legal/]);
+    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /^Scrying/, /Campaign Library/, /^Add-ons/, /Account settings/, /About & Legal/, /Privacy/]);
     await expect(side.getByText('Signed in as')).toHaveCount(0);
     await side.getByRole('button', { name: 'Collapse the side menu' }).click();
     await expect(side.getByText('Campaign Library')).toHaveCount(0);

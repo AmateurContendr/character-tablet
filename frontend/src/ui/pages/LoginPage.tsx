@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiError, post, useQuery } from '@/api/client';
 import type { AuthConfig } from '@/api/types';
 import { APP_NAME } from '@/config';
@@ -71,6 +72,7 @@ export default function LoginPage() {
           <button className="btn" onClick={() => setSent(null)}>Use a different email or user name</button>
         </div>
       )}
+      <p className="text-sm text-ink-soft"><Link className="inline-flex min-h-[44px] items-center underline" to="/about">About &amp; Legal</Link></p>
     </div>
   );
 }
