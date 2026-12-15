@@ -9,7 +9,8 @@ where uv >nul 2>nul || (echo uv is not installed. Run: winget install astral-sh.
 where npm >nul 2>nul || (echo Node.js is not installed. Run: winget install OpenJS.NodeJS.LTS & pause & exit /b 1)
 
 set "BACKEND_CMD=uv run python -m app.seed && uv run uvicorn app.main:app --reload"
-set "FRONTEND_CMD=(if not exist node_modules npm ci) && npm run dev"
+rem npm install picks up packages added since the last pull (it's quick when nothing changed).
+set "FRONTEND_CMD=npm install --no-audit --no-fund && npm run dev"
 
 where wt >nul 2>nul
 if %errorlevel%==0 (

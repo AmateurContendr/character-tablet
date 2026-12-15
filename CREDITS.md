@@ -15,6 +15,12 @@
 |---|---|---|
 | Cinzel | The Cinzel Project Authors (Natanael Gama) | SIL Open Font License 1.1 |
 | EB Garamond | The EB Garamond Project Authors (Georg Duffner, Octavio Pardo) | SIL Open Font License 1.1 |
+| Caveat (lore documents) | The Caveat Project Authors | SIL Open Font License 1.1 |
+| Dancing Script (lore documents) | The Dancing Script Project Authors | SIL Open Font License 1.1 |
+| Homemade Apple (lore documents) | Google Inc. (as listed in the package) | Apache License 2.0 |
+| Kalam (lore documents) | Indian Type Foundry | SIL Open Font License 1.1 |
+| Patrick Hand (lore documents) | Patrick Wagesreiter | SIL Open Font License 1.1 |
+| IM Fell English (lore documents) | Google Inc. (as listed in the package) | SIL Open Font License 1.1 |
 
 ## Icons and artwork
 - App icon (`frontend/public/favicon.svg`) and UI line icons (`frontend/src/ui/components/Icon.tsx`): original work

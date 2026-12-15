@@ -32,7 +32,7 @@ Data lives in `backend/var/` (SQLite database `campaign.db` and uploaded map ima
 
 ```bash
 cd frontend
-npm install
+npm install          # also after every pull: new versions can add packages
 npm run dev          # http://localhost:5173, proxies /api to the back end on :8000
 npm run typecheck && npm run lint && npm test
 npm run build        # static build in frontend/dist
