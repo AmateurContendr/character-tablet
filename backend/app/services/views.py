@@ -21,6 +21,7 @@ from app.models import (
     Creature,
     Currency,
     Encounter,
+    EncounterEvent,
     Item,
     Location,
     Map,
@@ -267,6 +268,79 @@ def ordered_participants(e: Encounter):
     by_id = {p.id: p for p in e.participants}
     ids = combat.initiative_order(combat.InitiativeEntry(p.id, p.initiative, p.tiebreak) for p in e.participants)
     return [by_id[i] for i in ids]
+
+
+def _event_text(ev: EncounterEvent, numbers: bool, hp: bool) -> str | None:
+    who = ev.creature_name or "Someone"
+    hp_note = f" ({ev.hp_after} HP)" if hp and ev.hp_after else ""
+    extra = f"; {ev.detail}" if numbers and ev.detail and ev.kind == "damage" else ""
+    match ev.kind:
+        case "start":
+            return "Encounter started"
+        case "round":
+            return f"Round {ev.round} begins"
+        case "end":
+            return f"Encounter ended in round {ev.round}"
+        case "damage":
+            return (f"{who} takes {ev.amount} damage" if numbers else f"{who} is hurt") + hp_note + extra
+        case "down":
+            return f"{who} drops to 0 hit points"
+        case "heal":
+            return (f"{who} regains {ev.amount} hit points" if numbers else f"{who} is healed") + hp_note
+        case "temp_hp":
+            return f"{who} gains {ev.amount} temporary hit points" if numbers else None
+        case "condition_on":
+            return f"{who} is now {ev.detail}"
+        case "condition_off":
+            return f"{who} is no longer {ev.detail}"
+        case "concentration":
+            return f"{who} concentrates on {ev.detail}" if ev.detail else f"{who} stops concentrating"
+        case "joined":
+            return f"{who} joins the encounter"
+        case "left":
+            return f"{who} leaves the encounter"
+    return None
+
+
+def event_dm(ev: EncounterEvent) -> dict[str, Any]:
+    return {
+        "id": ev.id,
+        "created_at": ev.created_at.isoformat(),
+        "round": ev.round,
+        "kind": ev.kind,
+        "creature_id": ev.creature_id,
+        "text": _event_text(ev, numbers=True, hp=True),
+    }
+
+
+def encounter_events_player(db: Session, e: Encounter, player_id: int) -> dict[str, Any]:
+    """An encounter's log as a player may see it: only creatures shown to players, no NPC hit points or damage
+    numbers, hit points only for their own character. The end summary lists names only."""
+    visible = {p.creature_id for p in e.participants if p.visible_to_players} | {player_id}
+    if e.summary:
+        visible |= {x["creature_id"] for x in e.summary if x.get("visible_to_players")}
+    events = []
+    for ev in e.events:
+        if ev.creature_name and ev.creature_id not in visible:
+            continue
+        c = db.get(Creature, ev.creature_id) if ev.creature_id else None
+        is_pc = c is not None and c.kind == "player"
+        text = _event_text(ev, numbers=is_pc, hp=ev.creature_id == player_id)
+        if text:
+            events.append({"id": ev.id, "created_at": ev.created_at.isoformat(), "round": ev.round, "text": text})
+    names = [x["name"] for x in (e.summary or []) if x.get("visible_to_players") or x["creature_id"] == player_id]
+    return {"events": events, "summary": [{"name": n} for n in names]}
+
+
+def encounter_history_player(e: Encounter) -> dict[str, Any]:
+    return {
+        "id": e.id,
+        "name": e.name,
+        "status": e.status,
+        "round": e.round,
+        "started_at": e.started_at.isoformat() if e.started_at else None,
+        "ended_at": e.ended_at.isoformat() if e.ended_at else None,
+    }
 
 
 def encounter_player(db: Session, e: Encounter, player_id: int) -> dict[str, Any]:

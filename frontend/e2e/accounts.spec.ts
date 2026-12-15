@@ -161,6 +161,26 @@ test('compendium: filter potions by rarity, then look up a condition', async ({ 
   await expect(page.getByText('While you have the Blinded condition', { exact: false })).toBeVisible();
 });
 
+test('compendium items: mundane, wondrous and other magic items', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/compendium/items');
+  const kinds = page.getByRole('group', { name: 'Kind of item' });
+  const list = page.getByRole('list', { name: 'Items' });
+  await kinds.getByRole('button', { name: 'Wondrous' }).click();
+  await page.getByLabel('Search items').fill('amulet of health');
+  await list.getByRole('button', { name: /^Amulet of Health/ }).click();
+  await expect(list.getByText('Wondrous item', { exact: true })).toBeVisible();
+  await kinds.getByRole('button', { name: 'Mundane' }).click();
+  await expect(list.getByRole('button', { name: /^Amulet of Health/ })).toHaveCount(0);
+  await expect(page.getByLabel('Rarity')).toHaveCount(0);
+  await page.getByLabel('Search items').fill('rope');
+  await expect(list.getByRole('button', { name: /^Rope/ }).first()).toBeVisible();
+  await kinds.getByRole('button', { name: 'Other magic item' }).click();
+  await page.getByLabel('Search items').fill('');
+  await page.getByLabel('Category').selectOption('Ring');
+  await expect(list.getByRole('button', { name: /^Ring of/ }).first()).toBeVisible();
+});
+
 test('compendium bookmarks show up in the Bookmarks tab of Notes', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/compendium/spells');

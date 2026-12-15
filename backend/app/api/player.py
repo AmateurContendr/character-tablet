@@ -88,10 +88,31 @@ def my_combat(cid: int, pid: int, db: Session = DB):
         .where(Encounter.campaign_id == cid, Encounter.status == "active", Participant.creature_id == pid)
         .order_by(Encounter.id.desc())
     )
+    history = db.scalars(
+        select(Encounter)
+        .join(Participant)
+        .where(Encounter.campaign_id == cid, Encounter.status == "ended", Participant.creature_id == pid)
+        .order_by(Encounter.ended_at.desc(), Encounter.id.desc())
+    )
     return {
         "me": views.own_character(db, p),
         "encounter": views.encounter_player(db, enc, pid) if enc else None,
+        "history": [views.encounter_history_player(e) for e in history],
     }
+
+
+@router.get("/encounters/{eid}/events")
+def encounter_events(cid: int, pid: int, eid: int, db: Session = DB):
+    """The log of an encounter you took part in (filtered: see views.encounter_events_player)."""
+    me(db, cid, pid)
+    e = db.get(Encounter, eid)
+    if e is None or e.campaign_id != cid or e.status == "planned":
+        raise HTTPException(404, "Not found")
+    if not any(p.creature_id == pid for p in e.participants) and not any(
+        x["creature_id"] == pid for x in (e.summary or [])
+    ):
+        raise HTTPException(404, "Not found")
+    return views.encounter_events_player(db, e, pid)
 
 
 def _player_can_see_map(db: Session, m: Map) -> bool:

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { del, patch, post, useMutation, useQuery } from '@/api/client';
-import type { Creature, Encounter, Npc, Player } from '@/api/types';
+import type { Creature, Encounter, EncounterLog, Npc, Player } from '@/api/types';
 import { ConcentrationControl, ConditionPicker, HpControls, StatblockView } from '@/ui/components/combat';
 import { ErrorText, HpBar, KeyStats, Loading, Section } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -13,10 +13,35 @@ export default function DmCombatPage() {
   const [encId, setEncId] = useState<number | null>(null);
   if (!cid) return null;
   const list = encounters.data ?? [];
-  const enc = list.find((e) => e.id === encId) ?? list.find((e) => e.status === 'active') ?? list[0];
+  const open = list.filter((e) => e.status !== 'ended');
+  const history = list.filter((e) => e.status === 'ended')
+    .sort((x, y) => (y.ended_at ?? '').localeCompare(x.ended_at ?? '') || y.id - x.id);
+  const current = open.find((e) => e.id === encId) ?? open.find((e) => e.status === 'active') ?? open[0];
+  const planned = open.filter((e) => e.id !== current?.id);
   return (
     <div className="space-y-3">
-      <PageHeader title="Combat" subtitle="DM · Party at a glance and initiative" />
+      <PageHeader title="Combat" subtitle="DM · The current encounter, the party at a glance, and past encounters" />
+      <Section title="Current encounter">
+        {!encounters.data ? <Loading /> : current ? (
+          <>
+            <h3 className="mb-2 font-display text-xl font-semibold">{current.name}</h3>
+            <Tracker enc={current} />
+            {current.status === 'active' && <EncounterLogView path={`/api/encounters/${current.id}/events`} live />}
+          </>
+        ) : <p className="text-ink-soft">No encounter running. Create one below.</p>}
+      </Section>
+      {planned.length > 0 && (
+        <Section title="Planned encounters">
+          <ul className="divide-y divide-rule">
+            {planned.map((e) => (
+              <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                <span><strong>{e.name}</strong> <span className="text-sm text-ink-soft">· {e.participants.length} in initiative{e.status === 'active' ? ` · running, round ${e.round}` : ''}</span></span>
+                <button className="btn" onClick={() => setEncId(e.id)}>Make current</button>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
       <Section title="Party">
         {!players.data && <Loading />}
         <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -32,16 +57,76 @@ export default function DmCombatPage() {
           ))}
         </ul>
       </Section>
-      <Section title="Encounter" actions={
-        list.length > 0 && (
-          <select aria-label="Choose encounter" className="field w-auto" value={enc?.id ?? ''} onChange={(e) => setEncId(Number(e.target.value))}>
-            {list.map((e) => <option key={e.id} value={e.id}>{e.name} ({e.status})</option>)}
-          </select>
-        )
-      }>
-        {enc ? <Tracker enc={enc} /> : <p className="text-ink-soft">No encounters yet.</p>}
-      </Section>
       <NewEncounter cid={cid} onCreated={setEncId} />
+      <Section title="Encounter history">
+        {history.length ? (
+          <ul className="space-y-2" aria-label="Past encounters">
+            {history.map((e) => <HistoryItem key={e.id} enc={e} onRunAgain={() => setEncId(e.id)} />)}
+          </ul>
+        ) : <p className="text-ink-soft">Encounters you end are listed here, with what happened in them.</p>}
+      </Section>
+    </div>
+  );
+}
+
+export function when(iso: string | null): string {
+  return iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+}
+
+/** One past encounter: when it ran, how long, and (opened) its log and how everyone stood at the end. */
+function HistoryItem({ enc, onRunAgain }: { enc: Encounter; onRunAgain: () => void }) {
+  const [open, setOpen] = useState(false);
+  const { run, busy, error } = useMutation();
+  return (
+    <li className="rounded-lg border border-rule p-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn btn-ghost flex-1 justify-start text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="flex flex-col">
+            <strong>{enc.name}</strong>
+            <span className="text-sm font-normal text-ink-soft">
+              {enc.ended_at ? `Ended ${when(enc.ended_at)}` : 'Ended'} · {enc.round} {enc.round === 1 ? 'round' : 'rounds'} · {enc.participants.map((p) => p.creature.name).join(', ')}
+            </span>
+          </span>
+        </button>
+        <button className="btn" disabled={busy} onClick={() => void run(() => post(`/api/encounters/${enc.id}/start`)).then((r) => r && onRunAgain())}>Run again</button>
+        <button className="btn btn-ghost" disabled={busy} aria-label={`Delete ${enc.name}`}
+          onClick={() => { if (confirm(`Delete “${enc.name}” and its log?`)) void run(() => del(`/api/encounters/${enc.id}`)); }}>✕</button>
+      </div>
+      {open && <EncounterLogView path={`/api/encounters/${enc.id}/events`} />}
+      <ErrorText>{error}</ErrorText>
+    </li>
+  );
+}
+
+/** An encounter's log (newest first while it runs), and how everyone stood when it ended. */
+export function EncounterLogView({ path, live = false }: { path: string; live?: boolean }) {
+  const q = useQuery<EncounterLog>(path, live ? { pollMs: 5000 } : {});
+  if (!q.data) return q.error ? <ErrorText>{q.error}</ErrorText> : <Loading />;
+  const events = live ? [...q.data.events].reverse() : q.data.events;
+  return (
+    <div className="mt-3 grid gap-3 md:grid-cols-2">
+      {q.data.summary.length > 0 && (
+        <div>
+          <h4 className="font-semibold">At the end</h4>
+          <ul className="mt-1 space-y-0.5 text-sm">
+            {q.data.summary.map((x) => (
+              <li key={x.name}>
+                <strong>{x.name}</strong>
+                {x.current_hp != null && <> · {x.current_hp}/{x.max_hp} HP</>}
+                {x.conditions?.length ? <> · {x.conditions.join(', ')}</> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className={q.data.summary.length ? '' : 'md:col-span-2'}>
+        <h4 className="font-semibold">{live ? 'Log (newest first)' : 'Log'}</h4>
+        {events.length ? (
+          <ol className="mt-1 max-h-72 space-y-0.5 overflow-y-auto text-sm" aria-label="Encounter log">
+            {events.map((e) => <li key={e.id}><span className="text-ink-soft">R{e.round} · </span>{e.text}</li>)}
+          </ol>
+        ) : <p className="text-sm text-ink-soft">Nothing logged yet.</p>}
+      </div>
     </div>
   );
 }

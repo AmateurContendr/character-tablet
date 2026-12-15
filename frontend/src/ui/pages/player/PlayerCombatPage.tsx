@@ -1,5 +1,7 @@
 import { post, useMutation, useQuery } from '@/api/client';
-import type { Player, PlayerEncounter } from '@/api/types';
+import { useState } from 'react';
+import type { EncounterHistoryItem, Player, PlayerEncounter } from '@/api/types';
+import { EncounterLogView, when } from '@/ui/pages/dm/DmCombatPage';
 import { ConcentrationControl, ConditionPicker, HpControls } from '@/ui/components/combat';
 import { ErrorText, HpBar, KeyStats, Loading, Section, signed } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -41,9 +43,9 @@ export function SpellSlots({ p, base }: { p: Player; base: string }) {
 export default function PlayerCombatPage() {
   const { cid, pid } = useRole();
   const base = `/api/campaigns/${cid}/as-player/${pid}`;
-  const q = useQuery<{ me: Player; encounter: PlayerEncounter | null }>(`${base}/combat`, { pollMs: 4000 });
+  const q = useQuery<{ me: Player; encounter: PlayerEncounter | null; history: EncounterHistoryItem[] }>(`${base}/combat`, { pollMs: 4000 });
   if (!q.data) return q.error ? <ErrorText>{q.error}</ErrorText> : <Loading />;
-  const { me, encounter } = q.data;
+  const { me, encounter, history } = q.data;
   const myTurn = encounter?.order.some((o) => o.is_me && o.is_current);
   return (
     <div className="space-y-3">
@@ -86,7 +88,29 @@ export default function PlayerCombatPage() {
           {me.derived.spell_attack_bonus != null && <p className="mt-2">Spell attack {signed(me.derived.spell_attack_bonus)} · Spell save DC {me.derived.spell_save_dc}</p>}
         </Section>
         <Section title="Spell slots"><SpellSlots p={me} base={base} /></Section>
+        <Section title="Encounter history" className="lg:col-span-2">
+          {history.length ? (
+            <ul className="space-y-2" aria-label="Past encounters">
+              {history.map((h) => <PastEncounter key={h.id} h={h} base={base} />)}
+            </ul>
+          ) : <p className="text-ink-soft">Encounters you’ve fought in are listed here once they end.</p>}
+        </Section>
       </div>
     </div>
+  );
+}
+
+function PastEncounter({ h, base }: { h: EncounterHistoryItem; base: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li className="rounded-lg border border-rule p-2">
+      <button type="button" className="btn btn-ghost w-full justify-start text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="flex flex-col">
+          <strong>{h.name}</strong>
+          <span className="text-sm font-normal text-ink-soft">{h.ended_at ? `Ended ${when(h.ended_at)}` : 'Ended'} · {h.round} {h.round === 1 ? 'round' : 'rounds'}</span>
+        </span>
+      </button>
+      {open && <EncounterLogView path={`${base}/encounters/${h.id}/events`} />}
+    </li>
   );
 }

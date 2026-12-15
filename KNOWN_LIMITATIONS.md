@@ -40,6 +40,11 @@
 - **Export my data** restores each campaign you run, and your characters from other people's campaigns as
   one-character campaigns you run (their DM's campaign itself isn't yours to export). Ledger, loot log,
   encounters, access lists and bookmarks aren't included.
+- **Encounter history** starts with this version: encounters ended before it have no log or end summary. Only
+  changes made while an encounter is running are logged, and turn-by-turn order isn't (rounds are).
+- **Item kinds** follow the categories in Open5e's `srd-2024` copy: "Mundane" is the SRD equipment list, "Wondrous"
+  is the "Wondrous Item" category (which also files an Airship and the Ioun Stone among equipment), and magic
+  weapons and armor appear once per variant (for example each +1 weapon).
 - No real-time push: the player combat view polls every 4 seconds; other views refresh after your own changes.
 - Currency values must be whole copper amounts.
 - No dice rolling (by design); initiative is entered by hand.

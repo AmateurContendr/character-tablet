@@ -162,3 +162,13 @@
 - **Campaign moved to the side menu** (owner's request): the header dropdown is gone; the side menu (Menu sheet on
   phones) has the campaign's name (Campaign settings for a DM, the character for a player) and the Campaign
   Library, which is the renamed "All campaigns" page.
+- **Combat stays, with history** (owner's request): Combat is back in the top menu. Encounters record
+  `started_at`, `ended_at` and an end `summary` (each participant's HP and conditions), and an `encounter_events`
+  log written by the combat actions while an encounter runs. The log keeps names and HP as they were, so it still
+  reads right after creatures change or are deleted. Players' view of it is built from whitelisted fields: no NPC
+  hit points or damage numbers, no creatures hidden from players.
+- **Compendium items**: one Items tab over the SRD equipment list and magic items. "Mundane" means the SRD equipment
+  list (snapshot `items.json`), "Wondrous" the "Wondrous Item" category, everything else with a rarity "Other magic
+  item". Potions keep their own tab too.
+- **The header waits for a finished account**: on the sign-in link page a new account without a user name no
+  longer gets the signed-in header (its notification bell asked the server too early and got a 403).

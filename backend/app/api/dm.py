@@ -34,7 +34,7 @@ from app.models import (
     PlayerNpcNote,
     Transaction,
 )
-from app.services import importer, mappack, money, notify, npcgen, views
+from app.services import encounter_log, importer, mappack, money, notify, npcgen, views
 from app.srd import catalog
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_dm)])
@@ -749,6 +749,17 @@ def damage_creature(db: Session, c: Creature, amount: int) -> dict[str, Any]:
     s = _hp_state(c)
     result = combat.apply_damage(s, amount)
     _save_state(c, s)
+    notes = [
+        f"{result.temp_absorbed} absorbed by temporary HP" if result.temp_absorbed else "",
+        "instant death" if result.instant_death else "",
+        "lost concentration" if result.concentration_lost else "",
+        f"concentration save DC {result.concentration_dc}"
+        if result.concentration_dc and not result.concentration_lost
+        else "",
+    ]
+    encounter_log.log_creature(db, c, "damage", amount, "; ".join(n for n in notes if n))
+    if result.dropped_to_zero:
+        encounter_log.log_creature(db, c, "down")
     commit(db)
     return {"creature": views.creature_dm(db, c, full=False), "result": result.__dict__}
 
@@ -762,6 +773,8 @@ def heal_creature(db: Session, c: Creature, amount: int) -> dict[str, Any]:
     s = _hp_state(c)
     healed = combat.apply_healing(s, amount)
     _save_state(c, s)
+    if healed:
+        encounter_log.log_creature(db, c, "heal", healed)
     commit(db)
     return {"creature": views.creature_dm(db, c, full=False), "result": {"healed": healed}}
 
@@ -775,6 +788,7 @@ def temp_hp_creature(db: Session, c: Creature, body: S.TempHp):
     s = _hp_state(c)
     combat.grant_temp_hp(s, body.amount, body.keep_higher)
     _save_state(c, s)
+    encounter_log.log_creature(db, c, "temp_hp", body.amount)
     commit(db)
     return {"creature": views.creature_dm(db, c, full=False)}
 
@@ -786,11 +800,17 @@ def temp_hp(id: int, body: S.TempHp, db: Session = DB):
 
 def conditions_creature(db: Session, c: Creature, body: S.ConditionChange):
     s = _hp_state(c)
+    before = set(c.conditions or [])
     try:
         combat.set_conditions(s, body.add, body.remove)
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
     _save_state(c, s)
+    after = set(c.conditions or [])
+    for name in sorted(after - before):
+        encounter_log.log_creature(db, c, "condition_on", detail=name)
+    for name in sorted(before - after):
+        encounter_log.log_creature(db, c, "condition_off", detail=name)
     commit(db)
     return {"creature": views.creature_dm(db, c, full=False)}
 
@@ -803,6 +823,8 @@ def conditions(id: int, body: S.ConditionChange, db: Session = DB):
 def concentration_creature(db: Session, c: Creature, body: S.Concentration):
     if body.spell and any(x in combat.incapacitating_conditions() for x in c.conditions or []):
         raise HTTPException(409, "An incapacitated creature can't concentrate")
+    if (body.spell or None) != c.concentrating_on:
+        encounter_log.log_creature(db, c, "concentration", detail=body.spell or "")
     c.concentrating_on = body.spell or None
     commit(db)
     return {"creature": views.creature_dm(db, c, full=False)}
@@ -1207,6 +1229,13 @@ def patch_encounter(id: int, body: S.EncounterPatch, db: Session = DB):
     return views.encounter_dm(db, e)
 
 
+@router.get("/encounters/{id}/events")
+def encounter_events(id: int, db: Session = DB):
+    """The encounter's log, oldest first, and how everyone stood when it ended."""
+    e = get_or_404(db, Encounter, id)
+    return {"events": [views.event_dm(ev) for ev in e.events], "summary": e.summary or []}
+
+
 @router.delete("/encounters/{id}", status_code=204)
 def delete_encounter(id: int, db: Session = DB):
     db.delete(get_or_404(db, Encounter, id))
@@ -1223,6 +1252,8 @@ def add_participant(id: int, body: S.ParticipantIn, db: Session = DB):
     e.participants.append(Participant(**body.model_dump()))
     db.flush()
     _keep_current(e, current)
+    if e.status == "active":
+        encounter_log.log(db, e, "joined", db.get(Creature, body.creature_id))
     commit(db)
     return views.encounter_dm(db, e)
 
@@ -1245,6 +1276,8 @@ def delete_participant(id: int, db: Session = DB):
     e = p.encounter
     order = views.ordered_participants(e)
     idx = order.index(p)
+    if e.status == "active":
+        encounter_log.log(db, e, "left", p.creature)
     e.participants.remove(p)
     db.flush()
     if idx < e.turn_index:
@@ -1274,6 +1307,7 @@ def start(id: int, db: Session = DB):
     if not e.participants:
         raise HTTPException(409, "Add participants first")
     e.status, e.round, e.turn_index = "active", 1, 0
+    encounter_log.start(db, e)
     commit(db)
     return views.encounter_dm(db, e)
 
@@ -1292,7 +1326,10 @@ def _step(db: Session, id: int, step: int):
     e = get_or_404(db, Encounter, id)
     if e.status != "active":
         raise HTTPException(409, "Encounter is not running")
+    before = e.round
     e.turn_index, e.round = combat.advance(e.turn_index, e.round, len(e.participants), step)
+    if e.round > before:
+        encounter_log.log(db, e, "round")
     commit(db)
     return views.encounter_dm(db, e)
 
@@ -1300,7 +1337,10 @@ def _step(db: Session, id: int, step: int):
 @router.post("/encounters/{id}/end")
 def end(id: int, db: Session = DB):
     e = get_or_404(db, Encounter, id)
+    if e.status == "ended":
+        raise HTTPException(409, "Encounter has already ended")
     e.status = "ended"
+    encounter_log.end(db, e)
     commit(db)
     return views.encounter_dm(db, e)
 

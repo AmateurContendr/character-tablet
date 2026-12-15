@@ -87,6 +87,20 @@ def get_potion(key: str):
     return compendium.potion_detail(i)
 
 
+@router.get("/items")
+def list_items(q: str = "", kind: str = "", category: str = "", rarity: str = "", source: str = ""):
+    """Every item: mundane equipment, wondrous items and other magic items (filter with kind)."""
+    return compendium.search_items(q, kind, category, rarity, source)
+
+
+@router.get("/items/{key}")
+def get_item(key: str):
+    i = catalog.items_catalog().get(key)
+    if not i:
+        raise HTTPException(404, "Unknown item")
+    return compendium.item_detail(i)
+
+
 @router.get("/conditions")
 def list_conditions(q: str = ""):
     return compendium.search_conditions(q)
@@ -102,7 +116,7 @@ def get_condition(key: str):
 
 # --- Bookmarks: any compendium entry, per account; listed in the Bookmarks tab of Notes. ---
 
-Kind = Literal["spells", "weapons", "creatures", "potions", "conditions"]
+Kind = Literal["spells", "weapons", "creatures", "items", "potions", "conditions"]
 
 
 def _entry_name(kind: str, key: str) -> str | None:
@@ -110,6 +124,7 @@ def _entry_name(kind: str, key: str) -> str | None:
         "spells": lambda: catalog.spells().get(key),
         "weapons": lambda: catalog.weapons().get(key),
         "creatures": lambda: catalog.creatures().get(key),
+        "items": lambda: catalog.items_catalog().get(key),
         "potions": lambda: compendium.potions().get(key),
         "conditions": lambda: catalog.conditions().get(key),
     }[kind]()

@@ -136,12 +136,16 @@ export interface PotionRow {
   requires_attunement: boolean; source: string; user_created: boolean;
 }
 export interface PotionDetail extends PotionRow { attunement_detail: string; description: string }
-export type BookmarkKind = 'spells' | 'weapons' | 'creatures' | 'potions' | 'conditions';
+export type ItemKind = 'mundane' | 'wondrous' | 'magic';
+export interface ItemRow extends PotionRow { kind: ItemKind; kind_label: string; category: string }
+export interface ItemDetail extends ItemRow { attunement_detail: string; description: string }
+export type BookmarkKind = 'spells' | 'weapons' | 'creatures' | 'items' | 'potions' | 'conditions';
 export interface Bookmark { kind: BookmarkKind; key: string; name: string; created_at: string }
 export interface ConditionRow { key: string; name: string; description: string; source: string }
 export interface CompendiumFilters {
   spell_levels: number[]; schools: string[]; classes: string[]; weapon_properties: string[]; masteries: string[];
   creature_types: string[]; sizes: string[]; challenge_ratings: string[]; potion_rarities: string[];
+  item_kinds: { value: ItemKind; label: string }[]; item_categories: string[]; item_rarities: string[];
   sources: string[];
 }
 export interface PacksStatus {
@@ -184,8 +188,16 @@ export interface Participant {
 export interface Encounter {
   id: number; campaign_id: number; name: string; location_id: number | null; status: 'planned' | 'active' | 'ended';
   round: number; turn_index: number; loot_container_id: number | null; participants: Participant[];
-  current_participant_id: number | null;
+  current_participant_id: number | null; created_at: string | null; started_at: string | null; ended_at: string | null;
 }
+
+export interface EncounterEvent { id: number; created_at: string; round: number; text: string }
+export interface EncounterLog {
+  events: EncounterEvent[];
+  /** DM: how everyone stood at the end; players get names only. */
+  summary: { name: string; kind?: string; current_hp?: number; max_hp?: number; conditions?: string[] }[];
+}
+export interface EncounterHistoryItem { id: number; name: string; status: string; round: number; started_at: string | null; ended_at: string | null }
 
 export interface PlayerEncounter {
   id: number; name: string; status: string; round: number; current_hidden: boolean;

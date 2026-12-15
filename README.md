@@ -158,6 +158,13 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
   packs) and your characters; **Restore from an export ZIP** on the Campaign Library brings it all back. On the
   Campaign Library, **New campaign** can start empty or **Import a campaign file** (an export, or a hand-written file:
   `docs/campaign-import.md`).
+- **Combat** (top menu): the **current encounter** (initiative, HP, conditions, a live log), planned encounters,
+  and the **encounter history**: every ended encounter with when it ran, its rounds, a log (damage, healing, who
+  dropped, conditions, rounds) and how everyone stood at the end. **Run again** restarts one. Players get their own
+  Combat page with the encounters they fought in; their log leaves out NPC hit points, damage numbers and creatures
+  hidden from them.
+- **Compendium › Items**: every SRD item, split into **Mundane** (the SRD equipment list), **Wondrous** and **Other
+  magic item**, with category, rarity and source filters; bookmarkable like the rest.
 - **Map**: **Add map** takes a map pack (`.zip`, format below), a single image, an image address, or the
   original sample map. Pan and zoom (drag, pinch, wheel, buttons), pins drawn by type (home, shop, inn, tavern,
   shrine, farm, civic, landmark, exit), labels on or off, switch between a map's images. Add, move, rename and
@@ -180,13 +187,14 @@ All routes are under `/api`; interactive docs at `/docs`.
 | NPC generator | `GET /npcgen/options`, `POST /npcgen/generate · reroll`, `POST /campaigns/{id}/npcgen/save` |
 | Maps | `POST /campaigns/{cid}/maps/import` (multipart `file` = map pack ZIP or image, or `url`), `POST /campaigns/{cid}/maps/sample`, `GET /maps/{id}/image?key=`, `POST /maps/{id}/image?key=`, `DELETE /maps/{id}/images/{key}`, `GET /maps/{id}/pack` |
 | Your data | `GET /account/export` (ZIP), `POST /account/import` |
+| Encounter history | `GET /encounters/{id}/events`; player: `/campaigns/{cid}/as-player/{pid}/combat` (with `history`), `…/encounters/{eid}/events` |
 | Player notes (DM) | `GET /campaigns/{cid}/player-notes` |
 | Lore | `GET·POST /campaigns/{cid}/lore`, `PATCH·DELETE /campaigns/{cid}/lore/{lid}`, `PUT /campaigns/{cid}/lore/{lid}/share`; player: `/campaigns/{cid}/as-player/{pid}/lore` |
 | Note sharing | `GET·PUT /campaigns/{cid}/as-player/{pid}/notes/sharing`, `GET …/notes/shared-with-me` |
 | Notifications | `GET /notifications`, `POST /notifications/read-all`, `DELETE /notifications/{id}` |
 | Player views | `/campaigns/{cid}/as-player/{pid}/sheet · party · npcs · combat · maps` and quick actions |
 | Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout · username · change-email · recover-campaign`, `GET /auth/username-available`, `PATCH /auth/me`, `/campaigns/{cid}/members`, `/campaigns/{cid}/recovery-key` |
-| Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · potions(/{key}) · conditions(/{key}) · packs`, `GET·POST /compendium/bookmarks`, `DELETE /compendium/bookmarks/{kind}/{key}`, `POST /compendium/packs · packs/reload`, `DELETE /compendium/packs/{key}` |
+| Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · items(/{key}) · potions(/{key}) · conditions(/{key}) · packs`, `GET·POST /compendium/bookmarks`, `DELETE /compendium/bookmarks/{kind}/{key}`, `POST /compendium/packs · packs/reload`, `DELETE /compendium/packs/{key}` |
 | Import and export | `POST /campaigns/import`, `GET /campaigns/{cid}/export` (format in `docs/campaign-import.md`) |
 | Premades | `GET /premades`, `POST /campaigns/{cid}/players/premade` |
 | SRD reference | `/srd/meta · conditions · classes · skills · races · alignments · statblocks · items · spells` |

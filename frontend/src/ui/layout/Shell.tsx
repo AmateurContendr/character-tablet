@@ -27,9 +27,9 @@ type Section = NavItem & { sub: NavItem[] };
  * character, Current Location › NPCs and so on) are tabs under it. The vertical menu (the Menu button on phones)
  * holds your account and the campaign: its name (to its settings) and the Campaign Library.
  *   DM view:     Notes · Party (Overview, Party inventory, each character) · Current Location (Overview, NPCs,
- *                Points of interest) · Map · Compendium.
+ *                Points of interest) · Combat · Map · Compendium.
  *   Player view: Notes · Character sheet · Inventory (All items, Shared items, Personal items) · Current Location
- *                (Overview, NPCs, Points of interest) · Map · Compendium.
+ *                (Overview, NPCs, Points of interest) · Combat · Map · Compendium.
  * Which one you get comes from your sign-in: DMs get the DM view (and can open any player's view from the home page);
  * players only ever get their own player view.
  */
@@ -55,6 +55,7 @@ function useSections(): Section[] {
       section(`${b}/here`, 'Current Location', 'home', under(`${b}/here`), [
         page(`${b}/here`, 'Overview'), page(`${b}/here/npcs`, 'NPCs'), page(`${b}/here/places`, 'Points of interest'),
       ]),
+      section(`${b}/combat`, 'Combat', 'flame', under(`${b}/combat`)),
       section(`${b}/map`, 'Map', 'map', under(`${b}/map`)),
       compendium,
     ];
@@ -70,6 +71,7 @@ function useSections(): Section[] {
       section(`${b}/here`, 'Current Location', 'home', under(`${b}/here`, `${b}/npcs`, `${b}/places`), [
         page(`${b}/here`, 'Overview'), { ...page(`${b}/npcs`, 'NPCs'), active: under(`${b}/npcs`) }, page(`${b}/places`, 'Points of interest'),
       ]),
+      section(`${b}/combat`, 'Combat', 'flame', under(`${b}/combat`)),
       section(`${b}/map`, 'Map', 'map', under(`${b}/map`)),
       compendium,
     ];
@@ -107,7 +109,7 @@ export function Shell() {
     return <Navigate to={`/c/${cid}/p/${mine.player_id}/sheet`} replace />;
   }
 
-  const signedIn = !!me && !signedOut;
+  const signedIn = !!me && !me.needs_username && !signedOut;
   const open = sections.find((s) => s.active && s.sub.length > 0);
 
   return (

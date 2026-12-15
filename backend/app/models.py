@@ -283,6 +283,34 @@ class Encounter(Base):
     participants: Mapped[list[Participant]] = relationship(
         back_populates="encounter", cascade="all, delete-orphan", order_by="Participant.id"
     )
+    # History. NULL on encounters made before these were recorded.
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=now, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # How everyone stood when the encounter ended: [{creature_id, name, kind, current_hp, max_hp, conditions,
+    # visible_to_players}]. The creatures change afterwards; this keeps the record.
+    summary: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    events: Mapped[list[EncounterEvent]] = relationship(
+        back_populates="encounter", cascade="all, delete-orphan", order_by="EncounterEvent.id"
+    )
+
+
+class EncounterEvent(Base):
+    """One line of an encounter's log: started, a new round, damage, healing, conditions, joined/left, ended."""
+
+    __tablename__ = "encounter_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    encounter_id: Mapped[int] = mapped_column(ForeignKey("encounters.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    round: Mapped[int] = mapped_column(Integer, default=0)
+    kind: Mapped[str] = mapped_column(String(20))
+    creature_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="SET NULL"), nullable=True)
+    creature_name: Mapped[str] = mapped_column(String(200), default="")
+    amount: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    detail: Mapped[str] = mapped_column(String(200), default="")
+    # Hit points after the event (DM only; players never get NPC hit points).
+    hp_after: Mapped[str] = mapped_column(String(40), default="")
+    encounter: Mapped[Encounter] = relationship(back_populates="events")
 
 
 class Participant(Base):

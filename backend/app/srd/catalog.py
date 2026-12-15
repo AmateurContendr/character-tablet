@@ -433,6 +433,13 @@ def items_catalog() -> dict[str, dict[str, Any]]:
 
 
 @cache
+def equipment_keys() -> frozenset[str]:
+    """Keys of the SRD equipment list (snapshot items.json: mundane gear, weapons, armor, tools). The SRD's magic
+    items are the separate magicitems.json."""
+    return frozenset(i["key"] for i in raw("items"))
+
+
+@cache
 def spells() -> dict[str, dict[str, Any]]:
     """SRD spells plus content-pack spells."""
     out = {s["key"]: s for s in raw("spells")}

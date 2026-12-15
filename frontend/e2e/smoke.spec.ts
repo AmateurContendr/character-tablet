@@ -112,9 +112,15 @@ test('DM view: set the current location, reveal it, and a player sees it with it
   await expect(page.getByRole('banner').getByText('DM view', { exact: true })).toBeVisible();
 });
 
-test('DM combat: start the encounter and apply damage', async ({ page }) => {
+test('DM combat: start the current encounter, apply damage, end it and find it in the history', async ({ page }) => {
   await signIn(page);
-  await page.goto('/#/c/1/dm/combat');
+  // A failed earlier run may have left the sample encounter ended.
+  const encs = await apiCall<{ id: number; name: string; status: string }[]>(page, 'GET', '/api/campaigns/1/encounters');
+  const sample = encs.find((e) => e.name === 'Ambush at the Hollow Well');
+  if (sample?.status === 'ended') await apiCall(page, 'POST', `/api/encounters/${sample.id}/start`);
+  await page.goto('/#/c/1/dm');
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Combat' }).click();
+  await expect(page.getByRole('heading', { name: 'Current encounter' })).toBeVisible();
   await expect(page.getByText(/Round \d+|Not started|Ended/).first()).toBeVisible();
   const start = page.getByRole('button', { name: /^(Start|Restart)$/ });
   if (await start.isVisible()) await start.click();
@@ -124,7 +130,18 @@ test('DM combat: start the encounter and apply damage', async ({ page }) => {
   await row.getByLabel(/Amount for Snikka/).fill('2');
   await row.getByRole('button', { name: 'Damage' }).click();
   await expect(row.getByRole('meter')).not.toHaveAttribute('aria-valuenow', hpBefore ?? '');
+  await expect(page.getByRole('list', { name: 'Encounter log' })).toContainText('Snikka Knifeear takes 2 damage');
   await page.getByRole('button', { name: /Next turn/ }).click();
+
+  // End it: it moves to the history, with its log.
+  await page.getByRole('button', { name: 'End', exact: true }).click();
+  const past = page.getByRole('list', { name: 'Past encounters' }).getByRole('listitem').filter({ hasText: 'Ambush at the Hollow Well' });
+  await past.locator('button[aria-expanded]').click();
+  await expect(past.getByRole('list', { name: 'Encounter log' })).toContainText('Encounter started');
+  await expect(past.getByText('At the end')).toBeVisible();
+  // Run it again for the next test run.
+  await past.getByRole('button', { name: 'Run again' }).click();
+  await expect(page.getByRole('heading', { name: 'Ambush at the Hollow Well' })).toBeVisible();
 });
 
 test('Player views: DM opens a player view from the home page and never sees unmet NPCs or DM secrets', async ({ page }) => {

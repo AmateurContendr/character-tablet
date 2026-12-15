@@ -158,3 +158,21 @@ def test_conditions(client):
     assert blinded["description"] == catalog.conditions()["srd-2024_blinded"]["desc"]
     hits = client.get("/api/compendium/conditions", params={"q": "speed"}).json()
     assert hits and all("speed" in (r["name"] + r["description"]).lower() for r in hits)
+
+
+def test_items_split_mundane_wondrous_and_other_magic(client):
+    f = client.get("/api/compendium/filters").json()
+    assert [k["value"] for k in f["item_kinds"]] == ["mundane", "wondrous", "magic"]
+    assert "Wondrous Item" in f["item_categories"] and f["item_rarities"][0] == "Common"
+    wondrous = client.get("/api/compendium/items", params={"kind": "wondrous"}).json()
+    assert wondrous and all(r["category"] == "Wondrous Item" for r in wondrous)
+    assert any(r["name"] == "Amulet of Health" for r in wondrous)
+    mundane = client.get("/api/compendium/items", params={"kind": "mundane", "q": "rope"}).json()
+    assert mundane and all(r["kind"] == "mundane" and not r["rarity"] for r in mundane)
+    magic = client.get("/api/compendium/items", params={"kind": "magic", "category": "Ring"}).json()
+    assert magic and all(r["kind"] == "magic" and r["rarity"] for r in magic)
+    d = client.get(f"/api/compendium/items/{wondrous[0]['key']}").json()
+    assert d["kind_label"] == "Wondrous item" and d["description"] and d["source"] == "SRD 5.2.1"
+    assert client.get("/api/compendium/items/nope").status_code == 404
+    b = client.post("/api/compendium/bookmarks", json={"kind": "items", "key": wondrous[0]["key"]})
+    assert b.status_code in (200, 201) and b.json()["name"] == wondrous[0]["name"]

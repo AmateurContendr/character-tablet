@@ -175,6 +175,53 @@ def potion_summary(i: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# Items: the SRD equipment list ("mundane") and the SRD magic items, with "Wondrous Item" (the category Open5e's
+# srd-2024 copy gives them) apart from the other magic items. Content-pack items with a rarity count as magic.
+ITEM_KINDS = {"mundane": "Mundane", "wondrous": "Wondrous item", "magic": "Other magic item"}
+
+
+def item_kind(i: dict[str, Any]) -> str:
+    if _name(i.get("category")).lower() == "wondrous item":
+        return "wondrous"
+    if i["key"] in catalog.equipment_keys() or not i.get("rarity"):
+        return "mundane"
+    return "magic"
+
+
+def item_summary(i: dict[str, Any]) -> dict[str, Any]:
+    kind = item_kind(i)
+    return {**potion_summary(i), "kind": kind, "kind_label": ITEM_KINDS[kind], "category": _name(i.get("category"))}
+
+
+def item_detail(i: dict[str, Any]) -> dict[str, Any]:
+    return {
+        **item_summary(i),
+        "attunement_detail": i.get("attunement_detail") or "",
+        "description": i.get("desc") or "",
+    }
+
+
+def search_items(
+    q: str = "", kind: str = "", category: str = "", rarity: str = "", source: str = ""
+) -> list[dict[str, Any]]:
+    ql = q.strip().lower()
+    out = []
+    for i in catalog.items_catalog().values():
+        row = item_summary(i)
+        if ql and ql not in row["name"].lower():
+            continue
+        if kind and row["kind"] != kind:
+            continue
+        if category and row["category"].lower() != category.lower():
+            continue
+        if rarity and row["rarity"].lower() != rarity.lower():
+            continue
+        if source and row["source"] != source:
+            continue
+        out.append(row)
+    return sorted(out, key=lambda r: (r["name"].lower(), r["key"]))
+
+
 def potion_detail(i: dict[str, Any]) -> dict[str, Any]:
     return {
         **potion_summary(i),
@@ -363,6 +410,8 @@ def filters() -> dict[str, Any]:
     crs = sorted({catalog.cr_value(c.get("challenge_rating")) for c in creatures})
     # Rarities in the SRD's own order: Open5e gives each rarity a `rank`.
     ranks = {_name(i.get("rarity")): (i["rarity"].get("rank") or 99) for i in potions().values() if i.get("rarity")}
+    items = list(catalog.items_catalog().values())
+    item_ranks = {_name(i["rarity"]): (i["rarity"].get("rank") or 99) for i in items if i.get("rarity")}
     return {
         "spell_levels": sorted({s["level"] for s in spells}),
         "schools": sorted({s["school"] for s in spells if s["school"]}),
@@ -373,5 +422,8 @@ def filters() -> dict[str, Any]:
         "sizes": [x for x in _SIZE_ORDER if x in sizes] + sorted(sizes - set(_SIZE_ORDER)),
         "challenge_ratings": [_cr_label(v) for v in crs],
         "potion_rarities": sorted(ranks, key=lambda r: (ranks[r], r)),
+        "item_kinds": [{"value": k, "label": v} for k, v in ITEM_KINDS.items()],
+        "item_categories": sorted({_name(i.get("category")) for i in items if i.get("category")}),
+        "item_rarities": sorted(item_ranks, key=lambda r: (item_ranks[r], r)),
         "sources": sources,
     }

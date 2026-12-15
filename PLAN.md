@@ -44,6 +44,8 @@
 - [x] Campaign section in the side menu (campaign name to its settings, Campaign Library); personal map packs
       (map-pack/1 import, pan/zoom, typed pins, per-map and per-pin visibility, image switcher), "Export my data"
       ZIP with maps as map packs, offline map images.
+- [x] Combat in the top menu: current encounter, planned encounters, encounter history with a log and end summary
+      (players see a filtered history); Compendium Items tab (mundane, wondrous, other magic items).
 
 ## Next (suggested)
 

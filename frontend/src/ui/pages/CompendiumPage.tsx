@@ -1,17 +1,17 @@
 import { createContext, type ReactNode, useContext, useDeferredValue, useId, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { del, post, useMutation, useQuery } from '@/api/client';
-import type { Bookmark, BookmarkKind, CompendiumFilters, ConditionRow, CreatureDetail, CreatureRow, Npc, PacksStatus, PotionDetail, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
+import type { Bookmark, BookmarkKind, CompendiumFilters, ConditionRow, CreatureDetail, CreatureRow, ItemDetail, ItemRow, Npc, PacksStatus, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { cap, ErrorText, JsonFileButton, Loading, Section, Tabs } from '@/ui/components/common';
 import { Icon } from '@/ui/components/Icon';
 import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader } from '@/ui/components/PageHeader';
 
-type Tab = 'spells' | 'weapons' | 'creatures' | 'potions' | 'conditions';
+type Tab = 'spells' | 'weapons' | 'creatures' | 'items' | 'potions' | 'conditions';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'spells', label: 'Spells' }, { id: 'weapons', label: 'Weapons' }, { id: 'creatures', label: 'Creatures' },
-  { id: 'potions', label: 'Potions' }, { id: 'conditions', label: 'Conditions' },
+  { id: 'items', label: 'Items' }, { id: 'potions', label: 'Potions' }, { id: 'conditions', label: 'Conditions' },
 ];
 
 function qs(params: Record<string, string | number | boolean | undefined>) {
@@ -65,10 +65,11 @@ export default function CompendiumPage() {
   return (
     <Marks.Provider value={marks}>
     <div className="space-y-4">
-      <PageHeader title="Compendium" subtitle="Spells, weapons, creatures, potions and conditions from the 2024 SRD (SRD 5.2.1), plus your own content packs." />
+      <PageHeader title="Compendium" subtitle="Spells, weapons, creatures, items (mundane and wondrous), potions and conditions from the 2024 SRD (SRD 5.2.1), plus your own content packs." />
       <Tabs label="Compendium sections" tabs={TABS} value={current} onChange={(t) => nav(`/compendium/${t}`)} />
       {!filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : current === 'weapons' ? <Weapons f={filters} />
         : current === 'creatures' ? <Creatures f={filters} />
+        : current === 'items' ? <Items f={filters} />
         : current === 'potions' ? <Potions f={filters} /> : <Conditions />}
       <Packs />
     </div>
@@ -266,6 +267,44 @@ function AddToCampaign({ c }: { c: CreatureDetail }) {
   );
 }
 
+/** Items: mundane equipment, wondrous items and other magic items, with quick buttons for the kind. */
+function Items({ f }: { f: CompendiumFilters }) {
+  const [q, setQ] = useState('');
+  const [kind, setKind] = useState('');
+  const [category, setCategory] = useState('');
+  const [rarity, setRarity] = useState('');
+  const [source, setSource] = useState('');
+  const query = useDeferredValue(qs({ q, kind, category, rarity: kind === 'mundane' ? '' : rarity, source }));
+  const rows = useQuery<ItemRow[]>(`/api/compendium/items${query}`);
+  const shown = rows.data?.slice(0, 300);
+  return (
+    <Section title={`Items${rows.data ? ` (${rows.data.length})` : ''}`}>
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Kind of item">
+        {[{ value: '', label: 'All items' }, ...f.item_kinds].map((k) => (
+          <button key={k.value} type="button" className={`btn ${kind === k.value ? 'btn-primary' : ''}`} aria-pressed={kind === k.value}
+            onClick={() => { setKind(k.value); setCategory(''); }}>{k.label === 'Wondrous item' ? 'Wondrous' : k.label}</button>
+        ))}
+      </div>
+      <div className="mb-3 flex flex-wrap items-end gap-2">
+        <Search label="Search items" value={q} onChange={setQ} />
+        <Pick label="Category" value={category} onChange={setCategory} options={f.item_categories.map((c) => ({ value: c, label: c }))} />
+        {kind !== 'mundane' && <Pick label="Rarity" value={rarity} onChange={setRarity} options={f.item_rarities.map((r) => ({ value: r, label: r }))} />}
+        {f.sources.length > 1 && <Pick label="Source" value={source} onChange={setSource} options={f.sources.map((s) => ({ value: s, label: s }))} />}
+      </div>
+      {rows.error && <ErrorText>{rows.error}</ErrorText>}
+      {!shown ? <Loading /> : !shown.length ? <p className="text-ink-soft">No items match.</p> : (
+        <>
+          <ul className="divide-y divide-rule" aria-label="Items">
+            {shown.map((i) => <EntryRow key={i.key} kind="items" k={i.key} name={i.name} badge={<SourceBadge source={i.source} user={i.user_created} />}
+              summary={[i.kind_label, i.category !== 'Wondrous Item' && i.category, i.rarity, i.cost_gp != null && `${i.cost_gp} GP`, i.requires_attunement && 'Attunement'].filter(Boolean).join(' · ')} />)}
+          </ul>
+          {rows.data!.length > shown.length && <p className="mt-2 text-sm text-ink-soft">Showing the first {shown.length}. Search or filter to narrow the list.</p>}
+        </>
+      )}
+    </Section>
+  );
+}
+
 function Potions({ f }: { f: CompendiumFilters }) {
   const [q, setQ] = useState('');
   const [rarity, setRarity] = useState('');
@@ -309,7 +348,7 @@ function Conditions() {
   );
 }
 
-const KIND_LABELS: Record<BookmarkKind, string> = { spells: 'Spells', weapons: 'Weapons', creatures: 'Creatures', potions: 'Potions', conditions: 'Conditions' };
+const KIND_LABELS: Record<BookmarkKind, string> = { spells: 'Spells', weapons: 'Weapons', creatures: 'Creatures', items: 'Items', potions: 'Potions', conditions: 'Conditions' };
 
 /** The signed-in account's compendium bookmarks (any kind of entry). They're listed in the Bookmarks tab of Notes. */
 function useBookmarks() {
@@ -357,7 +396,7 @@ function Source({ d }: { d: { source: string; user_created?: boolean } }) {
 
 /** The full text of one entry, fetched when opened. */
 function EntryDetail({ kind, k }: { kind: BookmarkKind; k: string }) {
-  const q = useQuery<SpellDetail & WeaponDetail & CreatureDetail & PotionDetail & ConditionRow>(`/api/compendium/${kind}/${encodeURIComponent(k)}`);
+  const q = useQuery<SpellDetail & WeaponDetail & CreatureDetail & ItemDetail & ConditionRow>(`/api/compendium/${kind}/${encodeURIComponent(k)}`);
   const d = q.data;
   if (q.error) return <ErrorText>{q.error}</ErrorText>;
   if (!d) return <Loading />;
@@ -401,6 +440,8 @@ function EntryDetail({ kind, k }: { kind: BookmarkKind; k: string }) {
   return (
     <>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        {d.kind_label && <><dt className="font-semibold">Kind</dt><dd>{d.kind_label}</dd></>}
+        {d.category && <><dt className="font-semibold">Category</dt><dd>{d.category}</dd></>}
         {d.rarity && <><dt className="font-semibold">Rarity</dt><dd>{d.rarity}</dd></>}
         {d.requires_attunement && <><dt className="font-semibold">Attunement</dt><dd>Required{d.attunement_detail && ` (${d.attunement_detail})`}</dd></>}
         {d.cost_gp != null && <><dt className="font-semibold">Cost</dt><dd>{d.cost_gp} GP</dd></>}
