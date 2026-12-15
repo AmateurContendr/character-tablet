@@ -4,6 +4,9 @@ import { api, post, put, useMutation, useQuery } from '@/api/client';
 import type { ContainerTree, CreatureRow, DifficultyPreview, Encounter, EncounterRosterIn, Location, Npc, Player, Side } from '@/api/types';
 import { ContainerView, ErrorText, Loading, Section } from '@/ui/components/common';
 import { useCurrencies } from '@/ui/components/money';
+import { useMenuAddons } from '@/ui/pages/addons/api';
+import { EncounterLootDrop } from '@/ui/pages/addons/EncounterLootDrop';
+import { LOOT } from '@/ui/pages/addons/loot';
 import { CompendiumCreaturePicker, DifficultyMeter } from '@/ui/components/encounters';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
@@ -11,7 +14,7 @@ import { useRole } from '@/ui/role';
 interface Planned { key: string; name: string; count: number; cr: string; xp: number | null }
 interface SideState { ids: number[]; plan: Planned[] }
 interface LootLine { srd_key?: string; name: string; quantity: number }
-interface Draft { name: string; locationId: number | null; friendly: SideState; enemy: SideState; loot: LootLine[]; coins: Record<string, string> }
+interface Draft { name: string; locationId: number | null; friendly: SideState; enemy: SideState; loot: LootLine[]; coins: Record<string, string>; lootDropId?: number | null }
 
 const emptySide: SideState = { ids: [], plan: [] };
 
@@ -42,10 +45,13 @@ export default function DmEncounterBuilderPage() {
     ? existing.data ? fromEncounter(existing.data) : null
     : players.data ? { name: '', locationId: null, friendly: { ids: players.data.map((p) => p.id), plan: [] }, enemy: emptySide, loot: [], coins: {} } : null;
   if (!initial) return <div className="space-y-3"><PageHeader title={title} /><ErrorText>{existing.error ?? players.error}</ErrorText><Loading /></div>;
-  return <Builder cid={cid} editing={editing} title={title} initial={initial} existingLoot={existing.data?.loot ?? null} />;
+  return <Builder cid={cid} editing={editing} title={title} initial={initial} existingLoot={existing.data?.loot ?? null} linkedDrops={existing.data?.loot_drops ?? []} />;
 }
 
-function Builder({ cid, editing, title, initial, existingLoot }: { cid: number; editing: number | null; title: string; initial: Draft; existingLoot: ContainerTree | null }) {
+function Builder({ cid, editing, title, initial, existingLoot, linkedDrops }: {
+  cid: number; editing: number | null; title: string; initial: Draft; existingLoot: ContainerTree | null; linkedDrops: { id: number; name: string }[];
+}) {
+  const lootDrops = useMenuAddons(cid, null, true).some((a) => a.key === LOOT);
   const [params, setParams] = useSearchParams();
   const step = params.get('step') === 'enemies' ? 'enemies' : 'players';
   const nav = useNavigate();
@@ -90,7 +96,7 @@ function Builder({ cid, editing, title, initial, existingLoot }: { cid: number; 
   const submit = async () => {
     const coins = Object.fromEntries(Object.entries(draft.coins).filter(([, n]) => Number(n) > 0).map(([k, n]) => [k, Number(n)]));
     const loot = draft.loot.length || Object.keys(coins).length ? { items: draft.loot, coins } : undefined;
-    const body = { name: draft.name.trim(), location_id: draft.locationId, roster: roster(draft), loot };
+    const body = { name: draft.name.trim(), location_id: draft.locationId, roster: roster(draft), loot, loot_drop_id: draft.lootDropId ?? null };
     const enc = await save.run(() => (editing ? put<Encounter>(`/api/encounters/${editing}`, body) : post<Encounter>(`/api/campaigns/${cid}/encounters`, body)));
     if (enc) nav(`/c/${cid}/dm/combat`);
   };
@@ -176,7 +182,12 @@ function Builder({ cid, editing, title, initial, existingLoot }: { cid: number; 
             </div>
           </Section>
           <LootSection cid={cid} existing={editing ? existingLoot : null} lines={draft.loot} coins={draft.coins}
-            onLines={(loot) => setDraft({ ...draft, loot })} onCoins={(c) => setDraft({ ...draft, coins: c })} />
+            onLines={(loot) => setDraft({ ...draft, loot })} onCoins={(c) => setDraft({ ...draft, coins: c })}
+            open={!!draft.lootDropId}
+            dropBlock={lootDrops ? (
+              <EncounterLootDrop cid={cid} roster={roster(draft)} encounterName={draft.name.trim()} linked={editing ? linkedDrops : []}
+                chosen={draft.lootDropId ?? null} onChoose={(id) => setDraft((d) => ({ ...d, lootDropId: id }))} />
+            ) : null} />
           <ErrorText>{save.error}</ErrorText>
           <div className="flex flex-wrap justify-between gap-2">
             <button type="button" className="btn" onClick={() => setParams({})}>◀ Back: Players’ side</button>
@@ -229,9 +240,9 @@ function PlannedList({ side, plan, onCount }: { side: Side; plan: Planned[]; onC
 }
 
 /** Optional loot: Library items, the DM's own items and coins, put in the encounter's hidden loot container. */
-function LootSection({ cid, existing, lines, coins, onLines, onCoins }: {
+function LootSection({ cid, existing, lines, coins, onLines, onCoins, dropBlock, open }: {
   cid: number; existing: ContainerTree | null; lines: LootLine[]; coins: Record<string, string>;
-  onLines: (l: LootLine[]) => void; onCoins: (c: Record<string, string>) => void;
+  onLines: (l: LootLine[]) => void; onCoins: (c: Record<string, string>) => void; dropBlock?: React.ReactNode; open?: boolean;
 }) {
   const currencies = useCurrencies(cid);
   const [q, setQ] = useState('');
@@ -245,7 +256,7 @@ function LootSection({ cid, existing, lines, coins, onLines, onCoins }: {
     onLines(same ? lines.map((x) => (x === same ? { ...x, quantity: x.quantity + 1 } : x)) : [...lines, l]);
   };
   return (
-    <details className="card p-3 md:p-4" open={lines.length > 0 || hasExisting}>
+    <details className="card p-3 md:p-4" open={lines.length > 0 || hasExisting || open}>
       <summary className="flex min-h-[44px] cursor-pointer items-center font-display text-lg font-semibold">Loot (optional)</summary>
       <p className="mb-2 text-sm text-ink-soft">Kept hidden from players in this encounter’s loot container until you hand it out from the encounter’s preview in the encounter list.</p>
       {hasExisting && existing && (
@@ -297,6 +308,7 @@ function LootSection({ cid, existing, lines, coins, onLines, onCoins }: {
           </div>
         </fieldset>
       )}
+      {dropBlock}
     </details>
   );
 }

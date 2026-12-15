@@ -5,6 +5,8 @@ import type { IconName } from '@/ui/components/Icon';
 export type Addon = {
   key: string; name: string; title: string; summary: string; description: string; icon: IconName;
   enabled: boolean; visible_to_players: boolean; ready: boolean;
+  /** False for DM-only add-ons (Loot Drops): players never see them. */
+  for_players: boolean;
 };
 /** An add-on as a player's menu lists it (only switched-on, visible ones). */
 export type PlayerAddon = Pick<Addon, 'key' | 'name' | 'title' | 'summary' | 'icon' | 'ready'>;

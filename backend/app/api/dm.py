@@ -25,6 +25,7 @@ from app.models import (
     Encounter,
     Item,
     Location,
+    LootDrop,
     LootLogEntry,
     LoreDocument,
     Map,
@@ -36,7 +37,7 @@ from app.models import (
     Transaction,
     now,
 )
-from app.services import encounter_log, encounters, importer, mappack, money, notify, npcgen, views
+from app.services import addons, encounter_log, encounters, importer, lootdrops, mappack, money, notify, npcgen, views
 from app.srd import catalog
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_dm)])
@@ -1249,7 +1250,7 @@ def list_encounters(cid: int, db: Session = DB):
 @router.post("/campaigns/{cid}/encounters", status_code=201)
 def post_encounter(cid: int, body: S.EncounterIn, db: Session = DB):
     campaign_or_404(db, cid)
-    data = body.model_dump(exclude={"creature_ids", "roster", "loot"})
+    data = body.model_dump(exclude={"creature_ids", "roster", "loot", "loot_drop_id"})
     check_refs(db, cid, data)
     e = Encounter(campaign_id=cid, **data)
     db.add(e)
@@ -1274,12 +1275,37 @@ def post_encounter(cid: int, body: S.EncounterIn, db: Session = DB):
         encounters.set_roster(db, e, body.roster)
     if body.loot:
         _add_loot(db, e, body.loot)
+    if body.loot_drop_id:
+        _use_loot_drop(db, e, body.loot_drop_id)
     commit(db)
     db.refresh(e)
     return views.encounter_dm(db, e)
 
 
-def _add_loot(db: Session, e: Encounter, loot: S.EncounterLoot) -> None:
+def _use_loot_drop(db: Session, e: Encounter, did: int) -> None:
+    """Link a saved Loot Drop to the encounter and put its items and coins in the encounter's loot. A drop already
+    linked to this encounter is not added twice."""
+    addons.enabled_addon(db, e.campaign_id, lootdrops.KEY)
+    d = db.get(LootDrop, did)
+    if d is None or d.campaign_id != e.campaign_id:
+        raise HTTPException(422, f"loot_drop_id={did} does not exist in this campaign")
+    if d.encounter_id == e.id:
+        return
+    d.encounter_id = e.id
+    items = [
+        S.LootItemIn(
+            srd_key=ln.get("key"),
+            name=ln.get("name") or "",
+            description=ln.get("description") or "",
+            quantity=int(ln.get("quantity") or 1),
+            value_cp=int(ln.get("unit_value_cp") or 0),
+        )
+        for ln in d.lines or []
+    ]
+    _add_loot(db, e, S.EncounterLoot(items=items, coins=dict(d.coins or {})), reason=f"Loot Drop “{d.name}”")
+
+
+def _add_loot(db: Session, e: Encounter, loot: S.EncounterLoot, reason: str = "") -> None:
     """Put items and coins in the encounter's loot container (hidden from players until the DM hands them out)."""
     if not e.loot_container_id:
         box = Container(
@@ -1300,7 +1326,7 @@ def _add_loot(db: Session, e: Encounter, loot: S.EncounterLoot) -> None:
                 container_id=e.loot_container_id,
                 **srd_item_fields(li.srd_key),
             )
-            reason = "Added from SRD"
+            how = "Added from SRD"
         elif li.name.strip():
             i = Item(
                 campaign_id=e.campaign_id,
@@ -1308,14 +1334,16 @@ def _add_loot(db: Session, e: Encounter, loot: S.EncounterLoot) -> None:
                 name=li.name.strip(),
                 description=li.description,
                 quantity=li.quantity,
+                value_cp=li.value_cp,
+                type=li.type or "gear",
                 container_id=e.loot_container_id,
             )
-            reason = "Created"
+            how = "Created"
         else:
             raise HTTPException(422, "A loot item needs a name or a Library item")
         db.add(i)
         db.flush()
-        _log_item_arrival(db, i, f"{reason} as loot for {e.name}")
+        _log_item_arrival(db, i, f"{how} as loot for {e.name}" + (f" ({reason})" if reason else ""))
     coins = {a: n for a, n in loot.coins.items() if n}
     if coins:
         try:
@@ -1348,6 +1376,8 @@ def put_encounter(id: int, body: S.EncounterEdit, db: Session = DB):
     encounters.set_roster(db, e, body.roster)
     if body.loot:
         _add_loot(db, e, body.loot)
+    if body.loot_drop_id:
+        _use_loot_drop(db, e, body.loot_drop_id)
     commit(db)
     db.refresh(e)
     return views.encounter_dm(db, e)

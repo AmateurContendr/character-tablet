@@ -11,6 +11,8 @@ import { playerPathFor, startScrying, stopScrying, useScrying } from '@/ui/scryi
 import { useCurrentCampaign, ViewBadge } from './CampaignMenu';
 import { PhoneMenu, SideMenu } from './SideMenu';
 import { ProfileMenu } from './ProfileMenu';
+import { useMenuAddons } from '@/ui/pages/addons/api';
+import { LOOT } from '@/ui/pages/addons/loot';
 
 const LoginPage = lazy(() => import('@/ui/pages/LoginPage'));
 const ChooseUsername = lazy(() => import('@/ui/pages/ChooseUsername'));
@@ -38,6 +40,7 @@ function useSections(): Section[] {
   const { pathname: path, search } = useLocation();
   const isDmOf = mine?.role === 'dm';
   const players = useQuery<Player[]>(cid && isDmOf ? `/api/campaigns/${cid}/players` : null).data ?? [];
+  const lootDrops = useMenuAddons(cid ?? null, null, isDmOf).some((a) => a.key === LOOT);
   const page = (to: string, label: string): NavItem => ({ to, label, active: path === to });
   const under = (...prefixes: string[]) => prefixes.some((x) => path === x || path.startsWith(x + '/'));
   const section = (to: string, label: string, icon: IconName | undefined, active: boolean, sub: NavItem[] = []): Section => ({ to, label, icon, active, sub });
@@ -69,6 +72,8 @@ function useSections(): Section[] {
       section(`${b}/vault`, 'Vault', 'vault', under(`${b}/vault`), [
         page(`${b}/vault`, 'Items'), page(`${b}/vault/lore`, 'Lore documents'), { ...page(`${b}/vault/npcs`, 'NPCs'), active: under(`${b}/vault/npcs`) },
         page(`${b}/vault/encounters`, 'Encounters'),
+        // Loot Drops add-on: saved drops live in the Vault while it is switched on.
+        ...(lootDrops ? [{ ...page(`${b}/vault/loot-drops`, 'Loot Drops'), active: under(`${b}/vault/loot-drops`) }] : []),
       ]),
       section(`${b}/notes`, 'Notes', 'edit', under(`${b}/notes`), [
         page(`${b}/notes`, 'DM notes'), page(`${b}/notes/players`, 'Player notes'), page(`${b}/notes/bookmarks`, 'Library bookmarks'),

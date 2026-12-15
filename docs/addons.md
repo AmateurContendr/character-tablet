@@ -110,3 +110,28 @@ A menu file is one JSON file (`commission-menu/1`). This example is original pla
   `rarity_bonus`, up to `rarity_cap`. Any option with `attunement` makes the item require attunement.
 - `item_type` on the base item becomes the item's type; `details`, `properties`, `effect` and the order notes go
   into the item's description and magic properties.
+
+## Loot Drops
+
+For the DM only (players never see it). It adds a new object, the **Loot Drop**: a table of Compendium items and
+coins, mostly currency and mundane gear, sometimes potions, magic items, armor or weapons.
+
+**Generate a Loot Drop** on the add-on's page, or in **Create Encounter › Loot (optional) › Loot Drop**. Choose:
+
+- **Value in gold.** In Create Encounter it is suggested from the enemies' XP: enemy XP × gold per XP (0.2 by
+  default, "1 gp per 5 XP"). This is a house formula, not from the SRD (the SRD has no treasure-by-XP table). Change
+  the rate on the Loot Drops page, or type your own value before generating.
+- **Faction type** (Military, Church, Village, Criminal, Noble, Arcane, Wilderness), **race** (SRD species, and
+  creature types such as Undead or Beast) and **class**. In Create Encounter they are filled in from the enemies.
+
+The generated table is shown first and is not saved. Change quantities, remove lines, add Library items or your own
+(with a value), change the coins, or generate again; the total is worked out by the server. **Save** keeps it in
+**Vault › Loot Drops** (shown while the add-on is on), where you can open, edit or delete it. In Create Encounter a
+saved drop (new or picked from "Use a saved Loot Drop") goes into the encounter's loot when you save the encounter,
+ready to hand out from the encounter's preview. The manual loot fields stay available alongside it.
+
+The built-in loot tables (`backend/app/data/addons/loot-drops/tables.json`) are original to this app; every item in
+them is an SRD 5.2.1 Compendium item. Prices come from the Compendium; magic items are priced with the SRD 5.2.1
+"Magic Item Rarities and Values" table (halved for consumables, plus the base armor or weapon's cost). Items from
+your content packs can be mixed in ("Mix in my content-pack items"); they are labelled User-created.
+

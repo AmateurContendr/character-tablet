@@ -215,6 +215,8 @@ export interface Encounter {
   updated_at: string | null; location_name: string | null;
   /** The encounter's loot container (hidden from players until handed out). */
   loot: ContainerTree | null;
+  /** Saved Loot Drops (Loot Drops add-on) whose contents went in the loot. */
+  loot_drops?: { id: number; name: string }[];
 }
 
 export type DifficultyRating = 'none' | 'low' | 'moderate' | 'high' | 'over';

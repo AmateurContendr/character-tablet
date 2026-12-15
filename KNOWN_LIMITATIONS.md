@@ -74,4 +74,8 @@
 - Encounter difficulty follows the SRD 5.2.1 budget only: it does not adjust for allies, mixed levels (each
   character's own budget is added), or the SRD's troubleshooting advice (many creatures, CR 0, powerful creatures).
   Player characters placed on the enemy side have no XP value and are not counted.
+- Loot Drops: the SRD 5.2.1 has no treasure tables or treasure-by-XP guidance, so the loot tables and the gold
+  suggestion are this app's own (labelled as such). Spell scrolls are not generated (their value depends on
+  scribing costs the snapshot doesn't price per spell). Editing a Loot Drop after it was used in an encounter does
+  not change that encounter's loot.
 

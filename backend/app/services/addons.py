@@ -8,6 +8,7 @@ tracker images and the commission menu come from the DM.
   layer per piece, all on the same canvas. The DM marks pieces found or lost; players see the found ones.
 - item-commission: players (or the DM) order custom items from a commission menu ("commission-menu/1" JSON).
   Player orders wait for the DM's approval; approved orders are named and become inventory items.
+- loot-drops: generate Loot Drops (Compendium items and coins) from loot tables; DM only. See app.services.lootdrops.
 """
 
 from __future__ import annotations
@@ -54,6 +55,19 @@ CATALOG: list[dict[str, Any]] = [
         ),
         "icon": "hammer",
         "for_players": True,
+    },
+    {
+        "key": "loot-drops",
+        "name": "Loot Drops",
+        "summary": "Generate loot from loot tables, by race, class, faction type and value in gold.",
+        "description": (
+            "Adds a new kind of object, the Loot Drop: a table of Compendium items and coins, mostly currency and "
+            "mundane gear, sometimes potions, magic items, armor or weapons. Generate one from the add-on's page, or "
+            "in Create Encounter, where the race, class and faction come from the enemies and the gold value is "
+            "suggested from their XP. Edit the items, then Save; saved drops are listed in the Vault. DM only."
+        ),
+        "icon": "coins",
+        "for_players": False,
     },
 ]
 KEYS = {a["key"] for a in CATALOG}

@@ -311,6 +311,9 @@ class LootItemIn(Model):
     name: str = Field(default="", max_length=200)
     description: str = ""
     quantity: int = Field(default=1, ge=1, le=10000)
+    # Value of one, in copper, for the DM's own items (Library items take the Compendium's price).
+    value_cp: int = Field(default=0, ge=0)
+    type: str = Field(default="", max_length=80)
 
 
 class EncounterLoot(Model):
@@ -327,6 +330,8 @@ class EncounterIn(Model):
     creature_ids: list[int] = []
     roster: EncounterRoster | None = None
     loot: EncounterLoot | None = None
+    # A saved Loot Drop (Loot Drops add-on) whose contents go in the encounter's loot.
+    loot_drop_id: int | None = None
 
 
 class EncounterEdit(Model):
@@ -336,6 +341,7 @@ class EncounterEdit(Model):
     location_id: int | None = None
     roster: EncounterRoster
     loot: EncounterLoot | None = None
+    loot_drop_id: int | None = None
 
 
 class EncounterPatch(Model):

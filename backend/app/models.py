@@ -537,3 +537,23 @@ class Commission(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class LootDrop(Base):
+    """A saved Loot Drop (the Loot Drops add-on): a table of Compendium items and coins, made by the generator and
+    edited by the DM. Linked to an encounter once it is used there (its contents then go in the encounter's loot)."""
+
+    __tablename__ = "loot_drops"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    # {races: [...], classes: [...], factions: [...], value_gp: int}: what it was generated from.
+    attributes: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    # [{key, name, group, quantity, unit_value_cp, rarity, user_created, table, description}]; key NULL = DM's own.
+    lines: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    coins: Mapped[dict[str, int]] = mapped_column(JSON, default=dict)
+    tables: Mapped[list[str]] = mapped_column(JSON, default=list)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    encounter_id: Mapped[int | None] = mapped_column(ForeignKey("encounters.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

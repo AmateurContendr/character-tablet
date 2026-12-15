@@ -306,6 +306,35 @@
   SRD speaks of one party level; equal levels give the SRD's number). Allies on the players' side are not counted
   (the SRD budget counts characters). Creature XP is the stat block's own value; an NPC without one uses the XP
   of SRD stat blocks with its CR.
+- **Loot Drops add-on (2026-12-15, owner's spec)**: a DM-only add-on (players never see it) that adds the Loot Drop
+  object (`LootDrop`: name, attributes, lines, coins, the tables used, optional encounter). With it off, Create
+  Encounter's manual loot is unchanged; with it on, the Loot section also offers a Loot Drop: use a saved one or
+  generate one. Generated tables are shown first and saved only when the DM presses Save; saved drops are listed in
+  Vault › Loot Drops (shown only while the add-on is on). Using a drop in an encounter copies its items and coins
+  into the encounter's loot container once and links the drop; editing the drop later doesn't change that loot.
+- **Loot tables are original writing**: `backend/app/data/addons/loot-drops/tables.json` ("loot-tables/1"), 18
+  tables keyed by race (SRD species and creature types), class and faction type (Military, Church, Village,
+  Criminal, Noble, Arcane, Wilderness; the owner named the first three). Which SRD items fit which foe is our own
+  choice; every item is an SRD 5.2.1 Compendium key (checked at load and in tests). Content-pack items can be mixed
+  in (labelled User-created).
+- **Loot prices**: equipment uses the Compendium cost; magic items use SRD 5.2.1 › Magic Items › Magic Item Rarity
+  › "Magic Item Rarities and Values" (page 205, read from the official PDF into `srd521_toolbox.json` like the XP
+  budget), halved for consumables (potions, magic ammunition), plus the base armor or weapon's cost. Artifacts are
+  priceless and never generated. Open5e rates +1/+2/+3 armor and weapons one step lower than the SRD's own example
+  ("+1 Armor (Plate Armor) ... a Rare magic item"); the snapshot's rarity is used.
+- **Filling a drop (house method)**: the matching tables' entries are pooled with weights (more matching attributes
+  = more weight; "Odds and ends" always joins in), items take about (1 − the tables' coin share) of the value,
+  magic items may use up to three quarters of the whole value, at most 8 lines, and the rest is coins split mostly
+  into gp with some sp and cp (pp in hauls over 1,000 gp, ep now and then), adding up exactly. It uses a random
+  pick like the NPC generator (not a dice roll); the DM edits or regenerates.
+- **Gold suggested from XP (owner's choice, 2026-12-15)**: the SRD has no treasure-by-XP table, so the suggestion
+  is a labelled house formula, enemy XP × 0.2 gp (1 gp per 5 XP), rounded to a tidy number. The rate is a
+  per-campaign setting on the Loot Drops page and the DM can override the value before generating. Options shown
+  to the owner were this flat rate, a level-scaled rate derived from the SRD's Starting Equipment at Higher Levels
+  table, or no suggestion.
+- **Loot attributes from an encounter**: races = species found in enemy NPCs' race plus every enemy's creature
+  type; classes = enemy NPCs' class; faction types = keywords in enemy names, roles, factions and tags (e.g. guard,
+  knight → Military; priest, cultist → Church; bandit, pirate → Criminal). The DM changes any of them.
 
 - **Bottom of the vertical menu (owner, 2026-12-15)**: the DM's Add-ons page sits just above the divider before
   Account settings (switched-on add-ons keep their own entries higher up). Privacy is merged into About & Legal, which

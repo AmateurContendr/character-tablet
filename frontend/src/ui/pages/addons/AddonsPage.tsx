@@ -40,7 +40,8 @@ export default function AddonsPage() {
                 {a.enabled ? 'Switch off' : 'Switch on'}
               </button>
               {a.enabled && <Link className="btn btn-primary" to={`/c/${cid}/dm/addons/${a.key}`}>Open</Link>}
-              {a.enabled && (
+              {a.enabled && !a.for_players && <span className="text-sm text-ink-soft">For the DM only</span>}
+              {a.enabled && a.for_players && (
                 <label className="flex min-h-[44px] items-center gap-2">
                   <input type="checkbox" className="h-5 w-5" checked={a.visible_to_players} disabled={busy}
                     onChange={(e) => void set(a.key, { visible_to_players: e.target.checked })} />

@@ -523,3 +523,22 @@ def creature_xp(key: str | None, cr: str | float | None = None) -> int | None:
         return xp_by_cr().get(cr_value(cr))
     except (ValueError, ZeroDivisionError):
         return None
+
+
+@cache
+def magic_item_values_gp() -> dict[str, int | None]:
+    """Magic item rarity -> value in GP (None = "Priceless", the Artifact row).
+
+    SRD 5.2.1 › Magic Items › Magic Item Rarity › "Magic Item Rarities and Values" table (page 205;
+    srd521_toolbox.json, extracted from the official PDF by scripts/extract_srd521_pdf.py). Its footnote, "Halve the
+    value for a consumable item other than a Spell Scroll", is applied by the caller; the SRD also says to add the cost
+    of an incorporated item that has a purchase cost in "Equipment" (e.g. the armor in +1 Armor)."""
+    entries = {e["key"]: e for e in _load("srd521_toolbox")}
+    rows = _table_rows(entries["srd-2024_magic-items_magic-item-rarity"]["desc"])
+    out: dict[str, int | None] = {}
+    for r in rows[1:]:
+        cell = r[1].strip()
+        out[r[0].strip()] = int(_num(cell.split()[0])) if cell[:1].isdigit() else None
+    if "Common" not in out or "Legendary" not in out:
+        raise ValueError("Could not parse the Magic Item Rarities and Values table from the SRD snapshot")
+    return out

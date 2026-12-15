@@ -1,4 +1,5 @@
-"""Add-on endpoints: the DM's Add-ons page (switch add-ons on/off), the shard tracker and item commissions.
+"""Add-on endpoints: the DM's Add-ons page (switch add-ons on/off), the shard tracker, item commissions and Loot
+Drops.
 
 `dm_router` needs the DM of the campaign; `player_router` needs that player's membership (or the DM previewing).
 Player responses are built from whitelisted fields only: no DM notes on other players' orders, no images of pieces
@@ -18,12 +19,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import schemas as S
 from app.api.deps import campaign_or_404
 from app.auth.deps import require_dm, require_player_view
 from app.db import get_session
 from app.domain import commission as rules
-from app.models import CampaignAddon, Commission, Container, Item, Membership, Player
-from app.services import addons, mappack, money, notify
+from app.models import CampaignAddon, Commission, Container, Item, LootDrop, Membership, Player
+from app.services import addons, lootdrops, mappack, money, notify
 
 dm_router = APIRouter(prefix="/api/campaigns/{cid}", dependencies=[Depends(require_dm)])
 player_router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}", dependencies=[Depends(require_player_view)])
@@ -278,7 +280,7 @@ def patch_addon(cid: int, key: str, body: AddonPatch, db: Session = DB):
         a.visible_to_players = body.visible_to_players
     if body.title is not None:
         addons.set_settings(a, title=body.title.strip())
-    if not was_open and a.enabled and a.visible_to_players:
+    if not was_open and a.enabled and a.visible_to_players and entry["for_players"]:
         # It appears in each player's menu by itself; tell them it is there.
         title = (a.settings or {}).get("title") or entry["name"]
         pids = list(db.scalars(select(Player.id).where(Player.campaign_id == cid)))
@@ -742,3 +744,156 @@ def player_complete(cid: int, pid: int, coid: int, body: NameIn, db: Session = D
     item = _complete(db, cid, c, body.name)
     _commit(db)
     return {"id": c.id, "status": c.status, "item_id": item.id}
+
+
+# ---- Loot Drops (DM only) ------------------------------------------------------------------------------------
+
+LOOT = lootdrops.KEY
+
+
+class LootAttributes(BaseModel):
+    races: list[str] = Field(default_factory=list, max_length=30)
+    classes: list[str] = Field(default_factory=list, max_length=20)
+    factions: list[str] = Field(default_factory=list, max_length=20)
+    value_gp: float = Field(default=0, ge=0, le=10_000_000)
+
+
+class LootGenerateIn(LootAttributes):
+    include_pack_items: bool = True
+    seed: int | None = None
+
+
+class LootLineIn(BaseModel):
+    key: str | None = None
+    name: str = Field(default="", max_length=200)
+    group: str = "Gear"
+    quantity: int = Field(default=1, ge=1, le=100000)
+    unit_value_cp: int = Field(default=0, ge=0)
+    # The DM's own item may give its value in gold instead (converted with the SRD coin table).
+    unit_value_gp: float | None = Field(default=None, ge=0, le=10_000_000)
+    table: str = ""
+    description: str = Field(default="", max_length=2000)
+
+
+class LootPreviewIn(BaseModel):
+    lines: list[LootLineIn] = Field(default_factory=list, max_length=200)
+    coins: dict[str, int] = Field(default_factory=dict)
+
+
+class LootDropIn(LootPreviewIn):
+    name: str = Field(min_length=1, max_length=200)
+    attributes: LootAttributes = Field(default_factory=LootAttributes)
+    tables: list[str] = Field(default_factory=list, max_length=40)
+    notes: str = Field(default="", max_length=5000)
+
+
+class LootSettingsIn(BaseModel):
+    gp_per_xp: float = Field(ge=0, le=1000)
+
+
+def _loot_drop(db: Session, cid: int, did: int) -> LootDrop:
+    d = db.get(LootDrop, did)
+    if d is None or d.campaign_id != cid:
+        raise HTTPException(404, "Loot Drop not found")
+    return d
+
+
+@dm_router.get(f"/addons/{LOOT}")
+def loot_options(cid: int, db: Session = DB):
+    """Everything the generator offers: races (species and creature types), classes, faction types, the loot
+    tables, and the gold-per-XP rate of the house formula."""
+    a = addons.enabled_addon(db, cid, LOOT)
+    return lootdrops.options(a.settings or {})
+
+
+@dm_router.put(f"/addons/{LOOT}/settings")
+def loot_settings(cid: int, body: LootSettingsIn, db: Session = DB):
+    a = addons.enabled_addon(db, cid, LOOT)
+    addons.set_settings(a, gp_per_xp=body.gp_per_xp)
+    _commit(db)
+    return lootdrops.options(a.settings or {})
+
+
+@dm_router.post(f"/addons/{LOOT}/suggest")
+def loot_suggest(cid: int, body: S.EncounterRoster, db: Session = DB):
+    """Loot attributes for an encounter being built: from its enemies, and a gold value from their XP."""
+    a = addons.enabled_addon(db, cid, LOOT)
+    enemies, plan, xp = lootdrops.enemies_of(db, cid, body)
+    return lootdrops.suggest(enemies, plan, xp, a.settings or {})
+
+
+@dm_router.post(f"/addons/{LOOT}/generate")
+def loot_generate(cid: int, body: LootGenerateIn, db: Session = DB):
+    """A new Loot Drop table, not saved: the DM edits it, then saves it."""
+    addons.enabled_addon(db, cid, LOOT)
+    return lootdrops.generate(
+        db,
+        cid,
+        races=body.races,
+        classes=body.classes,
+        factions=body.factions,
+        value_gp=body.value_gp,
+        include_pack_items=body.include_pack_items,
+        seed=body.seed,
+    )
+
+
+@dm_router.post(f"/addons/{LOOT}/preview")
+def loot_preview(cid: int, body: LootPreviewIn, db: Session = DB):
+    """Price an edited table: each line from the Compendium, and the totals."""
+    addons.enabled_addon(db, cid, LOOT)
+    lines = lootdrops.clean_lines([x.model_dump() for x in body.lines])
+    coins = lootdrops.clean_coins(db, cid, body.coins)
+    return {"lines": lines, "coins": coins, **lootdrops.totals(db, cid, lines, coins)}
+
+
+@dm_router.get("/loot-drops")
+def list_loot_drops(cid: int, db: Session = DB):
+    addons.enabled_addon(db, cid, LOOT)
+    rows = db.scalars(select(LootDrop).where(LootDrop.campaign_id == cid).order_by(LootDrop.id.desc()))
+    return [lootdrops.drop_out(db, d) for d in rows]
+
+
+def _fill_drop(db: Session, cid: int, d: LootDrop, body: LootDropIn) -> None:
+    d.name = body.name.strip()
+    d.attributes = body.attributes.model_dump()
+    d.lines = lootdrops.clean_lines([x.model_dump() for x in body.lines])
+    d.coins = lootdrops.clean_coins(db, cid, body.coins)
+    d.tables = [t[:120] for t in body.tables]
+    d.notes = body.notes
+    d.updated_at = _now()
+
+
+@dm_router.post("/loot-drops", status_code=201)
+def post_loot_drop(cid: int, body: LootDropIn, db: Session = DB):
+    addons.enabled_addon(db, cid, LOOT)
+    d = LootDrop(campaign_id=cid, name=body.name.strip())
+    _fill_drop(db, cid, d, body)
+    db.add(d)
+    _commit(db)
+    db.refresh(d)
+    return lootdrops.drop_out(db, d)
+
+
+@dm_router.get("/loot-drops/{did}")
+def get_loot_drop(cid: int, did: int, db: Session = DB):
+    addons.enabled_addon(db, cid, LOOT)
+    return lootdrops.drop_out(db, _loot_drop(db, cid, did))
+
+
+@dm_router.put("/loot-drops/{did}")
+def put_loot_drop(cid: int, did: int, body: LootDropIn, db: Session = DB):
+    addons.enabled_addon(db, cid, LOOT)
+    d = _loot_drop(db, cid, did)
+    _fill_drop(db, cid, d, body)
+    _commit(db)
+    db.refresh(d)
+    return lootdrops.drop_out(db, d)
+
+
+@dm_router.delete("/loot-drops/{did}", status_code=204)
+def delete_loot_drop(cid: int, did: int, db: Session = DB):
+    addons.enabled_addon(db, cid, LOOT)
+    db.delete(_loot_drop(db, cid, did))
+    _commit(db)
+    return Response(status_code=204)

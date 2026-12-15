@@ -70,6 +70,9 @@
 - [x] Encounter builder: Create Encounter pages (players' side, enemy side from the Library with type and CR
       filters), SRD 5.2.1 difficulty, optional location and loot; encounter list in Combat and Vault › Encounters
       with location filter, sort, preview, Play, Edit and Delete.
+- [x] Loot Drops add-on (DM only): Loot Drop object generated from original loot tables by race, class, faction type
+      and value in gold (suggested from encounter XP by a labelled house formula); editable table, Save, Vault ›
+      Loot Drops; use a drop in Create Encounter. Magic item prices from the SRD 5.2.1 rarity value table.
 
 ## Next (suggested)
 

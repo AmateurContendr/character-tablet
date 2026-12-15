@@ -306,6 +306,12 @@ def encounter_dm(db: Session, e: Encounter) -> dict[str, Any]:
     d["location_name"] = e.location.name if getattr(e, "location", None) else None
     box = db.get(Container, e.loot_container_id) if e.loot_container_id else None
     d["loot"] = container_tree(db, box, include_hidden=True) if box else None
+    from app.models import LootDrop
+
+    d["loot_drops"] = [
+        {"id": x.id, "name": x.name}
+        for x in db.scalars(select(LootDrop).where(LootDrop.encounter_id == e.id).order_by(LootDrop.id))
+    ]
     d["hand_ordered"] = bool(e.manual_order)
     d["current_participant_id"] = order[e.turn_index].id if e.status == "active" and order else None
     return d
