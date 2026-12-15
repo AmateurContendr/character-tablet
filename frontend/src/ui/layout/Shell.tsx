@@ -4,13 +4,13 @@ import type { Player } from '@/api/types';
 import { Suspense, lazy, useState } from 'react';
 import { APP_NAME } from '@/config';
 import { Icon, type IconName } from '@/ui/components/Icon';
-import { Footer } from './Footer';
 import { UpdatePrompt } from '@/ui/components/UpdatePrompt';
 import { useRole } from '@/ui/role';
 import { useAuth } from '@/ui/auth';
 import { useCurrentCampaign, ViewBadge } from './CampaignMenu';
 import { PhoneMenu, SideMenu } from './SideMenu';
 import { ProfileMenu } from './ProfileMenu';
+import { Footer } from './Footer';
 
 const LoginPage = lazy(() => import('@/ui/pages/LoginPage'));
 const ChooseUsername = lazy(() => import('@/ui/pages/ChooseUsername'));
@@ -124,7 +124,7 @@ export function Shell() {
   const open = sections.find((s) => s.active && s.sub.length > 0);
 
   return (
-    <div className="min-h-dvh">
+    <div className="flex min-h-dvh flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-3 focus:bg-card">Skip to content</a>
       {signedIn && (
         <div className="no-print sticky top-0 z-20">
@@ -143,7 +143,7 @@ export function Shell() {
           </nav>
         </div>
       )}
-      <div className="md:flex">
+      <div className="flex flex-1">
         {signedIn && (
           <aside aria-label="Account" className={`no-print hidden shrink-0 flex-col gap-1 bg-chrome p-2 text-chrome-ink md:sticky md:top-[100px] md:flex md:h-[calc(100dvh-100px)] ${sideOpen ? 'md:w-60 lg:w-64' : 'md:w-16'}`}>
             <button type="button" className="btn btn-ghost justify-start hover:bg-chrome-2" aria-expanded={sideOpen} onClick={toggleSide}
@@ -164,14 +164,14 @@ export function Shell() {
                 ))}
               </nav>
             )}
-            <div className="min-h-[calc(100dvh-7rem)]">
+            <div>
               <Suspense fallback={<p className="p-6 text-ink-soft" role="status">Loading…</p>}>
                 {me === undefined && !isPublic ? <p className="p-6 text-ink-soft" role="status">Loading…</p>
                   : signedOut ? (me?.needs_username ? <ChooseUsername /> : <LoginPage />) : <Outlet />}
               </Suspense>
             </div>
-            <Footer />
           </main>
+          <Footer />
         </div>
       </div>
       <UpdatePrompt />

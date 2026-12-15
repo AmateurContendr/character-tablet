@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { APP_NAME, APP_VERSION, SOURCE_CODE_URL, SRD_ATTRIBUTION, SRD51_ATTRIBUTION, UNOFFICIAL_DISCLAIMER } from '@/config';
 import { PageHeader } from '@/ui/components/PageHeader';
 
@@ -30,7 +31,11 @@ export default function AboutPage() {
           <li>SRD 5.2.1 and SRD 5.1 content: Creative Commons Attribution 4.0 International (CC-BY-4.0).</li>
           <li>Fonts: Cinzel, EB Garamond, Caveat, Dancing Script, Kalam, Patrick Hand and IM Fell English, SIL Open Font License 1.1; Homemade Apple, Apache License 2.0.</li>
         </ul>
-        <p className="mt-3"><a className="inline-flex min-h-[44px] items-center font-semibold underline" href={SOURCE_CODE_URL} target="_blank" rel="noopener noreferrer">Get the source code</a></p>
+        <h3 className="mt-3 font-semibold">Source code and privacy</h3>
+        <nav aria-label="Legal" className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+          <a className="inline-flex min-h-[44px] items-center font-semibold underline" href={SOURCE_CODE_URL} target="_blank" rel="noopener noreferrer">Source code (AGPL-3.0)</a>
+          <Link className="inline-flex min-h-[44px] items-center font-semibold underline" to="/privacy">Privacy</Link>
+        </nav>
       </section>
     </article>
   );

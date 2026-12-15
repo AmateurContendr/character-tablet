@@ -7,7 +7,7 @@ export const APP_SHORT_NAME = 'Char Tablet';
 export const APP_DESCRIPTION =
   'A campaign manager for the DM and players: party, NPCs, maps, money and combat. Works with the 2024 SRD rules. Unofficial fan tool.';
 
-/** AGPL-3.0: the footer always links to the source. Override with VITE_SOURCE_CODE_URL at build time. */
+/** AGPL-3.0: About & Legal (in every menu) always links to the source. Override with VITE_SOURCE_CODE_URL at build time. */
 export const SOURCE_CODE_URL: string =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SOURCE_CODE_URL) ||
   'https://github.com/AmateurContendr/character-tablet';

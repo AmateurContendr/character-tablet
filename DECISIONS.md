@@ -221,3 +221,13 @@
 - Demo players are made from the characters already in the campaign (nothing about them is in the repository) and
   use addresses at demo.invalid, a reserved domain that can never receive mail. That address is what marks them as
   demo data; "Remove demo players" deletes them.
+
+## Legal footer moved to About & Legal (2026-12-15)
+
+- The owner asked for no legal text in the page footer, and for the footer to sit at the very bottom of the window
+  (it used to float mid-page). The footer is now one row of links (About & Legal, Privacy) pinned to the bottom:
+  the Shell is a full-height flex column and the footer comes last. The SRD 5.2.1 and SRD 5.1 attributions, the
+  unofficial-fan-tool disclaimer and the "Source code (AGPL-3.0)" link now live only on About & Legal (`/about`),
+  which also links Privacy. It is reachable without signing in, and linked from the footer, the side menu, the
+  phone Menu and the profile menu. CC-BY-4.0 allows attribution "in any reasonable manner"; a credits page one tap from
+  every menu meets that, and the AGPL section 13 source offer is the same link.
