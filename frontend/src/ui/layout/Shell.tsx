@@ -29,7 +29,7 @@ type Section = NavItem & { sub: NavItem[] };
  *                Library bookmarks) · Party (Overview, each character, Party inventory) · Location (Info, NPCs,
  *                Points of interest, Map) · Library. Combat is in the vertical menu.
  *   Player view: Player (Character sheet, All items, Shared items, Personal items) · Location
- *                (Overview, NPCs, Points of interest, Map) · Combat · Notes · Library.
+ *                (Overview, NPCs, Points of interest, Map) · Notes · Library. Combat is in the vertical menu.
  * Which one you get comes from your sign-in: DMs get the DM view (and can open any player's view from the home page);
  * players only ever get their own player view.
  */
@@ -54,7 +54,6 @@ function useSections(): Section[] {
       section(`${b}/here`, 'Location', 'pin', under(`${b}/here`, `${b}/map`), [
         page(`${b}/here`, 'Overview'), page(`${b}/here/npcs`, 'NPCs'), page(`${b}/here/places`, 'Points of interest'), page(`${b}/map`, 'Map'),
       ]),
-      section(`${b}/combat`, 'Combat', 'flame', under(`${b}/combat`)),
       section(`${b}/notes`, 'Notes', 'edit', under(`${b}/notes`)),
       library,
     ];

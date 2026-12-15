@@ -28,7 +28,7 @@ function MenuLink({ to, icon, label, sub, wide, tone, active, onGo }: {
 
 /**
  * The vertical menu: the campaign you're in (its name opens the Campaign page for a DM, with View All Campaigns;
- * your character for a player), Combat and Scrying for a DM, View All Campaigns for players, Add-ons, and pinned to
+ * your character for a player), Combat (DM or player), Scrying for a DM, View All Campaigns for players, Add-ons, and pinned to
  * the bottom Account settings, About & Legal (SRD attribution, licenses, the AGPL source-code link) and Privacy.
  * There is no page footer.
  */
@@ -51,10 +51,11 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
           <MenuLink to={campaignTo} icon="book" label={mine.name} wide={wide} tone={tone} onGo={onGo} active={path === campaignTo}
             sub={scrying ? 'Scrying: their character' : mine.role === 'dm' ? 'Campaign' : `Playing ${mine.player_name ?? 'a character'}`} />
         )}
-        {mine && isDmOf && !scrying && (
-          <MenuLink to={`/c/${mine.id}/dm/combat`} icon="flame" label="Combat" wide={wide} tone={tone} onGo={onGo}
-            active={path.startsWith(`/c/${mine.id}/dm/combat`)} />
-        )}
+        {mine && (viewPid || isDmOf) && (() => {
+          // Combat: the player's own combat view (also while a DM is scrying), else the DM's.
+          const to = viewPid ? `/c/${mine.id}/p/${viewPid}/combat` : `/c/${mine.id}/dm/combat`;
+          return <MenuLink to={to} icon="flame" label="Combat" wide={wide} tone={tone} onGo={onGo} active={path.startsWith(to)} />;
+        })()}
         {mine && isDmOf && (
           <MenuLink to={scrying && pid ? `/c/${mine.id}/dm/scrying/${pid}` : `/c/${mine.id}/dm/scrying`} icon="eye" label="Scrying" sub={scrying ? 'On: stop it here' : 'See what a player sees'} wide={wide} tone={tone} onGo={onGo}
             active={path.startsWith(`/c/${mine.id}/dm/scrying`)} />

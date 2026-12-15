@@ -192,7 +192,7 @@
 ## DM view menu (2026-12-15)
 
 - **Top menu follows the owner's spec**: campaign title (Home), Vault, Notes, Party, Location, Library. Combat moved
-  to the vertical menu (owner, 2026-12-15).
+  to the vertical menu for DMs and players (owner, 2026-12-15); a scrying DM gets the player's Combat there.
   Map is the last Location tab in both the DM and the player view (owner's follow-up), and the player view's
   "Current Location" is called "Location". The side menu is unchanged (campaign, Campaign Library,
   Add-ons, Account settings).
