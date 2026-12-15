@@ -41,7 +41,8 @@ export function useCurrentCampaign() {
 
 /**
  * A clear, always-visible label for which view you're in: "DM view", "Player view", or "Scrying" when a DM is looking
- * at what a player sees (opened from Scrying in the side menu), with a link to the Scrying page, where it stops.
+ * at what a player sees, followed by that character's name. The Scrying status is itself the link to the Scrying page,
+ * where scrying stops.
  */
 export function ViewBadge() {
   const { cid, pid, isDm, mine, inCampaignPage, scrying } = useCurrentCampaign();
@@ -54,11 +55,16 @@ export function ViewBadge() {
       {isDm
         ? <span className="whitespace-nowrap rounded-full bg-accent px-3 py-1 font-bold text-accent-ink">DM view</span>
         : previewing
-          ? <span className="whitespace-nowrap rounded-full bg-accent px-3 py-1 font-bold text-accent-ink">Scrying</span>
+          ? (
+            <Link to={`/c/${cid}/dm/scrying/${pid}`} title="Open the Scrying page"
+              className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-accent px-3 font-bold text-accent-ink hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2">
+              Scrying
+            </Link>
+          )
           : <span className="whitespace-nowrap rounded-full bg-chrome-ink px-3 py-1 font-bold text-chrome">Player view</span>}
       {mine.role === 'player' && <span className="hidden text-sm sm:inline">Playing as <strong>{mine.player_name}</strong></span>}
-      {previewing && <span className="text-sm">Seeing what <strong>{name ?? 'this player'}</strong> sees</span>}
-      {previewing && <Link to={`/c/${cid}/dm/scrying/${pid}`} className="btn min-h-[44px] py-1 text-sm">Scrying page</Link>}
+      {/* Reads as "(Scrying) Femur": the status opens the Scrying page, then the player's character. */}
+      {previewing && <strong className="truncate text-sm">{name ?? 'this player'}</strong>}
     </div>
   );
 }

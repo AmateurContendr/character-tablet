@@ -40,6 +40,9 @@ test('profile picture menu, demo players, and Scrying a player to delete a notif
   await page.goto('/#/c/1/dm/vault');
   await expect(page).toHaveURL(/#\/c\/1\/p\/\d+\/inventory/);
   await expect(badge).toBeVisible();
+  // The Scrying status at the top opens the Scrying page.
+  await badge.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Scrying' })).toBeVisible();
   await stopScrying(page);
 
   // Clean up so other tests see the campaign as seeded.

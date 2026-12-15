@@ -253,7 +253,8 @@ test('Player views: DM opens a player view from the home page and never sees unm
   await expect(page.getByRole('heading', { level: 1, name: 'Hollis Underbough' })).toBeVisible();
   await expect(page.getByText('Pass. Perc.')).toHaveCount(1);
   await expect(page.getByRole('banner').getByText('Scrying', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Scrying page' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Scrying', exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByText('Hollis Underbough', { exact: true })).toBeVisible();
   // Combat is in the vertical menu for players too, not the top menu.
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Combat' })).toHaveCount(0);
   await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
