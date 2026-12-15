@@ -367,6 +367,16 @@ def inventory_container(db: Session, creature: Creature) -> Container:
     return c
 
 
+def vault(db: Session, campaign_id: int) -> Container:
+    """The DM's Vault: items waiting to be revealed or handed to players. Hidden from players; one per campaign."""
+    c = db.scalar(select(Container).where(Container.campaign_id == campaign_id, Container.type == "vault"))
+    if c is None:
+        c = Container(campaign_id=campaign_id, name="Vault", type="vault", hidden_from_players=True)
+        db.add(c)
+        db.flush()
+    return c
+
+
 def party_fund(db: Session, campaign_id: int) -> Container:
     c = db.scalar(select(Container).where(Container.campaign_id == campaign_id, Container.type == "party_fund"))
     if c is None:

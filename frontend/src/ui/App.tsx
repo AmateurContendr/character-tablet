@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { createHashRouter, RouterProvider } from 'react-router-dom';
+import { createHashRouter, Navigate, RouterProvider, useParams } from 'react-router-dom';
 import { Shell } from './layout/Shell';
 import CampaignsPage from './pages/CampaignsPage';
 import { AuthProvider } from './auth';
@@ -8,6 +8,9 @@ const AboutPage = lazy(() => import('./pages/AboutPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const DmCampaignPage = lazy(() => import('./pages/dm/DmCampaignPage'));
+const DmHomePage = lazy(() => import('./pages/dm/DmHomePage'));
+const DmVaultPage = lazy(() => import('./pages/dm/DmVaultPage'));
+const DmLocationPage = lazy(() => import('./pages/dm/DmLocationPage'));
 const DmCombatPage = lazy(() => import('./pages/dm/DmCombatPage'));
 const DmRoleplayPage = lazy(() => import('./pages/dm/DmRoleplayPage'));
 const DmMapPage = lazy(() => import('./pages/dm/DmMapPage'));
@@ -33,15 +36,29 @@ const router = createHashRouter([
       { path: 'account', element: <AccountPage /> },
       { path: 'compendium', element: <CompendiumPage /> },
       { path: 'compendium/:tab', element: <CompendiumPage /> },
-      { path: 'c/:cid/dm', element: <DmCampaignPage section="party" /> },
+      // DM view top menu: [campaign title] (Home) · Vault · Notes · Party · Location · Library · Combat · Map.
+      { path: 'c/:cid/dm', element: <DmHomePage /> },
+      { path: 'c/:cid/dm/vault', element: <DmVaultPage /> },
+      { path: 'c/:cid/dm/vault/lore', element: <DmCampaignPage section="lore" /> },
+      { path: 'c/:cid/dm/vault/npcs', element: <DmCampaignPage section="npcs" /> },
+      { path: 'c/:cid/dm/vault/npcs/new', element: <DmCampaignPage section="npc-new" /> },
       { path: 'c/:cid/dm/notes', element: <DmCampaignPage section="notes" /> },
-      { path: 'c/:cid/dm/inventory', element: <DmCampaignPage section="inventory" /> },
-      { path: 'c/:cid/dm/players/:pid', element: <DmCampaignPage section="player" /> },
-      { path: 'c/:cid/dm/here', element: <DmCampaignPage section="here" /> },
-      { path: 'c/:cid/dm/npcs', element: <DmCampaignPage section="npcs" /> },
-      { path: 'c/:cid/dm/npcs/new', element: <DmCampaignPage section="npc-new" /> },
-      { path: 'c/:cid/dm/places', element: <DmCampaignPage section="places" /> },
+      { path: 'c/:cid/dm/notes/players', element: <DmCampaignPage section="player-notes" /> },
+      { path: 'c/:cid/dm/notes/bookmarks', element: <DmCampaignPage section="bookmarks" /> },
+      { path: 'c/:cid/dm/party', element: <DmCampaignPage section="party" /> },
+      { path: 'c/:cid/dm/party/inventory', element: <DmCampaignPage section="inventory" /> },
+      { path: 'c/:cid/dm/party/:pid', element: <DmCampaignPage section="player" /> },
+      { path: 'c/:cid/dm/location', element: <DmLocationPage tab="info" /> },
+      { path: 'c/:cid/dm/location/npcs', element: <DmLocationPage tab="npcs" /> },
+      { path: 'c/:cid/dm/location/places', element: <DmLocationPage tab="places" /> },
       { path: 'c/:cid/dm/settings', element: <DmCampaignPage section="settings" /> },
+      // Addresses from before the DM menu changed (bookmarks, notifications).
+      { path: 'c/:cid/dm/here', element: <Moved to="location" /> },
+      { path: 'c/:cid/dm/places', element: <Moved to="location/places" /> },
+      { path: 'c/:cid/dm/npcs', element: <Moved to="vault/npcs" /> },
+      { path: 'c/:cid/dm/npcs/new', element: <Moved to="vault/npcs/new" /> },
+      { path: 'c/:cid/dm/inventory', element: <Moved to="party/inventory" /> },
+      { path: 'c/:cid/dm/players/:pid', element: <Moved to="party/:pid" /> },
       { path: 'c/:cid/dm/combat', element: <DmCombatPage /> },
       { path: 'c/:cid/dm/roleplay', element: <DmRoleplayPage /> },
       { path: 'c/:cid/dm/map', element: <DmMapPage /> },
@@ -64,6 +81,12 @@ const router = createHashRouter([
     ],
   },
 ]);
+
+/** Sends an old DM address to its new place ("party/:pid" fills in the player). */
+function Moved({ to }: { to: string }) {
+  const { cid, pid } = useParams();
+  return <Navigate to={`/c/${cid}/dm/${to.replace(':pid', pid ?? '')}`} replace />;
+}
 
 export function App() {
   return <AuthProvider><RouterProvider router={router} /></AuthProvider>;

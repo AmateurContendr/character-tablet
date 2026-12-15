@@ -23,25 +23,25 @@ type NavItem = { to: string; label: string; icon?: IconName; active: boolean };
 type Section = NavItem & { sub: NavItem[] };
 
 /**
- * Navigation. Every section is in the horizontal menu across the top; the pages inside a section (Party › each
- * character, Current Location › NPCs and so on) are tabs under it. The vertical menu (the Menu button on phones)
- * holds your account and the campaign: its name (to its settings) and the Campaign Library.
- *   DM view:     Notes · Party (Overview, Party inventory, each character) · Current Location (Overview, NPCs,
- *                Points of interest) · Combat · Map · Compendium.
+ * Navigation. Every section is in the horizontal menu across the top; the pages inside a section are tabs under it.
+ * The vertical menu (the Menu button on phones) holds your account, the campaign and its add-ons.
+ *   DM view:     [campaign title] (Home) · Vault (Items, Lore documents, NPCs) · Notes (DM notes, Player notes,
+ *                Library bookmarks) · Party (Overview, each character, Party inventory) · Location (Info, NPCs,
+ *                Points of interest) · Library · Combat · Map.
  *   Player view: Notes · Character sheet · Inventory (All items, Shared items, Personal items) · Current Location
- *                (Overview, NPCs, Points of interest) · Combat · Map · Compendium.
+ *                (Overview, NPCs, Points of interest) · Combat · Map · Library.
  * Which one you get comes from your sign-in: DMs get the DM view (and can open any player's view from the home page);
  * players only ever get their own player view.
  */
 function useSections(): Section[] {
   const { cid, pid, isPlayer, mine } = useCurrentCampaign();
-  const path = useLocation().pathname;
+  const { pathname: path, search } = useLocation();
   const isDmOf = mine?.role === 'dm';
   const players = useQuery<Player[]>(cid && isDmOf ? `/api/campaigns/${cid}/players` : null).data ?? [];
   const page = (to: string, label: string): NavItem => ({ to, label, active: path === to });
   const under = (...prefixes: string[]) => prefixes.some((x) => path === x || path.startsWith(x + '/'));
-  const section = (to: string, label: string, icon: IconName, active: boolean, sub: NavItem[] = []): Section => ({ to, label, icon, active, sub });
-  const compendium = section('/compendium', 'Compendium', 'search', under('/compendium'));
+  const section = (to: string, label: string, icon: IconName | undefined, active: boolean, sub: NavItem[] = []): Section => ({ to, label, icon, active, sub });
+  const library = section('/compendium/creatures', 'Library', 'search', under('/compendium'));
 
   const viewing = isPlayer && pid ? pid : mine?.role === 'player' ? mine.player_id : null;
   if (cid && viewing && (mine?.role === 'player' || isDmOf)) {
@@ -57,26 +57,37 @@ function useSections(): Section[] {
       ]),
       section(`${b}/combat`, 'Combat', 'flame', under(`${b}/combat`)),
       section(`${b}/map`, 'Map', 'map', under(`${b}/map`)),
-      compendium,
+      library,
     ];
   }
   if (cid && isDmOf) {
     const b = `/c/${cid}/dm`;
+    // The Location tabs stay on the location being viewed (?at=<id>).
+    const at = new URLSearchParams(search).get('at');
+    const keep = under(`${b}/location`) && at ? `?at=${encodeURIComponent(at)}` : '';
+    const locPage = (to: string, label: string): NavItem => ({ to: to + keep, label, active: path === to });
     return [
-      section(`${b}/notes`, 'Notes', 'edit', under(`${b}/notes`)),
-      section(b, 'Party', 'heart', path === b || under(`${b}/inventory`, `${b}/players`), [
-        page(b, 'Overview'), page(`${b}/inventory`, 'Party inventory'),
-        ...players.map((p) => ({ ...page(`${b}/players/${p.id}`, p.name), active: under(`${b}/players/${p.id}`) })),
+      section(b, mine?.name ?? 'Home', 'book', path === b),
+      section(`${b}/vault`, 'Vault', 'vault', under(`${b}/vault`), [
+        page(`${b}/vault`, 'Items'), page(`${b}/vault/lore`, 'Lore documents'), { ...page(`${b}/vault/npcs`, 'NPCs'), active: under(`${b}/vault/npcs`) },
       ]),
-      section(`${b}/here`, 'Current Location', 'home', under(`${b}/here`, `${b}/npcs`, `${b}/places`), [
-        page(`${b}/here`, 'Overview'), { ...page(`${b}/npcs`, 'NPCs'), active: under(`${b}/npcs`) }, page(`${b}/places`, 'Points of interest'),
+      section(`${b}/notes`, 'Notes', 'edit', under(`${b}/notes`), [
+        page(`${b}/notes`, 'DM notes'), page(`${b}/notes/players`, 'Player notes'), page(`${b}/notes/bookmarks`, 'Library bookmarks'),
       ]),
+      section(`${b}/party`, 'Party', 'heart', under(`${b}/party`), [
+        page(`${b}/party`, 'Overview'),
+        ...players.map((p) => page(`${b}/party/${p.id}`, p.name)),
+        page(`${b}/party/inventory`, 'Party inventory'),
+      ]),
+      section(`${b}/location`, 'Location', 'pin', under(`${b}/location`), [
+        locPage(`${b}/location`, 'Info'), locPage(`${b}/location/npcs`, 'NPCs'), locPage(`${b}/location/places`, 'Points of interest'),
+      ]),
+      library,
       section(`${b}/combat`, 'Combat', 'flame', under(`${b}/combat`)),
       section(`${b}/map`, 'Map', 'map', under(`${b}/map`)),
-      compendium,
     ];
   }
-  return [section('/', 'Campaigns', 'book', path === '/'), compendium];
+  return [section('/', 'Campaigns', 'book', path === '/'), library];
 }
 
 const SIDEBAR_KEY = 'character-tablet.sidebar';

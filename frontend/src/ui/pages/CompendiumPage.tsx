@@ -8,11 +8,13 @@ import { Icon } from '@/ui/components/Icon';
 import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader } from '@/ui/components/PageHeader';
 
-type Tab = 'spells' | 'weapons' | 'creatures' | 'items' | 'potions' | 'conditions';
+type Tab = 'creatures' | 'spells' | 'weapons' | 'items' | 'potions' | 'food' | 'conditions';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'spells', label: 'Spells' }, { id: 'weapons', label: 'Weapons' }, { id: 'creatures', label: 'Creatures' },
-  { id: 'items', label: 'Items' }, { id: 'potions', label: 'Potions' }, { id: 'conditions', label: 'Conditions' },
+  { id: 'creatures', label: 'Creatures' }, { id: 'spells', label: 'Spells' }, { id: 'weapons', label: 'Weapons' },
+  { id: 'items', label: 'Items' }, { id: 'potions', label: 'Potions' }, { id: 'food', label: 'Food' },
 ];
+/** Not a tab any more, but bookmarks and old links still open it. */
+const HIDDEN_TABS: Tab[] = ['conditions'];
 
 function qs(params: Record<string, string | number | boolean | undefined>) {
   const p = new URLSearchParams();
@@ -57,19 +59,20 @@ function Search({ value, onChange, label }: { value: string; onChange: (v: strin
 const yesNo = [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }];
 
 export default function CompendiumPage() {
-  const { tab = 'spells' } = useParams();
+  const { tab = 'creatures' } = useParams();
   const nav = useNavigate();
   const filters = useQuery<CompendiumFilters>('/api/compendium/filters').data;
-  const current: Tab = TABS.find((t) => t.id === tab)?.id ?? 'spells';
+  const current: Tab = TABS.find((t) => t.id === tab)?.id ?? HIDDEN_TABS.find((t) => t === tab) ?? 'creatures';
   const marks = useBookmarks().data;
   return (
     <Marks.Provider value={marks}>
     <div className="space-y-4">
-      <PageHeader title="Compendium" subtitle="Spells, weapons, creatures, items (mundane and wondrous), potions and conditions from the 2024 SRD (SRD 5.2.1), plus your own content packs." />
-      <Tabs label="Compendium sections" tabs={TABS} value={current} onChange={(t) => nav(`/compendium/${t}`)} />
+      <PageHeader title="Library" subtitle="Creatures, spells, weapons, items (mundane and wondrous), potions and food from the 2024 SRD (SRD 5.2.1), plus your own content packs." />
+      <Tabs label="Library sections" tabs={TABS} value={current} onChange={(t) => nav(`/compendium/${t}`)} />
       {!filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : current === 'weapons' ? <Weapons f={filters} />
         : current === 'creatures' ? <Creatures f={filters} />
         : current === 'items' ? <Items f={filters} />
+        : current === 'food' ? <Food />
         : current === 'potions' ? <Potions f={filters} /> : <Conditions />}
       <Packs />
     </div>
@@ -301,6 +304,26 @@ function Items({ f }: { f: CompendiumFilters }) {
           {rows.data!.length > shown.length && <p className="mt-2 text-sm text-ink-soft">Showing the first {shown.length}. Search or filter to narrow the list.</p>}
         </>
       )}
+    </Section>
+  );
+}
+
+/** Library › Food: SRD food (the SRD 5.2.1 data has only Rations) and food or drink from your content packs. */
+function Food() {
+  const [q, setQ] = useState('');
+  const query = useDeferredValue(qs({ q, food: true }));
+  const rows = useQuery<ItemRow[]>(`/api/compendium/items${query}`);
+  return (
+    <Section title={`Food${rows.data ? ` (${rows.data.length})` : ''}`}>
+      <div className="mb-3 flex flex-wrap items-end gap-2"><Search label="Search food" value={q} onChange={setQ} /></div>
+      {rows.error && <ErrorText>{rows.error}</ErrorText>}
+      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No food matches.</p> : (
+        <ul className="divide-y divide-rule" aria-label="Food">
+          {rows.data.map((i) => <EntryRow key={i.key} kind="items" k={i.key} name={i.name} badge={<SourceBadge source={i.source} user={i.user_created} />}
+            summary={[i.category, i.cost_gp != null && `${i.cost_gp} GP`].filter(Boolean).join(' · ')} />)}
+        </ul>
+      )}
+      <p className="mt-2 text-sm text-ink-soft">The SRD 5.2.1 lists Rations as its only food. Add more in a content pack: an item whose type is “Food” or “Drink” shows here, labelled User-created.</p>
     </Section>
   );
 }

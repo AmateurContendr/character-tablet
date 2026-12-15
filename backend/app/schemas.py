@@ -12,7 +12,7 @@ from app.srd.catalog import ABILITIES
 # have a score as high as 30."
 Score = Field(default=10, ge=1, le=30)
 Disposition = Literal["friendly", "neutral", "hostile"]
-ContainerType = Literal["bag", "chest", "stash", "inventory", "party_fund", "loot", "other"]
+ContainerType = Literal["bag", "chest", "stash", "inventory", "party_fund", "loot", "vault", "other"]
 
 
 class Model(BaseModel):
@@ -52,6 +52,9 @@ class LocationIn(Model):
     dm_notes: str = ""
     parent_id: int | None = None
     revealed: bool = False
+    nicknames: list[str] = []
+    population: str = Field(default="", max_length=80)
+    population_stats: str = ""
 
 
 class LocationPatch(Model):
@@ -60,6 +63,9 @@ class LocationPatch(Model):
     dm_notes: str | None = None
     parent_id: int | None = None
     revealed: bool | None = None
+    nicknames: list[str] | None = None
+    population: str | None = Field(default=None, max_length=80)
+    population_stats: str | None = None
 
 
 class MapIn(Model):
@@ -165,6 +171,7 @@ class Feature(BaseModel):
 
 class PlayerIn(CreatureBase):
     player_name: str = ""
+    gender: str = Field(default="", max_length=40)
     class_key: str | None = None
     subclass: str = ""
     level: int = Field(default=1, ge=1, le=20)

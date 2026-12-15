@@ -131,6 +131,15 @@ def image_path(stored: str) -> Path | None:
     return p if root in p.parents and p.is_file() else None
 
 
+def store_upload(cid: int, stem: str, img: Image) -> str:
+    """Save an uploaded image (not a map image, e.g. a portrait) in the campaign's folder; returns its stored name."""
+    folder = f"campaign_{cid}"
+    (UPLOAD_DIR / folder).mkdir(parents=True, exist_ok=True)
+    name = f"{folder}/{stem}_{uuid.uuid4().hex[:8]}.{img.kind}"
+    (UPLOAD_DIR / name).write_bytes(img.data)
+    return name
+
+
 def _store(cid: int, map_id: int, key: str, img: Image) -> str:
     folder = f"campaign_{cid}"
     (UPLOAD_DIR / folder).mkdir(parents=True, exist_ok=True)

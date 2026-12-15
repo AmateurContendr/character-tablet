@@ -71,6 +71,10 @@ class Location(Base):
     dm_notes: Mapped[str] = mapped_column(Text, default="")
     parent_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
     revealed: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Location › Info. Free text written by the DM (population statistics are optional notes, not computed).
+    nicknames: Mapped[list[str] | None] = mapped_column(JSON, nullable=True, default=list)
+    population: Mapped[str | None] = mapped_column(String(80), nullable=True, default="")
+    population_stats: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
 
 
 class Map(Base):
@@ -138,6 +142,8 @@ class Creature(Base):
     spellcasting_ability: Mapped[str | None] = mapped_column(String(20), nullable=True)
     location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
     race: Mapped[str] = mapped_column(String(80), default="")
+    # Shared by players and NPCs (was NPC-only; same column, so no data moves).
+    gender: Mapped[str | None] = mapped_column(String(40), nullable=True, default="")
     attacks: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
 
     __mapper_args__ = {"polymorphic_on": "kind", "polymorphic_identity": "creature"}
@@ -161,6 +167,8 @@ class Player(Creature):
     dm_notes: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
     # Player ids this player shares their notes with (they read them in Notes › Shared notes).
     notes_shared_with: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
+    # Portrait image, stored under UPLOAD_DIR like map images. None = no picture.
+    portrait_file: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
     __mapper_args__ = {"polymorphic_identity": "player"}
 
@@ -181,7 +189,6 @@ class NPC(Creature):
     secrets: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
     personality: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
     # Generator fields
-    gender: Mapped[str | None] = mapped_column(String(40), nullable=True, default="")
     role: Mapped[str | None] = mapped_column(String(80), nullable=True, default="")
     npc_class: Mapped[str | None] = mapped_column(String(80), nullable=True, default="")
     alignment: Mapped[str | None] = mapped_column(String(40), nullable=True, default="")

@@ -65,3 +65,6 @@
 - Add-ons: one shard tracker and one commission menu per campaign. Campaign export and "Export my data" leave out
   add-on settings, tracker images and commissions. Deleting a campaign leaves its add-on image files on disk (as for
   map images).
+- Library › Food: the SRD 5.2.1 snapshot has only Rations as food (no food, drink and lodging price table). Add
+  more food in a content pack (item type "Food" or "Drink"); it is labelled User-created.
+- Player views don't show character pictures yet; only the DM views do.

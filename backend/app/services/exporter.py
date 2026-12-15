@@ -91,6 +91,9 @@ def export_campaign(db: Session, campaign: Campaign) -> dict[str, Any]:
                 "revealed": x.revealed,
                 "details": x.details,
                 "dm_notes": x.dm_notes,
+                "nicknames": x.nicknames or [],
+                "population": x.population or "",
+                "population_stats": x.population_stats or "",
             }
             for x in locations
         ],

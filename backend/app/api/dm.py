@@ -520,6 +520,48 @@ def list_players(cid: int, db: Session = DB):
     return _list_creatures(db, cid, Player)
 
 
+def _player_or_404(db: Session, id: int) -> Player:
+    p = get_or_404(db, Creature, id)
+    if not isinstance(p, Player):
+        raise HTTPException(404, "Player not found")
+    return p
+
+
+@router.post("/players/{id}/portrait")
+async def upload_portrait(id: int, file: UploadFile = File(...), db: Session = DB):
+    """Set a character's picture (PNG, JPEG, GIF or WebP). Replaces any earlier one."""
+    p = _player_or_404(db, id)
+    img = mappack.check_image(await file.read(MAX_IMAGE_BYTES + 1), "Picture")
+    old = mappack.image_path(p.portrait_file) if p.portrait_file else None
+    p.portrait_file = mappack.store_upload(p.campaign_id, f"portrait_{p.id}", img)
+    commit(db)
+    if old:
+        old.unlink(missing_ok=True)
+    return views.creature_dm(db, p)
+
+
+@router.delete("/players/{id}/portrait")
+def delete_portrait(id: int, db: Session = DB):
+    p = _player_or_404(db, id)
+    old = mappack.image_path(p.portrait_file) if p.portrait_file else None
+    p.portrait_file = None
+    commit(db)
+    if old:
+        old.unlink(missing_ok=True)
+    return views.creature_dm(db, p)
+
+
+@router.get("/players/{id}/portrait")
+def get_portrait(id: int, db: Session = DB):
+    p = _player_or_404(db, id)
+    path = mappack.image_path(p.portrait_file) if p.portrait_file else None
+    if path is None:
+        raise HTTPException(404, "No picture")
+    media = mappack.IMAGE_MEDIA.get(path.suffix.lstrip("."), "application/octet-stream")
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=31536000, immutable"}
+    return FileResponse(path, media_type=media, headers=headers)
+
+
 # ---- Lore documents (DM writes, shares with players) ----
 
 
@@ -896,6 +938,8 @@ def post_container(cid: int, body: S.ContainerIn, db: Session = DB):
     data = body.model_dump()
     if data["type"] == "party_fund":
         raise HTTPException(409, "A campaign has exactly one party fund")
+    if data["type"] == "vault":
+        raise HTTPException(409, "A campaign has exactly one Vault")
     check_refs(db, cid, data, parent_model=Container)
     c = Container(campaign_id=cid, **data)
     db.add(c)
@@ -914,6 +958,10 @@ def patch_container(id: int, body: S.ContainerPatch, db: Session = DB):
     data = body.model_dump(exclude_unset=True)
     if "type" in data and (data["type"] == "party_fund") != (c.type == "party_fund"):
         raise HTTPException(409, "Can't change a container to or from the party fund")
+    if "type" in data and (data["type"] == "vault") != (c.type == "vault"):
+        raise HTTPException(409, "Can't change a container to or from the Vault")
+    if c.type == "vault" and data.get("hidden_from_players") is False:
+        raise HTTPException(409, "The Vault is always hidden from players")
     check_refs(db, c.campaign_id, data, parent_model=Container, self_id=c.id)
     apply_patch(c, data)
     commit(db)
@@ -923,10 +971,19 @@ def patch_container(id: int, body: S.ContainerPatch, db: Session = DB):
 @router.delete("/containers/{id}", status_code=204)
 def delete_container(id: int, db: Session = DB):
     c = get_or_404(db, Container, id)
-    if c.type == "party_fund":
-        raise HTTPException(409, "The party fund can't be deleted")
+    if c.type in ("party_fund", "vault"):
+        raise HTTPException(409, f"The {c.name} can't be deleted")
     db.delete(c)
     commit(db)
+
+
+@router.get("/campaigns/{cid}/vault")
+def get_vault(cid: int, db: Session = DB):
+    """DM › Vault › Items: the Vault container (made on first use) with its items."""
+    campaign_or_404(db, cid)
+    v = money.vault(db, cid)
+    commit(db)
+    return views.container_tree(db, v, include_hidden=True)
 
 
 @router.get("/campaigns/{cid}/items")

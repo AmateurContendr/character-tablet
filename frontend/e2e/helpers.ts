@@ -54,13 +54,15 @@ export async function previewPlayer(page: Page, name: string, campaign = 'The Gu
 /** Pages that live inside a top-menu section, as tabs under it. */
 const PARENT: Record<string, string> = {
   NPCs: 'Current Location', 'Points of interest': 'Current Location', 'Party inventory': 'Party',
+  'Lore documents': 'Vault', 'Player notes': 'Notes', 'Library bookmarks': 'Notes', 'DM notes': 'Notes',
   'All items': 'Inventory', 'Shared items': 'Inventory', 'Personal items': 'Inventory',
 };
 
-/** Go to a section in the top menu, or to a page inside one (opening its section first when needed). */
-export async function openNav(page: Page, name: string) {
+/** Go to a section in the top menu, or to a page inside one (opening its section first when needed). Pass the section
+ * when the page's name is in more than one (DM view: Vault › NPCs and Location › NPCs). */
+export async function openNav(page: Page, name: string, parentSection?: string) {
   const top = page.getByRole('navigation', { name: 'Sections' });
-  const parent = PARENT[name];
+  const parent = parentSection ?? PARENT[name];
   if (!parent) {
     await top.getByRole('link', { name, exact: true }).click();
     return;

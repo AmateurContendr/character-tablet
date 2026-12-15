@@ -188,6 +188,17 @@ def item_kind(i: dict[str, Any]) -> str:
     return "magic"
 
 
+# Library › Food. The SRD 5.2.1 snapshot has one food item, Rations ("travel-ready food", SRD 5.2.1 › Equipment ›
+# Adventuring Gear, key srd-2024_rations); it has no food-and-drink price table (see KNOWN_LIMITATIONS.md).
+# Content-pack items count as food when their type is one of FOOD_TYPES.
+FOOD_SRD_KEYS = frozenset({"srd-2024_rations"})
+FOOD_TYPES = frozenset({"food", "drink", "food and drink", "food & drink", "food/drink", "meal", "provisions"})
+
+
+def is_food(i: dict[str, Any]) -> bool:
+    return i["key"] in FOOD_SRD_KEYS or _name(i.get("category")).strip().lower() in FOOD_TYPES
+
+
 def item_summary(i: dict[str, Any]) -> dict[str, Any]:
     kind = item_kind(i)
     return {**potion_summary(i), "kind": kind, "kind_label": ITEM_KINDS[kind], "category": _name(i.get("category"))}
@@ -202,11 +213,13 @@ def item_detail(i: dict[str, Any]) -> dict[str, Any]:
 
 
 def search_items(
-    q: str = "", kind: str = "", category: str = "", rarity: str = "", source: str = ""
+    q: str = "", kind: str = "", category: str = "", rarity: str = "", source: str = "", food: bool = False
 ) -> list[dict[str, Any]]:
     ql = q.strip().lower()
     out = []
     for i in catalog.items_catalog().values():
+        if food and not is_food(i):
+            continue
         row = item_summary(i)
         if ql and ql not in row["name"].lower():
             continue

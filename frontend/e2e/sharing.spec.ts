@@ -25,8 +25,7 @@ test('lore documents, note sharing and the notification bell', async ({ page, br
   await expect(player.getByRole('button', { name: /^Notifications, \d+ unread$/ })).toBeVisible();
 
   // DM: write a lore document in a handwriting font on stone, and share it with Corvin.
-  await page.goto('/#/c/1/dm/notes');
-  await page.getByRole('tab', { name: 'Lore' }).click();
+  await page.goto('/#/c/1/dm/vault/lore');
   await page.getByRole('button', { name: 'Create lore document' }).click();
   const editor = page.getByRole('dialog');
   await editor.getByLabel('Title', { exact: true }).fill(title);

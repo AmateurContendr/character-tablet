@@ -31,6 +31,9 @@ class ImportLocation(_Entry):
     details: str = ""
     dm_notes: str = ""
     source: str = ""
+    nicknames: list[str] = []
+    population: str = Field(default="", max_length=80)
+    population_stats: str = ""
 
 
 class ImportPlayer(S.PlayerIn):
@@ -125,7 +128,16 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
         locs: dict[str, Location] = {}
         for x in data.locations:
             dm_notes = "\n\n".join(p for p in (x.dm_notes, f"Source: {x.source}" if x.source else "") if p)
-            loc = Location(campaign_id=cid, name=x.name, details=x.details, dm_notes=dm_notes, revealed=x.revealed)
+            loc = Location(
+                campaign_id=cid,
+                name=x.name,
+                details=x.details,
+                dm_notes=dm_notes,
+                revealed=x.revealed,
+                nicknames=x.nicknames,
+                population=x.population,
+                population_stats=x.population_stats,
+            )
             db.add(loc)
             locs[x.name.lower()] = loc
         db.flush()

@@ -45,6 +45,9 @@ export interface Player extends CreatureBase {
   kind: 'player';
   player_name: string; class_key: string | null; class_name: string; subclass: string; level: number;
   background: string; proficiencies: string[]; spells: Spell[]; features: Feature[]; backstory: string; notes: string;
+  gender: string;
+  /** DM only: the stored picture name (show it from /api/players/{id}/portrait). */
+  portrait_file?: string | null;
   /** DM only: never sent to the player views. */
   dm_notes?: string;
   hit_die: number | null;
@@ -158,6 +161,7 @@ export interface Location {
   revealed: boolean; npcs: { id: number; name: string; disposition: Disposition; role: string }[];
   players: { id: number; name: string }[]; items_of_interest: Item[]; containers: ContainerTree[];
   children: { id: number; name: string }[]; sub_map_id: number | null;
+  nicknames: string[] | null; population: string | null; population_stats: string | null;
 }
 
 export const PIN_TYPES = ['home', 'shop', 'inn', 'tavern', 'shrine', 'farm', 'civic', 'landmark', 'exit'] as const;

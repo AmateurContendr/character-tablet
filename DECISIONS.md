@@ -188,3 +188,20 @@
   `requires_any`/`excludes` tags; the DM may make exceptions (shown as warnings). Charging happens at approval:
   the DM chooses with a "Charge the total" box, ticked by default (owner's choice, 2026-12-15); DM-made orders are
   never charged. Either the player or the DM names an approved order, which creates an Item and logs its arrival.
+
+## DM view menu (2026-12-15)
+
+- **Top menu follows the owner's spec**: campaign title (Home), Vault, Notes, Party, Location, Library, then Combat
+  and Map (the owner chose to keep both in the top menu). The side menu is unchanged (campaign, Campaign Library,
+  Add-ons, Account settings).
+- **Vault items** live in one `vault` container per campaign, always hidden from players and impossible to delete;
+  "Give to" moves an item to a character's inventory or the party fund with the usual item move, so it is logged
+  and the player is notified.
+- **Party inventory** (party fund, loot log, ledger) was not in the spec; it stays as the last Party tab so money
+  tracking keeps a home.
+- **Location** opens on the current location; other locations open with `?at=<id>` so the tabs stay on them. Info
+  fields (nicknames, population, population notes) are free text the DM writes; nothing is computed.
+- **Library** is the Compendium renamed. Conditions is no longer a tab (not in the spec) but its address and
+  bookmarks still open it. Food = SRD Rations plus content-pack items typed Food or Drink.
+- **Character pictures** are stored like map images (sniffed type, size limits, under `UPLOAD_DIR`); gender moved
+  from NPC to the shared Creature base (same column).

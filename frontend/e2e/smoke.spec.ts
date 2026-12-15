@@ -21,10 +21,29 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await signIn(page);
   await page.goto('/#/c/1/dm');
   const sections = page.getByRole('navigation', { name: 'Sections' });
-  for (const name of ['Notes', 'Party', 'Current Location', 'Map', 'Compendium']) await expect(sections.getByRole('link', { name })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1, name: 'Party' })).toBeVisible();
+  // The campaign title (Home), then the main pages, in this order.
+  await expect(sections.getByRole('link')).toHaveText(['The Gullwater Reach', 'Vault', 'Notes', 'Party', 'Location', 'Library', 'Combat', 'Map']);
+  // Home: title with a settings gear, notifications, players, current location.
+  await expect(page.getByRole('heading', { level: 1, name: 'The Gullwater Reach' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Campaign settings' }).first()).toBeVisible();
+  for (const h of ['Notifications', 'Current location', 'Players']) await expect(page.getByRole('heading', { name: h, exact: true })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Players' }).getByRole('link', { name: /Hollis Underbough/ })).toBeVisible();
   // Party's pages are tabs inside Party.
-  await expect(page.getByRole('navigation', { name: 'Party pages' }).getByRole('link', { name: 'Party inventory' })).toBeVisible();
+  await sections.getByRole('link', { name: 'Party', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Party overview' })).toBeVisible();
+  const partyTabs = page.getByRole('navigation', { name: 'Party pages' });
+  await expect(partyTabs.getByRole('link', { name: 'Party inventory' })).toBeVisible();
+  await expect(partyTabs.getByRole('link', { name: 'Hollis Underbough' })).toBeVisible();
+  await expect(page.getByText('Passive Perception').first()).toBeVisible();
+  // Vault's and Notes' pages.
+  await sections.getByRole('link', { name: 'Vault', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: 'Vault pages' }).getByRole('link')).toHaveText(['Items', 'Lore documents', 'NPCs']);
+  await sections.getByRole('link', { name: 'Notes', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: 'Notes pages' }).getByRole('link')).toHaveText(['DM notes', 'Player notes', 'Library bookmarks']);
+  await sections.getByRole('link', { name: 'Library', exact: true }).click();
+  await expect(page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab')).toHaveText(['Creatures', 'Spells', 'Weapons', 'Items', 'Potions', 'Food']);
+  await page.getByRole('tab', { name: 'Food' }).click();
+  await expect(page.getByRole('list', { name: 'Food' })).toContainText('Rations');
   // The side menu (desktop) holds the account, the campaign (its settings, the Campaign Library) and Add-ons, and collapses.
   const side = page.getByRole('complementary', { name: 'Account' });
   if (await side.isVisible()) {
@@ -35,7 +54,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
     await side.getByRole('button', { name: 'Expand the side menu' }).click();
   }
 
-  await openNav(page, 'NPCs');
+  await openNav(page, 'NPCs', 'Vault');
   await expect(page.getByRole('heading', { level: 1, name: 'NPCs' })).toBeVisible();
   const table = page.getByRole('table');
   await page.getByLabel('Search', { exact: true }).fill('brightwater');
@@ -53,7 +72,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await page.getByRole('button', { name: /^Cragwatch Keep \(/ }).click();
   await expect(page.getByRole('complementary', { name: /Cragwatch Keep/ })).toContainText('Kethra Coalbrow');
 
-  await openNav(page, 'NPCs');
+  await openNav(page, 'NPCs', 'Vault');
   await page.getByRole('link', { name: 'Create NPC' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Create NPC' })).toBeVisible();
   await page.getByLabel('Race', { exact: true }).selectOption({ label: '🔒 Orc' });
@@ -66,7 +85,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
 
 test('DM view: add a premade character, then export the campaign and import the file', async ({ page }) => {
   await signIn(page);
-  await page.goto('/#/c/1/dm');
+  await page.goto('/#/c/1/dm/party');
   await page.getByRole('button', { name: 'Add a premade character' }).click();
   await page.getByLabel('Class', { exact: true }).selectOption('Wizard');
   await page.getByRole('button', { name: 'Add Archibald Fizzwick to the party' }).click();
@@ -86,7 +105,7 @@ test('DM view: add a premade character, then export the campaign and import the 
   await page.getByLabel('Import a campaign file').setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
   await expect(page).toHaveURL(/#\/c\/\d+\/dm$/);
   const cid = Number(/#\/c\/(\d+)\/dm/.exec(page.url())![1]);
-  await expect(page.getByRole('heading', { name: 'Archibald Fizzwick' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Players' }).getByRole('link', { name: /Archibald Fizzwick/ })).toBeVisible();
 
   // Clean up so the other device project starts from the same campaign.
   await apiCall(page, 'DELETE', `/api/campaigns/${cid}`);
@@ -96,9 +115,24 @@ test('DM view: add a premade character, then export the campaign and import the 
 
 test('DM view: set the current location, reveal it, and a player sees it with its NPCs', async ({ page }) => {
   await signIn(page);
-  await page.goto('/#/c/1/dm/here');
-  await page.getByLabel('Current location', { exact: true }).selectOption({ label: 'Cragwatch Keep' });
-  await expect(page.getByRole('heading', { name: 'Cragwatch Keep' })).toBeVisible();
+  await page.goto('/#/c/1/dm/here'); // the old address still works
+  await expect(page).toHaveURL(/#\/c\/1\/dm\/location$/);
+  await page.getByRole('button', { name: 'View other locations' }).click();
+  await page.getByRole('dialog', { name: 'Locations' }).getByRole('button', { name: /^Cragwatch Keep/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Cragwatch Keep' })).toBeVisible();
+  const go = page.getByRole('button', { name: 'Party goes here' });
+  if (await go.isVisible()) await go.click();
+  await expect(page.getByText('The party is here')).toBeVisible();
+  // Info: nicknames and population.
+  const pop = `about 40 (${test.info().project.name})`;
+  await page.getByLabel('Population', { exact: true }).fill(pop);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Population', { exact: true })).toHaveValue(pop);
+  await openNav(page, 'NPCs', 'Location');
+  await expect(page.getByRole('heading', { name: 'NPCs at Cragwatch Keep' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Kethra Coalbrow' })).toBeVisible();
+  await openNav(page, 'Info', 'Location');
   const reveal = page.getByRole('button', { name: 'Reveal to players' });
   if (await reveal.isVisible()) await reveal.click();
   await expect(page.getByRole('button', { name: 'Revealed · hide' })).toBeVisible();
@@ -169,4 +203,21 @@ test('Player views: DM opens a player view from the home page and never sees unm
   await page.getByRole('button', { name: /^Stop sharing / }).first().click();
   await expect(page.getByRole('button', { name: /^Stop sharing / })).toHaveCount(0);
 
+});
+
+test('DM vault: keep an item hidden, then give it to a player', async ({ page }) => {
+  await signIn(page);
+  const name = `E2E Owl Key ${test.info().project.name}`;
+  await page.goto('/#/c/1/dm/vault');
+  await expect(page.getByRole('heading', { level: 1, name: 'Vault items' })).toBeVisible();
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByRole('button', { name: 'Add to Vault' }).click();
+  const give = page.getByLabel(`Give ${name} to`);
+  await expect(give).toBeVisible();
+  await give.selectOption({ label: 'Hollis Underbough' });
+  await expect(page.getByLabel(`Give ${name} to`)).toHaveCount(0);
+
+  // Clean up so the other device project starts the same.
+  const items = await apiCall<{ id: number; name: string }[]>(page, 'GET', '/api/campaigns/1/items');
+  for (const i of items.filter((x) => x.name === name)) await apiCall(page, 'DELETE', `/api/items/${i.id}`);
 });

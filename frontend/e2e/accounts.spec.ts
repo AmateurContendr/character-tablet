@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiCall, DM_EMAIL, openSideMenu, signIn, signOut } from './helpers';
+import { apiCall, DM_EMAIL, openNav, openSideMenu, signIn, signOut } from './helpers';
 
 test('signed-out visitors get the sign-in form, and the link signs them in', async ({ page }) => {
   await page.goto('/#/c/1/dm');
@@ -155,7 +155,7 @@ test('compendium: filter potions by rarity, then look up a condition', async ({ 
   await page.getByRole('button', { name: /^Potion of Flying/ }).click();
   await expect(page.getByText('Fly Speed equal to your Speed', { exact: false })).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Conditions' }).click();
+  await page.goto('/#/compendium/conditions'); // not a Library tab any more, but still opens
   await page.getByLabel('Search conditions').fill('blind');
   await page.getByRole('button', { name: 'Blinded', exact: true }).click();
   await expect(page.getByText('While you have the Blinded condition', { exact: false })).toBeVisible();
@@ -188,13 +188,13 @@ test('compendium bookmarks show up in the Bookmarks tab of Notes', async ({ page
   const star = page.getByRole('button', { name: 'Bookmark Fireball', exact: true });
   await star.click();
   await expect(star).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('tab', { name: 'Conditions' }).click();
+  await page.goto('/#/compendium/conditions'); // not a Library tab any more, but still opens
   await page.getByLabel('Search conditions').fill('blind');
   await page.getByRole('button', { name: 'Bookmark Blinded', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Bookmark Blinded', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
   await page.goto('/#/c/1/dm/notes');
-  await page.getByRole('tab', { name: 'Bookmarks' }).click();
+  await openNav(page, 'Library bookmarks');
   await expect(page.getByRole('list', { name: 'Bookmarked conditions' }).getByRole('button', { name: 'Blinded', exact: true })).toBeVisible();
   await page.getByRole('list', { name: 'Bookmarked spells' }).getByRole('button', { name: 'Fireball', exact: true }).click();
   await expect(page.getByText('a ball of bat guano and sulfur', { exact: false })).toBeVisible();
@@ -225,7 +225,7 @@ test('account settings: dark mode and color themes', async ({ page }) => {
 test('DM notes: the Player notes tab shows every player', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/c/1/dm/notes');
-  await page.getByRole('tab', { name: 'Player notes' }).click();
+  await openNav(page, 'Player notes');
   await expect(page.getByRole('heading', { name: 'Hollis Underbough' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Brisa Tamsworth' })).toBeVisible();
 });

@@ -13,13 +13,13 @@ export function useSkills() {
 }
 
 type PlayerDraft = {
-  name: string; player_name: string; race: string; class_key: string; subclass: string; level: number; background: string;
+  name: string; player_name: string; race: string; gender: string; class_key: string; subclass: string; level: number; background: string;
   max_hp: number; armor_class: number; speed: number; skill_proficiencies: string[]; skill_expertise: string[];
 } & Record<Ability, number>;
 
 function draftOf(p?: Player): PlayerDraft {
   return {
-    name: p?.name ?? '', player_name: p?.player_name ?? '', race: p?.race ?? '', class_key: p?.class_key ?? '',
+    name: p?.name ?? '', player_name: p?.player_name ?? '', race: p?.race ?? '', gender: p?.gender ?? '', class_key: p?.class_key ?? '',
     subclass: p?.subclass ?? '', level: p?.level ?? 1, background: p?.background ?? '', max_hp: p?.max_hp ?? 10,
     armor_class: p?.armor_class ?? 10, speed: p?.speed ?? 30, skill_proficiencies: p?.skill_proficiencies ?? [],
     skill_expertise: p?.skill_expertise ?? [],
@@ -47,9 +47,9 @@ export function PlayerEditor({ cid, player, onDone }: { cid: number; player?: Pl
   return (
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <div className="grid grid-cols-2 gap-2">
-        {(['name', 'player_name', 'race', 'background', 'subclass'] as const).map((k) => (
+        {(['name', 'player_name', 'race', 'gender', 'background', 'subclass'] as const).map((k) => (
           <div key={k}>
-            <label className="label" htmlFor={`pe-${k}`}>{k === 'player_name' ? 'Played by' : cap(k)}</label>
+            <label className="label" htmlFor={`pe-${k}`}>{k === 'player_name' ? 'Played by' : k === 'race' ? 'Species' : cap(k)}</label>
             <input id={`pe-${k}`} className="field mt-0.5" value={d[k]} onChange={(e) => set(k, e.target.value)} required={k === 'name'} />
           </div>
         ))}
