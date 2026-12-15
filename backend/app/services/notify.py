@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.models import Container, Creature, Membership, Notification, Player, Transaction
 from app.services import money
 
-KINDS = ("invited", "shared", "inventory", "level", "addon")
+KINDS = ("invited", "shared", "inventory", "level", "addon", "friend")
 
 
 def player_link(cid: int, pid: int, page: str) -> str:

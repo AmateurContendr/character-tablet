@@ -81,6 +81,11 @@
       once) and players (orders the DM approves; unaffordable ones flagged; accept what the merchant has); inventory
       generator from original shop tables by shop type, location type, wealth and rarity access.
 
+- [x] Friends and campaign invites (owner, 2026-12-15): Account settings › Friends (friend requests by user name,
+      email or user ID, accept or decline, friends list; campaign invites from friends). The Campaign page has no
+      direct "Give access" any more, only Add a player / Add a DM, sent from the friends list or as an invite link
+      (copied, or emailed) that signs the person in or up and joins them once accepted.
+
 ## Next (suggested)
 
 1. Live updates (server-sent events) instead of polling in combat.

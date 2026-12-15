@@ -99,6 +99,9 @@ export function ProfileMenu() {
             <Link to="/notifications" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 font-semibold hover:bg-paper-2">
               <Icon name="bell" size={18} /> Notification History
             </Link>
+            <Link to="/account/friends" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 hover:bg-paper-2">
+              <Icon name="users" size={18} /> Friends
+            </Link>
           </div>
         </div>
       )}

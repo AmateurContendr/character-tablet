@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, post, useQuery } from '@/api/client';
 import type { AuthConfig } from '@/api/types';
-import { APP_NAME, DELETED_NOTE_KEY } from '@/config';
+import { AFTER_SIGN_IN_KEY, APP_NAME, DELETED_NOTE_KEY } from '@/config';
 import { ErrorText } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
 
 /**
  * Password-free sign-in with an email address or a user name. An email with no account gets a create-account
- * link instead; the account is finished by choosing a user name (ChooseUsername).
+ * link instead; the account is finished by choosing a user name (ChooseUsername). On an invite page, `invite` is the
+ * invite link's token: the sign-in link then returns to the invite (and works even when sign-ups are closed).
  */
-export default function LoginPage() {
+export default function LoginPage({ invite }: { invite?: string } = {}) {
   const config = useQuery<AuthConfig>('/api/auth/config').data;
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState<{ email: string; delivery: 'email' | 'console'; newAccount: boolean } | null>(null);
@@ -24,7 +25,10 @@ export default function LoginPage() {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const r = await post<{ delivery: 'email' | 'console'; new_account: boolean }>('/api/auth/request-link', { identifier: email });
+      const r = await post<{ delivery: 'email' | 'console'; new_account: boolean }>('/api/auth/request-link', { identifier: email, invite });
+      try {
+        if (invite) localStorage.setItem(AFTER_SIGN_IN_KEY, `/invite/${invite}`); else localStorage.removeItem(AFTER_SIGN_IN_KEY);
+      } catch { /* storage may be unavailable */ }
       setSent({ email: email.trim(), delivery: r.delivery, newAccount: r.new_account });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not reach the back end. Is it running?');

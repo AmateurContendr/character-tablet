@@ -294,3 +294,23 @@ export interface LoreDoc {
   id: number; title: string; description: string; body: string; font: LoreFont; background: LoreBackground;
   shared_with?: number[]; updated_at: string;
 }
+
+// --- Friends and campaign invites ---------------------------------------------------------------------------------
+export interface Person { user_id: number; username: string | null; display_name: string }
+/** A friend, or a friend request (incoming: waiting for you; outgoing: you sent it). `id` is the friendship. */
+export interface FriendRow extends Person { id: number; since: string }
+export interface FriendLists { friends: FriendRow[]; incoming: FriendRow[]; outgoing: FriendRow[] }
+/** An open invite to this campaign, as the DM sees it. A link invite's link is shown only when it is made. */
+export interface CampaignInvite {
+  id: number; kind: 'link' | 'friend'; role: 'dm' | 'player'; player_id: number | null; player_name: string | null;
+  /** "as a DM", "as the player of Kaki", "as a player" (they pick a character). */
+  access: string; email: string | null; invitee: Person | null; created_at: string; expires_at: string;
+}
+/** What an invite is for, as the invited person sees it. */
+export interface InvitePreview {
+  id: number; campaign_id: number; campaign_name: string; invited_by: string; role: 'dm' | 'player';
+  player_id: number | null; player_name: string | null; access: string;
+  /** A player invite with no character: they pick one of `free_characters` when accepting. */
+  choose_character: boolean; free_characters: { id: number; name: string }[];
+  created_at: string; expires_at: string;
+}

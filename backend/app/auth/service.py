@@ -166,12 +166,14 @@ def get_or_create_user(db: Session, email: str) -> User:
     return u
 
 
-def issue_login_token(db: Session, email: str, user: User | None = None, new_email: str | None = None) -> str | None:
+def issue_login_token(
+    db: Session, email: str, user: User | None = None, new_email: str | None = None, invited: bool = False
+) -> str | None:
     """Create a one-time token for this email, or None if sign-in isn't allowed or the email is rate-limited.
     With user and new_email: an email-change link for that user, to be sent to new_email."""
     if user is None:
         email = normalize_email(email)
-        if not may_sign_in(db, email):
+        if not invited and not may_sign_in(db, email):
             return None
         user = get_or_create_user(db, email)
     window = now() - timedelta(minutes=cfg.LOGIN_TOKEN_MINUTES)

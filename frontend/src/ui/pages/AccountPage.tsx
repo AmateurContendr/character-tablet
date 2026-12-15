@@ -3,21 +3,32 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Me, MyCampaign } from '@/api/types';
 import { Avatar } from '@/ui/components/Notifications';
-import { ErrorText, Section } from '@/ui/components/common';
+import { ErrorText, Section, Tabs } from '@/ui/components/common';
+import { FriendsPanel } from './Friends';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useAuth } from '@/ui/auth';
 import { Icon } from '@/ui/components/Icon';
 import { API_BASE, DELETED_NOTE_KEY } from '@/config';
 import { PALETTES, setMode, setPalette, useTheme } from '@/ui/theme';
 
-/** Your account: user name, email (changed by confirming a link sent to the new address), and campaign recovery. */
-export default function AccountPage() {
+/**
+ * Your account, in two tabs. Settings: user name, email (changed by confirming a link sent to the new address),
+ * campaign recovery and the rest. Friends: your friends list, friend requests and campaign invites from friends.
+ */
+export default function AccountPage({ tab = 'settings' }: { tab?: 'settings' | 'friends' }) {
   const { me, refresh, signOut } = useAuth();
   const [params] = useSearchParams();
+  const nav = useNavigate();
+  const pending = useQuery<{ incoming: unknown[] }>(me ? '/api/friends' : null).data?.incoming.length ?? 0;
+  const invites = useQuery<unknown[]>(me ? '/api/invites' : null).data?.length ?? 0;
   if (!me) return null;
+  const waiting = pending + invites;
   return (
     <div className="space-y-3">
       <PageHeader title="Account settings" subtitle={`Signed in as ${me.username ?? me.email}`} />
+      <Tabs label="Account" value={tab} onChange={(t) => nav(t === 'friends' ? '/account/friends' : '/account')}
+        tabs={[{ id: 'settings', label: 'Settings' }, { id: 'friends', label: waiting ? `Friends (${waiting})` : 'Friends' }]} />
+      {tab === 'friends' ? <FriendsPanel /> : <>
       {params.get('reactivated') && (
         <p className="card p-3 font-semibold text-good" role="status">Welcome back: your account is no longer being deleted.</p>
       )}
@@ -34,6 +45,7 @@ export default function AccountPage() {
         <button type="button" className="btn" onClick={() => void signOut()}><Icon name="back" size={18} /> Sign out</button>
       </Section>
       <DeleteAccountSection username={me.username ?? ''} onDeleted={signOut} />
+      </>}
     </div>
   );
 }

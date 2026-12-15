@@ -35,3 +35,6 @@ export const UNOFFICIAL_DISCLAIMER = `${APP_NAME} is an unofficial fan tool. It 
 
 /** Where the sign-in page finds the date a just-deleted account goes for good (shown once, then forgotten). */
 export const DELETED_NOTE_KEY = 'character-tablet.account-deleted';
+
+/** Where to go after the sign-in link is opened (set by an invite page, read once by the verify page). */
+export const AFTER_SIGN_IN_KEY = 'ct:after-sign-in';

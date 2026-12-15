@@ -83,7 +83,7 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
             active={path === `/c/${mine.id}/dm/addons`} />
         )}
         <div className={`border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
-          <MenuLink to="/account" icon="cog" label="Account settings" wide={wide} tone={tone} onGo={onGo} active={path === '/account'} />
+          <MenuLink to="/account" icon="cog" label="Account settings" wide={wide} tone={tone} onGo={onGo} active={path === '/account' || path === '/account/friends'} />
         </div>
         <nav aria-label="About this app">
           <Link to="/about" onClick={onGo} aria-current={path === '/about' ? 'page' : undefined} title="About & Legal" aria-label={wide ? undefined : 'About & Legal'}

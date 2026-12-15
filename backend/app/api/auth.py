@@ -29,6 +29,8 @@ class LinkRequest(BaseModel):
 
     identifier: str | None = Field(default=None, max_length=320)
     email: str | None = Field(default=None, max_length=320)
+    # The token of a campaign invite link being accepted: lets a new account be made even when sign-ups are closed.
+    invite: str | None = Field(default=None, max_length=200)
 
 
 class EmailIn(BaseModel):
@@ -72,9 +74,12 @@ def request_link(body: LinkRequest, request: Request, db: Session = DB):
             400, "This server doesn't know its own address for sign-in links. Set PUBLIC_URL in backend/.env."
         )
     email, new_account = _resolve_identifier(db, body.identifier or body.email or "")
-    if new_account and not service.may_sign_in(db, email):
-        raise HTTPException(403, "New accounts are closed on this server. Ask a DM to invite this email address.")
-    token = service.issue_login_token(db, email)
+    from app.api.social import valid_link_token  # social imports this module
+
+    invited = valid_link_token(db, body.invite)
+    if new_account and not invited and not service.may_sign_in(db, email):
+        raise HTTPException(403, "New accounts are closed on this server. Ask a DM for an invite link.")
+    token = service.issue_login_token(db, email, invited=invited)
     out: dict = {
         "sent": True,
         "delivery": "email" if service.smtp_configured() else "console",
@@ -345,6 +350,41 @@ def _dm_count(db: Session, cid: int) -> int:
     return len(list(db.scalars(select(Membership).where(Membership.campaign_id == cid, Membership.role == "dm"))))
 
 
+def grant_access(db: Session, cid: int, user: User, role: str, player_id: int | None) -> tuple[Membership, bool]:
+    """Make `user` a DM of the campaign, or the player of one of its characters. Returns the membership and whether
+    anything changed. Used by "Give access" and by accepted invites."""
+    p = None
+    if role == "player":
+        p = db.get(Player, player_id) if player_id else None
+        if p is None or p.campaign_id != cid:
+            raise HTTPException(422, "Pick a player character from this campaign")
+        taken = db.scalar(select(Membership).where(Membership.campaign_id == cid, Membership.player_id == player_id))
+        if taken and taken.user_id != user.id:
+            raise HTTPException(409, f"{p.name} already belongs to someone else. Remove that access first.")
+    m = db.scalar(select(Membership).where(Membership.campaign_id == cid, Membership.user_id == user.id))
+    if m and m.role == "dm" and role != "dm" and _dm_count(db, cid) == 1:
+        raise HTTPException(409, "A campaign needs at least one DM")
+    changed = m is None or m.role != role or (role == "player" and m.player_id != player_id)
+    if m is None:
+        m = Membership(campaign_id=cid, user_id=user.id, role=role)
+        db.add(m)
+    m.role = role
+    m.player_id = player_id if role == "player" else None
+    db.flush()
+    return m, changed
+
+
+def access_words(db: Session, role: str, player_id: int | None) -> str:
+    if role == "dm":
+        return "as a DM"
+    p = db.get(Player, player_id) if player_id else None
+    return f"as the player of {p.name}" if p else "as a player"
+
+
+def access_link(cid: int, m: Membership) -> str:
+    return f"/c/{cid}/dm" if m.role == "dm" else f"/c/{cid}/p/{m.player_id}/sheet"
+
+
 @members.post("", status_code=201)
 def add_member(cid: int, body: MemberIn, db: Session = DB):
     """Give an email address access: as a DM, or as the player of one player character. They then sign in with
@@ -353,28 +393,18 @@ def add_member(cid: int, body: MemberIn, db: Session = DB):
         p = db.get(Player, body.player_id) if body.player_id else None
         if p is None or p.campaign_id != cid:
             raise HTTPException(422, "Pick a player character from this campaign")
-        taken = db.scalar(
-            select(Membership).where(Membership.campaign_id == cid, Membership.player_id == body.player_id)
-        )
     user = _member_user(db, body.email)
-    if body.role == "player":
-        if taken and taken.user_id != user.id:
-            raise HTTPException(409, f"{p.name} already belongs to someone else. Remove that access first.")
-    m = db.scalar(select(Membership).where(Membership.campaign_id == cid, Membership.user_id == user.id))
-    if m and m.role == "dm" and body.role != "dm" and _dm_count(db, cid) == 1:
-        raise HTTPException(409, "A campaign needs at least one DM")
-    changed = m is None or m.role != body.role or (body.role == "player" and m.player_id != body.player_id)
-    if m is None:
-        m = Membership(campaign_id=cid, user_id=user.id, role=body.role)
-        db.add(m)
-    m.role = body.role
-    m.player_id = body.player_id if body.role == "player" else None
+    m, changed = grant_access(db, cid, user, body.role, body.player_id)
     if changed:
         camp = db.get(Campaign, cid)
-        what = "as a DM" if body.role == "dm" else f"as the player of {p.name}"
-        link = f"/c/{cid}/dm" if body.role == "dm" else f"/c/{cid}/p/{body.player_id}/sheet"
+        what = access_words(db, body.role, body.player_id)
         notify.to_users(
-            db, [user.id], cid, "invited", f"You were added to {camp.name if camp else 'a campaign'} {what}.", link
+            db,
+            [user.id],
+            cid,
+            "invited",
+            f"You were added to {camp.name if camp else 'a campaign'} {what}.",
+            access_link(cid, m),
         )
     db.commit()
     return member_out(db, m)

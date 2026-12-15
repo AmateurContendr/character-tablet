@@ -446,6 +446,48 @@ class Membership(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class Friendship(Base):
+    """A friend request from one account to another; accepted, it makes the two friends. One row per pair (whoever
+    asked first). Declining or removing a friend deletes the row."""
+
+    __tablename__ = "friendships"
+    __table_args__ = (
+        UniqueConstraint("requester_id", "addressee_id", name="uq_friendship_pair"),
+        CheckConstraint("status in ('pending', 'accepted')", name="friendship_status"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    requester_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    addressee_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(10), default="pending")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CampaignInvite(Base):
+    """An invitation to join a campaign, which the invited person accepts.
+
+    Two kinds: a link (anyone who opens it can accept it once; the DM copies it or has it emailed; only a SHA-256
+    hash of its token is stored) and a friend invite (to one account, accepted from their Friends page). The access
+    is a DM, the player of one character, or a player who picks a character nobody plays yet (player_id None)."""
+
+    __tablename__ = "campaign_invites"
+    __table_args__ = (CheckConstraint("role in ('dm', 'player')", name="invite_role"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    invited_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    role: Mapped[str] = mapped_column(String(10))
+    player_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"), nullable=True)
+    # A link invite: hash of its token, and the address it was emailed to (if any).
+    token_hash: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    # A friend invite: the account it is for.
+    invitee_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class CompendiumBookmark(Base):
     """A compendium entry (spell, weapon, creature, potion or condition) a user bookmarked. Bookmarks belong to the
     account, not a campaign, and show in the Bookmarks tab of Notes. The name is copied so the list still reads if a

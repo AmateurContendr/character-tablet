@@ -375,3 +375,11 @@
   with that DM, unclaimed.
 - **Sign-in page footer (owner, 2026-12-15)**: the one exception to "no page footer": the signed-out sign-in page
   has a small About & Legal link in its bottom-right corner.
+- **Friends and campaign invites (owner, 2026-12-15)**: friends live under Account settings › Friends (owner's
+  choice). A friend request needs an existing account (user name, email or user ID) and the other person's
+  acceptance; accounts waiting to be deleted, demo accounts and unfinished accounts never appear. Owner removed the
+  Campaign page's direct "Give access": people are added only by invite ("Add a player" or "Add a DM"), either to a
+  friend (accepted from their Friends tab) or as a link (copied, or emailed; single use, 14 days, only its hash is
+  stored, so the link is shown once). A player invite can name a character or let them pick a free one. A valid
+  invite link lets a new account be created even when ALLOW_SIGNUPS is off. The `POST /members` endpoint stays for
+  tests and scripts, with no button in the app; demo players are still added at once.

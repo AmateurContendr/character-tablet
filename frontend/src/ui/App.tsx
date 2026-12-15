@@ -7,6 +7,7 @@ import { AuthProvider } from './auth';
 const AllCampaignsPage = lazy(() => import('./pages/AllCampaignsPage'));
 const NewCampaignPage = lazy(() => import('./pages/NewCampaignPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
+const InvitePage = lazy(() => import('./pages/InvitePage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const DmCampaignPage = lazy(() => import('./pages/dm/DmCampaignPage'));
 const DmHomePage = lazy(() => import('./pages/dm/DmHomePage'));
@@ -44,6 +45,9 @@ const router = createHashRouter([
       { path: 'privacy', element: <Navigate to="/about" replace /> }, // Privacy is part of About & Legal now
       { path: 'auth/verify', element: <VerifyPage /> },
       { path: 'account', element: <AccountPage /> },
+      { path: 'account/friends', element: <AccountPage tab="friends" /> },
+      { path: 'friends', element: <Navigate to="/account/friends" replace /> },
+      { path: 'invite/:token', element: <InvitePage /> },
       { path: 'notifications', element: <NotificationHistoryPage /> },
       { path: 'compendium', element: <CompendiumPage /> },
       { path: 'compendium/:tab', element: <CompendiumPage /> },

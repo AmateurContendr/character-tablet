@@ -12,6 +12,7 @@ import { SharedItemList } from '@/ui/components/SharedItemList';
 import { NpcDetail, PlayerEditor } from '@/ui/components/editors';
 import { AddMapSheet, MapView } from '@/ui/components/MapView';
 import { Icon } from '@/ui/components/Icon';
+import { CampaignInvites } from '@/ui/components/CampaignInvites';
 import { SplitForm, TransferForm } from '@/ui/components/money';
 import { NpcGenerator } from '@/ui/components/NpcGenerator';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -266,13 +267,12 @@ function CurrencyTab({ cid }: { cid: number }) {
   );
 }
 
-/** Who can open this campaign: DMs and players, listed by user name. People sign in with a magic link. */
+/** Who can open this campaign: DMs and players, listed by user name, and adding people by invite (the person accepts).
+ * People sign in with a magic link. */
 function AccessTab({ cid }: { cid: number }) {
   const members = useQuery<Member[]>(`/api/campaigns/${cid}/members`);
   const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`).data ?? [];
   const { me, refresh } = useAuth();
-  const [who, setWho] = useState('');
-  const [access, setAccess] = useState('');
   const m = useMutation();
   const taken = new Set(members.data?.filter((x) => x.player_id).map((x) => x.player_id));
   const row = (x: Member) => (
@@ -305,30 +305,9 @@ function AccessTab({ cid }: { cid: number }) {
       <Section title="Players">
         {members.data && (pls.length ? <ul className="divide-y divide-rule" aria-label="Players">{pls.map(row)}</ul> : <p className="text-ink-soft">No players have access yet.</p>)}
         <p className="mt-2 text-sm text-ink-soft">Players only see their own character and what you reveal.</p>
-      </Section>
-      <Section title="Give access">
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
-          e.preventDefault();
-          const body = access === 'dm' ? { email: who, role: 'dm' } : { email: who, role: 'player', player_id: Number(access) };
-          void m.run(() => post(`/api/campaigns/${cid}/members`, body)).then((r) => { if (r) { setWho(''); setAccess(''); } });
-        }}>
-          <div className="min-w-[14rem] flex-1">
-            <label className="label" htmlFor="member-email">Email, user name or user ID</label>
-            <input id="member-email" required autoCapitalize="none" spellCheck={false} className="field mt-1" value={who} onChange={(e) => setWho(e.target.value)} />
-          </div>
-          <div>
-            <label className="label" htmlFor="member-role">Access</label>
-            <select id="member-role" required className="field mt-1" value={access} onChange={(e) => setAccess(e.target.value)}>
-              <option value="">Choose…</option>
-              {players.map((p) => <option key={p.id} value={p.id} disabled={taken.has(p.id)}>Player of {p.name}{taken.has(p.id) ? ' (taken)' : ''}</option>)}
-              <option value="dm">DM</option>
-            </select>
-          </div>
-          <button className="btn btn-primary" disabled={m.busy || !who.trim() || !access}>Give access</button>
-        </form>
-        <p className="mt-2 text-sm text-ink-soft">Use an email address to invite someone new, or the user name or user ID (like #12, shown in their profile menu) of someone who already has an account. Nobody needs a password.</p>
         <ErrorText>{m.error}</ErrorText>
       </Section>
+      <CampaignInvites cid={cid} members={members.data ?? []} players={players} />
       <Section title="Demo players">
         <p className="text-sm">Try Scrying and notifications without real people: this makes a fake account for each character nobody plays yet (up to five). Demo accounts use addresses at <code>demo.invalid</code>, which can never get mail, and are labelled Demo above.</p>
         <div className="mt-2 flex flex-wrap gap-2">
