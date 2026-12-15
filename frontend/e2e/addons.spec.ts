@@ -19,7 +19,7 @@ const MENU = {
 };
 
 async function reset(page: import('@playwright/test').Page) {
-  for (const key of ['shard-tracker', 'item-commission']) await apiCall(page, 'PATCH', `/api/campaigns/1/addons/${key}`, { enabled: false, visible_to_players: true });
+  for (const key of ['shard-tracker', 'item-commission']) await apiCall(page, 'PATCH', `/api/campaigns/1/addons/${key}`, { enabled: false, visible_to_players: false });
 }
 
 // Leave the add-ons off for the other tests (their side-menu checks).
@@ -34,6 +34,10 @@ test('add-ons: switch on the shard tracker, upload a pack, show a shard to playe
   await expect(page.getByRole('heading', { name: 'Add-ons', level: 1 })).toBeVisible();
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Shard tracker' }) });
   await card.getByRole('button', { name: 'Switch on' }).click();
+  const forPlayers = card.getByLabel('Enable for Players');
+  await expect(forPlayers).not.toBeChecked(); // new add-ons start off for players
+  await forPlayers.click();
+  await expect(forPlayers).toBeChecked();
   await card.getByRole('link', { name: 'Open' }).click();
 
   const pack = zip({
@@ -61,7 +65,7 @@ test('add-ons: switch on the shard tracker, upload a pack, show a shard to playe
 test('add-ons: a player commissions an item step by step, the DM approves it, the player names it', async ({ page }) => {
   await signIn(page);
   await reset(page);
-  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/item-commission', { enabled: true });
+  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/item-commission', { enabled: true, visible_to_players: true });
   await page.goto('/#/c/1/dm/addons/item-commission/edit');
   await page.getByLabel('Upload a commission menu').setInputFiles({ name: 'menu.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(MENU)) });
   await expect(page.getByText('2 steps, 4 options, prices in gp.')).toBeVisible();

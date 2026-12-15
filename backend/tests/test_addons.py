@@ -128,8 +128,8 @@ def party(client, seeded, db):
     return client, player, seeded.id, brisa.id
 
 
-def enable(dm, cid, key):
-    r = dm.patch(f"/api/campaigns/{cid}/addons/{key}", json={"enabled": True})
+def enable(dm, cid, key, players=True):
+    r = dm.patch(f"/api/campaigns/{cid}/addons/{key}", json={"enabled": True, "visible_to_players": players})
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -142,8 +142,17 @@ def test_addons_page_and_player_menu(party):
     assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []
     # Players can't switch add-ons on.
     assert player.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"enabled": True}).status_code == 403
-    out = enable(dm, cid, TRACKER)
+    out = enable(dm, cid, TRACKER, players=False)
     assert out["enabled"] and out["ready"]  # the built-in obelisk needs no upload
+    assert not out["visible_to_players"]  # new add-ons start off for players
+    assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []
+    # "Enable for Players": it shows up for them and they are told.
+    dm.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"visible_to_players": True})
+    items = player.get("/api/notifications").json()["items"]
+    told = [n for n in items if "enabled the Shard tracker add-on" in n["text"]]
+    assert len(told) == 1 and told[0]["link"].endswith(f"/p/{pid}/addons/{TRACKER}")
+    dm.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"title": "Shard tracker"})  # no change: no new note
+    assert len(player.get("/api/notifications").json()["items"]) == len(items)
     assert [a["key"] for a in player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json()] == [TRACKER]
     dm.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"visible_to_players": False})
     assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []

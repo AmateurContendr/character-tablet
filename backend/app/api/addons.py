@@ -268,14 +268,21 @@ def patch_addon(cid: int, key: str, body: AddonPatch, db: Session = DB):
     entry = addons.catalog_entry(key)
     a = addons.get_addon(db, cid, key)
     if a is None:
-        a = CampaignAddon(campaign_id=cid, key=key, enabled=False, visible_to_players=True, settings={})
+        # New add-ons start off for players: the DM sets one up, then ticks "Enable for Players".
+        a = CampaignAddon(campaign_id=cid, key=key, enabled=False, visible_to_players=False, settings={})
         db.add(a)
+    was_open = bool(a.enabled and a.visible_to_players)
     if body.enabled is not None:
         a.enabled = body.enabled
     if body.visible_to_players is not None:
         a.visible_to_players = body.visible_to_players
     if body.title is not None:
         addons.set_settings(a, title=body.title.strip())
+    if not was_open and a.enabled and a.visible_to_players:
+        # It appears in each player's menu by itself; tell them it is there.
+        title = (a.settings or {}).get("title") or entry["name"]
+        pids = list(db.scalars(select(Player.id).where(Player.campaign_id == cid)))
+        notify.to_players(db, cid, pids, "addon", f"The DM enabled the {title} add-on for you.", f"addons/{key}")
     _commit(db)
     return addons.addon_out(entry, a)
 

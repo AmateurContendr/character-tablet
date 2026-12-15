@@ -53,7 +53,8 @@ export function addonBase(cid: number, pid: number | null) {
 /** The add-ons to list in the side menu: for the DM every switched-on add-on, for a player the ones they can see. */
 export function useMenuAddons(cid: number | null, pid: number | null, isDmOf: boolean): PlayerAddon[] {
   const dm = useQuery<Addon[]>(cid && isDmOf && !pid ? `/api/campaigns/${cid}/addons` : null).data;
-  const pl = useQuery<PlayerAddon[]>(cid && pid ? `/api/campaigns/${cid}/as-player/${pid}/addons` : null).data;
+  // Polls so an add-on the DM enables shows up in the player's menu without a reload.
+  const pl = useQuery<PlayerAddon[]>(cid && pid ? `/api/campaigns/${cid}/as-player/${pid}/addons` : null, { pollMs: 30_000 }).data;
   if (pid) return pl ?? [];
   return (dm ?? []).filter((a) => a.enabled);
 }

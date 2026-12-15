@@ -1,8 +1,10 @@
 # Add-ons
 
 Add-ons are optional tools a DM switches on per campaign from **Add-ons** in the side menu (a small built-in
-marketplace). A switched-on add-on gets its own entry in the side menu, for the DM and, unless the DM unticks
-"Players can see it", for the players.
+marketplace). A switched-on add-on gets its own entry in the side menu, for the DM and, once the DM ticks
+**Enable for Players**, for the players too: it appears in their menu by itself (within about 30 seconds, or at
+once on reload) and each player gets a notification. New add-ons start with players off, so the DM can set one up
+first.
 
 The add-ons are part of the app. Apart from the shard tracker's built-in obelisk, what they show is **your own upload**, stored with the campaign under
 `backend/var/uploads/campaign_<id>/addons/` (or in the database), never in this repository. Don't commit adventure

@@ -44,7 +44,7 @@ export default function AddonsPage() {
                 <label className="flex min-h-[44px] items-center gap-2">
                   <input type="checkbox" className="h-5 w-5" checked={a.visible_to_players} disabled={busy}
                     onChange={(e) => void set(a.key, { visible_to_players: e.target.checked })} />
-                  Players can see it
+                  Enable for Players
                 </label>
               )}
             </div>

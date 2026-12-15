@@ -313,3 +313,6 @@
 - **Top bar (owner, 2026-12-15)**: the campaign title sits in the center of the top bar; for its DM it opens the
   Campaign page. Home is the first top-menu tab (owner's pick), so the DM top menu is Home · Vault · Notes · Party ·
   Location · Library.
+- **Enable for Players** (owner, 2026-12-15) replaces "Players can see it". New add-ons start off for players; ticking
+  it (while the add-on is on) notifies every player, and the player menu polls its add-on list every 30 s so the
+  entry appears without a reload.

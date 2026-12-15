@@ -87,7 +87,7 @@ export default function ShardTrackerPage() {
                 <span><strong>Scrambled</strong><span className="block text-sm text-ink-soft">For before the party knows how many shards there are: players see only the shards they hold, loose and unnumbered, with no obelisk outline and no total.</span></span>
               </label>
             )}
-            {dm && <p className="mb-2 text-sm text-ink-soft">Tap a shard to mark it found or lost. {data.visible_to_players ? 'Players see the change and get a notification.' : 'Players can’t see this tracker right now (Add-ons page).'}</p>}
+            {dm && <p className="mb-2 text-sm text-ink-soft">Tap a shard to mark it found or lost. {data.visible_to_players ? 'Players see the change and get a notification.' : 'Players can’t see this tracker yet: tick Enable for Players on the Add-ons page.'}</p>}
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
               {data.pieces.map((p) => (
                 <li key={p.id}>

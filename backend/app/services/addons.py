@@ -82,7 +82,7 @@ def addon_out(entry: dict[str, Any], a: CampaignAddon | None) -> dict[str, Any]:
     return {
         **entry,
         "enabled": bool(a and a.enabled),
-        "visible_to_players": bool(a.visible_to_players) if a else True,
+        "visible_to_players": bool(a.visible_to_players) if a else False,
         "title": settings.get("title") or entry["name"],
         "ready": _ready(entry["key"], settings),
     }
