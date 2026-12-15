@@ -479,3 +479,47 @@ def cr_value(cr: float | str | Fraction | None) -> Fraction:
 
 def meta() -> dict[str, Any]:
     return json.loads((DATA / "meta.json").read_text(encoding="utf-8"))
+
+
+@cache
+def encounter_xp_budget() -> dict[int, dict[str, int]]:
+    """Party level -> XP budget per character for each encounter difficulty ("low", "moderate", "high").
+
+    SRD 5.2.1 › Gameplay Toolbox › Combat Encounters › Combat Encounter Difficulty › Step 2: Determine Your XP
+    Budget, "XP Budget per Character" table (page 201; srd521_toolbox.json, extracted from the official PDF by
+    scripts/extract_srd521_pdf.py because Open5e's API has no Gameplay Toolbox entries)."""
+    entries = {e["key"]: e for e in _load("srd521_toolbox")}
+    rows = _table_rows(entries["srd-2024_gameplay-toolbox_combat-encounter-difficulty"]["desc"])
+    head = [h.lower() for h in rows[0]]
+    cols = {d: head.index(d) for d in ("low", "moderate", "high")}
+    out = {int(r[0]): {d: int(_num(r[i])) for d, i in cols.items()} for r in rows[1:]}
+    if sorted(out) != list(range(1, 21)):
+        raise ValueError("Could not parse the XP Budget per Character table from the SRD snapshot")
+    return out
+
+
+@cache
+def xp_by_cr() -> dict[Fraction, int]:
+    """Challenge rating -> XP, read back from the SRD 5.2.1 stat blocks (each has its XP; the snapshot has no
+    separate "Experience Points by Challenge Rating" table). Used for creatures with a CR but no stat block XP."""
+    seen: dict[Fraction, set[int]] = {}
+    for c in raw("creatures"):
+        if c.get("experience_points") is not None:
+            seen.setdefault(cr_value(c.get("challenge_rating")), set()).add(int(c["experience_points"]))
+    # Only CR 0 disagrees (some CR 0 stat blocks are worth 0 XP, others 10); the smaller value is used.
+    return {cr: min(v) for cr, v in seen.items()}
+
+
+def creature_xp(key: str | None, cr: str | float | None = None) -> int | None:
+    """XP of a stat block (its own value), else of its challenge rating; None when neither is known."""
+    sb = creatures().get(key or "")
+    if sb and sb.get("experience_points") is not None:
+        return int(sb["experience_points"])
+    if sb and cr is None:
+        cr = sb.get("challenge_rating")
+    if cr is None or cr == "":
+        return None
+    try:
+        return xp_by_cr().get(cr_value(cr))
+    except (ValueError, ZeroDivisionError):
+        return None

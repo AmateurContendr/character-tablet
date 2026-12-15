@@ -14,6 +14,8 @@ const DmHomePage = lazy(() => import('./pages/dm/DmHomePage'));
 const DmVaultPage = lazy(() => import('./pages/dm/DmVaultPage'));
 const DmLocationPage = lazy(() => import('./pages/dm/DmLocationPage'));
 const DmCombatPage = lazy(() => import('./pages/dm/DmCombatPage'));
+const DmEncounterBuilderPage = lazy(() => import('./pages/dm/DmEncounterBuilderPage'));
+const DmVaultEncountersPage = lazy(() => import('./pages/dm/DmVaultEncountersPage'));
 const DmRoleplayPage = lazy(() => import('./pages/dm/DmRoleplayPage'));
 const DmMapPage = lazy(() => import('./pages/dm/DmMapPage'));
 const PlayerCombatPage = lazy(() => import('./pages/player/PlayerCombatPage'));
@@ -47,6 +49,7 @@ const router = createHashRouter([
       { path: 'c/:cid/dm', element: <DmHomePage /> },
       { path: 'c/:cid/dm/vault', element: <DmVaultPage /> },
       { path: 'c/:cid/dm/vault/lore', element: <DmCampaignPage section="lore" /> },
+      { path: 'c/:cid/dm/vault/encounters', element: <DmVaultEncountersPage /> },
       { path: 'c/:cid/dm/vault/npcs', element: <DmCampaignPage section="npcs" /> },
       { path: 'c/:cid/dm/vault/npcs/new', element: <DmCampaignPage section="npc-new" /> },
       { path: 'c/:cid/dm/notes', element: <DmCampaignPage section="notes" /> },
@@ -70,6 +73,8 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/inventory', element: <Moved to="party/inventory" /> },
       { path: 'c/:cid/dm/players/:pid', element: <Moved to="party/:pid" /> },
       { path: 'c/:cid/dm/combat', element: <DmCombatPage /> },
+      { path: 'c/:cid/dm/combat/new', element: <DmEncounterBuilderPage key="new" /> },
+      { path: 'c/:cid/dm/combat/:eid/edit', element: <DmEncounterBuilderPage /> },
       { path: 'c/:cid/dm/roleplay', element: <DmRoleplayPage /> },
       { path: 'c/:cid/dm/map', element: <DmMapPage /> },
       { path: 'c/:cid/dm/addons', element: <AddonsPage /> },

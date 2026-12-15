@@ -1,27 +1,33 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Creature, Encounter, EncounterLog, Npc, Player } from '@/api/types';
 import { ConcentrationControl, ConditionPicker, HpControls, StatblockView } from '@/ui/components/combat';
 import { ErrorText, HpBar, KeyStats, Loading, Section } from '@/ui/components/common';
 import { InitiativeSetup, OutOfPlaceMark, SidesSummary, TurnOrderList } from '@/ui/components/initiative';
 import { PageHeader } from '@/ui/components/PageHeader';
+import { EncounterList } from '@/ui/pages/dm/EncounterList';
 import { useRole } from '@/ui/role';
 
 export default function DmCombatPage() {
   const { cid } = useRole();
   const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`);
   const encounters = useQuery<Encounter[]>(`/api/campaigns/${cid}/encounters`);
-  const [encId, setEncId] = useState<number | null>(null);
+  const [params, setParams] = useSearchParams();
+  const top = useRef<HTMLDivElement>(null);
   if (!cid) return null;
   const list = encounters.data ?? [];
   const open = list.filter((e) => e.status !== 'ended');
   const history = list.filter((e) => e.status === 'ended')
     .sort((x, y) => (y.ended_at ?? '').localeCompare(x.ended_at ?? '') || y.id - x.id);
-  const current = open.find((e) => e.id === encId) ?? open.find((e) => e.status === 'active') ?? open[0];
-  const planned = open.filter((e) => e.id !== current?.id);
+  // The encounter being run: the one last played (?run=), else one already running.
+  const runId = Number(params.get('run')) || null;
+  const current = list.find((e) => e.id === runId && e.status !== 'ended') ?? open.find((e) => e.status === 'active');
+  const runIt = (id: number) => { setParams({ run: String(id) }); top.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }); };
   return (
-    <div className="space-y-3">
-      <PageHeader title="Combat" subtitle="DM · The current encounter, the party at a glance, and past encounters" />
+    <div className="space-y-3" ref={top}>
+      <PageHeader title="Combat" subtitle="DM · Run an encounter, build new ones, and see the party at a glance"
+        actions={<Link className="btn btn-primary" to={`/c/${cid}/dm/combat/new`}>+ Create Encounter</Link>} />
       <Section title="Current encounter">
         {!encounters.data ? <Loading /> : current ? (
           <>
@@ -29,20 +35,9 @@ export default function DmCombatPage() {
             <Tracker enc={current} />
             {current.status === 'active' && <EncounterLogView path={`/api/encounters/${current.id}/events`} live />}
           </>
-        ) : <p className="text-ink-soft">No encounter running. Create one below.</p>}
+        ) : <p className="text-ink-soft">No encounter running. Press ▶ on an encounter below to run it.</p>}
       </Section>
-      {planned.length > 0 && (
-        <Section title="Planned encounters">
-          <ul className="divide-y divide-rule">
-            {planned.map((e) => (
-              <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-                <span><strong>{e.name}</strong> <span className="text-sm text-ink-soft">· {e.participants.length} in initiative{e.status === 'active' ? ` · running, round ${e.round}` : ''}</span></span>
-                <button className="btn" onClick={() => setEncId(e.id)}>Make current</button>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
+      <EncounterList cid={cid} encounters={open} currentId={current?.id ?? null} loading={!encounters.data} onPlay={runIt} />
       <Section title="Party">
         {!players.data && <Loading />}
         <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -58,11 +53,10 @@ export default function DmCombatPage() {
           ))}
         </ul>
       </Section>
-      <NewEncounter cid={cid} onCreated={setEncId} />
       <Section title="Encounter history">
         {history.length ? (
           <ul className="space-y-2" aria-label="Past encounters">
-            {history.map((e) => <HistoryItem key={e.id} enc={e} onRunAgain={() => setEncId(e.id)} />)}
+            {history.map((e) => <HistoryItem key={e.id} enc={e} onRunAgain={() => runIt(e.id)} />)}
           </ul>
         ) : <p className="text-ink-soft">Encounters you end are listed here, with what happened in them.</p>}
       </Section>
@@ -173,7 +167,7 @@ function Tracker({ enc }: { enc: Encounter }) {
           </div>
         </div>
       )}
-      {enc.loot_container_id && <p className="text-sm text-ink-soft">Loot for this fight goes in its loot container (Campaign → Party fund & loot).</p>}
+      {enc.loot_container_id && <p className="text-sm text-ink-soft">Loot for this fight: open the encounter from the Encounters list to see it and hand it out.</p>}
     </div>
   );
 }
@@ -224,38 +218,5 @@ function ParticipantRow({ p, handle }: { p: Encounter['participants'][number]; h
       )}
       <ErrorText>{error}</ErrorText>
     </div>
-  );
-}
-
-function NewEncounter({ cid, onCreated }: { cid: number; onCreated: (id: number) => void }) {
-  const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`).data ?? [];
-  const npcs = useQuery<Npc[]>(`/api/campaigns/${cid}/npcs`).data ?? [];
-  const [name, setName] = useState('');
-  const [ids, setIds] = useState<number[]>([]);
-  const m = useMutation();
-  const all: Creature[] = [...players, ...npcs];
-  return (
-    <Section title="New encounter">
-      <form className="space-y-2" onSubmit={(e) => {
-        e.preventDefault();
-        void m.run(() => post<Encounter>(`/api/campaigns/${cid}/encounters`, { name, creature_ids: ids.length ? ids : players.map((p) => p.id) }))
-          .then((enc) => { if (enc) { onCreated(enc.id); setName(''); setIds([]); } });
-      }}>
-        <div><label className="label" htmlFor="enc-name">Name</label><input id="enc-name" className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <fieldset>
-          <legend className="label">Participants (none ticked = whole party)</legend>
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            {all.map((c) => (
-              <label key={c.id} className="chip min-h-[44px] cursor-pointer">
-                <input type="checkbox" checked={ids.includes(c.id)} onChange={(e) => setIds(e.target.checked ? [...ids, c.id] : ids.filter((x) => x !== c.id))} />
-                {c.name}{c.kind === 'npc' ? ' (NPC)' : ''}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <button className="btn btn-primary" disabled={!name.trim() || m.busy}>Create encounter</button>
-        <ErrorText>{m.error}</ErrorText>
-      </form>
-    </Section>
   );
 }

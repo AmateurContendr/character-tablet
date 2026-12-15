@@ -67,12 +67,15 @@
 - [x] Initiative tracking in Combat: friendly and enemy sides, Automatic (no dice) or entered rolls with three NPC
       modes, players before NPCs on ties, tied NPCs shuffled, drag-and-drop turn order with "*" for out-of-order
       combatants, players can end their own turn.
+- [x] Encounter builder: Create Encounter pages (players' side, enemy side from the Library with type and CR
+      filters), SRD 5.2.1 difficulty, optional location and loot; encounter list in Combat and Vault › Encounters
+      with location filter, sort, preview, Play, Edit and Delete.
 
 ## Next (suggested)
 
 1. Live updates (server-sent events) instead of polling in combat.
 2. Spell picker from the SRD list; equipment-driven AC; Hit Dice and short/long rest HP rules.
 3. Item editing UI (attunement, custom magic items) and drag-and-drop between containers.
-4. Encounter loot: one-tap "give to player" from the loot container.
+4. Encounter loot: hand out from the encounter preview (done); a loot step when an encounter ends.
 5. Database migrations (Alembic) before the schema settles.
 6. Re-enable a hosted deployment (container image) now that the app needs a server.

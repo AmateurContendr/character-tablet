@@ -292,6 +292,7 @@ def creature_summary(c: dict[str, Any]) -> dict[str, Any]:
         "alignment": c.get("alignment") or "",
         "armor_class": c.get("armor_class"),
         "hit_points": c.get("hit_points"),
+        "xp": catalog.creature_xp(c["key"]),
         "source": _source(c),
         "user_created": not catalog.is_srd(c),
     }

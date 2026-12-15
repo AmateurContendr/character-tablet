@@ -34,8 +34,9 @@ from app.models import (
     Player,
     PlayerNpcNote,
     Transaction,
+    now,
 )
-from app.services import encounter_log, importer, mappack, money, notify, npcgen, views
+from app.services import encounter_log, encounters, importer, mappack, money, notify, npcgen, views
 from app.srd import catalog
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_dm)])
@@ -1248,7 +1249,7 @@ def list_encounters(cid: int, db: Session = DB):
 @router.post("/campaigns/{cid}/encounters", status_code=201)
 def post_encounter(cid: int, body: S.EncounterIn, db: Session = DB):
     campaign_or_404(db, cid)
-    data = body.model_dump(exclude={"creature_ids"})
+    data = body.model_dump(exclude={"creature_ids", "roster", "loot"})
     check_refs(db, cid, data)
     e = Encounter(campaign_id=cid, **data)
     db.add(e)
@@ -1267,6 +1268,96 @@ def post_encounter(cid: int, body: S.EncounterIn, db: Session = DB):
     for crid in body.creature_ids:
         check_refs(db, cid, {"creature_id": crid})
         db.add(Participant(encounter_id=e.id, creature_id=crid))
+    if body.roster:
+        db.flush()
+        db.refresh(e)
+        encounters.set_roster(db, e, body.roster)
+    if body.loot:
+        _add_loot(db, e, body.loot)
+    commit(db)
+    db.refresh(e)
+    return views.encounter_dm(db, e)
+
+
+def _add_loot(db: Session, e: Encounter, loot: S.EncounterLoot) -> None:
+    """Put items and coins in the encounter's loot container (hidden from players until the DM hands them out)."""
+    if not e.loot_container_id:
+        box = Container(
+            campaign_id=e.campaign_id,
+            name=f"Loot: {e.name}",
+            type="loot",
+            owner_location_id=e.location_id,
+            hidden_from_players=True,
+        )
+        db.add(box)
+        db.flush()
+        e.loot_container_id = box.id
+    for li in loot.items:
+        if li.srd_key:
+            i = Item(
+                campaign_id=e.campaign_id,
+                quantity=li.quantity,
+                container_id=e.loot_container_id,
+                **srd_item_fields(li.srd_key),
+            )
+            reason = "Added from SRD"
+        elif li.name.strip():
+            i = Item(
+                campaign_id=e.campaign_id,
+                source="custom",
+                name=li.name.strip(),
+                description=li.description,
+                quantity=li.quantity,
+                container_id=e.loot_container_id,
+            )
+            reason = "Created"
+        else:
+            raise HTTPException(422, "A loot item needs a name or a Library item")
+        db.add(i)
+        db.flush()
+        _log_item_arrival(db, i, f"{reason} as loot for {e.name}")
+    coins = {a: n for a, n in loot.coins.items() if n}
+    if coins:
+        try:
+            money.transfer_coins(
+                db, e.campaign_id, "world", f"container:{e.loot_container_id}", coins, f"Loot for {e.name}"
+            )
+        except money.MoneyError as err:
+            raise HTTPException(422, str(err)) from err
+
+
+@router.post("/campaigns/{cid}/encounter-difficulty")
+def encounter_difficulty(cid: int, body: S.EncounterRoster, db: Session = DB):
+    """Difficulty of a roster that is still being built (SRD 5.2.1 › Gameplay Toolbox › Combat Encounter
+    Difficulty), with the XP of each planned compendium creature."""
+    campaign_or_404(db, cid)
+    friendly, enemy, plan = encounters.check_roster(db, cid, body)
+    return {
+        **encounters.difficulty(friendly, enemy, plan),
+        "plan": [encounters.plan_row(p) for p in plan],
+        "creature_xp": {c.id: encounters.creature_xp(c) for c in friendly + enemy},
+    }
+
+
+@router.put("/encounters/{id}")
+def put_encounter(id: int, body: S.EncounterEdit, db: Session = DB):
+    """Save the Create Encounter pages: name, location and both sides."""
+    e = get_or_404(db, Encounter, id)
+    check_refs(db, e.campaign_id, {"location_id": body.location_id})
+    e.name, e.location_id = body.name, body.location_id
+    encounters.set_roster(db, e, body.roster)
+    if body.loot:
+        _add_loot(db, e, body.loot)
+    commit(db)
+    db.refresh(e)
+    return views.encounter_dm(db, e)
+
+
+@router.post("/encounters/{id}/play")
+def play_encounter(id: int, db: Session = DB):
+    """Get an encounter ready to run: its planned compendium creatures become campaign NPCs in initiative."""
+    e = get_or_404(db, Encounter, id)
+    encounters.play(db, e)
     commit(db)
     db.refresh(e)
     return views.encounter_dm(db, e)
@@ -1283,6 +1374,7 @@ def patch_encounter(id: int, body: S.EncounterPatch, db: Session = DB):
     data = body.model_dump(exclude_unset=True)
     check_refs(db, e.campaign_id, data)
     apply_patch(e, data)
+    e.updated_at = now()
     commit(db)
     return views.encounter_dm(db, e)
 

@@ -288,3 +288,22 @@
   `X-Character-Tablet` header, `character-tablet.*` localStorage keys (theme, sidebar, map labels), the
   `CHARACTER_TABLET_SKIP_DOTENV` variable, and the `character-tablet-campaign/1` / `character-tablet-export/1`
   file formats, so older exports still import.
+- **Encounter builder (2026-12-15)**: Combat has a Create Encounter button that opens its own page: page 1 the
+  players' side (player characters, campaign NPCs, Library creatures as allies), page 2 the enemy side (Library
+  creatures searched by name and filtered by creature type and CR, plus campaign NPCs), the difficulty, an optional
+  location, optional loot (Library items, the DM's own items, coins) and Create Encounter. Library creatures stay a
+  plan (`Encounter.plan`) until the DM presses Play, which makes them campaign NPCs ("Goblin Warrior 1", ...,
+  tagged `encounter`, at the encounter's location) in initiative; unplayed encounters add nothing to the NPC list.
+  The encounter list (Combat, and Vault › Encounters) filters by location, sorts by name or last modified
+  (`Encounter.updated_at`: name, location, sides or loot edited), previews on click, plays with ▶, and has an
+  options menu with Edit and Delete (Delete asks "Are you sure?"). Deleting an encounter keeps NPCs it created.
+- **Encounter difficulty source**: the 2024 rules (SRD 5.2.1 › Gameplay Toolbox › Combat Encounters › Combat
+  Encounter Difficulty, "XP Budget per Character", page 201), not the 2014 multiplier table. Open5e's API has no
+  Gameplay Toolbox, so `scripts/extract_srd521_pdf.py` reads that one table from the official SRD 5.2.1 PDF (the
+  copy Open5e keeps as its srd-2024 reference, checked by SHA-256) into `srd521_toolbox.json`; `catalog.py` parses
+  it like the other snapshot tables. Rating: enemy XP at or under the Low budget is Low, under Moderate is
+  Moderate, under High is High, above it "Above High". A party of mixed levels adds each character's own row (the
+  SRD speaks of one party level; equal levels give the SRD's number). Allies on the players' side are not counted
+  (the SRD budget counts characters). Creature XP is the stat block's own value; an NPC without one uses the XP
+  of SRD stat blocks with its CR.
+

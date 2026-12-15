@@ -298,6 +298,14 @@ def encounter_dm(db: Session, e: Encounter) -> dict[str, Any]:
             }
         )
     d["participants"] = parts
+    from app.services import encounters
+
+    d["plan"] = [encounters.plan_row(x) for x in e.plan or []]
+    d["difficulty"] = encounters.of_encounter(e)
+    d["updated_at"] = d.get("updated_at") or d.get("created_at")
+    d["location_name"] = e.location.name if getattr(e, "location", None) else None
+    box = db.get(Container, e.loot_container_id) if e.loot_container_id else None
+    d["loot"] = container_tree(db, box, include_hidden=True) if box else None
     d["hand_ordered"] = bool(e.manual_order)
     d["current_participant_id"] = order[e.turn_index].id if e.status == "active" and order else None
     return d

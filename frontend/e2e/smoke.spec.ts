@@ -66,7 +66,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await expect(page.getByText('Passive Perception').first()).toBeVisible();
   // Vault's and Notes' pages.
   await sections.getByRole('link', { name: 'Vault', exact: true }).click();
-  await expect(page.getByRole('navigation', { name: 'Vault pages' }).getByRole('link')).toHaveText(['Items', 'Lore documents', 'NPCs']);
+  await expect(page.getByRole('navigation', { name: 'Vault pages' }).getByRole('link')).toHaveText(['Items', 'Lore documents', 'NPCs', 'Encounters']);
   await sections.getByRole('link', { name: 'Notes', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Notes pages' }).getByRole('link')).toHaveText(['DM notes', 'Player notes', 'Library bookmarks']);
   await sections.getByRole('link', { name: 'Library', exact: true }).click();
@@ -186,6 +186,9 @@ test('DM combat: start the current encounter, apply damage, end it and find it i
   await page.goto('/#/c/1/dm');
   await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
   await expect(page.getByRole('heading', { name: 'Current encounter' })).toBeVisible();
+  // Run the sample encounter with its Play button in the encounter list.
+  await page.getByRole('button', { name: 'Play Ambush at the Hollow Well' }).click();
+  await expect(page.getByRole('heading', { level: 3, name: 'Ambush at the Hollow Well' })).toBeVisible();
   await expect(page.getByText(/Round \d+|Not started|Ended/).first()).toBeVisible();
   const start = page.getByRole('button', { name: /^(Start|Restart)$/ });
   if (await start.isVisible()) await start.click();
@@ -214,6 +217,9 @@ test('Initiative: enter rolls for the party, one roll for all NPCs, drag a comba
   await page.goto('/#/c/1/dm');
   await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
   await expect(page.getByRole('heading', { name: 'Current encounter' })).toBeVisible();
+  // Run the sample encounter with its Play button in the encounter list.
+  await page.getByRole('button', { name: 'Play Ambush at the Hollow Well' }).click();
+  await expect(page.getByRole('heading', { level: 3, name: 'Ambush at the Hollow Well' })).toBeVisible();
   await page.getByRole('button', { name: 'Set Initiative…' }).click();
   const sheet = page.getByRole('dialog', { name: 'Set Initiative' });
   await sheet.getByRole('button', { name: /Enter rolls/ }).click();

@@ -287,11 +287,55 @@ class TransactionPatch(Model):
     reason: str | None = None
 
 
+class PlannedCreature(Model):
+    statblock_key: str = Field(min_length=1, max_length=120)
+    count: int = Field(default=1, ge=1, le=50)
+
+
+class EncounterSide(Model):
+    """One side of an encounter: campaign creatures (players and NPCs) and compendium creatures with counts."""
+
+    creature_ids: list[int] = []
+    statblocks: list[PlannedCreature] = []
+
+
+class EncounterRoster(Model):
+    friendly: EncounterSide = EncounterSide()
+    enemy: EncounterSide = EncounterSide()
+
+
+class LootItemIn(Model):
+    """A loot item: from the Library (srd_key) or written by the DM (name)."""
+
+    srd_key: str | None = None
+    name: str = Field(default="", max_length=200)
+    description: str = ""
+    quantity: int = Field(default=1, ge=1, le=10000)
+
+
+class EncounterLoot(Model):
+    """Loot added to the encounter's loot container (optional)."""
+
+    items: list[LootItemIn] = []
+    coins: dict[str, int] = {}
+
+
 class EncounterIn(Model):
     name: str = Field(min_length=1, max_length=200)
     location_id: int | None = None
     loot_container_id: int | None = None
     creature_ids: list[int] = []
+    roster: EncounterRoster | None = None
+    loot: EncounterLoot | None = None
+
+
+class EncounterEdit(Model):
+    """The whole encounter as the Create Encounter pages edit it."""
+
+    name: str = Field(min_length=1, max_length=200)
+    location_id: int | None = None
+    roster: EncounterRoster
+    loot: EncounterLoot | None = None
 
 
 class EncounterPatch(Model):

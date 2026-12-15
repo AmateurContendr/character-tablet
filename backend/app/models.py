@@ -292,6 +292,12 @@ class Encounter(Base):
     participants: Mapped[list[Participant]] = relationship(
         back_populates="encounter", cascade="all, delete-orphan", order_by="Participant.id"
     )
+    location: Mapped[Location | None] = relationship(foreign_keys=[location_id])
+    # Compendium creatures planned for the fight, not yet in the campaign: [{statblock_key, count, side}]. Playing the
+    # encounter turns each into campaign NPCs ("Goblin Warrior 1", ...) in initiative, and empties this list.
+    plan: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True, default=list)
+    # Last edit by the DM (name, location, roster); NULL on older encounters (created_at is used instead).
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=now, nullable=True)
     # History. NULL on encounters made before these were recorded.
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=now, nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

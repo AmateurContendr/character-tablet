@@ -30,6 +30,7 @@ const paths: Record<string, string> = {
   hourglass: 'M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9',
   check: 'M5 12l5 5 9-10',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  play: 'M8 5v14l11-7z',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
   menu: 'M4 6h16M4 12h16M4 18h16',
   library: 'M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15-3.5 1z',

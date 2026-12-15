@@ -71,3 +71,7 @@
 - The SRD 5.2.1 snapshot has no fixed Initiative score for creatures, so "Automatic" Initiative uses 10 + the
   Initiative modifier (the passive-check formula; see DECISIONS). Surprise (Disadvantage on the roll) is applied at
   the table: enter the roll you kept.
+- Encounter difficulty follows the SRD 5.2.1 budget only: it does not adjust for allies, mixed levels (each
+  character's own budget is added), or the SRD's troubleshooting advice (many creatures, CR 0, powerful creatures).
+  Player characters placed on the enemy side have no XP value and are not counted.
+

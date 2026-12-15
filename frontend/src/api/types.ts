@@ -131,7 +131,7 @@ export interface WeaponDetail extends WeaponRow {
 }
 export interface CreatureRow {
   key: string; name: string; cr: string; cr_value: number; type: string; size: string; alignment: string;
-  armor_class: number; hit_points: number; source: string; user_created: boolean;
+  armor_class: number; hit_points: number; xp: number | null; source: string; user_created: boolean;
 }
 export interface StatblockEntry { name: string; usage?: string; desc: string }
 export interface CreatureDetail extends CreatureRow {
@@ -209,6 +209,27 @@ export interface Encounter {
   round: number; turn_index: number; loot_container_id: number | null; participants: Participant[];
   current_participant_id: number | null; created_at: string | null; started_at: string | null; ended_at: string | null;
   hand_ordered: boolean; initiative_mode: 'auto' | 'manual' | null; npc_mode: NpcInitiativeMode | null; npc_group_roll: number | null;
+  /** Compendium creatures planned for the fight; Play turns them into campaign NPCs. */
+  plan: PlannedCreature[];
+  difficulty: EncounterDifficulty;
+  updated_at: string | null; location_name: string | null;
+  /** The encounter's loot container (hidden from players until handed out). */
+  loot: ContainerTree | null;
+}
+
+export type DifficultyRating = 'none' | 'low' | 'moderate' | 'high' | 'over';
+/** SRD 5.2.1 › Gameplay Toolbox › Combat Encounter Difficulty, computed by the back end. */
+export interface EncounterDifficulty {
+  characters: number; levels: number[]; budgets: Record<'low' | 'moderate' | 'high', number>;
+  enemy_xp: number; rating: DifficultyRating; unknown_xp: number; allies: number; source: string;
+}
+export interface PlannedCreature {
+  statblock_key: string; count: number; side: Side; name: string; cr: string; type: string; xp: number | null;
+}
+export interface EncounterSideIn { creature_ids: number[]; statblocks: { statblock_key: string; count: number }[] }
+export interface EncounterRosterIn { friendly: EncounterSideIn; enemy: EncounterSideIn }
+export interface DifficultyPreview extends EncounterDifficulty {
+  plan: PlannedCreature[]; creature_xp: Record<string, number | null>;
 }
 
 export interface EncounterEvent { id: number; created_at: string; round: number; text: string }

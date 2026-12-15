@@ -25,7 +25,7 @@ type Section = NavItem & { sub: NavItem[] };
 /**
  * Navigation. Every section is in the horizontal menu across the top; the pages inside a section are tabs under it.
  * The vertical menu (the Menu button on phones) holds your account, the campaign and its add-ons.
- *   DM view:     [campaign title] (Home) · Vault (Items, Lore documents, NPCs) · Notes (DM notes, Player notes,
+ *   DM view:     [campaign title] (Home) · Vault (Items, Lore documents, NPCs, Encounters) · Notes (DM notes, Player notes,
  *                Library bookmarks) · Party (Overview, each character, Party inventory) · Location (Info, NPCs,
  *                Points of interest, Map) · Library. Combat is in the vertical menu.
  *   Player view: Player (Character sheet, All items, Shared items, Personal items) · Location
@@ -68,6 +68,7 @@ function useSections(): Section[] {
       section(b, mine?.name ?? 'Home', 'book', path === b),
       section(`${b}/vault`, 'Vault', 'vault', under(`${b}/vault`), [
         page(`${b}/vault`, 'Items'), page(`${b}/vault/lore`, 'Lore documents'), { ...page(`${b}/vault/npcs`, 'NPCs'), active: under(`${b}/vault/npcs`) },
+        page(`${b}/vault/encounters`, 'Encounters'),
       ]),
       section(`${b}/notes`, 'Notes', 'edit', under(`${b}/notes`), [
         page(`${b}/notes`, 'DM notes'), page(`${b}/notes/players`, 'Player notes'), page(`${b}/notes/bookmarks`, 'Library bookmarks'),

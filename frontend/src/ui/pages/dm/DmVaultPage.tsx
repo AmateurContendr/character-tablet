@@ -40,7 +40,7 @@ function useDestinations(cid: number) {
   return out;
 }
 
-function GiveTo({ cid, item }: { cid: number; item: Item }) {
+export function GiveTo({ cid, item, reason = 'Given from the Vault' }: { cid: number; item: Item; reason?: string }) {
   const to = useDestinations(cid);
   const m = useMutation();
   return (
@@ -49,7 +49,7 @@ function GiveTo({ cid, item }: { cid: number; item: Item }) {
         onChange={(e) => {
           const id = Number(e.target.value);
           const dest = to.find((d) => d.id === id);
-          if (dest) void m.run(() => post(`/api/items/${item.id}/move`, { to_container_id: id, quantity: item.quantity, reason: 'Given from the Vault' }));
+          if (dest) void m.run(() => post(`/api/items/${item.id}/move`, { to_container_id: id, quantity: item.quantity, reason }));
         }}>
         <option value="">Give to…</option>
         {to.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
