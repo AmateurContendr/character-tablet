@@ -91,7 +91,7 @@ used the app before user names existed is asked to pick one the next time they o
 
 ## Importing a campaign
 
-**Campaign Library → Import a campaign** creates a campaign from one JSON file: locations, players, NPCs, items and
+**Campaign Library → Create New Campaign → Import a campaign file** creates a campaign from one JSON file: locations, players, NPCs, items and
 a session log. You become its DM. The format is in `docs/campaign-import.md`. Imported characters start with
 default ability scores and level 1, so fill those in from the character editor.
 
@@ -107,7 +107,7 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
 ## Using it
 
 - **Side menu** › **Campaign**: the campaign you're in (its name opens **Campaign settings** for DMs) and the
-  **Campaign Library**, where you see every campaign, switch, create or import one. Sign out is in Account settings.
+  **Campaign Library**, where you see every campaign and switch between them; its **Create New Campaign** button (top right) opens the page to create or import one. Sign out is in Account settings.
 - **Which view you get comes from your sign-in.** A campaign can have several DMs (add them under Campaign settings, from the
   side menu). DMs get the **DM view**. Players only ever get the **Player view** of their own character. A DM
   can see exactly what one player sees: on the home page (Campaign Library), press **View as a player…**, pick the
@@ -155,7 +155,7 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
   points, unarmored AC and Speed follow the SRD for their class, species and background.
 - **Export and import**: Campaign settings › **Export campaign** downloads the whole campaign as one file.
   Account settings › **Export my data** downloads one ZIP with every campaign you run (maps included, as map
-  packs) and your characters; **Restore from an export ZIP** on the Campaign Library brings it all back. On the
+  packs) and your characters; **Restore from an export ZIP** on the Create New Campaign page brings it all back. On the
   Campaign Library, **New campaign** can start empty or **Import a campaign file** (an export, or a hand-written file:
   `docs/campaign-import.md`).
 - **Combat** (top menu): the **current encounter** (initiative, HP, conditions, a live log), planned encounters,

@@ -231,3 +231,9 @@
   no menu) has one small About & Legal link. `/about` and `/privacy` open without signing in.
 - CC-BY-4.0 allows attribution "in any reasonable manner"; a credits page in the app's own menu meets that, and the
   AGPL section 13 source offer is the same page.
+
+## Create New Campaign page (2026-12-15)
+
+- Starting, importing and restoring campaigns moved off the Campaign Library to its own page, `#/campaigns/new`,
+  opened by the "Create New Campaign" button at the top right of the Campaign Library (the user's choice). The button
+  stays top right on phones too (`PageHeader pinActions`), wrapping its label onto two lines.

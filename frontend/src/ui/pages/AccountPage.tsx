@@ -190,7 +190,7 @@ function ExportMyData() {
     <Section title="Export my data">
       <p className="text-sm">
         Download one ZIP with every campaign you run (notes, characters, NPCs, items, lore, and every map as a map pack with its
-        pins) and your characters in other people's campaigns. Restore it on the Campaign Library page of any Character Tablet.
+        pins) and your characters in other people's campaigns. Restore it from Create New Campaign on the Campaign Library of any Character Tablet.
       </p>
       <p className="mt-2 rounded-lg border border-rule bg-paper-2 p-2 text-sm font-semibold" role="note">
         Maps may contain copyrighted artwork. Keep exports for personal use.

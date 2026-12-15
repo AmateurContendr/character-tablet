@@ -642,7 +642,7 @@ function ExportSection({ campaign }: { campaign: Campaign }) {
     <Section title="Export campaign">
       <p className="text-sm text-ink-soft">
         Download this campaign as one file: notes, locations, characters (with their coins), NPCs, items, custom currencies
-        and the party fund. Import it again from the Campaign Library, here or on another server. Not included: the ledger and
+        and the party fund. Import it again from Campaign Library → Create New Campaign, here or on another server. Not included: the ledger and
         loot log, maps, encounters, people's access, and players' notes on NPCs. To take maps too, use <em>Export my data</em> in
         Account settings, or download a map's own map pack from the Map page.
       </p>

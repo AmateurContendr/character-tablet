@@ -234,6 +234,7 @@ test('DM notes: the Player notes tab shows every player', async ({ page }) => {
 test('side menu: the current campaign opens its settings, and the Campaign Library lists every campaign', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/');
+  await page.getByRole('link', { name: 'Create New Campaign' }).click();
   // Original placeholder campaign written for this test.
   const file = {
     campaign: { name: 'E2E Lantern Town', description: 'Imported in a test.' },

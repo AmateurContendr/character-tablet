@@ -4,6 +4,7 @@ import { Shell } from './layout/Shell';
 import CampaignsPage from './pages/CampaignsPage';
 import { AuthProvider } from './auth';
 
+const NewCampaignPage = lazy(() => import('./pages/NewCampaignPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -31,6 +32,7 @@ const router = createHashRouter([
     element: <Shell />,
     children: [
       { index: true, element: <CampaignsPage /> },
+      { path: 'campaigns/new', element: <NewCampaignPage /> },
       { path: 'about', element: <AboutPage /> },
       { path: 'legal', element: <AboutPage /> },
       { path: 'privacy', element: <PrivacyPage /> },

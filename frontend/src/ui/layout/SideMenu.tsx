@@ -28,7 +28,7 @@ function MenuLink({ to, icon, label, sub, wide, tone, active, onGo }: {
 
 /**
  * The vertical menu: the campaign you're in (its name opens Campaign settings for a DM, your character
- * for a player), Scrying for a DM (see what a player sees), the Campaign Library (every campaign: open, create or import one), Account settings,
+ * for a player), Scrying for a DM (see what a player sees), the Campaign Library (every campaign; its Create New Campaign button opens the create/import page), Account settings,
  * and, at the very bottom, About & Legal (SRD attribution, licenses, the AGPL source-code link) and Privacy. There is no page footer.
  */
 export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?: Tone; onGo?: () => void }) {

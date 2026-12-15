@@ -29,6 +29,23 @@ test('campaign list shows the sample campaign; SRD attribution and source link a
   expect(errors).toEqual([]);
 });
 
+test('Create New Campaign: the button on the Campaign Library opens its own page, which starts an empty campaign', async ({ page }) => {
+  await signIn(page);
+  // The form lives on its own page now, not on the Campaign Library.
+  await expect(page.getByLabel('Start an empty campaign named')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Create New Campaign' }).click();
+  await expect(page).toHaveURL(/#\/campaigns\/new$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Create New Campaign' })).toBeVisible();
+  await expect(page.getByLabel('Import a campaign file')).toBeAttached();
+  await expect(page.getByText('Restore from an export ZIP', { exact: true })).toBeVisible();
+  const name = `Empty test campaign ${test.info().project.name}`;
+  await page.getByLabel('Start an empty campaign named').fill(name);
+  await page.getByRole('button', { name: 'Create campaign' }).click();
+  await expect(page).toHaveURL(/#\/c\/\d+\/dm$/);
+  const cid = Number(/#\/c\/(\d+)\/dm/.exec(page.url())![1]);
+  await apiCall(page, 'DELETE', `/api/campaigns/${cid}`);
+});
+
 test('DM view: horizontal menu, NPC table with filters, map pin panel, and creating an NPC', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/c/1/dm');
@@ -114,6 +131,7 @@ test('DM view: add a premade character, then export the campaign and import the 
 
   data.campaign.name = `Exported copy ${test.info().project.name}`;
   await page.goto('/#/');
+  await page.getByRole('link', { name: 'Create New Campaign' }).click();
   await page.getByLabel('Import a campaign file').setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
   await expect(page).toHaveURL(/#\/c\/\d+\/dm$/);
   const cid = Number(/#\/c\/(\d+)\/dm/.exec(page.url())![1]);

@@ -1,6 +1,6 @@
 # Campaign import format
 
-**Campaign Library → New campaign → Import a campaign file** loads a whole campaign from one JSON file. Whoever imports it becomes its
+**Campaign Library → Create New Campaign → Import a campaign file** loads a whole campaign from one JSON file. Whoever imports it becomes its
 DM. The campaign stays private on the server that runs the app. Nothing in the file is checked against the SRD
 or added to it.
 
