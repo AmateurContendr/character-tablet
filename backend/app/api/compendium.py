@@ -88,9 +88,7 @@ def get_potion(key: str):
 
 
 @router.get("/items")
-def list_items(
-    q: str = "", kind: str = "", category: str = "", rarity: str = "", source: str = "", food: bool = False
-):
+def list_items(q: str = "", kind: str = "", category: str = "", rarity: str = "", source: str = "", food: bool = False):
     """Every item: mundane equipment, wondrous items and other magic items (filter with kind; food=true for Food)."""
     return compendium.search_items(q, kind, category, rarity, source, food)
 
