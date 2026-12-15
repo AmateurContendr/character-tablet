@@ -47,6 +47,7 @@ test('lore documents, note sharing and notifications on the profile picture', as
   await player.getByRole('button', { name: /^Profile and notifications/ }).click();
   const log = player.getByRole('region', { name: 'Profile and notifications' });
   await expect(log).toContainText(/User ID #\d+/);
+  await expect(log.getByRole('link', { name: /About & Legal/ })).toHaveCount(0); // only in the vertical menu
   await log.getByRole('button', { name: new RegExp(`^The DM shared a lore document with you: ${title}`) }).click();
   await expect(player.getByRole('article', { name: title })).toContainText('Reward for the river thief.');
   // Notification History keeps it (read now), with its date.

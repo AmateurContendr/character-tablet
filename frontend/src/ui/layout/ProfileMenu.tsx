@@ -97,9 +97,6 @@ export function ProfileMenu() {
             <Link to="/account" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 hover:bg-paper-2">
               <Icon name="cog" size={18} /> Account settings
             </Link>
-            <Link to="/about" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 hover:bg-paper-2">
-              <Icon name="info" size={18} /> About &amp; Legal
-            </Link>
           </div>
         </div>
       )}
