@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiCall, DM_EMAIL, signIn, signOut } from './helpers';
+import { apiCall, DM_EMAIL, openSideMenu, signIn, signOut } from './helpers';
 
 test('signed-out visitors get the sign-in form, and the link signs them in', async ({ page }) => {
   await page.goto('/#/c/1/dm');
@@ -210,7 +210,7 @@ test('DM notes: the Player notes tab shows every player', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Brisa Tamsworth' })).toBeVisible();
 });
 
-test('campaign menu: import a campaign, see it as current, and switch back', async ({ page }) => {
+test('side menu: the current campaign opens its settings, and the Campaign Library lists every campaign', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/');
   // Original placeholder campaign written for this test.
@@ -226,17 +226,23 @@ test('campaign menu: import a campaign, see it as current, and switch back', asy
   });
   await expect(page).toHaveURL(/#\/c\/\d+\/dm$/);
   const cid = Number(/#\/c\/(\d+)\/dm/.exec(page.url())![1]);
-  const menu = page.getByRole('button', { name: /Campaign:/ });
-  await expect(menu).toContainText('E2E Lantern Town');
   await expect(page.getByRole('banner').getByText('DM view', { exact: true })).toBeVisible();
 
-  // On pages outside a campaign you stay "in" the last one.
+  // On pages outside a campaign you stay "in" the last one; its name opens Campaign settings.
   await page.goto('/#/compendium');
-  await expect(menu).toContainText('E2E Lantern Town');
+  let menu = await openSideMenu(page);
+  const campaign = menu.getByRole('navigation', { name: 'Campaign' });
+  await campaign.getByRole('link', { name: /E2E Lantern Town/ }).click();
+  await expect(page).toHaveURL(new RegExp(`#/c/${cid}/dm/settings$`));
+  await expect(page.getByRole('heading', { level: 1, name: 'Campaign settings' })).toBeVisible();
 
-  await menu.click();
-  await page.getByRole('link', { name: /The Gullwater Reach/ }).click();
+  menu = await openSideMenu(page);
+  await menu.getByRole('link', { name: /Campaign Library/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Campaign Library' })).toBeVisible();
+  await page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'The Gullwater Reach' }) })
+    .getByRole('link', { name: 'Open DM view' }).click();
   await expect(page).toHaveURL(/#\/c\/1\/dm$/);
-  await expect(menu).not.toContainText('E2E Lantern Town');
+  menu = await openSideMenu(page);
+  await expect(menu.getByRole('navigation', { name: 'Campaign' })).not.toContainText('E2E Lantern Town');
   await apiCall(page, 'DELETE', `/api/campaigns/${cid}`);
 });

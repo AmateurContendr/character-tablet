@@ -5,3 +5,11 @@ playwright-report
 test-results
 *.local
 .DS_Store
+# Map packs and exports are the user's private data (they may hold copyrighted artwork): never commit them.
+*.mappack
+*.mappack.zip
+*map-pack*.zip
+*-map-pack/
+character-tablet-export-*.zip
+uploads/
+backend/var/

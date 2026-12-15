@@ -144,3 +144,21 @@
   Backgrounds are CSS gradients with a fixed text color each, checked for AA against every color in the texture.
 - **Shared notes are live**: sharing gives the chosen players read access to your Notes text as it is now and as
   you change it, not a copy. Backstory stays private to you and the DM.
+- **Map packs are user data** (owner's spec): stored per campaign in the uploads folder (`backend/var/uploads/
+  campaign_<id>/`), never in the source tree or bundle. The schema stayed additive: `maps` gained `images` (JSON by
+  key), `pack_id`, `revealed`, `is_default`; `pins` gained `type`, `confidence`, `marker_id`, `revealed`. NULL
+  visibility means "visible", so maps and pins made before this keep showing to players; new maps start hidden.
+- **ZIPs are read defensively**: every entry name is checked (no `..`, absolute paths, drive letters,
+  backslashes), sizes are checked in the header and again while reading, a high compression ratio is refused, and
+  only the files the manifest names are read. Images are sniffed from their bytes and measured from their headers
+  (no image library needed).
+- **Image addresses are fetched on the server** so the map is stored and works offline (no hotlinking): http(s)
+  only, the host must resolve to public addresses only, the connection goes to the checked address (no DNS
+  rebinding), redirects are re-checked, size and time are capped.
+- **Pins keep their screen size when zooming**; their positions follow the zoom. Pins are positioned from
+  fractions of the image, so they line up on every image of a map.
+- **"Default map"**: a campaign can mark one map as the default (opens first). The only map the app ships is the
+  original Gullwater Reach drawing, offered as "Use the sample map"; no third-party map is bundled.
+- **Campaign moved to the side menu** (owner's request): the header dropdown is gone; the side menu (Menu sheet on
+  phones) has the campaign's name (Campaign settings for a DM, the character for a player) and the Campaign
+  Library, which is the renamed "All campaigns" page.

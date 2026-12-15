@@ -91,7 +91,7 @@ used the app before user names existed is asked to pick one the next time they o
 
 ## Importing a campaign
 
-**All campaigns → Import a campaign** creates a campaign from one JSON file: locations, players, NPCs, items and
+**Campaign Library → Import a campaign** creates a campaign from one JSON file: locations, players, NPCs, items and
 a session log. You become its DM. The format is in `docs/campaign-import.md`. Imported characters start with
 default ability scores and level 1, so fill those in from the character editor.
 
@@ -106,12 +106,11 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
 
 ## Using it
 
-- **Campaign menu** (top right): shows the campaign you're in and switches to another. **All campaigns** in that
-  menu is where you create or import a campaign; it also has **Campaign settings** (DMs), Account settings and
-  Sign out.
-- **Which view you get comes from your sign-in.** A campaign can have several DMs (add them under Campaign settings, in the
-  campaign menu). DMs get the **DM view**. Players only ever get the **Player view** of their own character. A DM
-  can see exactly what one player sees: on the home page (All campaigns), press **View as a player…**, pick the
+- **Side menu** › **Campaign**: the campaign you're in (its name opens **Campaign settings** for DMs) and the
+  **Campaign Library**, where you see every campaign, switch, create or import one. Sign out is in Account settings.
+- **Which view you get comes from your sign-in.** A campaign can have several DMs (add them under Campaign settings, from the
+  side menu). DMs get the **DM view**. Players only ever get the **Player view** of their own character. A DM
+  can see exactly what one player sees: on the home page (Campaign Library), press **View as a player…**, pick the
   player and press **Open player view**. **Back to DM view** in the header returns.
 - **View badge** (top left of the header): **DM view** or **Player view**, always visible.
 - **Top menu** (across the full width of the page; scrolls sideways on phones):
@@ -154,10 +153,18 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
 - **Premade characters** (Party › **Add a premade character**): 36 original level-1 characters, three per SRD class,
   with light nods to public-domain stories and internet culture. Scores use the SRD Standard Array; skills, hit
   points, unarmored AC and Speed follow the SRD for their class, species and background.
-- **Export and import**: Campaign settings › **Export campaign** downloads the whole campaign as one file. On All
-  campaigns, **New campaign** can start empty or **Import a campaign file** (an export, or a hand-written file:
+- **Export and import**: Campaign settings › **Export campaign** downloads the whole campaign as one file.
+  Account settings › **Export my data** downloads one ZIP with every campaign you run (maps included, as map
+  packs) and your characters; **Restore from an export ZIP** on the Campaign Library brings it all back. On the
+  Campaign Library, **New campaign** can start empty or **Import a campaign file** (an export, or a hand-written file:
   `docs/campaign-import.md`).
-- **Map**: upload an image, drop pins, select a pin for location details, items and NPCs there, sub-maps.
+- **Map**: **Add map** takes a map pack (`.zip`, format below), a single image, an image address, or the
+  original sample map. Pan and zoom (drag, pinch, wheel, buttons), pins drawn by type (home, shop, inn, tavern,
+  shrine, farm, civic, landmark, exit), labels on or off, switch between a map's images. Add, move, rename and
+  delete pins; choose whether players see each map and each pin (new maps start hidden). Map settings ›
+  **Download map pack** exports one map. Map images are cached for offline use (cleared on sign-out).
+- **Side menu** (Menu button on phones): signed-in user, the current campaign (opens Campaign settings), the
+  **Campaign Library** (every campaign), Account settings.
 - **Player · Character**: full sheet, wallet with transaction history, inventory, personal notes on NPCs met.
   Players never receive DM secrets: those fields are left out on the server, not hidden in the browser.
 
@@ -171,6 +178,8 @@ All routes are under `/api`; interactive docs at `/docs`.
 | Combat | `POST /creatures/{id}/damage · heal · temp-hp · conditions · concentration`, `POST /players/{id}/slots · pact-slots · long-rest`, `POST /encounters/{id}/start · next · prev · end` |
 | Money | `POST /campaigns/{id}/money/transfer · exchange · split · trade`, `POST /items/{id}/move`, `GET /campaigns/{id}/convert`, `GET /campaigns/{id}/holders/{ref}` |
 | NPC generator | `GET /npcgen/options`, `POST /npcgen/generate · reroll`, `POST /campaigns/{id}/npcgen/save` |
+| Maps | `POST /campaigns/{cid}/maps/import` (multipart `file` = map pack ZIP or image, or `url`), `POST /campaigns/{cid}/maps/sample`, `GET /maps/{id}/image?key=`, `POST /maps/{id}/image?key=`, `DELETE /maps/{id}/images/{key}`, `GET /maps/{id}/pack` |
+| Your data | `GET /account/export` (ZIP), `POST /account/import` |
 | Player notes (DM) | `GET /campaigns/{cid}/player-notes` |
 | Lore | `GET·POST /campaigns/{cid}/lore`, `PATCH·DELETE /campaigns/{cid}/lore/{lid}`, `PUT /campaigns/{cid}/lore/{lid}/share`; player: `/campaigns/{cid}/as-player/{pid}/lore` |
 | Note sharing | `GET·PUT /campaigns/{cid}/as-player/{pid}/notes/sharing`, `GET …/notes/shared-with-me` |
@@ -204,3 +213,27 @@ Creative Commons Attribution 4.0 International License available at
 https://creativecommons.org/licenses/by/4.0/legalcode.
 
 See `PLAN.md`, `DECISIONS.md`, `KNOWN_LIMITATIONS.md` and `CREDITS.md`.
+
+## Map packs (`map-pack/1`)
+
+A map pack is a ZIP with `manifest.json`, the images it names, and optionally a `README.txt` (ignored):
+
+```json
+{
+  "schema": "map-pack/1", "id": "thistle-vale", "name": "Thistle Vale", "aspectRatio": 2.0,
+  "images": { "base": { "file": "vale.png", "width": 1600, "height": 800, "role": "unlabeled" },
+              "labeled": { "file": "vale-labeled.png", "width": 800, "height": 400, "role": "labeled" } },
+  "markers": [ { "id": "mill", "label": "Old Pennyroyal Mill", "type": "farm", "x": 0.25, "y": 0.5, "confidence": "high" } ]
+}
+```
+
+`base` is the image shown first. Marker `x`/`y` are fractions (0 to 1) of the image width and height from the top
+left, so they fit every image in the pack. `type` is one of home, shop, inn, tavern, shrine, farm, civic,
+landmark, exit; `confidence` (high/medium/low) is informational. Exports add `revealed`, `isDefault` and
+`location` (a location name) so a re-import restores visibility and links. Limits: 80 MB per ZIP, 25 MB and
+20,000 px per image, 8 images and 2,000 markers per pack; entry names with `..`, absolute paths, drive letters or
+backslashes are refused.
+
+**Maps are your own data, not app content.** The app ships no third-party maps, only an original placeholder
+sample. Map packs and exports may contain copyrighted artwork: keep them for personal use, and never commit them
+(`.gitignore` covers `*.mappack`, `*map-pack*.zip`, exports and the uploads folder).

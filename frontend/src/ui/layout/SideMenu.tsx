@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { BottomSheet } from '@/ui/components/BottomSheet';
+import { Icon, type IconName } from '@/ui/components/Icon';
+import { useAuth } from '@/ui/auth';
+import { useCurrentCampaign } from './CampaignMenu';
+
+type Tone = 'chrome' | 'card';
+
+function MenuLink({ to, icon, label, sub, wide, tone, active, onGo }: {
+  to: string; icon: IconName; label: string; sub?: string; wide: boolean; tone: Tone; active: boolean; onGo?: () => void;
+}) {
+  const idle = tone === 'chrome' ? 'hover:bg-chrome-2' : 'hover:bg-paper-2';
+  return (
+    <Link to={to} onClick={onGo} aria-current={active ? 'page' : undefined} aria-label={wide ? undefined : label} title={label}
+      className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-1 font-semibold ${active ? 'bg-accent text-accent-ink' : idle}`}>
+      <Icon name={icon} />
+      {wide && (
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate">{label}</span>
+          {sub && <span className={`text-sm font-normal ${active ? '' : tone === 'chrome' ? 'text-chrome-soft' : 'text-ink-soft'}`}>{sub}</span>}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/**
+ * The vertical menu: who you are, the campaign you're in (its name opens Campaign settings for a DM, your character
+ * for a player) and the Campaign Library (every campaign: open, create or import one), and Account settings.
+ */
+export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?: Tone; onGo?: () => void }) {
+  const { me } = useAuth();
+  const { mine } = useCurrentCampaign();
+  const path = useLocation().pathname;
+  if (!me) return null;
+  const soft = tone === 'chrome' ? 'text-chrome-soft' : 'text-ink-soft';
+  const campaignTo = mine ? (mine.role === 'dm' ? `/c/${mine.id}/dm/settings` : `/c/${mine.id}/p/${mine.player_id}/sheet`) : null;
+  return (
+    <>
+      {wide && (
+        <p className={`truncate px-3 pt-2 text-sm ${soft}`} title={me.email}>
+          Signed in as <strong className={tone === 'chrome' ? 'text-chrome-ink' : 'text-ink'}>{me.username ?? me.email}</strong>
+        </p>
+      )}
+      <nav aria-label="Campaign" className="mt-2 flex flex-col gap-1">
+        {wide && <h2 className={`px-3 text-sm font-bold uppercase tracking-wide ${soft}`}>Campaign</h2>}
+        {mine && campaignTo && (
+          <MenuLink to={campaignTo} icon="book" label={mine.name} wide={wide} tone={tone} onGo={onGo} active={path === campaignTo}
+            sub={mine.role === 'dm' ? 'Campaign settings' : `Playing ${mine.player_name ?? 'a character'}`} />
+        )}
+        <MenuLink to="/" icon="library" label="Campaign Library" sub="All your campaigns" wide={wide} tone={tone} onGo={onGo} active={path === '/'} />
+      </nav>
+      <div className={`mt-2 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
+        <MenuLink to="/account" icon="cog" label="Account settings" wide={wide} tone={tone} onGo={onGo} active={path === '/account'} />
+      </div>
+    </>
+  );
+}
+
+/** On phones the vertical menu opens from a Menu button in the header. */
+export function PhoneMenu() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="md:hidden">
+      <button type="button" className="btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <Icon name="menu" size={20} /> Menu
+      </button>
+      <BottomSheet open={open} onClose={() => setOpen(false)} title="Menu">
+        <SideMenu wide tone="card" onGo={() => setOpen(false)} />
+      </BottomSheet>
+    </div>
+  );
+}

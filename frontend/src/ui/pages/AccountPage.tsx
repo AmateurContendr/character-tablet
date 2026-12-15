@@ -6,6 +6,7 @@ import { ErrorText, Section } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useAuth } from '@/ui/auth';
 import { Icon } from '@/ui/components/Icon';
+import { API_BASE } from '@/config';
 import { PALETTES, setMode, setPalette, useTheme } from '@/ui/theme';
 
 /** Your account: user name, email (changed by confirming a link sent to the new address), and campaign recovery. */
@@ -22,6 +23,7 @@ export default function AccountPage() {
       <UsernameSection current={me.username ?? ''} onDone={refresh} />
       <EmailSection current={me.email} />
       <AppearanceSection />
+      <ExportMyData />
       <RecoverSection onDone={refresh} />
       <Section title="Sign out">
         <button type="button" className="btn" onClick={() => void signOut()}><Icon name="back" size={18} /> Sign out</button>
@@ -136,6 +138,37 @@ function AppearanceSection() {
         </div>
       </fieldset>
       <p className="mt-2 text-sm text-ink-soft">Saved on this device. Every theme works in light and dark mode.</p>
+    </Section>
+  );
+}
+
+/** "Export my data": one ZIP with your campaigns (maps included, as map packs) and your characters. */
+function ExportMyData() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return (
+    <Section title="Export my data">
+      <p className="text-sm">
+        Download one ZIP with every campaign you run (notes, characters, NPCs, items, lore, and every map as a map pack with its
+        pins) and your characters in other people's campaigns. Restore it on the Campaign Library page of any Character Tablet.
+      </p>
+      <p className="mt-2 rounded-lg border border-rule bg-paper-2 p-2 text-sm font-semibold" role="note">
+        Maps may contain copyrighted artwork. Keep exports for personal use.
+      </p>
+      <button type="button" className="btn mt-2" disabled={busy} onClick={async () => {
+        setBusy(true); setError('');
+        try {
+          const r = await fetch(`${API_BASE}/api/account/export`, { credentials: 'same-origin' });
+          if (!r.ok) throw new Error(`The export failed (${r.status}).`);
+          const name = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') ?? '')?.[1] ?? 'character-tablet-export.zip';
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(await r.blob());
+          a.download = name;
+          a.click();
+          URL.revokeObjectURL(a.href);
+        } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+      }}><Icon name="download" size={18} /> {busy ? 'Preparing…' : 'Export my data'}</button>
+      <ErrorText>{error}</ErrorText>
     </Section>
   );
 }

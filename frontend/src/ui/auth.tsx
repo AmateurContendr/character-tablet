@@ -11,6 +11,9 @@ interface AuthState {
   isAnyDm: boolean;
 }
 
+/** The PWA cache for map images (see vite.config.ts). */
+export const MAP_IMAGE_CACHE = 'map-images';
+
 const Ctx = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -26,6 +29,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => onSignedOut(() => setMe(null)), []);
   const signOut = useCallback(async () => {
     await post('/api/auth/logout').catch(() => undefined);
+    // Map images kept for offline use are the user's own data: don't leave them on a shared device.
+    if (typeof caches !== 'undefined') await caches.delete(MAP_IMAGE_CACHE).catch(() => undefined);
     setMe(null);
     invalidate();
   }, []);

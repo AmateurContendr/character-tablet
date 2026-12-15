@@ -156,6 +156,20 @@ export function ContainerView({ c, currencies, depth = 0, onItem }: { c: Contain
 }
 
 /** A button that opens a file picker for a .json file, parses it, and hands the data on. Bad JSON is reported. */
+/** A button that picks one file (the input itself is labelled for screen readers and tests). */
+export function FileButton({ label, accept, onFile, disabled, className = 'btn', children }: {
+  label: string; accept: string; onFile: (file: File) => unknown; disabled?: boolean; className?: string; children?: ReactNode;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" className={className} disabled={disabled} onClick={() => input.current?.click()}>{children ?? label}</button>
+      <input ref={input} type="file" accept={accept} className="sr-only" tabIndex={-1} aria-label={label}
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void onFile(f); }} />
+    </>
+  );
+}
+
 export function JsonFileButton({ label, onData, disabled, className = 'btn' }: {
   label: string; onData: (data: unknown, fileName: string) => void | Promise<void>; disabled?: boolean; className?: string;
 }) {

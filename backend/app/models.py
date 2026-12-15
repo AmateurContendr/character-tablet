@@ -83,6 +83,14 @@ class Map(Base):
     image_filename: Mapped[str | None] = mapped_column(String(200), nullable=True)
     image_width: Mapped[int | None] = mapped_column(Integer, nullable=True)
     image_height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Every image of the map ("map-pack/1"): {key: {file, width, height, role}}. The key "base" is the default
+    # image; NULL on maps made before map packs, whose only image is image_filename.
+    images: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    pack_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Whether players can see the map. NULL (maps made before this setting) means visible.
+    revealed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # The map that opens first in the campaign.
+    is_default: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     pins: Mapped[list[Pin]] = relationship(back_populates="map", cascade="all, delete-orphan")
 
 
@@ -96,6 +104,12 @@ class Pin(Base):
     y: Mapped[float] = mapped_column(Float)
     label: Mapped[str] = mapped_column(String(200), default="")
     location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="CASCADE"), nullable=True)
+    # Map-pack marker fields. type picks the pin icon (NULL = landmark); confidence is informational.
+    type: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    confidence: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    marker_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Whether players can see the pin (if they can see the map). NULL means visible.
+    revealed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     map: Mapped[Map] = relationship(back_populates="pins")
 
 

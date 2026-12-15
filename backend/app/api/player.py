@@ -94,22 +94,43 @@ def my_combat(cid: int, pid: int, db: Session = DB):
     }
 
 
+def _player_can_see_map(db: Session, m: Map) -> bool:
+    """A map the DM has shown to players, and not the sub-map of a location they don't know about."""
+    if m.revealed is False:
+        return False
+    if m.location_id:
+        loc = db.get(Location, m.location_id)
+        if loc and not loc.revealed:
+            return False
+    return True
+
+
 @router.get("/maps")
 def maps(cid: int, pid: int, db: Session = DB):
     me(db, cid, pid)
     out = []
-    for m in db.scalars(select(Map).where(Map.campaign_id == cid)):
-        if m.location_id:
-            loc = db.get(Location, m.location_id)
-            if loc and not loc.revealed:
-                continue
-        d = views.map_out(db, m, for_player=True)
-        if d["image_url"]:
-            d["image_url"] = f"/api/campaigns/{cid}/as-player/{pid}/maps/{m.id}/image"
-        d["pins"] = [
-            {k: pin[k] for k in ("id", "x", "y", "label", "location_id", "location_name")} for pin in d["pins"]
-        ]
-        out.append(d)
+    rows = db.scalars(select(Map).where(Map.campaign_id == cid).order_by(Map.is_default.desc(), Map.id))
+    for m in rows:
+        if not _player_can_see_map(db, m):
+            continue
+        d = views.map_out(db, m, for_player=True, base_url=f"/api/campaigns/{cid}/as-player/{pid}/maps/{m.id}/image")
+        # Whitelisted fields only (no pack ids, file names or hidden pins).
+        out.append(
+            {
+                "id": m.id,
+                "name": m.name,
+                "location_id": m.location_id,
+                "is_default": d["is_default"],
+                "image_url": d["image_url"],
+                "image_width": m.image_width,
+                "image_height": m.image_height,
+                "images": d["images"],
+                "pins": [
+                    {k: pin[k] for k in ("id", "x", "y", "label", "type", "location_id", "location_name")}
+                    for pin in d["pins"]
+                ],
+            }
+        )
     return out
 
 
@@ -201,17 +222,13 @@ def pact(cid: int, pid: int, body: S.PactSlotChange, db: Session = DB):
 
 
 @router.get("/maps/{mid}/image")
-def map_image(cid: int, pid: int, mid: int, db: Session = DB):
-    """A map image the player may see: a campaign map that isn't the sub-map of an unrevealed location."""
+def map_image(cid: int, pid: int, mid: int, key: str = "base", db: Session = DB):
+    """An image of a map the player may see."""
     me(db, cid, pid)
     m = db.get(Map, mid)
-    if m is None or m.campaign_id != cid:
+    if m is None or m.campaign_id != cid or not _player_can_see_map(db, m):
         raise HTTPException(404, "Not found")
-    if m.location_id:
-        loc = db.get(Location, m.location_id)
-        if loc and not loc.revealed:
-            raise HTTPException(404, "Not found")
-    return dm.map_image(m.id, db)
+    return dm.serve_map_image(m, key)
 
 
 # ---- Sharing notes with other players, and lore documents shared by the DM ----

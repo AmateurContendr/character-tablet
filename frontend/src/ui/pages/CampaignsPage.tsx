@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { post, useMutation, useQuery } from '@/api/client';
+import { api, post, useMutation, useQuery } from '@/api/client';
 import type { Campaign, Player } from '@/api/types';
 import { APP_NAME } from '@/config';
 import { PageHeader } from '@/ui/components/PageHeader';
-import { ErrorText, JsonFileButton, Loading } from '@/ui/components/common';
+import { ErrorText, FileButton, JsonFileButton, Loading } from '@/ui/components/common';
 import { useAuth } from '@/ui/auth';
 
 function CampaignCard({ c }: { c: Campaign }) {
@@ -55,7 +55,7 @@ export default function CampaignsPage() {
   const { refresh, me, signOut } = useAuth();
   return (
     <div className="space-y-4">
-      <PageHeader title="All campaigns" subtitle={`${APP_NAME}: campaign manager for the DM and players. Works with the 2024 SRD rules.`} />
+      <PageHeader title="Campaign Library" subtitle={`${APP_NAME}: campaign manager for the DM and players. Works with the 2024 SRD rules.`} />
       {me && (
         <div className="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm md:hidden">
           <span className="min-w-0 truncate">Signed in as <strong>{me.username ?? me.email}</strong></span>
@@ -90,6 +90,18 @@ export default function CampaignsPage() {
           </p>
           <JsonFileButton label="Import a campaign file" disabled={m.busy} onData={(json) =>
             void m.run(() => post<Campaign>('/api/campaigns/import', json)).then(async (c) => { if (c) { await refresh(); nav(`/c/${c.id}/dm`); } })} />
+        </div>
+        <div className="border-t border-rule pt-3">
+          <p className="mb-2 text-sm">
+            <strong>Restore an export:</strong> the ZIP made by <em>Export my data</em> in Account settings brings back every
+            campaign in it, with its maps and pins, and your characters. Maps may contain copyrighted artwork: keep exports for personal use.
+          </p>
+          <FileButton label="Restore from an export ZIP" accept=".zip,application/zip" disabled={m.busy} onFile={(f) =>
+            void m.run(async () => {
+              const fd = new FormData();
+              fd.append('file', f);
+              return api<Campaign[]>('/api/account/import', { method: 'POST', body: fd });
+            }).then(async (made) => { if (made?.length) { await refresh(); nav(made.length === 1 ? `/c/${made[0]!.id}/dm` : '/'); } })} />
         </div>
       </section>
       <p className="text-sm text-ink-soft">Locked out of a campaign you ran? <Link className="underline" to="/account">Use its DM recovery key</Link> in Account settings.</p>

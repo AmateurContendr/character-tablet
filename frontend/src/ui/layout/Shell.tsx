@@ -8,7 +8,8 @@ import { Footer } from './Footer';
 import { UpdatePrompt } from '@/ui/components/UpdatePrompt';
 import { useRole } from '@/ui/role';
 import { useAuth } from '@/ui/auth';
-import { CampaignMenu, useCurrentCampaign, ViewBadge } from './CampaignMenu';
+import { useCurrentCampaign, ViewBadge } from './CampaignMenu';
+import { PhoneMenu, SideMenu } from './SideMenu';
 import { NotificationBell } from './NotificationBell';
 
 const LoginPage = lazy(() => import('@/ui/pages/LoginPage'));
@@ -23,9 +24,10 @@ type Section = NavItem & { sub: NavItem[] };
 
 /**
  * Navigation. Every section is in the horizontal menu across the top; the pages inside a section (Party › each
- * character, Current Location › NPCs and so on) are tabs under it. The vertical menu only holds your account.
+ * character, Current Location › NPCs and so on) are tabs under it. The vertical menu (the Menu button on phones)
+ * holds your account and the campaign: its name (to its settings) and the Campaign Library.
  *   DM view:     Notes · Party (Overview, Party inventory, each character) · Current Location (Overview, NPCs,
- *                Points of interest) · Map · Compendium. Campaign settings are in the campaign menu.
+ *                Points of interest) · Map · Compendium.
  *   Player view: Notes · Character sheet · Inventory (All items, Shared items, Personal items) · Current Location
  *                (Overview, NPCs, Points of interest) · Map · Compendium.
  * Which one you get comes from your sign-in: DMs get the DM view (and can open any player's view from the home page);
@@ -107,7 +109,6 @@ export function Shell() {
 
   const signedIn = !!me && !signedOut;
   const open = sections.find((s) => s.active && s.sub.length > 0);
-  const onAccount = loc.pathname === '/account';
 
   return (
     <div className="min-h-dvh">
@@ -117,7 +118,7 @@ export function Shell() {
           <header className="flex min-h-[52px] flex-wrap items-center gap-2 bg-chrome px-3 py-2 text-chrome-ink md:h-[52px] md:flex-nowrap md:px-4">
             <span className={`font-display text-lg font-bold ${current.inCampaignPage ? 'hidden md:inline' : ''}`}>{APP_NAME}</span>
             <ViewBadge />
-            <div className="ml-auto flex shrink-0 items-center gap-2"><NotificationBell /><CampaignMenu /></div>
+            <div className="ml-auto flex shrink-0 items-center gap-2"><NotificationBell /><PhoneMenu /></div>
           </header>
           <nav aria-label="Sections" className="flex h-[48px] gap-1 overflow-x-auto border-b border-rule bg-card px-2 md:px-4">
             {sections.map((n) => (
@@ -137,15 +138,7 @@ export function Shell() {
               <Icon name="back" className={sideOpen ? '' : 'rotate-180'} />
               {sideOpen && <span>Collapse</span>}
             </button>
-            {sideOpen && (
-              <p className="truncate px-3 pt-2 text-sm text-chrome-soft" title={me.email}>
-                Signed in as <strong className="text-chrome-ink">{me.username ?? me.email}</strong>
-              </p>
-            )}
-            <Link to="/account" aria-current={onAccount ? 'page' : undefined} aria-label={sideOpen ? undefined : 'Account settings'} title="Account settings"
-              className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3 font-semibold ${onAccount ? 'bg-accent text-accent-ink' : 'hover:bg-chrome-2'}`}>
-              <Icon name="cog" />{sideOpen && <span>Account settings</span>}
-            </Link>
+            <SideMenu wide={sideOpen} />
           </aside>
         )}
 

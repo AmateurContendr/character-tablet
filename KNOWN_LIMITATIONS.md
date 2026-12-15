@@ -34,6 +34,12 @@
   flag only when the app sees the request as HTTPS (run uvicorn with `--proxy-headers` behind the proxy).
 - **Campaign import** creates a new campaign each time; there's no export or merge into an existing campaign yet.
   Imported characters get default scores, HP 1 and level 1 unless the file sets them.
+- **Maps**: pins can't be dragged; use Move pin, then tap the new spot. Images are not resized or tiled, so very
+  large maps load whole. Image addresses are fetched by the server once (http/https, public addresses only); a
+  site that blocks automated downloads won't work: download the image and add the file instead.
+- **Export my data** restores each campaign you run, and your characters from other people's campaigns as
+  one-character campaigns you run (their DM's campaign itself isn't yours to export). Ledger, loot log,
+  encounters, access lists and bookmarks aren't included.
 - No real-time push: the player combat view polls every 4 seconds; other views refresh after your own changes.
 - Currency values must be whole copper amounts.
 - No dice rolling (by design); initiative is entered by hand.

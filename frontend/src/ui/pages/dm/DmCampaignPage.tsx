@@ -10,7 +10,8 @@ import { BookmarksList } from '@/ui/pages/CompendiumPage';
 import { Markdown } from '@/ui/components/Markdown';
 import { SharedItemList } from '@/ui/components/SharedItemList';
 import { NpcDetail, PlayerEditor } from '@/ui/components/editors';
-import { MapView } from '@/ui/components/MapView';
+import { AddMapSheet, MapView } from '@/ui/components/MapView';
+import { Icon } from '@/ui/components/Icon';
 import { SplitForm, TransferForm } from '@/ui/components/money';
 import { NpcGenerator } from '@/ui/components/NpcGenerator';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -86,22 +87,29 @@ function PartyTab({ cid }: { cid: number }) {
 export function MapTab({ cid }: { cid: number }) {
   const maps = useQuery<MapT[]>(`/api/campaigns/${cid}/maps`);
   const [mapId, setMapId] = useState<number | null>(null);
-  const m = useMutation();
+  const [adding, setAdding] = useState(false);
   const list = maps.data ?? [];
-  const current = list.find((x) => x.id === mapId) ?? list.find((x) => !x.location_id) ?? list[0];
+  const current = list.find((x) => x.id === mapId) ?? list.find((x) => x.is_default) ?? list.find((x) => !x.location_id) ?? list[0];
   return (
     <Section title="Map" actions={
       <>
         {list.length > 1 && (
           <select aria-label="Choose map" className="field w-auto" value={current?.id ?? ''} onChange={(e) => setMapId(Number(e.target.value))}>
-            {list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            {list.map((x) => <option key={x.id} value={x.id}>{x.name}{x.is_default ? ' (default)' : ''}</option>)}
           </select>
         )}
-        <button className="btn" onClick={() => m.run(() => post<MapT>(`/api/campaigns/${cid}/maps`, { name: `Map ${list.length + 1}` })).then((x) => x && setMapId(x.id))}>New map</button>
+        <button className="btn" onClick={() => setAdding(true)}><Icon name="plus" size={18} /> Add map</button>
       </>
     }>
-      {current ? <MapView cid={cid} map={current} onOpenMap={setMapId} /> : <p className="text-ink-soft">No maps yet.</p>}
-      <ErrorText>{m.error}</ErrorText>
+      {current ? <MapView key={current.id} cid={cid} map={current} onOpenMap={setMapId} /> : maps.data && (
+        <div className="rounded-lg border border-dashed border-rule p-6 text-center">
+          <Icon name="map" size={36} className="mx-auto text-ink-soft" />
+          <p className="mt-2 font-semibold">No maps yet.</p>
+          <p className="text-sm text-ink-soft">Add a map pack, an image, or try the sample map.</p>
+          <button className="btn btn-primary mt-3" onClick={() => setAdding(true)}>Add a map</button>
+        </div>
+      )}
+      <AddMapSheet cid={cid} open={adding} onClose={() => setAdding(false)} onAdded={(m) => setMapId(m.id)} />
     </Section>
   );
 }
@@ -672,8 +680,9 @@ function ExportSection({ campaign }: { campaign: Campaign }) {
     <Section title="Export campaign">
       <p className="text-sm text-ink-soft">
         Download this campaign as one file: notes, locations, characters (with their coins), NPCs, items, custom currencies
-        and the party fund. Import it again from All campaigns, here or on another server. Not included: the ledger and loot
-        log, maps, encounters, people's access, and players' notes on NPCs.
+        and the party fund. Import it again from the Campaign Library, here or on another server. Not included: the ledger and
+        loot log, maps, encounters, people's access, and players' notes on NPCs. To take maps too, use <em>Export my data</em> in
+        Account settings, or download a map's own map pack from the Map page.
       </p>
       <button className="btn mt-2" disabled={m.busy} onClick={() => void m.run(async () => {
         const data = await api<unknown>(`/api/campaigns/${campaign.id}/export`);

@@ -295,15 +295,45 @@ def encounter_player(db: Session, e: Encounter, player_id: int) -> dict[str, Any
     }
 
 
-def map_out(db: Session, m: Map, for_player: bool = False) -> dict[str, Any]:
+def map_image_list(m: Map, base_url: str) -> list[dict[str, Any]]:
+    """The map's images (base first), each with a URL that changes whenever its file does."""
+    from app.services.mappack import map_images
+
+    out = []
+    for key, spec in sorted(map_images(m).items(), key=lambda kv: (kv[0] != "base", kv[0])):
+        version = spec["file"].rsplit("_", 1)[-1].split(".", 1)[0]
+        out.append(
+            {
+                "key": key,
+                "role": spec.get("role") or "",
+                "width": spec.get("width"),
+                "height": spec.get("height"),
+                "url": f"{base_url}?key={key}&v={version}",
+            }
+        )
+    return out
+
+
+def pin_visible_to_players(db: Session, p: Pin) -> bool:
+    if p.revealed is False:
+        return False
+    loc = db.get(Location, p.location_id) if p.location_id else None
+    return loc is None or bool(loc.revealed)
+
+
+def map_out(db: Session, m: Map, for_player: bool = False, base_url: str | None = None) -> dict[str, Any]:
     d = columns(m)
-    d["image_url"] = f"/api/maps/{m.id}/image" if m.image_filename else None
+    d.pop("images", None)
+    d["revealed"] = m.revealed is not False
+    d["is_default"] = bool(m.is_default)
+    d["images"] = map_image_list(m, base_url or f"/api/maps/{m.id}/image")
+    d["image_url"] = d["images"][0]["url"] if d["images"] and d["images"][0]["key"] == "base" else None
     pins = []
     for p in m.pins:
-        loc = db.get(Location, p.location_id) if p.location_id else None
-        if for_player and loc is not None and not loc.revealed:
+        if for_player and not pin_visible_to_players(db, p):
             continue
-        pins.append({**columns(p), "location_name": loc.name if loc else None})
+        loc = db.get(Location, p.location_id) if p.location_id else None
+        pins.append(pin_out(p) | {"location_name": loc.name if loc else None})
     d["pins"] = pins
     return d
 
@@ -343,7 +373,10 @@ def coin_balance_out(b: CoinBalance) -> dict[str, Any]:
 
 
 def pin_out(p: Pin) -> dict[str, Any]:
-    return columns(p)
+    d = columns(p)
+    d["type"] = p.type or "landmark"
+    d["revealed"] = p.revealed is not False
+    return d
 
 
 def holder_of(db: Session, item: Item) -> tuple[Creature | None, bool]:

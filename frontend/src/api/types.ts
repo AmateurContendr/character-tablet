@@ -156,10 +156,18 @@ export interface Location {
   children: { id: number; name: string }[]; sub_map_id: number | null;
 }
 
-export interface Pin { id: number; map_id?: number; x: number; y: number; label: string; location_id: number | null; location_name: string | null }
+export const PIN_TYPES = ['home', 'shop', 'inn', 'tavern', 'shrine', 'farm', 'civic', 'landmark', 'exit'] as const;
+export type PinType = (typeof PIN_TYPES)[number];
+/** A pin; player views carry only id, x, y, label, type, location_id and location_name. */
+export interface Pin {
+  id: number; map_id?: number; x: number; y: number; label: string; type: PinType; location_id: number | null;
+  location_name: string | null; revealed?: boolean; confidence?: string | null; marker_id?: string | null;
+}
+export interface MapImage { key: string; role: string; width: number | null; height: number | null; url: string }
 export interface MapT {
-  id: number; campaign_id: number; name: string; location_id: number | null; image_url: string | null;
-  image_width: number | null; image_height: number | null; pins: Pin[];
+  id: number; campaign_id?: number; name: string; location_id: number | null; image_url: string | null;
+  image_width: number | null; image_height: number | null; pins: Pin[]; images: MapImage[]; is_default: boolean;
+  revealed?: boolean; pack_id?: string | null;
 }
 
 export interface Transaction {

@@ -16,7 +16,7 @@ export async function signIn(page: Page, email = DM_EMAIL, username?: string) {
   expect(link).toContain('#/auth/verify?token=');
   await page.goto(link);
   // A first sign-in finishes creating the account by choosing a user name.
-  const home = page.getByRole('heading', { name: 'All campaigns' });
+  const home = page.getByRole('heading', { name: 'Campaign Library' });
   const pick = page.getByRole('heading', { name: 'Choose your user name' });
   await expect(home.or(pick)).toBeVisible();
   if (await pick.isVisible()) {
@@ -74,4 +74,14 @@ export async function openNav(page: Page, name: string) {
 export async function signOut(page: Page) {
   await page.goto('/#/account');
   await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
+}
+
+/** The vertical menu: the side menu on desktop, the Menu sheet on phones. Returns where its links are. */
+export async function openSideMenu(page: Page) {
+  const menuButton = page.getByRole('banner').getByRole('button', { name: 'Menu' });
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
+    return page.getByRole('dialog', { name: 'Menu' });
+  }
+  return page.getByRole('complementary', { name: 'Account' });
 }

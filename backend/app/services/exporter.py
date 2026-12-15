@@ -41,6 +41,11 @@ def _top_container(db: Session, container_id: int | None) -> Container | None:
     return c
 
 
+def location_names(db: Session, cid: int) -> dict[int, str]:
+    """Location id -> the (unique) name the export file uses for it."""
+    return _unique_names(list(db.scalars(select(Location).where(Location.campaign_id == cid).order_by(Location.id))))
+
+
 def export_campaign(db: Session, campaign: Campaign) -> dict[str, Any]:
     cid = campaign.id
     locations = list(db.scalars(select(Location).where(Location.campaign_id == cid).order_by(Location.id)))

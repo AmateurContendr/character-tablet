@@ -109,7 +109,8 @@ def _unique(names: list[str], what: str) -> None:
         seen.add(n.lower())
 
 
-def import_campaign(db: Session, data: CampaignImport, user: User) -> Campaign:
+def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool = True) -> Campaign:
+    """With commit=False the caller commits (several imports in one transaction)."""
     from app.api.dm import _creature_data, _log_item_arrival, create_campaign
 
     _unique([x.name for x in data.locations], "locations")
@@ -223,7 +224,10 @@ def import_campaign(db: Session, data: CampaignImport, user: User) -> Campaign:
             _log_item_arrival(db, item, "Imported")
         for doc in data.lore:
             db.add(LoreDocument(campaign_id=cid, shared_with=[], **doc.model_dump()))
-        db.commit()
+        if commit:
+            db.commit()
+        else:
+            db.flush()
     except Exception:
         db.rollback()
         raise

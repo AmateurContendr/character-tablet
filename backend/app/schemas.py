@@ -68,22 +68,33 @@ class MapIn(Model):
 
 
 class MapPatch(Model):
-    name: str | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=200)
     location_id: int | None = None
+    revealed: bool | None = None
+    is_default: bool | None = None
+
+
+# Map-pack marker types ("map-pack/1"); each has its own pin icon.
+PIN_TYPES = ("home", "shop", "inn", "tavern", "shrine", "farm", "civic", "landmark", "exit")
+PinType = Literal["home", "shop", "inn", "tavern", "shrine", "farm", "civic", "landmark", "exit"]
 
 
 class PinIn(Model):
     x: float = Field(ge=0, le=1)
     y: float = Field(ge=0, le=1)
-    label: str = ""
+    label: str = Field(default="", max_length=200)
     location_id: int | None = None
+    type: PinType = "landmark"
+    revealed: bool = True
 
 
 class PinPatch(Model):
     x: float | None = Field(default=None, ge=0, le=1)
     y: float | None = Field(default=None, ge=0, le=1)
-    label: str | None = None
+    label: str | None = Field(default=None, max_length=200)
     location_id: int | None = None
+    type: PinType | None = None
+    revealed: bool | None = None
 
 
 class Attack(BaseModel):

@@ -56,6 +56,19 @@ export default defineConfig({
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
+        // Map images (the user's own uploads) are kept for offline play. Their URLs carry a version (?v=), so a
+        // cached copy is never stale. Cleared on sign-out (ui/auth.tsx).
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/api/') && url.pathname.endsWith('/image') && url.searchParams.has('v'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'map-images',
+              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
       },
     }),
   ],

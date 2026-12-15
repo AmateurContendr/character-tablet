@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import uuid
+from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app import schemas as S
 from app.api.deps import apply_patch, campaign_or_404, check_refs, get_or_404
 from app.auth.deps import require_dm
-from app.db import UPLOAD_DIR, get_session
+from app.db import get_session
 from app.domain import combat
 from app.models import (
     NPC,
@@ -34,7 +34,7 @@ from app.models import (
     PlayerNpcNote,
     Transaction,
 )
-from app.services import importer, money, notify, npcgen, views
+from app.services import importer, mappack, money, notify, npcgen, views
 from app.srd import catalog
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_dm)])
@@ -268,34 +268,25 @@ def delete_location(id: int, db: Session = DB):
 
 # ---- Maps and pins -------------------------------------------------------------------------------------------
 
-IMAGE_TYPES = {
-    b"\x89PNG\r\n\x1a\n": ("png", "image/png"),
-    b"\xff\xd8\xff": ("jpg", "image/jpeg"),
-    b"GIF87a": ("gif", "image/gif"),
-    b"GIF89a": ("gif", "image/gif"),
-}
-MAX_IMAGE_BYTES = 15 * 1024 * 1024
+MAX_IMAGE_BYTES = mappack.MAX_IMAGE_BYTES
+SAMPLE_MAP = Path(__file__).resolve().parents[1] / "data" / "seed" / "sample_map.png"
+# The sample map is an original drawing (CREDITS.md); its places are invented names.
+SAMPLE_PINS = [
+    (0.475, 0.47, "Fernbridge", "civic"),
+    (0.158, 0.36, "Cragwatch Keep", "landmark"),
+    (0.833, 0.27, "The Hollow Well", "landmark"),
+]
 
 
-def sniff_image(data: bytes) -> tuple[str, str]:
-    for magic, kind in IMAGE_TYPES.items():
-        if data.startswith(magic):
-            return kind
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "webp", "image/webp"
-    raise HTTPException(415, "Map images must be PNG, JPEG, GIF or WebP")
-
-
-def png_size(data: bytes) -> tuple[int, int] | None:
-    if data.startswith(b"\x89PNG") and len(data) >= 24:
-        return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
-    return None
+def map_or_404(db: Session, id: int) -> Map:
+    return get_or_404(db, Map, id)
 
 
 @router.get("/campaigns/{cid}/maps")
 def list_maps(cid: int, db: Session = DB):
     campaign_or_404(db, cid)
-    return [views.map_out(db, m) for m in db.scalars(select(Map).where(Map.campaign_id == cid).order_by(Map.id))]
+    rows = db.scalars(select(Map).where(Map.campaign_id == cid).order_by(Map.is_default.desc(), Map.id))
+    return [views.map_out(db, m) for m in rows]
 
 
 @router.post("/campaigns/{cid}/maps", status_code=201)
@@ -303,22 +294,80 @@ def post_map(cid: int, body: S.MapIn, db: Session = DB):
     campaign_or_404(db, cid)
     data = body.model_dump()
     check_refs(db, cid, data)
-    m = Map(campaign_id=cid, **data)
+    m = Map(campaign_id=cid, revealed=False, **data)
     db.add(m)
+    commit(db)
+    return views.map_out(db, m)
+
+
+@router.post("/campaigns/{cid}/maps/import", status_code=201)
+async def import_map(
+    cid: int,
+    file: UploadFile | None = File(None),
+    url: str | None = Form(None, max_length=2000),
+    name: str | None = Form(None, max_length=200),
+    db: Session = DB,
+):
+    """Add a map: a map pack ZIP ("map-pack/1", with pins), a single image, or an image address (no pins).
+    New maps are hidden from players until the DM shows them."""
+    campaign_or_404(db, cid)
+    written: list[str] = []
+    try:
+        if file is not None:
+            data = await file.read(mappack.MAX_ZIP_BYTES + 1)
+            if data.startswith(b"PK"):
+                m = mappack.create_from_pack(db, cid, mappack.read_pack_bytes(data), written)
+                if name and name.strip():
+                    m.name = name.strip()
+            else:
+                img = mappack.check_image(data)
+                stem = (file.filename or "Map").rsplit("/", 1)[-1].rsplit(".", 1)[0][:200] or "Map"
+                m = mappack.create_from_image(db, cid, img, (name or "").strip() or stem)
+                written += [v["file"] for v in mappack.map_images(m).values()]
+        elif url and url.strip():
+            img = mappack.fetch_image(url.strip())
+            stem = url.strip().split("?", 1)[0].rstrip("/").rsplit("/", 1)[-1].rsplit(".", 1)[0][:200] or "Map"
+            m = mappack.create_from_image(db, cid, img, (name or "").strip() or stem)
+            written += [v["file"] for v in mappack.map_images(m).values()]
+        else:
+            raise HTTPException(422, "Choose a map pack ZIP or an image, or give an image address")
+        db.commit()
+    except Exception:
+        db.rollback()
+        for f in written:
+            p = mappack.image_path(f)
+            if p:
+                p.unlink(missing_ok=True)
+        raise
+    return views.map_out(db, m)
+
+
+@router.post("/campaigns/{cid}/maps/sample", status_code=201)
+def add_sample_map(cid: int, db: Session = DB):
+    """The app's own placeholder map (an original drawing with invented place names), to try the map features."""
+    campaign_or_404(db, cid)
+    m = mappack.create_from_image(db, cid, mappack.check_image(SAMPLE_MAP.read_bytes()), "The Gullwater Reach")
+    m.pack_id = "sample-gullwater-reach"
+    for x, y, label, kind in SAMPLE_PINS:
+        db.add(Pin(map_id=m.id, x=x, y=y, label=label, type=kind, revealed=True))
     commit(db)
     return views.map_out(db, m)
 
 
 @router.get("/maps/{id}")
 def get_map(id: int, db: Session = DB):
-    return views.map_out(db, get_or_404(db, Map, id))
+    return views.map_out(db, map_or_404(db, id))
 
 
 @router.patch("/maps/{id}")
 def patch_map(id: int, body: S.MapPatch, db: Session = DB):
-    m = get_or_404(db, Map, id)
+    m = map_or_404(db, id)
     data = body.model_dump(exclude_unset=True)
     check_refs(db, m.campaign_id, data)
+    if "is_default" in data:
+        data["is_default"] = True if data["is_default"] else None
+        if data["is_default"]:
+            mappack.clear_other_defaults(db, m)
     apply_patch(m, data)
     commit(db)
     return views.map_out(db, m)
@@ -326,44 +375,67 @@ def patch_map(id: int, body: S.MapPatch, db: Session = DB):
 
 @router.delete("/maps/{id}", status_code=204)
 def delete_map(id: int, db: Session = DB):
-    m = get_or_404(db, Map, id)
-    if m.image_filename:
-        (UPLOAD_DIR / m.image_filename).unlink(missing_ok=True)
+    m = map_or_404(db, id)
+    mappack.delete_files(m)
     db.delete(m)
     commit(db)
 
 
-def store_map_image(db: Session, m: Map, data: bytes) -> None:
-    if len(data) > MAX_IMAGE_BYTES:
-        raise HTTPException(413, "Image too large (15 MB max)")
-    ext, _ = sniff_image(data)
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    name = f"map_{m.id}_{uuid.uuid4().hex[:8]}.{ext}"
-    (UPLOAD_DIR / name).write_bytes(data)
-    if m.image_filename:
-        (UPLOAD_DIR / m.image_filename).unlink(missing_ok=True)
-    m.image_filename = name
-    size = png_size(data)
-    m.image_width, m.image_height = size if size else (None, None)
+def store_map_image(db: Session, m: Map, data: bytes, key: str = "base", role: str = "") -> None:
+    mappack.set_image(m, key, mappack.check_image(data), role)
 
 
 @router.post("/maps/{id}/image")
-async def upload_map_image(id: int, file: UploadFile = File(...), db: Session = DB):
-    m = get_or_404(db, Map, id)
+async def upload_map_image(
+    id: int,
+    file: UploadFile = File(...),
+    key: str = Query("base", pattern=r"^[A-Za-z0-9_-]{1,40}$"),
+    role: str = Form("", max_length=100),
+    db: Session = DB,
+):
+    """Add or replace one image of the map (key "base" is the default image; others, e.g. "labeled")."""
+    m = map_or_404(db, id)
+    if key not in mappack.map_images(m) and len(mappack.map_images(m)) >= mappack.MAX_IMAGES:
+        raise HTTPException(422, f"At most {mappack.MAX_IMAGES} images per map")
     data = await file.read(MAX_IMAGE_BYTES + 1)
-    store_map_image(db, m, data)
+    store_map_image(db, m, data, key, role)
     commit(db)
     return views.map_out(db, m)
 
 
-@router.get("/maps/{id}/image")
-def map_image(id: int, db: Session = DB):
-    m = get_or_404(db, Map, id)
-    if not m.image_filename or not (UPLOAD_DIR / m.image_filename).exists():
+@router.delete("/maps/{id}/images/{key}")
+def delete_map_image(id: int, key: str, db: Session = DB):
+    m = map_or_404(db, id)
+    mappack.remove_image(m, key)
+    commit(db)
+    return views.map_out(db, m)
+
+
+def serve_map_image(m: Map, key: str) -> FileResponse:
+    spec = mappack.map_images(m).get(key)
+    path = mappack.image_path(spec["file"]) if spec else None
+    if path is None:
         raise HTTPException(404, "No image")
-    ext = m.image_filename.rsplit(".", 1)[-1]
-    media = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}[ext]
-    return FileResponse(UPLOAD_DIR / m.image_filename, media_type=media, headers={"X-Content-Type-Options": "nosniff"})
+    media = mappack.IMAGE_MEDIA.get(path.suffix.lstrip("."), "application/octet-stream")
+    # The URL carries a version (?v=), so the file under it never changes: let browsers and the PWA keep it.
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=31536000, immutable"}
+    return FileResponse(path, media_type=media, headers=headers)
+
+
+@router.get("/maps/{id}/image")
+def map_image(id: int, key: str = "base", db: Session = DB):
+    return serve_map_image(map_or_404(db, id), key)
+
+
+@router.get("/maps/{id}/pack")
+def download_map_pack(id: int, db: Session = DB):
+    """The map as a map pack ZIP (images, manifest, every pin as a marker)."""
+    from app.services.exporter import location_names
+
+    m = map_or_404(db, id)
+    data = mappack.pack_zip(m, location_names(db, m.campaign_id))
+    headers = {"Content-Disposition": f'attachment; filename="{mappack.pack_filename(m)}"'}
+    return Response(data, media_type="application/zip", headers=headers)
 
 
 @router.post("/maps/{id}/pins", status_code=201)
