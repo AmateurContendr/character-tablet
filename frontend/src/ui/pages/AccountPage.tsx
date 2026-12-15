@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { post, useMutation } from '@/api/client';
-import type { MyCampaign } from '@/api/types';
+import { api, del, patch, post, useMutation } from '@/api/client';
+import type { Me, MyCampaign } from '@/api/types';
+import { Avatar } from '@/ui/components/Notifications';
 import { ErrorText, Section } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useAuth } from '@/ui/auth';
@@ -20,6 +21,7 @@ export default function AccountPage() {
       {params.get('email') === 'changed' && (
         <p className="card p-3 font-semibold text-good" role="status">Done: your account now uses {me.email}. Sign in with it or your user name.</p>
       )}
+      <ProfileSection me={me} onDone={refresh} />
       <UsernameSection current={me.username ?? ''} onDone={refresh} />
       <EmailSection current={me.email} />
       <AppearanceSection />
@@ -29,6 +31,44 @@ export default function AccountPage() {
         <button type="button" className="btn" onClick={() => void signOut()}><Icon name="back" size={18} /> Sign out</button>
       </Section>
     </div>
+  );
+}
+
+/** Profile picture (shown top right with your notification count), preferred name, and your user ID. */
+function ProfileSection({ me, onDone }: { me: Me; onDone: () => Promise<void> }) {
+  const [name, setName] = useState(me.display_name);
+  const [saved, setSaved] = useState(false);
+  const m = useMutation();
+  const upload = (f: File) => m.run(() => { const fd = new FormData(); fd.append('file', f); return api('/api/auth/me/avatar', { method: 'POST', body: fd }); }).then(onDone);
+  return (
+    <Section title="Profile">
+      <div className="flex flex-wrap items-center gap-4">
+        <Avatar me={me} size={72} />
+        <div className="space-y-2">
+          <p className="text-sm">Your user ID is <strong>#{me.id}</strong>. A DM can add you to a campaign with it.</p>
+          <div className="flex flex-wrap gap-2">
+            <label className="btn cursor-pointer">
+              <Icon name="upload" size={18} /> {me.avatar ? 'Change picture' : 'Add a picture'}
+              <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only"
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} />
+            </label>
+            {me.avatar && <button type="button" className="btn btn-ghost" disabled={m.busy} onClick={() => void m.run(() => del('/api/auth/me/avatar')).then(onDone)}>Remove picture</button>}
+          </div>
+        </div>
+      </div>
+      <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => {
+        e.preventDefault(); setSaved(false);
+        void m.run(() => patch('/api/auth/me', { display_name: name.trim() })).then(async (r) => { if (r) { await onDone(); setSaved(true); } });
+      }}>
+        <div className="min-w-[14rem] flex-1">
+          <label className="label" htmlFor="acct-preferred">Preferred name</label>
+          <input id="acct-preferred" className="field mt-1" maxLength={120} value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }} />
+        </div>
+        <button className="btn btn-primary" disabled={m.busy || !name.trim() || name.trim() === me.display_name}>Save name</button>
+      </form>
+      {saved && <p className="mt-2 text-sm text-good" role="status">Saved.</p>}
+      <ErrorText>{m.error}</ErrorText>
+    </Section>
   );
 }
 

@@ -140,6 +140,14 @@ def store_upload(cid: int, stem: str, img: Image) -> str:
     return name
 
 
+def store_user_upload(uid: int, stem: str, img: Image) -> str:
+    """Save an image that belongs to an account (its profile picture), not to a campaign."""
+    (UPLOAD_DIR / "users").mkdir(parents=True, exist_ok=True)
+    name = f"users/{stem}_{uid}_{uuid.uuid4().hex[:8]}.{img.kind}"
+    (UPLOAD_DIR / name).write_bytes(img.data)
+    return name
+
+
 def _store(cid: int, map_id: int, key: str, img: Image) -> str:
     folder = f"campaign_{cid}"
     (UPLOAD_DIR / folder).mkdir(parents=True, exist_ok=True)

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { apiCall, signIn } from './helpers';
 
-test('lore documents, note sharing and the notification bell', async ({ page, browser }) => {
+test('lore documents, note sharing and notifications on the profile picture', async ({ page, browser }) => {
   const project = test.info().project.name;
   const title = `Wanted poster ${project}`;
   await signIn(page);
@@ -22,7 +22,7 @@ test('lore documents, note sharing and the notification bell', async ({ page, br
   const player = await ctx.newPage();
   await signIn(player, email);
   await player.goto(`/#/c/1/p/${corvin.id}/sheet`);
-  await expect(player.getByRole('button', { name: /^Notifications, \d+ unread$/ })).toBeVisible();
+  await expect(player.getByRole('button', { name: /^Profile and notifications, \d+ unread$/ })).toBeVisible();
 
   // DM: write a lore document in a handwriting font on stone, and share it with Corvin.
   await page.goto('/#/c/1/dm/vault/lore');
@@ -42,13 +42,18 @@ test('lore documents, note sharing and the notification bell', async ({ page, br
   await page.getByRole('dialog').getByRole('button', { name: 'Save sharing' }).click();
   await expect(row).toContainText('Shared with Corvin Ashfall');
 
-  // Player: the bell lists it; following it opens the lore tab with the document.
+  // Player: the profile menu lists it; following it opens the lore tab with the document.
   await player.reload();
-  await player.getByRole('button', { name: /^Notifications/ }).click();
-  const log = player.getByRole('region', { name: 'Notifications' });
-  await log.getByRole('button', { name: new RegExp(`^(New )?The DM shared a lore document with you: ${title}`) }).click();
+  await player.getByRole('button', { name: /^Profile and notifications/ }).click();
+  const log = player.getByRole('region', { name: 'Profile and notifications' });
+  await expect(log).toContainText(/User ID #\d+/);
+  await log.getByRole('button', { name: new RegExp(`^The DM shared a lore document with you: ${title}`) }).click();
   await expect(player.getByRole('article', { name: title })).toContainText('Reward for the river thief.');
-  await expect(player.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible(); // all read now
+  // Notification History keeps it (read now), with its date.
+  await player.goto('/#/notifications');
+  await expect(player.getByRole('heading', { name: 'Notification History' })).toBeVisible();
+  await expect(player.getByRole('listitem').filter({ hasText: `The DM shared a lore document with you: ${title}` }).locator('time')).toBeVisible();
+  await player.goto(`/#/c/1/p/${corvin.id}/notes`);
 
   // Player: share their notes with Brisa.
   await player.getByRole('tab', { name: 'Notes', exact: true }).click();

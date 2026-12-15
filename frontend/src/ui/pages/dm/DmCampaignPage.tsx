@@ -279,9 +279,10 @@ function AccessTab({ cid }: { cid: number }) {
         <p className="truncate font-semibold">
           {x.username ?? <span className="italic text-ink-soft">No user name yet</span>}
           {x.id && x.email === me?.email && ' (you)'}
+          {x.demo && <span className="ml-2 rounded bg-paper-2 px-1.5 text-xs font-bold uppercase tracking-wide text-ink-soft">Demo</span>}
         </p>
         <p className="truncate text-sm text-ink-soft">
-          {x.role === 'player' && <>{x.player_name ?? 'no character'} · </>}{x.email}
+          {x.role === 'player' && <>{x.player_name ?? 'no character'} · </>}{x.demo ? 'fake demo account' : x.email} · ID #{x.user_id}
           {!x.username && ' · hasn’t created their account yet'}
         </p>
       </div>
@@ -310,7 +311,7 @@ function AccessTab({ cid }: { cid: number }) {
           void m.run(() => post(`/api/campaigns/${cid}/members`, body)).then((r) => { if (r) { setWho(''); setAccess(''); } });
         }}>
           <div className="min-w-[14rem] flex-1">
-            <label className="label" htmlFor="member-email">Email or user name</label>
+            <label className="label" htmlFor="member-email">Email, user name or user ID</label>
             <input id="member-email" required autoCapitalize="none" spellCheck={false} className="field mt-1" value={who} onChange={(e) => setWho(e.target.value)} />
           </div>
           <div>
@@ -323,8 +324,18 @@ function AccessTab({ cid }: { cid: number }) {
           </div>
           <button className="btn btn-primary" disabled={m.busy || !who.trim() || !access}>Give access</button>
         </form>
-        <p className="mt-2 text-sm text-ink-soft">Use a user name for someone who already has an account, or an email address to invite someone new. Nobody needs a password.</p>
+        <p className="mt-2 text-sm text-ink-soft">Use an email address to invite someone new, or the user name or user ID (like #12, shown in their profile menu) of someone who already has an account. Nobody needs a password.</p>
         <ErrorText>{m.error}</ErrorText>
+      </Section>
+      <Section title="Demo players">
+        <p className="text-sm">Try Scrying and notifications without real people: this makes a fake account for each character nobody plays yet (up to five). Demo accounts use addresses at <code>demo.invalid</code>, which can never get mail, and are labelled Demo above.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" className="btn" disabled={m.busy || players.every((p) => taken.has(p.id))} onClick={() => void m.run(() => post(`/api/campaigns/${cid}/members/demo`))}>Add demo players</button>
+          {members.data?.some((x) => x.demo) && (
+            <button type="button" className="btn btn-ghost" disabled={m.busy}
+              onClick={() => { if (confirm('Remove every demo player from this campaign?')) void m.run(() => del(`/api/campaigns/${cid}/members/demo`)); }}>Remove demo players</button>
+          )}
+        </div>
       </Section>
     </>
   );

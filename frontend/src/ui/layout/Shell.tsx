@@ -10,7 +10,7 @@ import { useRole } from '@/ui/role';
 import { useAuth } from '@/ui/auth';
 import { useCurrentCampaign, ViewBadge } from './CampaignMenu';
 import { PhoneMenu, SideMenu } from './SideMenu';
-import { NotificationBell } from './NotificationBell';
+import { ProfileMenu } from './ProfileMenu';
 
 const LoginPage = lazy(() => import('@/ui/pages/LoginPage'));
 const ChooseUsername = lazy(() => import('@/ui/pages/ChooseUsername'));
@@ -131,7 +131,7 @@ export function Shell() {
           <header className="flex min-h-[52px] flex-wrap items-center gap-2 bg-chrome px-3 py-2 text-chrome-ink md:h-[52px] md:flex-nowrap md:px-4">
             <span className={`font-display text-lg font-bold ${current.inCampaignPage ? 'hidden md:inline' : ''}`}>{APP_NAME}</span>
             <ViewBadge />
-            <div className="ml-auto flex shrink-0 items-center gap-2"><NotificationBell /><PhoneMenu /></div>
+            <div className="ml-auto flex shrink-0 items-center gap-2"><ProfileMenu /><PhoneMenu /></div>
           </header>
           <nav aria-label="Sections" className="flex h-[48px] gap-1 overflow-x-auto border-b border-rule bg-card px-2 md:px-4">
             {sections.map((n) => (

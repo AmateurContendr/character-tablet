@@ -22,7 +22,7 @@ test('an invited player sees only their own character', async ({ page, browser }
   await page.goto('/#/c/1/dm/settings');
   await expect(page.getByRole('heading', { level: 1, name: 'Campaign settings' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'DMs' })).toContainText('dm@example.com');
-  await page.getByLabel('Email or user name').fill(email);
+  await page.getByLabel('Email, user name or user ID').fill(email);
   await page.getByLabel('Access', { exact: true }).selectOption({ label: 'Player of Hollis Underbough' });
   await page.getByRole('button', { name: 'Give access' }).click();
   await expect(page.getByRole('list', { name: 'Players' }).getByText(email)).toBeVisible();
@@ -31,7 +31,7 @@ test('an invited player sees only their own character', async ({ page, browser }
   const player = await ctx.newPage();
   await signIn(player, email);
   await expect(player.getByText('You are a player')).toBeVisible();
-  await expect(player.getByRole('button', { name: 'View as a player…' })).toHaveCount(0);
+  await expect(player.getByRole('button', { name: 'Scrying…' })).toHaveCount(0);
   await player.getByRole('link', { name: 'Open my character' }).click();
   await expect(player.getByRole('heading', { name: 'Hollis Underbough' })).toBeVisible();
   await expect(player.getByRole('banner').getByText('Player view', { exact: true })).toBeVisible();
@@ -57,6 +57,7 @@ test('a new email creates an account with a user name, then the user name signs 
   await expect(page.getByText(`No account uses ${email} yet.`)).toBeVisible();
 
   await signIn(page, email, username); // opens the link and chooses the user name
+  await page.goto('/#/account');
   await expect(page.getByText(username).filter({ visible: true }).first()).toBeVisible();
   await signOut(page);
 

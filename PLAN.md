@@ -58,6 +58,12 @@
       character, Party inventory). Location (any location; Info with nicknames, population, population notes and
       its map; NPCs; Points of interest). Library = the Compendium (Creatures, Spells, Weapons, Items, Potions,
       Food). Character pictures and gender. Old DM addresses redirect.
+- [x] Profile menu and Scrying (owner's spec, 2026-12-15): the profile picture replaces the bell (unread count on
+      it; hover or tap shows user name, preferred name, user ID, recent unread notifications, Notification History).
+      Notification History page with dates. "Scrying" (was the DM's player view) in the side menu: open a player's
+      view, and read or delete that player's notifications in this campaign. Add people by email, user name or user
+      ID. Demo players (fake accounts at demo.invalid) for up to five characters, added and removed in Campaign
+      settings.
 
 ## Next (suggested)
 

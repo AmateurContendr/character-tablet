@@ -209,3 +209,15 @@
   pedestal and seven shards) ships in `backend/app/data/addons/shard-tracker/` and is the tracker's default, so it
   works without an upload. Stored image names starting with `builtin:` are served from that folder only. The
   add-on keeps its generic name; no adventure name appears in the code.
+
+## Profile menu, Scrying and demo players (2026-12-15)
+
+- Hovering the profile picture opens its window for a mouse only; touch and keyboard open it with a tap or Enter
+  (no hover-only interactions). Opening the window no longer marks everything read: a notification is read when you
+  open it, or with "Mark all read", so the window can keep showing your unread ones.
+- A DM scrying sees and deletes only the notifications a player got in this campaign, never their other campaigns.
+- User IDs are the account's number, shown as "#12". "#12" always means an ID; a bare "12" means an ID unless an
+  account has that user name.
+- Demo players are made from the characters already in the campaign (nothing about them is in the repository) and
+  use addresses at demo.invalid, a reserved domain that can never receive mail. That address is what marks them as
+  demo data; "Remove demo players" deletes them.

@@ -366,7 +366,9 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(320), unique=True)  # stored lower-cased
     username: Mapped[str | None] = mapped_column(String(24), nullable=True)  # as typed
     username_key: Mapped[str | None] = mapped_column(String(24), nullable=True)  # lower-cased, unique
-    display_name: Mapped[str] = mapped_column(String(120), default="")
+    display_name: Mapped[str] = mapped_column(String(120), default="")  # preferred name, shown in the profile menu
+    # Profile picture, stored under UPLOAD_DIR/users. None = initials instead.
+    avatar_file: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

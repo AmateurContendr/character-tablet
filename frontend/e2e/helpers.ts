@@ -39,15 +39,15 @@ export async function apiCall<T>(page: Page, method: string, path: string, body?
   }, { method, path, body }) as Promise<T>;
 }
 
-/** A DM opens a player's view from the home page: "View as a player…", pick the player, open. */
+/** A DM scries a player from the Campaign Library: "Scrying…", pick the player, Scry. */
 export async function previewPlayer(page: Page, name: string, campaign = 'The Gullwater Reach') {
   await page.goto('/#/');
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: campaign }) });
-  await card.getByRole('button', { name: 'View as a player…' }).click();
+  await card.getByRole('button', { name: 'Scrying…' }).click();
   const select = card.getByLabel('Which player’s view?');
   const value = await select.locator('option', { hasText: name }).first().getAttribute('value');
   await select.selectOption(value!);
-  await card.getByRole('button', { name: 'Open player view' }).click();
+  await card.getByRole('button', { name: 'Scry' }).click();
 }
 
 /** Follow a sidebar link: the sidebar on desktop, the Menu drawer on phones. */

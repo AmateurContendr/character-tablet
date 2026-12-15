@@ -23,14 +23,14 @@ function CampaignCard({ c }: { c: Campaign }) {
   );
 }
 
-/** DMs only: open the player view for one player, to see exactly what they see. */
+/** DMs only: Scrying, to see exactly what one player sees. */
 function PlayerViewPicker({ cid }: { cid: number }) {
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState('');
   const nav = useNavigate();
   const players = useQuery<Player[]>(open ? `/api/campaigns/${cid}/players` : null).data;
   const id = `pv-${cid}`;
-  if (!open) return <button type="button" className="btn mt-2" onClick={() => setOpen(true)}>View as a player…</button>;
+  if (!open) return <button type="button" className="btn mt-2" onClick={() => setOpen(true)}>Scrying…</button>;
   return (
     <form className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-rule p-3" onSubmit={(e) => { e.preventDefault(); if (pick) nav(`/c/${cid}/p/${pick}/sheet`); }}>
       <div className="min-w-[12rem] flex-1">
@@ -41,7 +41,7 @@ function PlayerViewPicker({ cid }: { cid: number }) {
         </select>
         {players && !players.length && <p className="mt-1 text-sm text-ink-soft">No characters in this campaign yet.</p>}
       </div>
-      <button className="btn btn-primary" disabled={!pick}>Open player view</button>
+      <button className="btn btn-primary" disabled={!pick}>Scry</button>
       <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
     </form>
   );

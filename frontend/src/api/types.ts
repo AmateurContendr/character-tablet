@@ -98,11 +98,17 @@ export interface Me {
   username: string | null;
   /** Signed in from a create-account link but no user name yet: the account isn't created until one is chosen. */
   needs_username: boolean;
+  /** Profile picture version (changes with the picture), or null for initials. */
+  avatar: string | null;
 }
 export interface AuthConfig { delivery: 'email' | 'console'; signups: boolean }
 export interface Member {
   id: number; email: string; username: string | null; display_name: string; role: 'dm' | 'player';
   player_id: number | null; player_name: string | null; signed_in_before: boolean;
+  /** The account's user ID (people can be added by it). */
+  user_id: number;
+  /** A fake demo account (address at demo.invalid). */
+  demo: boolean;
 }
 
 // --- Compendium -------------------------------------------------------------------------------------------------
@@ -245,10 +251,10 @@ export interface Here<N = NpcPublic> {
 
 export interface SharedItem extends Item { holder_id: number; holder_name: string }
 export interface AppNotification {
-  id: number; kind: 'invited' | 'shared' | 'inventory' | 'level'; text: string; link: string;
+  id: number; kind: 'invited' | 'shared' | 'inventory' | 'level' | 'addon'; text: string; link: string;
   campaign_id: number | null; campaign_name: string; created_at: string; read: boolean;
 }
-export interface NotificationList { unread: number; items: AppNotification[] }
+export interface NotificationList { unread: number; total: number; more: boolean; items: AppNotification[] }
 export type LoreFont = 'garamond' | 'caveat' | 'dancing' | 'homemade' | 'kalam' | 'patrick' | 'fell';
 export type LoreBackground = 'parchment' | 'paper' | 'stone' | 'wood' | 'leather' | 'night';
 export interface LoreDoc {

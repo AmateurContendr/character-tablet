@@ -47,10 +47,10 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   // The side menu (desktop) holds the account, the campaign (its settings, the Campaign Library) and Add-ons, and collapses.
   const side = page.getByRole('complementary', { name: 'Account' });
   if (await side.isVisible()) {
-    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /Campaign Library/, /^Add-ons/, /Account settings/]);
-    await expect(side.getByText('Signed in as')).toBeVisible();
-    await side.getByRole('button', { name: 'Collapse the side menu' }).click();
+    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /^Scrying/, /Campaign Library/, /^Add-ons/, /Account settings/]);
     await expect(side.getByText('Signed in as')).toHaveCount(0);
+    await side.getByRole('button', { name: 'Collapse the side menu' }).click();
+    await expect(side.getByText('Campaign Library')).toHaveCount(0);
     await side.getByRole('button', { name: 'Expand the side menu' }).click();
   }
 
@@ -184,7 +184,7 @@ test('Player views: DM opens a player view from the home page and never sees unm
   await expect(page).toHaveURL(/#\/c\/1\/p\/\d+\/sheet/);
   await expect(page.getByRole('heading', { level: 1, name: 'Hollis Underbough' })).toBeVisible();
   await expect(page.getByText('Pass. Perc.')).toHaveCount(1);
-  await expect(page.getByRole('banner').getByText('Player view', { exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByText('Scrying', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Back to DM view' })).toBeVisible();
   await page.getByRole('tab', { name: 'Wallet' }).click();
   await expect(page.getByText('Starting money').first()).toBeVisible();

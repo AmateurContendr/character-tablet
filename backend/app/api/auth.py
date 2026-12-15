@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import smtplib
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, EmailStr, Field, TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,7 +16,7 @@ from app.auth.deps import check_csrf, current_user, require_dm, signed_in_user
 from app.config import APP_NAME
 from app.db import get_session
 from app.models import Campaign, CampaignRecoveryKey, Creature, Membership, Player, User
-from app.services import notify, views
+from app.services import demo, mappack, notify, views
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 members = APIRouter(prefix="/api/campaigns/{cid}/members", tags=["members"], dependencies=[Depends(require_dm)])
@@ -51,7 +52,7 @@ class MeIn(BaseModel):
 
 
 class MemberIn(BaseModel):
-    email: str = Field(min_length=1, max_length=320)  # an email address or an existing user name
+    email: str = Field(min_length=1, max_length=320)  # an email address, a user ID (#12) or an existing user name
     role: str = Field(pattern="^(dm|player)$")
     player_id: int | None = None
 
@@ -225,6 +226,8 @@ def me_out(db: Session, user: User) -> dict:
         "username": user.username,
         "needs_username": not service.has_account(user),
         "display_name": user.display_name,
+        # Changes whenever the picture does, so the app can bust its cache.
+        "avatar": user.avatar_file.rsplit("_", 1)[-1].split(".")[0] if user.avatar_file else None,
         "campaigns": campaigns,
     }
 
@@ -260,6 +263,38 @@ def edit_me(body: MeIn, user: User = Depends(current_user), db: Session = DB):
     return me_out(db, user)
 
 
+@router.post("/me/avatar")
+async def upload_avatar(file: UploadFile = File(...), user: User = Depends(current_user), db: Session = DB):
+    """Set your profile picture (PNG, JPEG, GIF or WebP). Replaces any earlier one."""
+    img = mappack.check_image(await file.read(mappack.MAX_IMAGE_BYTES + 1), "Picture")
+    old = mappack.image_path(user.avatar_file) if user.avatar_file else None
+    user.avatar_file = mappack.store_user_upload(user.id, "avatar", img)
+    db.commit()
+    if old:
+        old.unlink(missing_ok=True)
+    return me_out(db, user)
+
+
+@router.delete("/me/avatar")
+def delete_avatar(user: User = Depends(current_user), db: Session = DB):
+    old = mappack.image_path(user.avatar_file) if user.avatar_file else None
+    user.avatar_file = None
+    db.commit()
+    if old:
+        old.unlink(missing_ok=True)
+    return me_out(db, user)
+
+
+@router.get("/me/avatar")
+def get_avatar(user: User = Depends(current_user)):
+    path = mappack.image_path(user.avatar_file) if user.avatar_file else None
+    if path is None:
+        raise HTTPException(404, "No picture")
+    media = mappack.IMAGE_MEDIA.get(path.suffix.lstrip("."), "application/octet-stream")
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=31536000, immutable"}
+    return FileResponse(path, media_type=media, headers=headers)
+
+
 def member_out(db: Session, m: Membership) -> dict:
     u = db.get(User, m.user_id)
     p = db.get(Creature, m.player_id) if m.player_id else None
@@ -268,6 +303,8 @@ def member_out(db: Session, m: Membership) -> dict:
         "email": u.email if u else "",
         "username": u.username if u else None,
         "display_name": u.display_name if u else "",
+        "user_id": m.user_id,
+        "demo": demo.is_demo(u),
         "role": m.role,
         "player_id": m.player_id,
         "player_name": p.name if p else None,
@@ -282,8 +319,15 @@ def list_members(cid: int, db: Session = DB):
 
 
 def _member_user(db: Session, who: str) -> User:
-    """An email address (an account is made for it if needed) or an existing user name."""
+    """An email address (an account is made for it if needed), a user ID ("#12" or "12", shown in each person's
+    profile menu) or an existing user name."""
     who = who.strip()
+    digits = who.removeprefix("#").strip()
+    if digits.isdigit() and (who.startswith("#") or service.find_by_username(db, who) is None):
+        user = db.get(User, int(digits))
+        if user is None or not service.has_account(user):
+            raise HTTPException(404, f"No account has the user ID #{digits}. Check it, or use their email address.")
+        return user
     if "@" in who:
         try:
             return service.get_or_create_user(db, service.normalize_email(_EMAIL.validate_python(who)))
@@ -332,6 +376,22 @@ def add_member(cid: int, body: MemberIn, db: Session = DB):
         )
     db.commit()
     return member_out(db, m)
+
+
+@members.post("/demo", status_code=201)
+def add_demo_members(cid: int, db: Session = DB):
+    """Demo players (fake accounts at demo.invalid) for up to five characters nobody plays yet."""
+    made = demo.add_demo_players(db, cid)
+    if not made:
+        raise HTTPException(409, "Every character already has a player. Add a character first, or remove someone.")
+    db.commit()
+    return [member_out(db, m) for m in made]
+
+
+@members.delete("/demo", status_code=204)
+def remove_demo_members(cid: int, db: Session = DB):
+    demo.remove_demo_players(db, cid)
+    db.commit()
 
 
 @members.delete("/{mid}", status_code=204)

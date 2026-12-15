@@ -19,6 +19,8 @@ const PlayerSheetPage = lazy(() => import('./pages/player/PlayerSheetPage'));
 const VerifyPage = lazy(() => import('./pages/VerifyPage'));
 const CompendiumPage = lazy(() => import('./pages/CompendiumPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
+const NotificationHistoryPage = lazy(() => import('./pages/NotificationHistoryPage'));
+const ScryingPage = lazy(() => import('./pages/dm/ScryingPage'));
 const AddonsPage = lazy(() => import('./pages/addons/AddonsPage'));
 const ShardTrackerPage = lazy(() => import('./pages/addons/ShardTrackerPage'));
 const CommissionsPage = lazy(() => import('./pages/addons/CommissionsPage'));
@@ -34,6 +36,7 @@ const router = createHashRouter([
       { path: 'privacy', element: <PrivacyPage /> },
       { path: 'auth/verify', element: <VerifyPage /> },
       { path: 'account', element: <AccountPage /> },
+      { path: 'notifications', element: <NotificationHistoryPage /> },
       { path: 'compendium', element: <CompendiumPage /> },
       { path: 'compendium/:tab', element: <CompendiumPage /> },
       // DM view top menu: [campaign title] (Home) · Vault · Notes · Party · Location · Library · Combat · Map.
@@ -52,6 +55,9 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/location/npcs', element: <DmLocationPage tab="npcs" /> },
       { path: 'c/:cid/dm/location/places', element: <DmLocationPage tab="places" /> },
       { path: 'c/:cid/dm/settings', element: <DmCampaignPage section="settings" /> },
+      // Scrying: the DM's look at what a player sees (side menu).
+      { path: 'c/:cid/dm/scrying', element: <ScryingPage /> },
+      { path: 'c/:cid/dm/scrying/:pid', element: <ScryingPage /> },
       // Addresses from before the DM menu changed (bookmarks, notifications).
       { path: 'c/:cid/dm/here', element: <Moved to="location" /> },
       { path: 'c/:cid/dm/places', element: <Moved to="location/places" /> },
