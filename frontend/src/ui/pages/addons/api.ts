@@ -46,6 +46,7 @@ export type CommissionView = { title: string; menu: CommissionMenu | null; built
 
 export const TRACKER = 'shard-tracker';
 export const COMMISSION = 'item-commission';
+export const SHOP = 'shop';
 
 /** Where an add-on's API lives for this view: the DM's routes, or the player's own. */
 export function addonBase(cid: number, pid: number | null) {

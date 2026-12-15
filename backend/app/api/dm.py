@@ -976,6 +976,8 @@ def delete_container(id: int, db: Session = DB):
     c = get_or_404(db, Container, id)
     if c.type in ("party_fund", "vault"):
         raise HTTPException(409, f"The {c.name} can't be deleted")
+    if c.type == "shop":
+        raise HTTPException(409, "Delete the shop on the Shops page instead")
     db.delete(c)
     commit(db)
 

@@ -29,6 +29,7 @@ const AddonsPage = lazy(() => import('./pages/addons/AddonsPage'));
 const ShardTrackerPage = lazy(() => import('./pages/addons/ShardTrackerPage'));
 const CommissionsPage = lazy(() => import('./pages/addons/CommissionsPage'));
 const LootDropsPage = lazy(() => import('./pages/addons/LootDropsPage'));
+const ShopsPage = lazy(() => import('./pages/addons/ShopsPage'));
 
 const router = createHashRouter([
   {
@@ -87,6 +88,10 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/addons/item-commission/orders', element: <CommissionsPage tab="orders" /> },
       { path: 'c/:cid/dm/addons/item-commission/edit', element: <CommissionsPage tab="edit" /> },
       { path: 'c/:cid/dm/addons/item-commission/order/:step', element: <CommissionsPage tab="order" /> },
+      { path: 'c/:cid/dm/addons/shop', element: <ShopsPage /> },
+      { path: 'c/:cid/dm/addons/shop/:sid', element: <ShopsPage /> },
+      { path: 'c/:cid/p/:pid/addons/shop', element: <ShopsPage /> },
+      { path: 'c/:cid/p/:pid/addons/shop/:sid', element: <ShopsPage /> },
       { path: 'c/:cid/p/:pid/addons/shard-tracker', element: <ShardTrackerPage /> },
       { path: 'c/:cid/p/:pid/addons/item-commission', element: <CommissionsPage tab="options" /> },
       { path: 'c/:cid/p/:pid/addons/item-commission/orders', element: <CommissionsPage tab="orders" /> },

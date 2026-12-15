@@ -9,6 +9,7 @@ tracker images and the commission menu come from the DM.
 - item-commission: players (or the DM) order custom items from a commission menu ("commission-menu/1" JSON).
   Player orders wait for the DM's approval; approved orders are named and become inventory items.
 - loot-drops: generate Loot Drops (Compendium items and coins) from loot tables; DM only. See app.services.lootdrops.
+- shop: shops with stock, coins on hand, staff, a location and a buy list (app.services.shops, app.api.shops).
 """
 
 from __future__ import annotations
@@ -68,6 +69,19 @@ CATALOG: list[dict[str, Any]] = [
         ),
         "icon": "coins",
         "for_players": False,
+    },
+    {
+        "key": "shop",
+        "name": "Shops",
+        "summary": "Shop inventories with prices, coins on hand, staff and what each shop buys.",
+        "description": (
+            "Make shops with a name, an optional location and staff from your NPCs. Stock them from the Library "
+            "(or your own items) with quantities and prices, set their coins on hand, and list what they buy and "
+            "for how much. You can record sales and buy-backs yourself, and players can ask to buy or sell; you "
+            "approve, and the items and coins move."
+        ),
+        "icon": "store",
+        "for_players": True,
     },
 ]
 KEYS = {a["key"] for a in CATALOG}

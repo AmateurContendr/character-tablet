@@ -557,3 +557,58 @@ class LootDrop(Base):
     encounter_id: Mapped[int | None] = mapped_column(ForeignKey("encounters.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Shop(Base):
+    """A shop (the Shop add-on). Its stock is the Items in its own Container (type "shop", hidden from players), each
+    item's value_cp being the asking price per unit; its coins on hand are that container's CoinBalances. Employees
+    are campaign NPCs; the location is optional. The buy list says what the shop buys from players and for how much:
+    [{id, name, srd_key, price_cp, note}], each entry a Library item (srd_key) or a User-created name."""
+
+    __tablename__ = "shops"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    dm_notes: Mapped[str] = mapped_column(Text, default="")
+    location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
+    employee_ids: Mapped[list[int]] = mapped_column(JSON, default=list)
+    container_id: Mapped[int | None] = mapped_column(ForeignKey("containers.id", ondelete="SET NULL"), nullable=True)
+    buy_list: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    # Players see the shop at all, and (separately) how many coins it has on hand.
+    visible_to_players: Mapped[bool] = mapped_column(Boolean, default=False)
+    show_coins: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ShopTrade(Base):
+    """A trade with a shop, made on the barter screen: lines the character buys from the shop and lines they sell to
+    it, settled as one net amount. A player's order waits for the DM (pending), even one they can't afford (then
+    flagged, so the DM can make an exception); trades the DM makes go through at once (completed). Names and prices
+    are copied into `lines` so the record still reads after the items move or change.
+
+    lines: [{side: "buy"|"sell", item_id, name, quantity, unit_price_cp (None: a sale the DM must price)}]"""
+
+    __tablename__ = "shop_trades"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"), index=True)
+    # The character trading (NULL: the party fund, DM-made trades only).
+    player_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="SET NULL"), nullable=True)
+    requested_by_player: Mapped[bool] = mapped_column(Boolean, default=False)
+    lines: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    # Net copper the character pays (negative: the shop pays them), once every line has a price.
+    net_cp: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # How much the character was short when they placed the order (0: they could afford it).
+    short_cp: Mapped[int] = mapped_column(Integer, default=0)
+    # The character agreed to take whatever the shop has on hand when it can't pay the full amount.
+    cap_to_shop: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Copper that actually changed hands (may be less than |net_cp| with cap_to_shop).
+    settled_cp: Mapped[int] = mapped_column(Integer, default=0)
+    paid: Mapped[bool] = mapped_column(Boolean, default=False)
+    # pending, completed, rejected, cancelled
+    status: Mapped[str] = mapped_column(String(12), default="pending")
+    note: Mapped[str] = mapped_column(Text, default="")
+    dm_note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

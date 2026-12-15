@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import account, addons, auth, compendium, dm, notifications, player, srd
+from app.api import account, addons, auth, compendium, dm, notifications, player, shops, srd
 from app.config import APP_NAME
 from app.db import init_db
 from app.services import touch  # noqa: F401  (registers the updated_at listener)
@@ -37,6 +37,8 @@ app.include_router(account.router)
 app.include_router(player.router)
 app.include_router(addons.player_router)
 app.include_router(addons.dm_router)
+app.include_router(shops.player_router)
+app.include_router(shops.dm_router)
 app.include_router(dm.router)
 
 

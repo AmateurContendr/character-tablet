@@ -65,8 +65,10 @@ def export_campaign(db: Session, campaign: Campaign) -> dict[str, Any]:
     fund = money.party_fund(db, cid)
     items = []
     for it in db.scalars(select(Item).where(Item.campaign_id == cid).order_by(Item.id)):
-        d = _fields(it, ImportItem)
         top = _top_container(db, it.container_id)
+        if top is not None and top.type == "shop":
+            continue  # shop stock belongs to the Shop add-on, which isn't exported
+        d = _fields(it, ImportItem)
         if top is not None and top.owner_creature_id in names:
             d["owner"] = names[top.owner_creature_id]
         elif top is not None and top.owner_location_id in loc_names:
