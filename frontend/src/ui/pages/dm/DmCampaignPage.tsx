@@ -10,7 +10,8 @@ import { BookmarksList } from '@/ui/pages/CompendiumPage';
 import { Markdown } from '@/ui/components/Markdown';
 import { SharedItemList } from '@/ui/components/SharedItemList';
 import { NpcDetail, PlayerEditor } from '@/ui/components/editors';
-import { MapView } from '@/ui/components/MapView';
+import { AddMapSheet, MapView } from '@/ui/components/MapView';
+import { Icon } from '@/ui/components/Icon';
 import { SplitForm, TransferForm } from '@/ui/components/money';
 import { NpcGenerator } from '@/ui/components/NpcGenerator';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -83,25 +84,53 @@ function PartyTab({ cid }: { cid: number }) {
   );
 }
 
+/** Maps in campaign notes: add one (map pack, picture or link) and jump to the Map page. */
+function NotesMaps({ cid }: { cid: number }) {
+  const maps = useQuery<MapT[]>(`/api/campaigns/${cid}/maps`).data ?? [];
+  const [adding, setAdding] = useState(false);
+  const nav = useNavigate();
+  return (
+    <Section title="Maps" actions={<button type="button" className="btn" onClick={() => setAdding(true)}><Icon name="map" size={18} /> Add map</button>}>
+      {maps.length ? (
+        <ul className="flex flex-wrap gap-2">
+          {maps.map((m) => <li key={m.id}><Link className="chip min-h-[44px]" to={`/c/${cid}/dm/map?map=${m.id}`}>{m.name}{m.visible_to_players ? '' : ' (private)'}</Link></li>)}
+        </ul>
+      ) : <p className="text-ink-soft">No maps yet. Add a map pack, a picture, or a picture link.</p>}
+      <AddMapSheet cid={cid} open={adding} onClose={() => setAdding(false)} onAdded={(m) => nav(`/c/${cid}/dm/map?map=${m.id}`)} />
+    </Section>
+  );
+}
+
 export function MapTab({ cid }: { cid: number }) {
   const maps = useQuery<MapT[]>(`/api/campaigns/${cid}/maps`);
-  const [mapId, setMapId] = useState<number | null>(null);
-  const m = useMutation();
+  const [params, setParams] = useSearchParams();
+  const [adding, setAdding] = useState(false);
+  const mapId = Number(params.get('map')) || null;
+  const setMapId = (id: number) => setParams({ map: String(id) }, { replace: true });
   const list = maps.data ?? [];
   const current = list.find((x) => x.id === mapId) ?? list.find((x) => !x.location_id) ?? list[0];
+  if (maps.loading && !maps.data) return <Loading />;
   return (
-    <Section title="Map" actions={
+    <Section title={current?.name ?? 'Map'} actions={
       <>
         {list.length > 1 && (
           <select aria-label="Choose map" className="field w-auto" value={current?.id ?? ''} onChange={(e) => setMapId(Number(e.target.value))}>
             {list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         )}
-        <button className="btn" onClick={() => m.run(() => post<MapT>(`/api/campaigns/${cid}/maps`, { name: `Map ${list.length + 1}` })).then((x) => x && setMapId(x.id))}>New map</button>
+        {current && <button type="button" className="btn" onClick={() => setAdding(true)}><Icon name="plus" size={18} /> Add map</button>}
       </>
     }>
-      {current ? <MapView cid={cid} map={current} onOpenMap={setMapId} /> : <p className="text-ink-soft">No maps yet.</p>}
-      <ErrorText>{m.error}</ErrorText>
+      {current ? <MapView key={current.id} cid={cid} map={current} onOpenMap={setMapId} /> : (
+        <div className="rounded-lg border border-dashed border-rule p-8 text-center">
+          <Icon name="map" size={40} className="mx-auto text-ink-soft" />
+          <p className="mt-2 font-semibold">No maps yet</p>
+          <p className="text-ink-soft">Add a map pack, a picture, or a picture link. Maps stay private to your account until you share them.</p>
+          <button type="button" className="btn btn-primary mt-3" onClick={() => setAdding(true)}><Icon name="plus" size={18} /> Add a map</button>
+        </div>
+      )}
+      <ErrorText>{maps.error}</ErrorText>
+      <AddMapSheet cid={cid} open={adding} onClose={() => setAdding(false)} onAdded={(m) => setMapId(m.id)} />
     </Section>
   );
 }
@@ -150,12 +179,15 @@ function NotesTab({ campaign }: { campaign: Campaign }) {
     <>
       <Tabs label="Notes sections" value={tab} onChange={setTab} tabs={tabs} />
       {tab === 'bookmarks' ? <BookmarksList /> : tab === 'players' ? <PlayerNotesList cid={campaign.id} /> : tab === 'lore' ? <DmLoreSection cid={campaign.id} /> : (
-        <Section title="Campaign notes (only DMs see these)">
-          <div className="space-y-3">
-            <TextArea label="Notes (DM only)" rows={12} value={campaign.notes} onSave={(v) => run(() => patch(`/api/campaigns/${campaign.id}`, { notes: v }))} />
-          </div>
-          <ErrorText>{error}</ErrorText>
-        </Section>
+        <>
+          <Section title="Campaign notes (only DMs see these)">
+            <div className="space-y-3">
+              <TextArea label="Notes (DM only)" rows={12} value={campaign.notes} onSave={(v) => run(() => patch(`/api/campaigns/${campaign.id}`, { notes: v }))} />
+            </div>
+            <ErrorText>{error}</ErrorText>
+          </Section>
+          <NotesMaps cid={campaign.id} />
+        </>
       )}
     </>
   );

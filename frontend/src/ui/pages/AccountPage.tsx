@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { post, useMutation } from '@/api/client';
+import { useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { api, post, useMutation } from '@/api/client';
+import { API_BASE } from '@/config';
 import type { MyCampaign } from '@/api/types';
 import { ErrorText, Section } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -23,6 +24,7 @@ export default function AccountPage() {
       <EmailSection current={me.email} />
       <AppearanceSection />
       <RecoverSection onDone={refresh} />
+      <YourDataSection onDone={refresh} />
       <Section title="Sign out">
         <button type="button" className="btn" onClick={() => void signOut()}><Icon name="back" size={18} /> Sign out</button>
       </Section>
@@ -136,6 +138,43 @@ function AppearanceSection() {
         </div>
       </fieldset>
       <p className="mt-2 text-sm text-ink-soft">Saved on this device. Every theme works in light and dark mode.</p>
+    </Section>
+  );
+}
+
+type ImportResult = { campaigns: { id: number; name: string }[]; maps: number; characters_not_restored: number };
+
+/** Export my data (one ZIP: campaigns, characters, notes, every map as a map pack) and restoring such a ZIP. */
+function YourDataSection({ onDone }: { onDone: () => Promise<void> }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const m = useMutation();
+  const restore = (file: File) => m.run(async () => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return api<ImportResult>('/api/account/import', { method: 'POST', body: fd });
+  }).then(async (r) => { if (r) { setResult(r); await onDone(); } });
+  return (
+    <Section title="Your data">
+      <p>Download everything you have here as one ZIP: the campaigns you run (characters, notes, locations, items, lore), the
+        characters you play in other campaigns with your notes, and every map as a map pack, including pins you added or moved.</p>
+      <p className="mt-2 rounded bg-paper-2 p-2 text-sm font-semibold" role="note">Maps may contain copyrighted artwork. Keep exports for personal use.</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <a className="btn btn-primary" href={`${API_BASE}/api/account/export`} download><Icon name="download" size={18} /> Export my data</a>
+        <button type="button" className="btn" disabled={m.busy} onClick={() => input.current?.click()}><Icon name="upload" size={18} /> {m.busy ? 'Importing…' : 'Import an export'}</button>
+        <input ref={input} type="file" accept=".zip,application/zip" className="sr-only" tabIndex={-1} aria-label="Export file to import"
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void restore(f); }} />
+      </div>
+      <p className="mt-2 text-sm text-ink-soft">Importing adds each campaign in the file as a new campaign that you run, with its maps. Characters you play in someone else’s campaign stay in the file for your records.</p>
+      {result && (
+        <div className="mt-2 text-sm text-good" role="status">
+          <p className="font-semibold">Imported {result.campaigns.length} campaign{result.campaigns.length === 1 ? '' : 's'} and {result.maps} map{result.maps === 1 ? '' : 's'}.</p>
+          {result.campaigns.length > 0 && (
+            <ul className="mt-1 list-disc pl-5">{result.campaigns.map((c) => <li key={c.id}><Link to={`/c/${c.id}/dm`}>{c.name}</Link></li>)}</ul>
+          )}
+        </div>
+      )}
+      <ErrorText>{m.error}</ErrorText>
     </Section>
   );
 }

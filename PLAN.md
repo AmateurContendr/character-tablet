@@ -41,6 +41,10 @@
 - [x] All navigation in the top menu with section tabs; collapsible account side menu; dark mode plus seven color
       themes in Account settings; DM Player notes tab.
 - [x] Lore documents (fonts, backgrounds, per-player sharing), players sharing notes, notification bell.
+- [x] Personal map packs (`map-pack/1`, docs/map-packs.md): Add map (pack ZIP, picture, or picture link) from Notes
+      or the Map page; several pictures per map; typed pins with pan/zoom, add/move/rename/delete, labels on/off;
+      DM shares each map and each pin; offline picture cache; Export my data / import (Account settings).
+      Separable: maps live in `maps`, `map_images` and `pins` and the `services/map*.py` modules.
 
 ## Next (suggested)
 

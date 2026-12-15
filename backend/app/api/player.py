@@ -94,23 +94,25 @@ def my_combat(cid: int, pid: int, db: Session = DB):
     }
 
 
+def _shared_map(db: Session, m: Map | None, cid: int) -> bool:
+    """Players see a map only when the DM shares it, and a sub-map only once its location is revealed."""
+    if m is None or m.campaign_id != cid or not m.visible_to_players:
+        return False
+    if m.location_id:
+        loc = db.get(Location, m.location_id)
+        if loc and not loc.revealed:
+            return False
+    return True
+
+
 @router.get("/maps")
 def maps(cid: int, pid: int, db: Session = DB):
     me(db, cid, pid)
-    out = []
-    for m in db.scalars(select(Map).where(Map.campaign_id == cid)):
-        if m.location_id:
-            loc = db.get(Location, m.location_id)
-            if loc and not loc.revealed:
-                continue
-        d = views.map_out(db, m, for_player=True)
-        if d["image_url"]:
-            d["image_url"] = f"/api/campaigns/{cid}/as-player/{pid}/maps/{m.id}/image"
-        d["pins"] = [
-            {k: pin[k] for k in ("id", "x", "y", "label", "location_id", "location_name")} for pin in d["pins"]
-        ]
-        out.append(d)
-    return out
+    return [
+        views.map_out(db, m, for_player=True, image_base=f"/api/campaigns/{cid}/as-player/{pid}/maps/{m.id}")
+        for m in db.scalars(select(Map).where(Map.campaign_id == cid).order_by(Map.id))
+        if _shared_map(db, m, cid)
+    ]
 
 
 @router.get("/locations/{lid}")
@@ -200,18 +202,14 @@ def pact(cid: int, pid: int, body: S.PactSlotChange, db: Session = DB):
     return dm.change_pact_slot(db, me(db, cid, pid), body.delta)
 
 
-@router.get("/maps/{mid}/image")
-def map_image(cid: int, pid: int, mid: int, db: Session = DB):
-    """A map image the player may see: a campaign map that isn't the sub-map of an unrevealed location."""
+@router.get("/maps/{mid}/images/{key}")
+def map_image(cid: int, pid: int, mid: int, key: str, db: Session = DB):
+    """A picture of a map the DM shares with players."""
     me(db, cid, pid)
     m = db.get(Map, mid)
-    if m is None or m.campaign_id != cid:
+    if not _shared_map(db, m, cid):
         raise HTTPException(404, "Not found")
-    if m.location_id:
-        loc = db.get(Location, m.location_id)
-        if loc and not loc.revealed:
-            raise HTTPException(404, "Not found")
-    return dm.map_image(m.id, db)
+    return dm.image_response(m, key)
 
 
 # ---- Sharing notes with other players, and lore documents shared by the DM ----

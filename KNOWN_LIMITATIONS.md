@@ -39,14 +39,19 @@
 - No dice rolling (by design); initiative is entered by hand.
 - Only additive database upgrades: new columns are added automatically on start-up, but renamed or removed
   columns would still need `python -m app.seed --reset` or a fresh database.
-- The player Map page is read-only and shows pins only; pins don't open a location panel for players yet.
+- The player Map page is read-only: players can pan, zoom, switch pictures and tap shared pins for their name and
+  type, but can't add their own pins, and pins don't open a location panel for players yet.
+- Map packs import into one campaign at a time; extra pictures can only come from a pack (the app can replace the
+  base picture but not add a second one). Pictures are not resized or re-encoded.
+- Export my data restores campaigns you run. Characters you play in someone else's campaign are in the file for
+  your records but are not restored. Encounters, the ledger and loot log are still not exported.
 - Item editing in the UI is limited (add from SRD via the API, move via trades); full item forms come next.
 - Offline: the PWA shell opens offline, but campaign data needs the server.
 - Losing access to your email means losing that account; recovery gets you back into campaigns (as DM, with a
   recovery key or a co-DM), not into the old account. A player's access is restored by a DM giving their new
   account access to the character.
 - The sign-in form reveals whether an email or user name has an account (the owner's choice; see DECISIONS).
-- Campaign export leaves out the ledger, loot log, maps, encounters, access and players' NPC notes; items in
+- Campaign export (the JSON file) leaves out the ledger, loot log, maps, encounters, access and players' NPC notes; items in
   containers nobody carries come back in the party fund.
 - Premade characters start without armor or equipment (AC shown is unarmored) and without spells chosen.
 - Notifications appear in the app only (checked every 30 seconds); there are no push or email notifications.

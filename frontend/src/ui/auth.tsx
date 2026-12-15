@@ -26,6 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => onSignedOut(() => setMe(null)), []);
   const signOut = useCallback(async () => {
     await post('/api/auth/logout').catch(() => undefined);
+    // Offline copies of map pictures belong to this account; don't leave them for the next person on the device.
+    await globalThis.caches?.delete('map-images').catch(() => undefined);
     setMe(null);
     invalidate();
   }, []);

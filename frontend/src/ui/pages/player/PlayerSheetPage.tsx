@@ -4,8 +4,8 @@ import { BottomSheet } from '@/ui/components/BottomSheet';
 import { Icon } from '@/ui/components/Icon';
 import { PlayerLoreSection, ShareWith } from '@/ui/components/Lore';
 import { patch, post, put, useMutation, useQuery } from '@/api/client';
-import { API_BASE } from '@/config';
-import type { Currency, Here, Item, MapT, NpcPublic, PlayerSheet, SharedItem } from '@/api/types';
+import type { Currency, Here, Item, MapT, NpcPublic, Pin, PlayerSheet, SharedItem } from '@/api/types';
+import { ImageSwitcher, MapCanvas, PIN_LABELS, pinName, useShowLabels } from '@/ui/components/map/MapCanvas';
 import { ABILITIES } from '@/api/types';
 import { ContainerView, ErrorText, Loading, Section, Stat, Tabs, TextArea, TransactionList, formatCoins, signed } from '@/ui/components/common';
 import { BookmarksList } from '@/ui/pages/CompendiumPage';
@@ -210,32 +210,42 @@ function PlacesSection({ base }: { base: string }) {
   );
 }
 
-/** The maps the DM has revealed, with their pins. Read-only. */
+/** The maps the DM shares, with the pins they share. Pan and zoom; tap a pin for its name and type. */
 function PlayerMap({ base }: { base: string }) {
   const maps = useQuery<MapT[]>(`${base}/maps`).data;
   const [mapId, setMapId] = useState<number | null>(null);
+  const [imageKey, setImageKey] = useState('base');
+  const [pin, setPin] = useState<Pin | null>(null);
+  const [showLabels, setShowLabels] = useShowLabels();
   if (!maps) return <Loading />;
-  if (!maps.length) return <p className="text-ink-soft">No maps yet.</p>;
+  if (!maps.length) return <p className="text-ink-soft">No maps yet. Your DM hasn’t shared one.</p>;
   const map = maps.find((x) => x.id === mapId) ?? maps.find((x) => !x.location_id) ?? maps[0]!;
+  const image = map.images.find((i) => i.key === imageKey) ?? map.images[0];
+  const current = pin && map.pins.find((p) => p.id === pin.id);
   return (
     <Section title={map.name} actions={maps.length > 1 && (
-      <select aria-label="Choose map" className="field w-auto" value={map.id} onChange={(e) => setMapId(Number(e.target.value))}>
+      <select aria-label="Choose map" className="field w-auto" value={map.id} onChange={(e) => { setMapId(Number(e.target.value)); setPin(null); }}>
         {maps.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select>
     )}>
-      {map.image_url ? (
-        <div className="overflow-auto rounded-lg border border-rule">
-          <div className="relative min-w-[640px]">
-            <img src={API_BASE + map.image_url} alt={`Map: ${map.name}`} className="block w-full select-none" draggable={false} />
-            {map.pins.map((pin) => (
-              <span key={pin.id} className="absolute flex -translate-x-1/2 -translate-y-full flex-col items-center" style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }}>
-                <span className="rounded bg-card px-1.5 text-sm font-semibold text-ink shadow">{pin.label || pin.location_name || 'Pin'}</span>
-                <span aria-hidden className="text-2xl leading-none text-accent drop-shadow">▼</span>
-              </span>
-            ))}
+      {image ? (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ImageSwitcher images={map.images} value={image.key} onChange={setImageKey} />
+            <button type="button" className="btn" aria-pressed={!showLabels} onClick={() => setShowLabels(!showLabels)}>{showLabels ? 'Hide labels' : 'Show labels'}</button>
           </div>
+          <MapCanvas key={map.id} image={image} pins={map.pins} alt={`Map: ${map.name}`} selectedId={current?.id} showLabels={showLabels} onPinTap={setPin} />
+          {current && (
+            <div className="card flex items-start justify-between gap-2 p-3" role="status">
+              <div>
+                <p className="font-display text-lg font-semibold"><Icon name={current.type} size={20} className="mr-1 inline align-[-3px]" />{pinName(current)}</p>
+                <p className="text-sm text-ink-soft">{PIN_LABELS[current.type]}{current.location_name && current.location_name !== current.label ? ` · ${current.location_name}` : ''}</p>
+              </div>
+              <button type="button" className="btn btn-ghost" aria-label="Close" onClick={() => setPin(null)}><Icon name="close" size={18} /></button>
+            </div>
+          )}
         </div>
-      ) : <p className="text-ink-soft">This map has no image yet.</p>}
+      ) : <p className="text-ink-soft">This map has no picture yet.</p>}
     </Section>
   );
 }

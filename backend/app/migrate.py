@@ -103,3 +103,33 @@ def add_missing_columns(engine) -> list[str]:
                 for index in table.indexes:
                     index.create(conn, checkfirst=True)
     return added
+
+
+def move_map_images(db: Session) -> int:
+    """Copy each map's legacy single picture (maps.image_filename) into map_images as its "base" picture.
+
+    The file stays where it is. Runs at startup and changes nothing once every map has been moved.
+    """
+    from app.db import UPLOAD_DIR
+    from app.models import Map, MapImage
+    from app.services.mappack import MapPackError, check_image
+
+    moved = 0
+    for m in db.scalars(select(Map).where(Map.image_filename.is_not(None))):
+        if not m.images:
+            path = UPLOAD_DIR / m.image_filename
+            w, h = m.image_width, m.image_height
+            if (not w or not h) and path.is_file():
+                try:
+                    f = check_image(path.read_bytes())
+                    w, h = f.width, f.height
+                except MapPackError:
+                    w = h = None
+            if w and h:
+                m.images.append(MapImage(key="base", filename=m.image_filename, width=w, height=h, sort=0))
+            else:
+                continue  # an unreadable or missing file: leave it, the map shows "no picture"
+        m.image_filename = m.image_width = m.image_height = None
+        moved += 1
+    db.flush()
+    return moved

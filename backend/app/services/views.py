@@ -295,16 +295,44 @@ def encounter_player(db: Session, e: Encounter, player_id: int) -> dict[str, Any
     }
 
 
-def map_out(db: Session, m: Map, for_player: bool = False) -> dict[str, Any]:
-    d = columns(m)
-    d["image_url"] = f"/api/maps/{m.id}/image" if m.image_filename else None
+def map_out(db: Session, m: Map, for_player: bool = False, image_base: str | None = None) -> dict[str, Any]:
+    """A map with its pictures and pins. For players: only pins the DM shares whose location (if any) is revealed,
+    and no DM-only fields."""
+    from app.services.maps import base_image
+
+    base_url = image_base or f"/api/maps/{m.id}"
+    images = [
+        {
+            "key": i.key,
+            "role": i.role,
+            "width": i.width,
+            "height": i.height,
+            # The version makes a replaced picture a new URL, so caches never show the old one.
+            "url": f"{base_url}/images/{i.key}?v={i.filename.rsplit('-', 1)[-1].split('.')[0]}",
+        }
+        for i in m.images
+    ]
+    base = base_image(m)
     pins = []
     for p in m.pins:
         loc = db.get(Location, p.location_id) if p.location_id else None
-        if for_player and loc is not None and not loc.revealed:
+        if for_player and (not p.visible_to_players or (loc is not None and not loc.revealed)):
             continue
-        pins.append({**columns(p), "location_name": loc.name if loc else None})
-    d["pins"] = pins
+        pins.append(pin_out(db, p, loc, for_player))
+    d = {
+        "id": m.id,
+        "campaign_id": m.campaign_id,
+        "name": m.name,
+        "location_id": m.location_id,
+        "images": images,
+        "image_url": next((i["url"] for i in images if base and i["key"] == base.key), None),
+        "image_width": base.width if base else None,
+        "image_height": base.height if base else None,
+        "pins": pins,
+    }
+    if not for_player:
+        d["visible_to_players"] = m.visible_to_players
+        d["pack_id"] = m.pack_id
     return d
 
 
@@ -342,8 +370,22 @@ def coin_balance_out(b: CoinBalance) -> dict[str, Any]:
     return columns(b)
 
 
-def pin_out(p: Pin) -> dict[str, Any]:
-    return columns(p)
+def pin_out(db: Session, p: Pin, loc: Location | None = None, for_player: bool = False) -> dict[str, Any]:
+    if loc is None and p.location_id:
+        loc = db.get(Location, p.location_id)
+    d = {
+        "id": p.id,
+        "map_id": p.map_id,
+        "x": p.x,
+        "y": p.y,
+        "label": p.label,
+        "type": p.type,
+        "location_id": p.location_id,
+        "location_name": loc.name if loc else None,
+    }
+    if not for_player:
+        d.update(visible_to_players=p.visible_to_players, confidence=p.confidence, marker_key=p.marker_key)
+    return d
 
 
 def holder_of(db: Session, item: Item) -> tuple[Creature | None, bool]:

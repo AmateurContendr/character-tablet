@@ -156,10 +156,20 @@ export interface Location {
   children: { id: number; name: string }[]; sub_map_id: number | null;
 }
 
-export interface Pin { id: number; map_id?: number; x: number; y: number; label: string; location_id: number | null; location_name: string | null }
+export type PinType = 'home' | 'shop' | 'inn' | 'tavern' | 'shrine' | 'farm' | 'civic' | 'landmark' | 'exit';
+export const PIN_TYPES: PinType[] = ['home', 'shop', 'inn', 'tavern', 'shrine', 'farm', 'civic', 'landmark', 'exit'];
+/** A map pin. x and y are fractions (0-1) of the picture's width and height, origin top-left. DM-only fields are
+ * missing in player views. */
+export interface Pin {
+  id: number; map_id?: number; x: number; y: number; label: string; type: PinType; location_id: number | null; location_name: string | null;
+  visible_to_players?: boolean; confidence?: string; marker_key?: string;
+}
+/** One picture of a map (e.g. "base" and "labeled"); every picture has the same proportions, so pins fit all. */
+export interface MapImage { key: string; role: string; width: number; height: number; url: string }
 export interface MapT {
   id: number; campaign_id: number; name: string; location_id: number | null; image_url: string | null;
-  image_width: number | null; image_height: number | null; pins: Pin[];
+  image_width: number | null; image_height: number | null; images: MapImage[]; pins: Pin[];
+  visible_to_players?: boolean; pack_id?: string;
 }
 
 export interface Transaction {

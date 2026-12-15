@@ -144,3 +144,27 @@
   Backgrounds are CSS gradients with a fixed text color each, checked for AA against every color in the texture.
 - **Shared notes are live**: sharing gives the chosen players read access to your Notes text as it is now and as
   you change it, not a copy. Backstory stays private to you and the DM.
+- **Map packs are user data, never app content** (owner's spec, 2026-12-15). The repo ships no map from Wizards
+  or anyone else; the only bundled picture is the original seed map with invented names. Uploaded pictures go to
+  `CAMPAIGN_DATA_DIR/uploads/maps/u<user>/c<campaign>/m<map>/` (gitignored, outside the source tree), along with
+  `*.mappack` / map-pack ZIPs in `.gitignore`. Tests generate their own pictures with invented place names.
+- **Map data model**: `maps` (keyed by campaign, now with owner, pack id and a player-visibility flag), `map_images`
+  (one row per picture: key, file, size, role; "base" is the default) and `pins` (child rows with type, confidence,
+  pack marker id, player-visibility). Old single-picture maps are moved into `map_images` at start-up; nothing else
+  needs a migration. Pins stay fractions of the picture, so one set fits every picture of a pack.
+- **Pack validation is strict**: schema `map-pack/1`, a "base" picture, known pin types, coordinates in 0-1 (NaN,
+  strings and booleans refused), unique marker ids, manifest sizes matching the real pictures, every picture the
+  same shape as the base (2% tolerance). ZIPs are refused on any absolute path, `..`, backslash, drive letter, link
+  or encrypted entry; sizes are capped (80 MB pack, 25 MB / 100 MP per picture, 64 entries, 2000 markers).
+- **Picture links are downloaded once**, never hotlinked. The server refuses non-http(s), other ports than 80/443,
+  credentials in the URL and any address that resolves to a private, loopback or link-local network, and connects
+  to the address it checked (no DNS rebinding); redirects are re-checked.
+- **Sharing**: new maps start hidden from players; existing maps stayed visible. Players see a pin only if the map
+  is shared, the pin is shared and its linked location (if any) is revealed. Player responses carry no DM fields
+  (confidence, visibility flags, pack id).
+- **Export my data** (`/api/account/export`) is one ZIP: `export.json`, each DM campaign as `campaign.json` (the
+  campaign import format plus `maps`), each map as a map-pack folder, and characters played in other people's
+  campaigns (without the DM's notes on them). Import restores the DM campaigns as new campaigns with maps, pins,
+  sharing and location links, all in one transaction.
+- **Offline**: map pictures are cached by the service worker (CacheFirst, 60 entries) under versioned URLs, and the
+  cache is cleared on sign-out.

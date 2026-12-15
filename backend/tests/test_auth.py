@@ -122,7 +122,8 @@ def test_player_map_images_come_through_the_player_route(party, db):
     m = db.scalar(select(Map).where(Map.campaign_id == cid))
     maps = player.get(f"/api/campaigns/{cid}/as-player/{brisa}/maps").json()
     url = next(x["image_url"] for x in maps if x["id"] == m.id)
-    assert url == f"/api/campaigns/{cid}/as-player/{brisa}/maps/{m.id}/image"
+    assert url.startswith(f"/api/campaigns/{cid}/as-player/{brisa}/maps/{m.id}/images/base?v=")
+    assert player.get(url).status_code == 200
     assert player.get(f"/api/maps/{m.id}/image").status_code == 403
 
 

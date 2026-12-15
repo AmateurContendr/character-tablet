@@ -31,6 +31,9 @@ done and what is next.
 9. No analytics, trackers, third-party scripts or CDN assets.
 10. Content packs (`backend/var/packs/`, `CONTENT_PACKS_DIR`) are the user's private data: never commit them, never
     ship non-SRD content in `content-packs.example/` (its entries are original placeholders).
+11. Map packs and map pictures (`CAMPAIGN_DATA_DIR/uploads/`) are the user's private data: never commit, bundle,
+    hotlink or embed a map from Wizards or any third party, and never put their location names in code, fixtures,
+    docs or screenshots. Tests generate original pictures with invented names (`docs/map-packs.md`).
 
 ## Architecture rules
 

@@ -5,3 +5,12 @@ playwright-report
 test-results
 *.local
 .DS_Store
+
+# User data: uploaded map pictures and map packs are the user's own (often third-party artwork). Never commit them.
+uploads/
+**/var/uploads/
+*.mappack
+*.mappack.zip
+*map-pack*.zip
+*mappack*.zip
+character-tablet-export-*.zip

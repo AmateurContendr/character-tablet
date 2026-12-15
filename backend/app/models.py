@@ -74,16 +74,53 @@ class Location(Base):
 
 
 class Map(Base):
+    """A campaign map. Its pictures are MapImage rows (key "base" is the default) and its markers are Pin rows.
+
+    Map pictures are the user's own data (often someone else's artwork), so they live only in the uploads folder,
+    never in the source tree, and players see a map only when the DM shares it.
+    """
+
     __tablename__ = "maps"
     id: Mapped[int] = mapped_column(primary_key=True)
     campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(String(200))
     # A sub-map belongs to a Location; a campaign's top-level map has no location.
     location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
+    # Legacy single-image columns. app.migrate.move_map_images copies them into map_images at startup.
     image_filename: Mapped[str | None] = mapped_column(String(200), nullable=True)
     image_width: Mapped[int | None] = mapped_column(Integer, nullable=True)
     image_height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Who added the map (its files are stored under that user's folder).
+    owner_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    # The "id" of the map pack it came from ("" for maps made in the app).
+    pack_id: Mapped[str] = mapped_column(String(100), default="")
+    # Shared with players. Maps made before sharing existed stay visible (default True); new ones start hidden.
+    visible_to_players: Mapped[bool] = mapped_column(Boolean, default=True)
     pins: Mapped[list[Pin]] = relationship(back_populates="map", cascade="all, delete-orphan")
+    images: Mapped[list[MapImage]] = relationship(
+        back_populates="map", cascade="all, delete-orphan", order_by="MapImage.sort"
+    )
+
+
+class MapImage(Base):
+    """One picture of a map (for example an unlabeled base and a labeled copy). Pins fit every picture of a map."""
+
+    __tablename__ = "map_images"
+    __table_args__ = (UniqueConstraint("map_id", "key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    map_id: Mapped[int] = mapped_column(ForeignKey("maps.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(40))
+    # Path relative to the uploads folder: maps/u<user>/c<campaign>/m<map>/<file>.
+    filename: Mapped[str] = mapped_column(String(300))
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    role: Mapped[str] = mapped_column(String(300), default="")
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+    map: Mapped[Map] = relationship(back_populates="images")
+
+
+PIN_TYPES = ("home", "shop", "inn", "tavern", "shrine", "farm", "civic", "landmark", "exit")
+PIN_CONFIDENCE = ("high", "medium", "low")
 
 
 class Pin(Base):
@@ -91,11 +128,17 @@ class Pin(Base):
     __table_args__ = (CheckConstraint("x >= 0 AND x <= 1 AND y >= 0 AND y <= 1", name="pin_in_bounds"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     map_id: Mapped[int] = mapped_column(ForeignKey("maps.id", ondelete="CASCADE"))
-    # Fractions of image width/height, so pins survive image resizing.
+    # Fractions of image width/height (origin top-left), so pins fit every picture of the map at any size.
     x: Mapped[float] = mapped_column(Float)
     y: Mapped[float] = mapped_column(Float)
     label: Mapped[str] = mapped_column(String(200), default="")
     location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="CASCADE"), nullable=True)
+    # The marker "id" from a map pack ("" for pins added in the app; export makes one up).
+    marker_key: Mapped[str] = mapped_column(String(100), default="")
+    type: Mapped[str] = mapped_column(String(20), default="landmark")  # one of PIN_TYPES; picks the pin icon
+    confidence: Mapped[str] = mapped_column(String(10), default="")  # from a pack; informational only
+    # Players see a pin only when this is on, the map is shared, and its location (if any) is revealed.
+    visible_to_players: Mapped[bool] = mapped_column(Boolean, default=True)
     map: Mapped[Map] = relationship(back_populates="pins")
 
 

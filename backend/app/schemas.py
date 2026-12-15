@@ -62,28 +62,43 @@ class LocationPatch(Model):
     revealed: bool | None = None
 
 
+PinType = Literal["home", "shop", "inn", "tavern", "shrine", "farm", "civic", "landmark", "exit"]
+
+
 class MapIn(Model):
     name: str = Field(min_length=1, max_length=200)
     location_id: int | None = None
+    visible_to_players: bool = False
 
 
 class MapPatch(Model):
-    name: str | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    location_id: int | None = None
+    visible_to_players: bool | None = None
+
+
+class MapUrlIn(Model):
+    url: str = Field(min_length=1, max_length=2000)
+    name: str = Field(default="", max_length=200)
     location_id: int | None = None
 
 
 class PinIn(Model):
-    x: float = Field(ge=0, le=1)
-    y: float = Field(ge=0, le=1)
-    label: str = ""
+    x: float = Field(ge=0, le=1, allow_inf_nan=False)
+    y: float = Field(ge=0, le=1, allow_inf_nan=False)
+    label: str = Field(default="", max_length=200)
     location_id: int | None = None
+    type: PinType = "landmark"
+    visible_to_players: bool = True
 
 
 class PinPatch(Model):
-    x: float | None = Field(default=None, ge=0, le=1)
-    y: float | None = Field(default=None, ge=0, le=1)
-    label: str | None = None
+    x: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
+    y: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
+    label: str | None = Field(default=None, max_length=200)
     location_id: int | None = None
+    type: PinType | None = None
+    visible_to_players: bool | None = None
 
 
 class Attack(BaseModel):

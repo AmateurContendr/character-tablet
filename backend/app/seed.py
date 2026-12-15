@@ -29,7 +29,8 @@ from app.models import (
     Pin,
     Player,
 )
-from app.services import money, npcgen
+from app.services import maps, money, npcgen
+from app.services.mappack import check_image
 
 SEED_DIR = Path(__file__).resolve().parent / "data" / "seed"
 CAMPAIGN_NAME = "The Gullwater Reach"
@@ -119,15 +120,15 @@ def seed(db: Session) -> Campaign:
     db.add(inn)
     db.flush()
 
-    m = Map(campaign_id=cid, name="The Gullwater Reach")
+    m = Map(campaign_id=cid, name="The Gullwater Reach", visible_to_players=True)
     db.add(m)
     db.flush()
-    dm.store_map_image(db, m, (SEED_DIR / "sample_map.png").read_bytes())
+    maps.store_image(db, m, "base", check_image((SEED_DIR / "sample_map.png").read_bytes()), "Original sample map")
     db.add_all(
         [
-            Pin(map_id=m.id, x=0.475, y=0.47, label="Fernbridge", location_id=fernbridge.id),
-            Pin(map_id=m.id, x=0.158, y=0.36, label="Cragwatch Keep", location_id=keep.id),
-            Pin(map_id=m.id, x=0.833, y=0.27, label="The Hollow Well", location_id=well.id),
+            Pin(map_id=m.id, x=0.475, y=0.47, label="Fernbridge", location_id=fernbridge.id, type="civic"),
+            Pin(map_id=m.id, x=0.158, y=0.36, label="Cragwatch Keep", location_id=keep.id, type="landmark"),
+            Pin(map_id=m.id, x=0.833, y=0.27, label="The Hollow Well", location_id=well.id, type="shrine"),
         ]
     )
 

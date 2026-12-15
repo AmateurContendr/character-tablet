@@ -1,4 +1,5 @@
 import os
+import shutil
 import tempfile
 
 # Point the app at a throwaway data dir before it is imported.
@@ -13,12 +14,13 @@ for _k in ("SMTP_HOST", "PUBLIC_URL", "ALLOW_SIGNUPS"):
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.db import Base, SessionLocal, engine  # noqa: E402
+from app.db import UPLOAD_DIR, Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 
 
 @pytest.fixture()
 def db():
+    shutil.rmtree(UPLOAD_DIR, ignore_errors=True)  # uploaded map pictures from earlier tests
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     with SessionLocal() as s:
