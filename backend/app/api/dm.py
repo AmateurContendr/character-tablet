@@ -25,6 +25,7 @@ from app.models import (
     Item,
     Location,
     LootLogEntry,
+    LoreDocument,
     Map,
     Membership,
     Participant,
@@ -33,7 +34,7 @@ from app.models import (
     PlayerNpcNote,
     Transaction,
 )
-from app.services import importer, money, npcgen, views
+from app.services import importer, money, notify, npcgen, views
 from app.srd import catalog
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_dm)])
@@ -252,6 +253,8 @@ def patch_location(id: int, body: S.LocationPatch, db: Session = DB):
     loc = get_or_404(db, Location, id)
     data = body.model_dump(exclude_unset=True)
     check_refs(db, loc.campaign_id, data, parent_model=Location, self_id=loc.id)
+    if data.get("revealed") and not loc.revealed:
+        _tell_all_players(db, loc.campaign_id, f"The DM revealed a place: {data.get('name') or loc.name}.", "here")
     apply_patch(loc, data)
     commit(db)
     return views.location_dm(db, loc)
@@ -445,6 +448,60 @@ def list_players(cid: int, db: Session = DB):
     return _list_creatures(db, cid, Player)
 
 
+# ---- Lore documents (DM writes, shares with players) ----
+
+
+def _lore(db: Session, cid: int, lid: int) -> LoreDocument:
+    d = db.get(LoreDocument, lid)
+    if d is None or d.campaign_id != cid:
+        raise HTTPException(404, "Lore document not found")
+    return d
+
+
+@router.get("/campaigns/{cid}/lore")
+def list_lore(cid: int, db: Session = DB):
+    campaign_or_404(db, cid)
+    rows = db.scalars(select(LoreDocument).where(LoreDocument.campaign_id == cid).order_by(LoreDocument.title))
+    return [views.columns(d) for d in rows]
+
+
+@router.post("/campaigns/{cid}/lore", status_code=201)
+def post_lore(cid: int, body: S.LoreIn, db: Session = DB):
+    campaign_or_404(db, cid)
+    d = LoreDocument(campaign_id=cid, shared_with=[], **body.model_dump())
+    db.add(d)
+    commit(db)
+    return views.columns(d)
+
+
+@router.patch("/campaigns/{cid}/lore/{lid}")
+def patch_lore(cid: int, lid: int, body: S.LorePatch, db: Session = DB):
+    d = _lore(db, cid, lid)
+    apply_patch(d, body.model_dump(exclude_unset=True))
+    commit(db)
+    return views.columns(d)
+
+
+@router.delete("/campaigns/{cid}/lore/{lid}", status_code=204)
+def delete_lore(cid: int, lid: int, db: Session = DB):
+    db.delete(_lore(db, cid, lid))
+    commit(db)
+
+
+@router.put("/campaigns/{cid}/lore/{lid}/share")
+def share_lore(cid: int, lid: int, body: S.ShareWithIn, db: Session = DB):
+    """Share with these players (replaces the list). Players newly added get a notification."""
+    d = _lore(db, cid, lid)
+    valid = set(db.scalars(select(Player.id).where(Player.campaign_id == cid)))
+    if set(body.player_ids) - valid:
+        raise HTTPException(422, "Pick player characters from this campaign")
+    new = [p for p in dict.fromkeys(body.player_ids) if p not in (d.shared_with or [])]
+    d.shared_with = list(dict.fromkeys(body.player_ids))
+    notify.to_players(db, cid, new, "shared", f"The DM shared a lore document with you: {d.title}.", "notes?tab=lore")
+    commit(db)
+    return views.columns(d)
+
+
 @router.get("/campaigns/{cid}/player-notes")
 def all_player_notes(cid: int, db: Session = DB):
     """Every player's own notes, backstory and notes on NPCs, for the DM's Notes page."""
@@ -559,12 +616,25 @@ def get_creature(id: int, db: Session = DB):
 
 @router.patch("/players/{id}")
 def patch_player(id: int, body: S.PlayerPatch, db: Session = DB):
-    return _patch_creature(db, _creature(db, id, Player), body)
+    p = _creature(db, id, Player)
+    old_level = p.level
+    new_level = body.level if "level" in body.model_fields_set else None
+    if new_level is not None and old_level is not None and new_level > old_level:
+        notify.to_players(db, p.campaign_id, [p.id], "level", f"The DM raised {p.name} to level {new_level}.", "sheet")
+    return _patch_creature(db, p, body)
 
 
 @router.patch("/npcs/{id}")
 def patch_npc(id: int, body: S.NpcPatch, db: Session = DB):
-    return _patch_creature(db, _creature(db, id, NPC), body)
+    n = _creature(db, id, NPC)
+    if "revealed" in body.model_fields_set and body.revealed and not n.revealed:
+        _tell_all_players(db, n.campaign_id, f"The DM revealed an NPC: {body.name or n.name}.", "here/npcs")
+    return _patch_creature(db, n, body)
+
+
+def _tell_all_players(db: Session, cid: int, text: str, page: str) -> None:
+    pids = db.scalars(select(Player.id).where(Player.campaign_id == cid))
+    notify.to_players(db, cid, pids, "shared", text, page)
 
 
 def _patch_creature(db, c, body):

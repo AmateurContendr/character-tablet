@@ -13,8 +13,8 @@ from app.api import dm
 from app.api.deps import get_or_404
 from app.auth.deps import require_player_view
 from app.db import get_session
-from app.models import NPC, Campaign, Encounter, Item, Location, Map, Participant, Player, PlayerNpcNote
-from app.services import views
+from app.models import NPC, Campaign, Encounter, Item, Location, LoreDocument, Map, Participant, Player, PlayerNpcNote
+from app.services import notify, views
 
 router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}", dependencies=[Depends(require_player_view)])
 DB = Depends(get_session)
@@ -152,6 +152,11 @@ def share_item(cid: int, pid: int, iid: int, body: S.ShareIn, db: Session = DB):
     holder = views.holder_of(db, item)[0] if item and item.campaign_id == cid else None
     if holder is None or holder.id != pid:
         raise HTTPException(404, "You don't hold that item")
+    if body.shared and not item.shared:
+        others = db.scalars(select(Player.id).where(Player.campaign_id == cid, Player.id != pid))
+        notify.to_players(
+            db, cid, others, "shared", f"{holder.name} shared an item with the party: {item.name}.", "inventory/shared"
+        )
     item.shared = body.shared
     db.commit()
     return views.item_public(item)
@@ -207,3 +212,61 @@ def map_image(cid: int, pid: int, mid: int, db: Session = DB):
         if loc and not loc.revealed:
             raise HTTPException(404, "Not found")
     return dm.map_image(m.id, db)
+
+
+# ---- Sharing notes with other players, and lore documents shared by the DM ----
+
+
+def _note_view(p: Player) -> dict:
+    # Whitelisted fields only: another player's name and the notes they chose to share.
+    return {"id": p.id, "name": p.name, "notes": p.notes or ""}
+
+
+@router.get("/notes/sharing")
+def notes_sharing(cid: int, pid: int, db: Session = DB):
+    """Who you share your notes with, and the party you can pick from."""
+    p = me(db, cid, pid)
+    party = db.scalars(select(Player).where(Player.campaign_id == cid, Player.id != pid).order_by(Player.name))
+    return {"shared_with": list(p.notes_shared_with or []), "party": [{"id": x.id, "name": x.name} for x in party]}
+
+
+@router.put("/notes/sharing")
+def share_notes(cid: int, pid: int, body: S.ShareWithIn, db: Session = DB):
+    """Share your notes with these players (replaces the list). Players newly added get a notification."""
+    p = me(db, cid, pid)
+    valid = set(db.scalars(select(Player.id).where(Player.campaign_id == cid, Player.id != pid)))
+    if set(body.player_ids) - valid:
+        raise HTTPException(422, "Pick other players from this campaign")
+    new = [x for x in dict.fromkeys(body.player_ids) if x not in (p.notes_shared_with or [])]
+    p.notes_shared_with = list(dict.fromkeys(body.player_ids))
+    notify.to_players(db, cid, new, "shared", f"{p.name} shared their notes with you.", "notes?tab=shared")
+    db.commit()
+    return {"shared_with": p.notes_shared_with}
+
+
+@router.get("/notes/shared-with-me")
+def notes_shared_with_me(cid: int, pid: int, db: Session = DB):
+    me(db, cid, pid)
+    rows = db.scalars(select(Player).where(Player.campaign_id == cid, Player.id != pid).order_by(Player.name))
+    return [_note_view(x) for x in rows if pid in (x.notes_shared_with or [])]
+
+
+def _lore_view(d: LoreDocument) -> dict:
+    # Whitelisted: never who else it's shared with.
+    return {
+        "id": d.id,
+        "title": d.title,
+        "description": d.description,
+        "body": d.body,
+        "font": d.font,
+        "background": d.background,
+        "updated_at": d.updated_at,
+    }
+
+
+@router.get("/lore")
+def my_lore(cid: int, pid: int, db: Session = DB):
+    """Lore documents the DM shared with this player."""
+    me(db, cid, pid)
+    rows = db.scalars(select(LoreDocument).where(LoreDocument.campaign_id == cid).order_by(LoreDocument.title))
+    return [_lore_view(d) for d in rows if pid in (d.shared_with or [])]

@@ -145,6 +145,8 @@ class Player(Creature):
     # sent to player views.
     notes: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
     dm_notes: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
+    # Player ids this player shares their notes with (they read them in Notes › Shared notes).
+    notes_shared_with: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
 
     __mapper_args__ = {"polymorphic_identity": "player"}
 
@@ -385,3 +387,35 @@ class CompendiumBookmark(Base):
     key: Mapped[str] = mapped_column(String(200))
     name: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class LoreDocument(Base):
+    """A lore document the DM writes (a letter, a legend, a wanted poster): title, a short description and the body,
+    shown in a chosen handwriting font on a chosen background. The DM shares it with some or all players."""
+
+    __tablename__ = "lore_documents"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    body: Mapped[str] = mapped_column(Text, default="")
+    font: Mapped[str] = mapped_column(String(30), default="garamond")
+    background: Mapped[str] = mapped_column(String(30), default="parchment")
+    shared_with: Mapped[list] = mapped_column(JSON, default=list)  # player ids
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class Notification(Base):
+    """Something that happened to you: invited to a campaign, something shared with you, an item or coins added to
+    your inventory, levelled up by the DM. Shown under the bell."""
+
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    campaign_id: Mapped[int | None] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    text: Mapped[str] = mapped_column(String(500))
+    link: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

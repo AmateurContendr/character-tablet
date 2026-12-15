@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import schemas as S
-from app.models import NPC, Campaign, Currency, Item, Location, Membership, Player, User
+from app.models import NPC, Campaign, Currency, Item, Location, LoreDocument, Membership, Player, User
 from app.services import money
 
 
@@ -84,6 +84,8 @@ class CampaignImport(BaseModel):
     items: list[ImportItem] = []
     story_notes: list[StoryNote] = []
     open_items: list[str] = []
+    # Lore documents (who they're shared with isn't exported: imported ones start unshared).
+    lore: list[S.LoreIn] = []
 
 
 _OWNER_HINT = re.compile(r"(?:\bGift to|\bOwner:)\s+([A-Z][\w'-]*)")
@@ -219,6 +221,8 @@ def import_campaign(db: Session, data: CampaignImport, user: User) -> Campaign:
             db.add(item)
             db.flush()
             _log_item_arrival(db, item, "Imported")
+        for doc in data.lore:
+            db.add(LoreDocument(campaign_id=cid, shared_with=[], **doc.model_dump()))
         db.commit()
     except Exception:
         db.rollback()

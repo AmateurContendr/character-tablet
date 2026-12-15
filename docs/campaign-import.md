@@ -60,9 +60,12 @@ few extra keys, so an export imports back as the same campaign:
   coins get an "Imported" ledger entry.
 - Players and NPCs: `location` (a location name).
 - Items: `location` (lying at that location instead of carried), `shared`, `magic_properties`.
+- `lore`: lore documents, `{ "title", "description", "body", "font", "background" }`. Fonts: `garamond`,
+  `caveat`, `dancing`, `homemade`, `kalam`, `patrick`, `fell`. Backgrounds: `parchment`, `paper`, `stone`, `wood`,
+  `leather`, `night`. Imported documents start unshared.
 - With `format` set, a character's `notes` are the player's own notes and `dm_notes` the DM's. Without it (a
   hand-written file), `notes` are treated as DM notes, as described above.
 
-Names must be unique in an import, so an export adds " (2)", " (3)"… to repeated names. Not exported: the ledger and
+Names must be unique in an import, so an export adds " (2)", " (3)"… to repeated names. Not exported: who lore documents and notes are shared with, notifications, the ledger and
 loot log, maps and pins, encounters, accounts and access, and players' notes on NPCs. Items inside containers that
 nobody carries (a chest in a cellar, say) come back in the party fund.

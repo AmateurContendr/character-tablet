@@ -72,7 +72,7 @@ export function CampaignMenu() {
         <Icon name="chevron" size={16} className={open ? 'rotate-180' : ''} />
       </button>
       {open && (
-        <div id={menuId} className="card absolute right-0 z-40 mt-1 w-72 max-w-[90vw] p-2 shadow-lg">
+        <div id={menuId} className="card absolute right-0 z-40 mt-1 w-72 max-w-[90vw] p-2 text-ink shadow-lg">
           <p className="label px-2 pt-1">Your campaigns</p>
           <ul className="mt-1 max-h-[60vh] overflow-y-auto">
             {campaigns.map((c) => (

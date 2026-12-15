@@ -28,7 +28,7 @@ export default function AboutPage() {
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>App source code: GNU Affero General Public License v3.0 (AGPL-3.0).</li>
           <li>SRD 5.2.1 and SRD 5.1 content: Creative Commons Attribution 4.0 International (CC-BY-4.0).</li>
-          <li>Fonts: Cinzel and EB Garamond, SIL Open Font License 1.1.</li>
+          <li>Fonts: Cinzel, EB Garamond, Caveat, Dancing Script, Kalam, Patrick Hand and IM Fell English, SIL Open Font License 1.1; Homemade Apple, Apache License 2.0.</li>
         </ul>
         <p className="mt-3"><a className="inline-flex min-h-[44px] items-center font-semibold underline" href={SOURCE_CODE_URL} target="_blank" rel="noopener noreferrer">Get the source code</a></p>
       </section>

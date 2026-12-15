@@ -49,3 +49,5 @@
 - Campaign export leaves out the ledger, loot log, maps, encounters, access and players' NPC notes; items in
   containers nobody carries come back in the party fund.
 - Premade characters start without armor or equipment (AC shown is unarmored) and without spells chosen.
+- Notifications appear in the app only (checked every 30 seconds); there are no push or email notifications.
+- Players share their whole Notes text, not single notes.

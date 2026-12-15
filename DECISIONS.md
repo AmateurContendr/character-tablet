@@ -132,3 +132,15 @@
   outlines. Saved per device in localStorage (applied before first paint), not on the account.
 - **DM sees all player notes** in Notes › Player notes, read only, from one endpoint
   (`/campaigns/{cid}/player-notes`): each player's notes, backstory and their notes on NPCs.
+- **Notifications come from the data, not from each screen.** Every coin or item movement already writes a
+  `Transaction`, so a SQLAlchemy `before_flush` hook (`services/notify.py`) turns new transactions that land with a
+  player character (from anyone else) into one notification per player. Moves within your own inventory and items in
+  containers hidden from players don't notify. Invites, level-ups (DM raises the level), reveals of places and NPCs,
+  shared items, shared notes and shared lore notify from their routes. Damage and healing never notify. Notifications
+  belong to an account, are only readable by it, and the bell polls every 30 seconds (no push or email).
+- **Lore documents** belong to the campaign and are shared per player (a list of player ids). Players get them
+  from a whitelisted view that never shows who else has them. Fonts are bundled locally (Caveat, Dancing Script,
+  Homemade Apple, Kalam, Patrick Hand, IM Fell English; OFL-1.1 / Apache-2.0, credited on the About page).
+  Backgrounds are CSS gradients with a fixed text color each, checked for AA against every color in the texture.
+- **Shared notes are live**: sharing gives the chosen players read access to your Notes text as it is now and as
+  you change it, not a copy. Backstory stays private to you and the DM.

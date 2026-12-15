@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { BottomSheet } from '@/ui/components/BottomSheet';
+import { Icon } from '@/ui/components/Icon';
+import { PlayerLoreSection, ShareWith } from '@/ui/components/Lore';
 import { patch, post, put, useMutation, useQuery } from '@/api/client';
 import { API_BASE } from '@/config';
 import type { Currency, Here, Item, MapT, NpcPublic, PlayerSheet, SharedItem } from '@/api/types';
@@ -53,27 +57,77 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
   );
 }
 
-/** Your notes. The DM can read them; the other players can't. */
+type NotesTabId = 'notes' | 'shared' | 'lore' | 'bookmarks';
+const NOTES_TABS: { id: NotesTabId; label: string }[] = [
+  { id: 'notes', label: 'Notes' }, { id: 'shared', label: 'Shared notes' }, { id: 'lore', label: 'Lore' }, { id: 'bookmarks', label: 'Bookmarks' },
+];
+
+/** Notes: your own notes (the DM can read them, and you can share them with other players), notes other players
+ * shared with you, lore documents from the DM, and your compendium bookmarks. */
 function NotesSection({ p, base }: { p: PlayerSheet; base: string }) {
   const { run, error } = useMutation();
-  const [tab, setTab] = useState<'notes' | 'bookmarks'>('notes');
-  if (tab === 'bookmarks') return <><NotesTabs tab={tab} setTab={setTab} /><BookmarksList /></>;
+  const [params, setParams] = useSearchParams();
+  const tab: NotesTabId = NOTES_TABS.find((t) => t.id === params.get('tab'))?.id ?? 'notes';
+  const setTab = (t: NotesTabId) => setParams(t === 'notes' ? {} : { tab: t }, { replace: true });
   return (
     <>
-    <NotesTabs tab={tab} setTab={setTab} />
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Section title="My notes">
-        <TextArea label="Notes (you and the DM can read these)" value={p.notes} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { notes: v }))} />
-        <ErrorText>{error}</ErrorText>
-      </Section>
-      <Section title="Backstory"><TextArea label="Backstory" value={p.backstory} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { backstory: v }))} /></Section>
-    </div>
+      <Tabs label="Notes sections" value={tab} onChange={setTab} tabs={NOTES_TABS} />
+      {tab === 'bookmarks' ? <BookmarksList /> : tab === 'lore' ? <PlayerLoreSection base={base} /> : tab === 'shared' ? <SharedWithMe base={base} /> : (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Section title="My notes" actions={<ShareNotesButton base={base} />}>
+            <TextArea label="Notes (you and the DM can read these)" value={p.notes} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { notes: v }))} />
+            <ErrorText>{error}</ErrorText>
+          </Section>
+          <Section title="Backstory"><TextArea label="Backstory" value={p.backstory} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { backstory: v }))} /></Section>
+        </div>
+      )}
     </>
   );
 }
 
-function NotesTabs({ tab, setTab }: { tab: 'notes' | 'bookmarks'; setTab: (t: 'notes' | 'bookmarks') => void }) {
-  return <Tabs label="Notes sections" value={tab} onChange={setTab} tabs={[{ id: 'notes', label: 'Notes' }, { id: 'bookmarks', label: 'Bookmarks' }]} />;
+type Sharing = { shared_with: number[]; party: { id: number; name: string }[] };
+
+/** Share your notes with some or all of the other players. */
+function ShareNotesButton({ base }: { base: string }) {
+  const q = useQuery<Sharing>(`${base}/notes/sharing`);
+  const [open, setOpen] = useState(false);
+  const m = useMutation();
+  const s = q.data;
+  const names = s ? s.party.filter((x) => s.shared_with.includes(x.id)).map((x) => x.name) : [];
+  return (
+    <>
+      <button type="button" className="btn" onClick={() => setOpen(true)} disabled={!s}>
+        <Icon name="upload" size={18} /> Share{names.length ? ` (${names.length})` : ''}
+      </button>
+      <BottomSheet open={open} onClose={() => setOpen(false)} title="Share your notes">
+        {s && (
+          <>
+            <p className="mb-2 text-sm text-ink-soft">{names.length ? `Shared with ${names.join(', ')}.` : 'Not shared with anyone.'} They see your notes as you write them, but can't change them.</p>
+            <ShareWith party={s.party} value={s.shared_with} what="your notes" busy={m.busy}
+              onSave={(ids) => void m.run(() => put(`${base}/notes/sharing`, { player_ids: ids })).then((r) => r && setOpen(false))} />
+            <ErrorText>{m.error}</ErrorText>
+          </>
+        )}
+      </BottomSheet>
+    </>
+  );
+}
+
+/** Notes other players shared with you. */
+function SharedWithMe({ base }: { base: string }) {
+  const q = useQuery<{ id: number; name: string; notes: string }[]>(`${base}/notes/shared-with-me`);
+  if (q.error) return <ErrorText>{q.error}</ErrorText>;
+  if (!q.data) return <Loading />;
+  if (!q.data.length) return <Section title="Shared notes"><p className="text-ink-soft">No one has shared their notes with you yet.</p></Section>;
+  return (
+    <div className="space-y-3">
+      {q.data.map((x) => (
+        <Section key={x.id} title={`${x.name}'s notes`}>
+          {x.notes.trim() ? <Markdown text={x.notes} /> : <p className="text-ink-soft">Nothing written yet.</p>}
+        </Section>
+      ))}
+    </div>
+  );
 }
 
 function SharedSection({ base }: { base: string }) {

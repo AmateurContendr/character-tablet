@@ -392,3 +392,31 @@ class NoteIn(Model):
 
 class LootLogIn(Model):
     text: str = Field(min_length=1)
+
+
+# ---- Lore documents and note sharing ----
+
+LORE_FONTS = ("garamond", "caveat", "dancing", "homemade", "kalam", "patrick", "fell")
+LORE_BACKGROUNDS = ("parchment", "paper", "stone", "wood", "leather", "night")
+
+
+class LoreIn(Model):
+    title: str = Field(min_length=1, max_length=200)
+    description: str = ""
+    body: str = ""
+    font: Literal["garamond", "caveat", "dancing", "homemade", "kalam", "patrick", "fell"] = "garamond"
+    background: Literal["parchment", "paper", "stone", "wood", "leather", "night"] = "parchment"
+
+
+class LorePatch(Model):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    body: str | None = None
+    font: Literal["garamond", "caveat", "dancing", "homemade", "kalam", "patrick", "fell"] | None = None
+    background: Literal["parchment", "paper", "stone", "wood", "leather", "night"] | None = None
+
+
+class ShareWithIn(Model):
+    """The player ids to share with (replaces the current list)."""
+
+    player_ids: list[int] = []

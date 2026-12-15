@@ -30,6 +30,7 @@ const paths: Record<string, string> = {
   hourglass: 'M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9',
   check: 'M5 12l5 5 9-10',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
 };
 
 export type IconName = keyof typeof paths;

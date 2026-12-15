@@ -49,3 +49,15 @@ def test_only_dms_export(client, seeded):
     with new_client() as c:
         sign_in(c, "hollis@example.com")
         assert c.get(f"/api/campaigns/{seeded.id}/export").status_code == 403
+
+
+def test_export_includes_lore(client, seeded):
+    client.post(
+        f"/api/campaigns/{seeded.id}/lore", json={"title": "Old map note", "body": "X marks it.", "font": "fell"}
+    )
+    first = client.get(f"/api/campaigns/{seeded.id}/export").json()
+    assert first["lore"] == [
+        {"title": "Old map note", "description": "", "body": "X marks it.", "font": "fell", "background": "parchment"}
+    ]
+    c2 = client.post("/api/campaigns/import", json=first).json()["id"]
+    assert [d["title"] for d in client.get(f"/api/campaigns/{c2}/lore").json()] == ["Old map note"]

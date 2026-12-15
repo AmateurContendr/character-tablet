@@ -121,8 +121,18 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
     Location › Overview, NPCs, Points of interest; Inventory › All items, Shared items, Personal items.
 - **Side menu** (desktop): only "Signed in as" and **Account settings**. **Collapse** shrinks it to an icon; the
   choice is remembered on that device.
-- **Notes**: tabs for **Notes**, **Bookmarks** and, for DMs, **Player notes** (every player's notes, backstory and
-  notes on NPCs, read only).
+- **Notes**: tabs.
+  - DM: **Notes**, **Lore**, **Player notes** (every player's notes, backstory and notes on NPCs, read only),
+    **Bookmarks**.
+  - Player: **Notes** (with a **Share** button to share them with some or all other players), **Shared notes**
+    (notes others shared with you), **Lore**, **Bookmarks**.
+- **Lore documents** (DM › Notes › Lore): a title, a short description and the body, in a handwriting or old-print
+  font on a parchment, paper, stone, wood, leather or night-sky background, with a live preview. **Share** picks
+  which players get it; it then shows in their Lore tab.
+- **Notifications** (the bell, top right): a count of unread ones, and the log when opened. You're told when you're
+  added to a campaign, when something is shared with you (notes, lore, an item, a revealed place or NPC), when
+  coins or items arrive in your inventory, and when the DM raises your level. Damage and healing don't notify (they
+  show on the sheet). The bell checks every 30 seconds.
 - **Account settings › Appearance**: **Dark mode** and seven color themes (Parchment, Forest, Ocean, Ember, Rose,
   Slate, Gold). Saved on the device.
 - **Current location**: the DM picks where the party is (DM view › Current location). Players see it, its revealed
@@ -162,6 +172,9 @@ All routes are under `/api`; interactive docs at `/docs`.
 | Money | `POST /campaigns/{id}/money/transfer · exchange · split · trade`, `POST /items/{id}/move`, `GET /campaigns/{id}/convert`, `GET /campaigns/{id}/holders/{ref}` |
 | NPC generator | `GET /npcgen/options`, `POST /npcgen/generate · reroll`, `POST /campaigns/{id}/npcgen/save` |
 | Player notes (DM) | `GET /campaigns/{cid}/player-notes` |
+| Lore | `GET·POST /campaigns/{cid}/lore`, `PATCH·DELETE /campaigns/{cid}/lore/{lid}`, `PUT /campaigns/{cid}/lore/{lid}/share`; player: `/campaigns/{cid}/as-player/{pid}/lore` |
+| Note sharing | `GET·PUT /campaigns/{cid}/as-player/{pid}/notes/sharing`, `GET …/notes/shared-with-me` |
+| Notifications | `GET /notifications`, `POST /notifications/read-all`, `DELETE /notifications/{id}` |
 | Player views | `/campaigns/{cid}/as-player/{pid}/sheet · party · npcs · combat · maps` and quick actions |
 | Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout · username · change-email · recover-campaign`, `GET /auth/username-available`, `PATCH /auth/me`, `/campaigns/{cid}/members`, `/campaigns/{cid}/recovery-key` |
 | Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · potions(/{key}) · conditions(/{key}) · packs`, `GET·POST /compendium/bookmarks`, `DELETE /compendium/bookmarks/{kind}/{key}`, `POST /compendium/packs · packs/reload`, `DELETE /compendium/packs/{key}` |

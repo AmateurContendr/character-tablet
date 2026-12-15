@@ -15,7 +15,7 @@ from app.auth.deps import check_csrf, current_user, require_dm, signed_in_user
 from app.config import APP_NAME
 from app.db import get_session
 from app.models import Campaign, CampaignRecoveryKey, Creature, Membership, Player, User
-from app.services import views
+from app.services import notify, views
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 members = APIRouter(prefix="/api/campaigns/{cid}/members", tags=["members"], dependencies=[Depends(require_dm)])
@@ -317,11 +317,19 @@ def add_member(cid: int, body: MemberIn, db: Session = DB):
     m = db.scalar(select(Membership).where(Membership.campaign_id == cid, Membership.user_id == user.id))
     if m and m.role == "dm" and body.role != "dm" and _dm_count(db, cid) == 1:
         raise HTTPException(409, "A campaign needs at least one DM")
+    changed = m is None or m.role != body.role or (body.role == "player" and m.player_id != body.player_id)
     if m is None:
         m = Membership(campaign_id=cid, user_id=user.id, role=body.role)
         db.add(m)
     m.role = body.role
     m.player_id = body.player_id if body.role == "player" else None
+    if changed:
+        camp = db.get(Campaign, cid)
+        what = "as a DM" if body.role == "dm" else f"as the player of {p.name}"
+        link = f"/c/{cid}/dm" if body.role == "dm" else f"/c/{cid}/p/{body.player_id}/sheet"
+        notify.to_users(
+            db, [user.id], cid, "invited", f"You were added to {camp.name if camp else 'a campaign'} {what}.", link
+        )
     db.commit()
     return member_out(db, m)
 

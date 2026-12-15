@@ -40,6 +40,7 @@
 - [x] Compendium bookmarks (every kind of entry), listed in a Bookmarks tab under Notes.
 - [x] All navigation in the top menu with section tabs; collapsible account side menu; dark mode plus seven color
       themes in Account settings; DM Player notes tab.
+- [x] Lore documents (fonts, backgrounds, per-player sharing), players sharing notes, notification bell.
 
 ## Next (suggested)
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { DmLoreSection } from '@/ui/components/Lore';
 import { api, del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Campaign, Currency, Here, Location, MapT, Member, Npc, Place, Player, PlayerSheet, SharedItem, Transaction } from '@/api/types';
 import { useAuth } from '@/ui/auth';
@@ -140,12 +141,15 @@ function MoneyTab({ cid, campaign }: { cid: number; campaign: Campaign }) {
 
 function NotesTab({ campaign }: { campaign: Campaign }) {
   const { run, error } = useMutation();
-  const [tab, setTab] = useState<'notes' | 'players' | 'bookmarks'>('notes');
+  const [params, setParams] = useSearchParams();
+  type T = 'notes' | 'lore' | 'players' | 'bookmarks';
+  const tabs: { id: T; label: string }[] = [{ id: 'notes', label: 'Notes' }, { id: 'lore', label: 'Lore' }, { id: 'players', label: 'Player notes' }, { id: 'bookmarks', label: 'Bookmarks' }];
+  const tab: T = tabs.find((t) => t.id === params.get('tab'))?.id ?? 'notes';
+  const setTab = (t: T) => setParams(t === 'notes' ? {} : { tab: t }, { replace: true });
   return (
     <>
-      <Tabs label="Notes sections" value={tab} onChange={setTab}
-        tabs={[{ id: 'notes', label: 'Notes' }, { id: 'players', label: 'Player notes' }, { id: 'bookmarks', label: 'Bookmarks' }]} />
-      {tab === 'bookmarks' ? <BookmarksList /> : tab === 'players' ? <PlayerNotesList cid={campaign.id} /> : (
+      <Tabs label="Notes sections" value={tab} onChange={setTab} tabs={tabs} />
+      {tab === 'bookmarks' ? <BookmarksList /> : tab === 'players' ? <PlayerNotesList cid={campaign.id} /> : tab === 'lore' ? <DmLoreSection cid={campaign.id} /> : (
         <Section title="Campaign notes (only DMs see these)">
           <div className="space-y-3">
             <TextArea label="Notes (DM only)" rows={12} value={campaign.notes} onSave={(v) => run(() => patch(`/api/campaigns/${campaign.id}`, { notes: v }))} />

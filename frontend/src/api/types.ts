@@ -220,3 +220,14 @@ export interface Here<N = NpcPublic> {
 }
 
 export interface SharedItem extends Item { holder_id: number; holder_name: string }
+export interface AppNotification {
+  id: number; kind: 'invited' | 'shared' | 'inventory' | 'level'; text: string; link: string;
+  campaign_id: number | null; campaign_name: string; created_at: string; read: boolean;
+}
+export interface NotificationList { unread: number; items: AppNotification[] }
+export type LoreFont = 'garamond' | 'caveat' | 'dancing' | 'homemade' | 'kalam' | 'patrick' | 'fell';
+export type LoreBackground = 'parchment' | 'paper' | 'stone' | 'wood' | 'leather' | 'night';
+export interface LoreDoc {
+  id: number; title: string; description: string; body: string; font: LoreFont; background: LoreBackground;
+  shared_with?: number[]; updated_at: string;
+}
