@@ -126,5 +126,5 @@ test('Export my data shows the copyright note and downloads a ZIP', async ({ pag
   await expect(page.getByText('Maps may contain copyrighted artwork. Keep exports for personal use.')).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export my data' }).click();
-  expect((await download).suggestedFilename()).toMatch(/^character-tablet-export-.*\.zip$/);
+  expect((await download).suggestedFilename()).toMatch(/^dungeon-tablet-export-.*\.zip$/);
 });

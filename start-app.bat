@@ -1,5 +1,5 @@
 @echo off
-rem Starts Character Tablet on Windows, then opens the browser.
+rem Starts Dungeon Tablet on Windows, then opens the browser.
 rem With Windows Terminal installed (standard on Windows 11), the back end and front end run as two tabs in
 rem one window; otherwise they open as two separate windows. Close the window (or tabs) to stop the app.
 rem Double-click this file, or make a desktop shortcut to it.
@@ -16,8 +16,8 @@ where wt >nul 2>nul
 if %errorlevel%==0 (
   wt -w new new-tab --title "Back end" --suppressApplicationTitle -d "%~dp0backend" cmd /k "%BACKEND_CMD%" ; new-tab --title "Front end" --suppressApplicationTitle -d "%~dp0frontend" cmd /k "%FRONTEND_CMD%"
 ) else (
-  start "Character Tablet - back end" /d "%~dp0backend" cmd /k "%BACKEND_CMD%"
-  start "Character Tablet - front end" /d "%~dp0frontend" cmd /k "%FRONTEND_CMD%"
+  start "Dungeon Tablet - back end" /d "%~dp0backend" cmd /k "%BACKEND_CMD%"
+  start "Dungeon Tablet - front end" /d "%~dp0frontend" cmd /k "%FRONTEND_CMD%"
 )
 
 rem Give both servers a few seconds to start, then open the app.

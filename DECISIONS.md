@@ -281,3 +281,10 @@
   DM can change it). Players see sides and the "*" for the combatants shown to them.
 - **Players end their own turn**: a player can end the turn while it is their character's; the DM can always move
   the turn on. Both are logged.
+
+- **Renamed to "Dungeon Tablet"** (2026-12-15, owner's request). Only the displayed name changed (`APP_NAME` in
+  `frontend/src/config.ts` and `backend/app/config.py`, short name "Dungeon Tab", emails, About & Legal, README,
+  start-app.bat, export ZIP file name). Kept on purpose so nothing breaks: the GitHub repo name, the
+  `X-Character-Tablet` header, `character-tablet.*` localStorage keys (theme, sidebar, map labels), the
+  `CHARACTER_TABLET_SKIP_DOTENV` variable, and the `character-tablet-campaign/1` / `character-tablet-export/1`
+  file formats, so older exports still import.

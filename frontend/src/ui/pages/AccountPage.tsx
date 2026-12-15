@@ -190,7 +190,7 @@ function ExportMyData() {
     <Section title="Export my data">
       <p className="text-sm">
         Download one ZIP with every campaign you run (notes, characters, NPCs, items, lore, and every map as a map pack with its
-        pins) and your characters in other people's campaigns. Restore it from Create New Campaign on the Campaign Library of any Character Tablet.
+        pins) and your characters in other people's campaigns. Restore it from Create New Campaign on the Campaign Library of any Dungeon Tablet.
       </p>
       <p className="mt-2 rounded-lg border border-rule bg-paper-2 p-2 text-sm font-semibold" role="note">
         Maps may contain copyrighted artwork. Keep exports for personal use.
@@ -200,7 +200,7 @@ function ExportMyData() {
         try {
           const r = await fetch(`${API_BASE}/api/account/export`, { credentials: 'same-origin' });
           if (!r.ok) throw new Error(`The export failed (${r.status}).`);
-          const name = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') ?? '')?.[1] ?? 'character-tablet-export.zip';
+          const name = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') ?? '')?.[1] ?? 'dungeon-tablet-export.zip';
           const a = document.createElement('a');
           a.href = URL.createObjectURL(await r.blob());
           a.download = name;

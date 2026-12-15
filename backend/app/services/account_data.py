@@ -34,11 +34,11 @@ from app.services.importer import EXPORT_FORMAT
 
 FORMAT = "character-tablet-export/1"
 COPYRIGHT_NOTE = "Maps may contain copyrighted artwork. Keep exports for personal use."
-README = f"""Character Tablet export ({FORMAT}).
+README = f"""Dungeon Tablet export ({FORMAT}).
 
 {COPYRIGHT_NOTE}
 
-Import this ZIP on the Campaign Library page of any Character Tablet install to restore your campaigns,
+Import this ZIP on the Campaign Library page of any Dungeon Tablet install to restore your campaigns,
 characters, notes and maps. Each folder under maps/ is a map pack (map-pack/1).
 """
 
@@ -121,13 +121,13 @@ def import_export(db: Session, data: bytes, user: User) -> list[Campaign]:
     z = mappack.SafeZip(data)
     root = z.top_folder() if "export.json" not in z.entries else ""
     if root + "export.json" not in z.entries:
-        raise HTTPException(422, "Not a Character Tablet export: export.json is missing")
+        raise HTTPException(422, "Not a Dungeon Tablet export: export.json is missing")
     try:
         index = json.loads(z.read(root + "export.json", mappack.MAX_MANIFEST_BYTES))
     except (UnicodeDecodeError, json.JSONDecodeError):
         raise HTTPException(422, "export.json is not valid JSON") from None
     if not isinstance(index, dict) or index.get("format") != FORMAT:
-        raise HTTPException(422, f'Not a Character Tablet export: export.json "format" must be "{FORMAT}"')
+        raise HTTPException(422, f'Not a Dungeon Tablet export: export.json "format" must be "{FORMAT}"')
 
     # Read and check everything first.
     rel = {n[len(root) :]: n for n in z.entries if n.startswith(root)}

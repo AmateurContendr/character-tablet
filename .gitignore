@@ -11,5 +11,6 @@ test-results
 *map-pack*.zip
 *-map-pack/
 character-tablet-export-*.zip
+dungeon-tablet-export-*.zip
 uploads/
 backend/var/

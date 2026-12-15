@@ -1,4 +1,4 @@
-# Character Tablet: campaign manager (first draft)
+# Dungeon Tablet: campaign manager (first draft)
 
 A mobile-first campaign manager for a DM and their players: party roster, NPC library and generator, maps with
 pins, money and loot with a full ledger, and a combat tracker. **Works with the 2024 SRD rules (SRD 5.2.1).**
