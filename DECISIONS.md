@@ -345,3 +345,18 @@
 - **Enable for Players** (owner, 2026-12-15) replaces "Players can see it". New add-ons start off for players; ticking
   it (while the add-on is on) notifies every player, and the player menu polls its add-on list every 30 s so the
   entry appears without a reload.
+- **Shop add-on (owner, 2026-12-15)**: a Shop reuses the shared objects: stock = Items in the shop's own Container
+  (type "shop", hidden from players; Item value = asking price), coins on hand = that Container's coin balance,
+  employees = NPCs, optional Location, optional buy list (what it buys and for how much). Trading both ways (owner
+  chose both): the DM makes trades at once on the Trade tab, and players send orders the DM approves.
+- **Barter screen (owner's spec, 2026-12-15)**: four lists (Merchant's goods · Buy · Sell · Your items); tapping moves
+  one item across and back; the running ± total comes from the server's quote; "Confirm trade" asks for confirmation
+  before sending. "In the style of Fallout" was read as the layout and flow only, in the app's own look. An order the
+  player can't afford is still sent, flagged in bold red for the DM, who can approve it without moving the coins. If
+  the merchant can't pay in full, the player can accept whatever coins it has.
+- **Shop inventory generator (owner, 2026-12-15)**: original shop tables (`backend/app/data/addons/shop/tables.json`)
+  name only SRD 5.2.1 items, priced like Loot Drops. Inputs: shop type (17), location type (8: value ×0.5–×2, rarity
+  ±1 step), wealth (Poor to Aristocratic: coins on hand and the stock's min/max gold value, rarity ±1 step) and
+  rarity access (Auto from the type, or a cap; "None" = no magic). Each type has a floor (a curio vendor always may
+  have Rare items) and a "rare find" chance of one magic item beyond the stock's value. All numbers are house
+  choices, not SRD rules. Coins on hand are mostly gold, with at most 500 sp and 200 cp.

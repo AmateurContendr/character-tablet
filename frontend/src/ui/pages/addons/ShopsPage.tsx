@@ -34,6 +34,7 @@ type ShopSummary = {
   id: number; name: string; description: string; location_id: number | null; location: string | null;
   employees: Named[]; coins: Coins | null; show_coins: boolean; stock_count: number; buy_list_count: number;
   visible_to_players?: boolean; dm_notes?: string; employee_ids?: number[];
+  generator?: { shop_type: string; wealth: string; location_type: string; max_rarity: string | null; mix_packs: boolean } | null;
 };
 type Shop = ShopSummary & { stock: StockItem[]; buy_list: BuyEntry[]; trades: Trade[] };
 type PlayerShop = Shop & { my_items: Sellable[]; wallet: string };
@@ -200,7 +201,7 @@ function DmShopPage({ cid, sid, home }: { cid: number; sid: number; home: string
         { id: 'orders', label: pending ? `Orders (${pending} waiting)` : 'Orders' },
         { id: 'details', label: 'Details' },
       ]} />
-      {tab === 'stock' && <DmStock url={url} shop={shop} choices={choices} />}
+      {tab === 'stock' && <DmStock cid={cid} url={url} shop={shop} choices={choices} />}
       {tab === 'buys' && <DmBuys url={url} shop={shop} choices={choices} />}
       {tab === 'trade' && <DmTrade cid={cid} shop={shop} choices={choices} />}
       {tab === 'orders' && <DmOrders cid={cid} shop={shop} choices={choices} />}
@@ -284,7 +285,99 @@ function StockRow({ url, item, choices }: { url: string; item: StockItem; choice
   );
 }
 
-function DmStock({ url, shop, choices }: { url: string; shop: Shop; choices: Choices }) {
+type GenOptions = {
+  shop_types: { id: string; name: string; rarity: string }[]; wealth: { id: string; name: string; cash_gp: number[]; stock_gp: number[] }[];
+  location_types: { id: string; name: string }[]; rarities: string[];
+};
+type GenLine = { key: string; name: string; group: string; quantity: number; unit_value_cp: number; price: string; rarity: string; user_created: boolean };
+type Generated = { lines: GenLine[]; coins: Coins; max_rarity: string; stock_value: string; target_value: string };
+
+/** Generate a stock list from the shop tables (shop type, wealth, location type, rarity access), look it over, then
+ * keep it: it is added to (or replaces) the stock, and can set the coins on hand. */
+function Generator({ cid, url, shop, currencies }: { cid: number; url: string; shop: Shop; currencies: Currency[] }) {
+  const opts = useQuery<GenOptions>(`/api/campaigns/${cid}/addons/${SHOP}/generator`).data;
+  const g0 = shop.generator;
+  const [shopType, setShopType] = useState(g0?.shop_type ?? 'general');
+  const [wealth, setWealth] = useState(g0?.wealth ?? 'modest');
+  const [locType, setLocType] = useState(g0?.location_type ?? 'town');
+  const [rarity, setRarity] = useState(g0?.max_rarity ?? '');
+  const [mixPacks, setMixPacks] = useState(g0?.mix_packs ?? false);
+  const [result, setResult] = useState<Generated | null>(null);
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const [replace, setReplace] = useState(shop.stock.length === 0);
+  const [setTill, setSetTill] = useState(true);
+  const m = useMutation();
+  if (!opts) return <Loading />;
+  const gen = () => void m.run(() => post<Generated>(`${url}/generate`, {
+    shop_type: shopType, wealth, location_type: locType, max_rarity: rarity || null, mix_packs: mixPacks,
+  })).then((r) => { if (r) { setResult(r); setQty(Object.fromEntries(r.lines.map((l) => [l.key, l.quantity]))); } });
+  const kept = result?.lines.filter((l) => (qty[l.key] ?? 0) > 0) ?? [];
+  const select = (id: string, label: string, value: string, set: (v: string) => void, options: { id: string; name: string }[]) => (
+    <div className="min-w-[10rem] flex-1">
+      <label className="label" htmlFor={id}>{label}</label>
+      <select id={id} className="field mt-1" value={value} onChange={(e) => set(e.target.value)}>
+        {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+      </select>
+    </div>
+  );
+  const typeRarity = opts.shop_types.find((t) => t.id === shopType)?.rarity;
+  return (
+    <Section title="Generate inventory">
+      <div className="flex flex-wrap items-end gap-2">
+        {select('gen-type', 'Shop type', shopType, setShopType, opts.shop_types)}
+        {select('gen-loc', 'Location type', locType, setLocType, opts.location_types)}
+        {select('gen-wealth', 'Shop wealth', wealth, setWealth, opts.wealth)}
+        {select('gen-rarity', 'Rarity access', rarity, setRarity, [
+          { id: '', name: `Auto (${typeRarity === 'None' ? 'no magic' : `~${typeRarity}`})` },
+          ...opts.rarities.map((r) => ({ id: r, name: r === 'None' ? 'No magic items' : `Up to ${r}` })),
+        ])}
+      </div>
+      {(() => {
+        const w = opts.wealth.find((x) => x.id === wealth);
+        return w ? <p className="mt-1 text-sm text-ink-soft">{w.name}: stock worth {w.stock_gp[0]}–{w.stock_gp[1]} gp, {w.cash_gp[0]}–{w.cash_gp[1]} gp on hand, before the location scales them.</p> : null;
+      })()}
+      <label className="mt-2 flex min-h-[44px] items-center gap-2">
+        <input type="checkbox" className="h-5 w-5" checked={mixPacks} onChange={(e) => setMixPacks(e.target.checked)} /> Mix in my content-pack items
+      </label>
+      <p className="text-xs text-ink-soft">Wealth sets the coins on hand and the stock’s gold value; the location type scales them and moves rarity access a step. The shop tables are original to this app; every item is from the SRD 5.2.1 Library and priced from it.</p>
+      <button type="button" className="btn btn-primary mt-2" disabled={m.busy} onClick={gen}><Icon name="star" size={18} /> {result ? 'Generate again' : 'Generate'}</button>
+      <ErrorText>{m.error}</ErrorText>
+      {result && (
+        <div className="mt-3 space-y-2 border-t border-rule pt-3">
+          <p className="font-semibold">Stock worth {result.stock_value} · coins on hand {formatCoins(result.coins, currencies)} · rarity up to {result.max_rarity === 'None' ? 'no magic' : result.max_rarity}</p>
+          <ul className="space-y-1">
+            {result.lines.map((l) => (
+              <li key={l.key} className="flex flex-wrap items-center gap-2 rounded-lg border border-rule px-2 py-1">
+                <span className="min-w-0 flex-1">
+                  <span className="font-semibold">{l.name}</span>{l.user_created ? <span className="chip ml-2 text-xs">User-created</span> : null}
+                  <span className="block text-xs text-ink-soft">{[`${l.price} each`, l.rarity, l.group].filter(Boolean).join(' · ')}</span>
+                </span>
+                <label className="sr-only" htmlFor={`gq-${l.key}`}>Quantity of {l.name}</label>
+                <input id={`gq-${l.key}`} className="field w-20" inputMode="numeric" value={String(qty[l.key] ?? 0)}
+                  onChange={(e) => setQty({ ...qty, [l.key]: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })} />
+                <button type="button" className="btn btn-ghost" aria-label={`Leave out ${l.name}`} onClick={() => setQty({ ...qty, [l.key]: 0 })}><Icon name="close" size={16} /></button>
+              </li>
+            ))}
+          </ul>
+          <label className="flex min-h-[44px] items-center gap-2">
+            <input type="checkbox" className="h-5 w-5" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Replace the current stock (otherwise add to it)
+          </label>
+          <label className="flex min-h-[44px] items-center gap-2">
+            <input type="checkbox" className="h-5 w-5" checked={setTill} onChange={(e) => setSetTill(e.target.checked)} /> Set the coins on hand to {formatCoins(result.coins, currencies)}
+          </label>
+          <button type="button" className="btn btn-primary" disabled={m.busy || !kept.length}
+            onClick={() => void m.run(() => post(`${url}/stock/bulk`, {
+              lines: kept.map((l) => ({ key: l.key, quantity: qty[l.key] })), replace, coins: setTill ? result.coins : null,
+            })).then((r) => { if (r) setResult(null); })}>
+            <Icon name="check" size={18} /> Stock the shop ({kept.length} {kept.length === 1 ? 'line' : 'lines'})
+          </button>
+        </div>
+      )}
+    </Section>
+  );
+}
+
+function DmStock({ cid, url, shop, choices }: { cid: number; url: string; shop: Shop; choices: Choices }) {
   const m = useMutation();
   const [picked, setPicked] = useState<{ key: string; name: string } | null>(null);
   const [qty, setQty] = useState('1');
@@ -301,6 +394,7 @@ function DmStock({ url, shop, choices }: { url: string; shop: Shop; choices: Cho
           : <p className="text-ink-soft">Nothing in stock. Add items below.</p>}
       </Section>
       <CoinsOnHand url={url} shop={shop} currencies={choices.currencies} />
+      <Generator cid={cid} url={url} shop={shop} currencies={choices.currencies} />
       <div className="grid gap-3 lg:grid-cols-2">
         <Section title="Add from the Library">
           {!picked ? <LibrarySearch id="stock-srd" label="Search SRD and content-pack items" busy={m.busy} onPick={(key, name) => setPicked({ key, name })} /> : (

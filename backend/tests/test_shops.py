@@ -184,3 +184,55 @@ def test_player_orders_flagged_and_approved(shop):
     assert player.post(f"{pv}/shops/{sid}/requests", json={"sell": [{"item_id": rope["id"]}]}).status_code == 404
     dm.patch(url, json={"visible_to_players": False})
     assert player.post(f"{pv}/shops/{sid}/requests", json={"buy": [{"item_id": rope["id"]}]}).status_code == 404
+
+
+def test_shop_tables_name_only_srd_items():
+    from app.services import shops
+
+    t = shops.tables()
+    ids = {x["id"] for x in t["shop_types"]}
+    assert {"general", "healer", "bar", "inn", "gunsmith", "armorsmith", "blacksmith", "alchemist", "arcane"} <= ids
+    assert {"library", "farmer", "curio"} <= ids
+
+
+def test_rarity_access():
+    from app.domain import shopgen
+    from app.services import shops
+
+    t = shops.tables()
+    st = {x["id"]: x for x in t["shop_types"]}
+    w = {x["id"]: x for x in t["wealth"]}
+    loc = {x["id"]: x for x in t["location_types"]}
+    # A general store stays low; even a poor curio vendor in a hamlet may have rare things; farmers sell no magic.
+    assert shopgen.rarity_cap(st["general"], w["poor"], loc["village"]) == "Common"
+    assert shopgen.rarity_cap(st["curio"], w["poor"], loc["hamlet"]) == "Rare"
+    assert shopgen.rarity_cap(st["arcane"], w["aristocratic"], loc["metropolis"]) == "Legendary"
+    assert shopgen.rarity_cap(st["farmer"], w["wealthy"], loc["city"]) == "None"
+
+
+def test_generate_and_stock_a_shop(shop):
+    dm, player, cid, pid, sid, url, loc, npc = shop
+    opts = dm.get(f"/api/campaigns/{cid}/addons/{SHOP}/generator").json()
+    assert any(x["id"] == "gunsmith" for x in opts["shop_types"]) and "Rare" in opts["rarities"]
+    body = {"shop_type": "gunsmith", "wealth": "comfortable", "location_type": "city", "seed": 7}
+    g = dm.post(f"{url}/generate", json=body).json()
+    keys = {ln["key"] for ln in g["lines"]}
+    assert {"srd-2024_pistol", "srd-2024_bullets-firearm-10"} <= keys  # the gunsmith's staples
+    assert all(ln["key"].startswith("srd-2024_") and ln["unit_value_cp"] > 0 for ln in g["lines"])
+    assert g["coins"] and g["max_rarity"] == "Uncommon"
+    assert all(ln["rarity"] in ("", "Common", "Uncommon") for ln in g["lines"])
+    # The settings are remembered for the shop.
+    assert dm.get(url).json()["generator"]["shop_type"] == "gunsmith"
+    # A cap of None means no magic at all.
+    g2 = dm.post(f"{url}/generate", json={**body, "max_rarity": "None", "seed": 3}).json()
+    assert all(not ln["rarity"] for ln in g2["lines"])
+    # Keep it: replace the stock and set the coins on hand. Prices come from the Compendium, not the client.
+    lines = [{"key": ln["key"], "quantity": ln["quantity"]} for ln in g["lines"]]
+    s = dm.post(f"{url}/stock/bulk", json={"lines": lines, "replace": True, "coins": g["coins"]}).json()
+    assert {i["srd_key"] for i in s["stock"]} == keys
+    pistol = next(i for i in s["stock"] if i["srd_key"] == "srd-2024_pistol")
+    assert pistol["price"] == "250 gp"  # SRD 5.2.1 Pistol cost
+    assert s["coins"] == {k: v for k, v in g["coins"].items() if v}
+    bad = dm.post(f"{url}/stock/bulk", json={"lines": [{"key": "srd-2024_nope", "quantity": 1}]})
+    assert bad.status_code == 422
+    assert dm.post(f"{url}/generate", json={**body, "shop_type": "spaceport"}).status_code == 422

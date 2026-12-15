@@ -120,3 +120,23 @@ test('shops: stock a shop, trade on the barter screen, a player orders, the DM a
   await page.getByRole('button', { name: 'Turn down' }).click();
   await expect(page.getByText('No orders are waiting.')).toBeVisible();
 });
+
+test('shops: generate an inventory from the shop tables and stock the shop', async ({ page }, info) => {
+  const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/shop-${info.project.name}-${name}.png`, fullPage: true }); };
+  await signIn(page);
+  await reset(page);
+  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/shop', { enabled: true });
+  const made = await apiCall<{ id: number }>(page, 'POST', '/api/campaigns/1/shops', { name: 'Ember & Flint' });
+  await page.goto(`/#/c/1/dm/addons/shop/${made.id}`);
+  await expect(page.getByRole('heading', { name: 'Ember & Flint', level: 1 })).toBeVisible();
+  await page.getByLabel('Shop type').selectOption({ label: 'Gunsmith' });
+  await page.getByLabel('Location type').selectOption({ label: 'City' });
+  await page.getByLabel('Shop wealth').selectOption({ index: 2 });
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+  await expect(page.getByText(/^Stock worth/)).toBeVisible();
+  await expect(page.getByText('Pistol', { exact: true }).first()).toBeVisible();
+  await shot('dm-generated');
+  await page.getByRole('button', { name: /^Stock the shop/ }).click();
+  await expect(page.getByText(/^Stock worth/)).toHaveCount(0);
+  await expect(page.getByText(/in stock · 250 gp each/)).toBeVisible();  // the SRD Pistol, priced from the Library
+});

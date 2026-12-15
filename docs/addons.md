@@ -135,3 +135,44 @@ them is an SRD 5.2.1 Compendium item. Prices come from the Compendium; magic ite
 "Magic Item Rarities and Values" table (halved for consumables, plus the base armor or weapon's cost). Items from
 your content packs can be mixed in ("Mix in my content-pack items"); they are labelled User-created.
 
+## Shops
+
+Shop inventories that players can trade with. A **shop** has a name, a description (players see it), DM notes, an
+optional **location**, optional **employees** picked from your NPCs, its **stock** (items with quantities and a price
+each), its **coins on hand**, and an optional **buy list**: what it buys from players, and for how much. Make shops on
+the Shops page; each shop has tabs **Stock**, **Buys**, **Trade**, **Orders** and **Details**.
+
+- **Stock**: add Library items (SRD 5.2.1 or your content packs; their cost is the default price) or your own
+  (User-created), edit quantities and prices, set the coins on hand, or **generate an inventory** (below).
+- **Buys**: the buy list. A player selling something on it is offered that price; anything else the DM prices.
+- **Trade**: the DM's barter screen. Pick a character (or the party fund) and trade; it goes through at once.
+- **Orders**: players' orders awaiting you, and the trade history.
+- **Details**: name, location, employees, description, notes; "Players can see this shop" (off by default) and
+  "Players can see its coins on hand". Players see the location only once it's revealed, and only employees they
+  have met.
+
+**The barter screen** has four lists: the merchant's goods, **Buy**, **Sell** and the character's items (on phones Buy
+and Sell come first). Tap an item to move one into Buy or Sell; tap it there to put it back. The total at the top
+shows the difference: negative means the character pays, positive means they receive. **Confirm trade** asks for
+confirmation before anything is sent. A player's order goes to the DM even if they can't afford it; the DM sees it
+flagged in bold ("NOT ENOUGH MONEY") and can approve it with "Move the coins" unticked as an exception. If the
+merchant can't pay for everything the player sells, the player can accept whatever coins the merchant has. Every
+item and coin movement is logged as a transaction; items the shop buys join a matching stack in its stock.
+
+**Generate inventory** (Stock tab) fills the shop from the built-in shop tables:
+
+- **Shop type**: general store, healer, bar or tavern, inn, gunsmith, armorsmith, blacksmith or weaponsmith, fletcher
+  or bowyer, alchemist, arcane shop, library or scriptorium, farmer or market stall, curio vendor, temple shop,
+  stable, outfitter, jeweler, tailor or clothier. Each has a few staples it always stocks.
+- **Location type** (hamlet to capital): scales the value of stock and coins, and moves rarity access a step.
+- **Shop wealth** (Poor, Modest, Comfortable, Wealthy, Aristocratic): the coins on hand and the min/max gold value of
+  the stock, and a step of rarity access.
+- **Rarity access**: Auto (the type's usual access, e.g. Common for a general store, Rare for an arcane shop or a
+  curio vendor, which keeps Rare even when poor) or a cap you choose; "No magic items" turns magic off.
+
+Look the list over, change quantities or leave lines out, then **Stock the shop** (add to or replace the stock, and
+optionally set the coins on hand). The shop tables (`backend/app/data/addons/shop/tables.json`) are original to this
+app, like the loot tables; every item in them is an SRD 5.2.1 Compendium item, priced from the Compendium (magic items
+from the SRD 5.2.1 "Magic Item Rarities and Values" table, as in Loot Drops). The SRD has no drinks, so add your own
+as content-pack items and tick "Mix in my content-pack items".
+

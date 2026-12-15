@@ -578,6 +578,8 @@ class Shop(Base):
     # Players see the shop at all, and (separately) how many coins it has on hand.
     visible_to_players: Mapped[bool] = mapped_column(Boolean, default=False)
     show_coins: Mapped[bool] = mapped_column(Boolean, default=False)
+    # The generator's last settings for this shop: {shop_type, wealth, location_type, max_rarity}.
+    generator: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

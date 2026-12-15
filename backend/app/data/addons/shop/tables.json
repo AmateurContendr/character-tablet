@@ -1,0 +1,2855 @@
+{
+ "schema": "shop-tables/1",
+ "about": "Built-in shop tables of the Shop add-on. Original writing for this app: which SRD 5.2.1 items each kind of shop sells, the location and wealth ranges and the rarity access are our own choices, not SRD text. Items are named by their SRD 5.2.1 Compendium keys; prices come from the Compendium and, for magic items, from the SRD 5.2.1 Magic Item Rarities and Values table (as in the Loot Drops add-on). rare_find: the chance that the shop has one magic item it couldn't otherwise afford (up to its rarity access), like the odd treasure a curio vendor turns up.",
+ "rarities": [
+  "None",
+  "Common",
+  "Uncommon",
+  "Rare",
+  "Very Rare",
+  "Legendary"
+ ],
+ "location_types": [
+  {
+   "id": "hamlet",
+   "name": "Hamlet",
+   "value_mult": 0.5,
+   "rarity_shift": -1
+  },
+  {
+   "id": "village",
+   "name": "Village",
+   "value_mult": 0.75,
+   "rarity_shift": -1
+  },
+  {
+   "id": "roadside",
+   "name": "Roadside or crossroads",
+   "value_mult": 0.6,
+   "rarity_shift": -1
+  },
+  {
+   "id": "frontier",
+   "name": "Frontier outpost",
+   "value_mult": 0.8,
+   "rarity_shift": 0
+  },
+  {
+   "id": "town",
+   "name": "Town",
+   "value_mult": 1.0,
+   "rarity_shift": 0
+  },
+  {
+   "id": "port",
+   "name": "Port",
+   "value_mult": 1.25,
+   "rarity_shift": 0
+  },
+  {
+   "id": "city",
+   "name": "City",
+   "value_mult": 1.5,
+   "rarity_shift": 0
+  },
+  {
+   "id": "metropolis",
+   "name": "Capital or metropolis",
+   "value_mult": 2.0,
+   "rarity_shift": 1
+  }
+ ],
+ "wealth": [
+  {
+   "id": "poor",
+   "name": "Poor",
+   "cash_gp": [
+    5,
+    30
+   ],
+   "stock_gp": [
+    20,
+    120
+   ],
+   "rarity_shift": -1,
+   "lines": [
+    4,
+    8
+   ]
+  },
+  {
+   "id": "modest",
+   "name": "Modest",
+   "cash_gp": [
+    30,
+    150
+   ],
+   "stock_gp": [
+    120,
+    500
+   ],
+   "rarity_shift": 0,
+   "lines": [
+    6,
+    12
+   ]
+  },
+  {
+   "id": "comfortable",
+   "name": "Comfortable",
+   "cash_gp": [
+    150,
+    600
+   ],
+   "stock_gp": [
+    500,
+    2000
+   ],
+   "rarity_shift": 0,
+   "lines": [
+    8,
+    16
+   ]
+  },
+  {
+   "id": "wealthy",
+   "name": "Wealthy",
+   "cash_gp": [
+    600,
+    2500
+   ],
+   "stock_gp": [
+    2000,
+    8000
+   ],
+   "rarity_shift": 1,
+   "lines": [
+    10,
+    20
+   ]
+  },
+  {
+   "id": "aristocratic",
+   "name": "Aristocratic",
+   "cash_gp": [
+    2500,
+    10000
+   ],
+   "stock_gp": [
+    8000,
+    40000
+   ],
+   "rarity_shift": 1,
+   "lines": [
+    12,
+    24
+   ]
+  }
+ ],
+ "shop_types": [
+  {
+   "id": "general",
+   "name": "General store",
+   "rarity": "Common",
+   "staples": [
+    "srd-2024_torch",
+    "srd-2024_rations",
+    "srd-2024_rope"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_torch",
+     "weight": 4,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_rations",
+     "weight": 4,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_rope",
+     "weight": 3,
+     "qty": [
+      1,
+      5
+     ]
+    },
+    {
+     "item": "srd-2024_candle",
+     "weight": 3,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_backpack",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_bedroll",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_blanket",
+     "weight": 2,
+     "qty": [
+      1,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_tinderbox",
+     "weight": 2,
+     "qty": [
+      1,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_waterskin",
+     "weight": 2,
+     "qty": [
+      1,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_sack",
+     "weight": 2,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_pouch",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_lamp",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_oil",
+     "weight": 2,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "srd-2024_crowbar",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_shovel",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_bucket",
+     "weight": 1,
+     "qty": [
+      1,
+      5
+     ]
+    },
+    {
+     "item": "srd-2024_basket",
+     "weight": 1,
+     "qty": [
+      1,
+      5
+     ]
+    },
+    {
+     "item": "srd-2024_flask",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_jug",
+     "weight": 1,
+     "qty": [
+      1,
+      5
+     ]
+    },
+    {
+     "item": "srd-2024_pot-iron",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_clothes-travelers",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_tent",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_hunting-trap",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_string",
+     "weight": 1,
+     "qty": [
+      1,
+      5
+     ]
+    },
+    {
+     "item": "srd-2024_paper",
+     "weight": 1,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_parchment",
+     "weight": 1,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_explorers-pack",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_dungeoneers-pack",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_lantern-hooded",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_spikes-iron",
+     "weight": 1,
+     "qty": [
+      1,
+      5
+     ]
+    },
+    {
+     "item": "srd-2024_ladder",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_pole",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_chain",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_lock",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_mirror",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_bell",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_chest",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "magic": {
+      "category": "Potion"
+     },
+     "weight": 0.3
+    }
+   ]
+  },
+  {
+   "id": "healer",
+   "name": "Healer",
+   "rarity": "Uncommon",
+   "staples": [
+    "srd-2024_healers-kit",
+    "srd-2024_potion-of-healing"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_healers-kit",
+     "weight": 4,
+     "qty": [
+      1,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_herbalism-kit",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_antitoxin",
+     "weight": 3,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_potion-of-healing",
+     "weight": 4,
+     "qty": [
+      1,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_blanket",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_vial",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_bottle-glass",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_robe",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_holy-water",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_rations",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_candle",
+     "weight": 1,
+     "qty": [
+      2,
+      10
+     ]
+    },
+    {
+     "magic": {
+      "category": "Potion",
+      "names": [
+       "Healing",
+       "Vitality"
+      ]
+     },
+     "weight": 1.5
+    },
+    {
+     "magic": {
+      "category": "Wondrous Item",
+      "names": [
+       "Periapt"
+      ]
+     },
+     "weight": 0.4
+    }
+   ],
+   "rare_find": 0.15
+  },
+  {
+   "id": "bar",
+   "name": "Bar or tavern",
+   "rarity": "Common",
+   "staples": [
+    "srd-2024_rations"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_rations",
+     "weight": 4,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_jug",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_flask",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_bottle-glass",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_gaming-set-dice",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_gaming-set-playing-cards",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_gaming-set-dragonchess",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_gaming-set-three-dragon-ante",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_musical-instrument-lute",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_musical-instrument-drum",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_musical-instrument-flute",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_candle",
+     "weight": 2,
+     "qty": [
+      5,
+      15
+     ]
+    },
+    {
+     "item": "srd-2024_brewers-supplies",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_cooks-utensils",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "magic": {
+      "category": "Potion"
+     },
+     "weight": 0.15
+    }
+   ]
+  },
+  {
+   "id": "inn",
+   "name": "Inn",
+   "rarity": "Common",
+   "staples": [
+    "srd-2024_rations",
+    "srd-2024_candle"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_rations",
+     "weight": 4,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_bedroll",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_blanket",
+     "weight": 3,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_candle",
+     "weight": 3,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_lamp",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_oil",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_feed-per-day",
+     "weight": 2,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_waterskin",
+     "weight": 2,
+     "qty": [
+      1,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_jug",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_tinderbox",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_map",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_clothes-travelers",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_gaming-set-dice",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_gaming-set-playing-cards",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "magic": {
+      "category": "Potion"
+     },
+     "weight": 0.15
+    }
+   ]
+  },
+  {
+   "id": "gunsmith",
+   "name": "Gunsmith",
+   "rarity": "Uncommon",
+   "staples": [
+    "srd-2024_pistol",
+    "srd-2024_bullets-firearm-10"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_pistol",
+     "weight": 3,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_musket",
+     "weight": 2,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_bullets-firearm-10",
+     "weight": 5,
+     "qty": [
+      2,
+      10
+     ]
+    },
+    {
+     "item": "srd-2024_tinkers-tools",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_smiths-tools",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_oil",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_flask",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "magic": {
+      "category": "Weapon",
+      "names": [
+       "Pistol",
+       "Musket"
+      ]
+     },
+     "weight": 1
+    },
+    {
+     "magic": {
+      "category": "Weapon",
+      "names": [
+       "Ammunition"
+      ]
+     },
+     "weight": 0.6
+    }
+   ],
+   "rare_find": 0.1
+  },
+  {
+   "id": "armorsmith",
+   "name": "Armorsmith",
+   "rarity": "Uncommon",
+   "staples": [
+    "srd-2024_shield",
+    "srd-2024_leather-armor"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_padded-armor",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_leather-armor",
+     "weight": 3,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_studded-leather-armor",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_hide-armor",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_chain-shirt",
+     "weight": 2,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_scale-mail",
+     "weight": 2,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_breastplate",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_half-plate-armor",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_ring-mail",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_chain-mail",
+     "weight": 2,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_splint-armor",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_plate-armor",
+     "weight": 0.5,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_shield",
+     "weight": 3,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_leatherworkers-tools",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_smiths-tools",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "magic": {
+      "category": "Armor"
+     },
+     "weight": 1
+    }
+   ],
+   "rare_find": 0.15
+  },
+  {
+   "id": "blacksmith",
+   "name": "Blacksmith or weaponsmith",
+   "rarity": "Uncommon",
+   "staples": [
+    "srd-2024_dagger",
+    "srd-2024_longsword"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_dagger",
+     "weight": 4,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_handaxe",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_light-hammer",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_mace",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_spear",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_sickle",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_battleaxe",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_flail",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_glaive",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_greataxe",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_greatsword",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_halberd",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_longsword",
+     "weight": 3,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_maul",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_morningstar",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_pike",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_rapier",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_scimitar",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_shortsword",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_trident",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_war-pick",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_warhammer",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_javelin",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_smiths-tools",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_chain",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_spikes-iron",
+     "weight": 2,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_pot-iron",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_crowbar",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_shovel",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_manacles",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_lock",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "magic": {
+      "category": "Weapon"
+     },
+     "weight": 1
+    }
+   ],
+   "rare_find": 0.15
+  },
+  {
+   "id": "fletcher",
+   "name": "Fletcher or bowyer",
+   "rarity": "Uncommon",
+   "staples": [
+    "srd-2024_arrows-20",
+    "srd-2024_shortbow"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_arrows-20",
+     "weight": 5,
+     "qty": [
+      2,
+      10
+     ]
+    },
+    {
+     "item": "srd-2024_bolts-20",
+     "weight": 3,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_shortbow",
+     "weight": 3,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_longbow",
+     "weight": 2,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_light-crossbow",
+     "weight": 2,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_heavy-crossbow",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_hand-crossbow",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_quiver",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_case-crossbow-bolt",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_sling",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_bullets-sling-20",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_dart",
+     "weight": 1,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_blowgun",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_needles-50",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "magic": {
+      "category": "Weapon",
+      "names": [
+       "Bow",
+       "Crossbow",
+       "Arrow",
+       "Ammunition"
+      ]
+     },
+     "weight": 1
+    },
+    {
+     "magic": {
+      "category": "Wondrous Item",
+      "names": [
+       "Quiver",
+       "Bracers of Archery"
+      ]
+     },
+     "weight": 0.3
+    }
+   ],
+   "rare_find": 0.15
+  },
+  {
+   "id": "alchemist",
+   "name": "Alchemist",
+   "rarity": "Rare",
+   "staples": [
+    "srd-2024_potion-of-healing",
+    "srd-2024_acid"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_alchemists-supplies",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_acid",
+     "weight": 3,
+     "qty": [
+      1,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_alchemists-fire",
+     "weight": 3,
+     "qty": [
+      1,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_antitoxin",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_oil",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_vial",
+     "weight": 3,
+     "qty": [
+      5,
+      15
+     ]
+    },
+    {
+     "item": "srd-2024_bottle-glass",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_potion-of-healing",
+     "weight": 3,
+     "qty": [
+      1,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_poison-basic",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_herbalism-kit",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_poisoners-kit",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_perfume",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "magic": {
+      "category": "Potion"
+     },
+     "weight": 2
+    },
+    {
+     "magic": {
+      "category": "Wondrous Item",
+      "names": [
+       "Dust",
+       "Eversmoking",
+       "Decanter"
+      ]
+     },
+     "weight": 0.3
+    }
+   ],
+   "rare_find": 0.3
+  },
+  {
+   "id": "arcane",
+   "name": "Arcane shop",
+   "rarity": "Rare",
+   "staples": [
+    "srd-2024_component-pouch",
+    "srd-2024_spell-scroll"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_component-pouch",
+     "weight": 3,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_spell-scroll",
+     "weight": 3,
+     "qty": [
+      1,
+      5
+     ]
+    },
+    {
+     "item": "srd-2024_book",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_ink",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_ink-pen",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_parchment",
+     "weight": 2,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_paper",
+     "weight": 1,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_magnifying-glass",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_vial",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_druidic-focus-yew-wand",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_druidic-focus-wooden-staff",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_case-map-or-scroll",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "magic": {
+      "category": "Wand"
+     },
+     "weight": 1
+    },
+    {
+     "magic": {
+      "category": "Staff"
+     },
+     "weight": 0.6
+    },
+    {
+     "magic": {
+      "category": "Rod"
+     },
+     "weight": 0.4
+    },
+    {
+     "magic": {
+      "category": "Ring"
+     },
+     "weight": 0.8
+    },
+    {
+     "magic": {
+      "category": "Wondrous Item"
+     },
+     "weight": 1.2
+    },
+    {
+     "magic": {
+      "category": "Potion"
+     },
+     "weight": 1
+    }
+   ],
+   "rare_find": 0.5
+  },
+  {
+   "id": "library",
+   "name": "Library or scriptorium",
+   "rarity": "Uncommon",
+   "staples": [
+    "srd-2024_book",
+    "srd-2024_parchment"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_book",
+     "weight": 4,
+     "qty": [
+      2,
+      10
+     ]
+    },
+    {
+     "item": "srd-2024_paper",
+     "weight": 3,
+     "qty": [
+      10,
+      40
+     ]
+    },
+    {
+     "item": "srd-2024_parchment",
+     "weight": 3,
+     "qty": [
+      10,
+      40
+     ]
+    },
+    {
+     "item": "srd-2024_ink",
+     "weight": 2,
+     "qty": [
+      1,
+      5
+     ]
+    },
+    {
+     "item": "srd-2024_ink-pen",
+     "weight": 2,
+     "qty": [
+      2,
+      10
+     ]
+    },
+    {
+     "item": "srd-2024_map",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_case-map-or-scroll",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_calligraphers-supplies",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_cartographers-tools",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_scholars-pack",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_spell-scroll",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_magnifying-glass",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_candle",
+     "weight": 1,
+     "qty": [
+      5,
+      15
+     ]
+    },
+    {
+     "item": "srd-2024_lamp",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "magic": {
+      "category": "Wondrous Item",
+      "names": [
+       "Manual",
+       "Tome",
+       "Helm of Comprehending"
+      ]
+     },
+     "weight": 0.6
+    }
+   ],
+   "rare_find": 0.15
+  },
+  {
+   "id": "farmer",
+   "name": "Farmer or market stall",
+   "rarity": "None",
+   "staples": [
+    "srd-2024_rations",
+    "srd-2024_feed-per-day"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_rations",
+     "weight": 5,
+     "qty": [
+      5,
+      30
+     ]
+    },
+    {
+     "item": "srd-2024_feed-per-day",
+     "weight": 4,
+     "qty": [
+      5,
+      30
+     ]
+    },
+    {
+     "item": "srd-2024_basket",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_sack",
+     "weight": 2,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_bucket",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_mule",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_pony",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_horse-draft",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_cart",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_sickle",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_shovel",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_pole",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_rope",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_blanket",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_herbalism-kit",
+     "weight": 0.5,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_hunting-trap",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_waterskin",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "id": "curio",
+   "name": "Curio vendor",
+   "rarity": "Rare",
+   "min_rarity": "Rare",
+   "staples": [],
+   "entries": [
+    {
+     "item": "srd-2024_mirror",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_perfume",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_jewelers-tools",
+     "weight": 0.5,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_musical-instrument-lyre",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_musical-instrument-pan-flute",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_musical-instrument-viol",
+     "weight": 0.5,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_gaming-set-dragonchess",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_gaming-set-three-dragon-ante",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_spyglass",
+     "weight": 0.3,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_magnifying-glass",
+     "weight": 0.5,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_bell",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_bottle-glass",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_costume",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_clothes-fine",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_holy-symbol-amulet",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_holy-symbol-reliquary",
+     "weight": 0.5,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_lock",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_map",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_book",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_chest",
+     "weight": 0.5,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "magic": {
+      "category": "Wondrous Item"
+     },
+     "weight": 1.5
+    },
+    {
+     "magic": {
+      "category": "Ring"
+     },
+     "weight": 0.6
+    },
+    {
+     "magic": {
+      "category": "Wand"
+     },
+     "weight": 0.3
+    },
+    {
+     "magic": {
+      "category": "Potion"
+     },
+     "weight": 0.4
+    }
+   ],
+   "rare_find": 0.6
+  },
+  {
+   "id": "temple",
+   "name": "Temple shop",
+   "rarity": "Uncommon",
+   "staples": [
+    "srd-2024_holy-water",
+    "srd-2024_holy-symbol-amulet"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_holy-water",
+     "weight": 4,
+     "qty": [
+      1,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_holy-symbol-amulet",
+     "weight": 3,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_holy-symbol-emblem",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_holy-symbol-reliquary",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_priests-pack",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_candle",
+     "weight": 3,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_robe",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_healers-kit",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_potion-of-healing",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_book",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "magic": {
+      "category": "Potion",
+      "names": [
+       "Healing"
+      ]
+     },
+     "weight": 0.8
+    },
+    {
+     "magic": {
+      "category": "Wondrous Item",
+      "names": [
+       "Periapt",
+       "Pearl"
+      ]
+     },
+     "weight": 0.3
+    }
+   ],
+   "rare_find": 0.1
+  },
+  {
+   "id": "stable",
+   "name": "Stable",
+   "rarity": "None",
+   "staples": [
+    "srd-2024_feed-per-day"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_feed-per-day",
+     "weight": 5,
+     "qty": [
+      10,
+      40
+     ]
+    },
+    {
+     "item": "srd-2024_mule",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_pony",
+     "weight": 2,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_horse-draft",
+     "weight": 2,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_horse-riding",
+     "weight": 2,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_warhorse",
+     "weight": 0.5,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_camel",
+     "weight": 0.3,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_mastiff",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_saddle-riding",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_saddle-military",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_saddle-exotic",
+     "weight": 0.3,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_cart",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_wagon",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_carriage",
+     "weight": 0.3,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_sled",
+     "weight": 0.3,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_blanket",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_rope",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "id": "outfitter",
+   "name": "Outfitter",
+   "rarity": "Uncommon",
+   "staples": [
+    "srd-2024_explorers-pack",
+    "srd-2024_rope"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_explorers-pack",
+     "weight": 3,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_dungeoneers-pack",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_burglars-pack",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_climbers-kit",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_tent",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_bedroll",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_grappling-hook",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_rope",
+     "weight": 3,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_spikes-iron",
+     "weight": 1,
+     "qty": [
+      2,
+      10
+     ]
+    },
+    {
+     "item": "srd-2024_lantern-bullseye",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_lantern-hooded",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_navigators-tools",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_cartographers-tools",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_map",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_spyglass",
+     "weight": 0.2,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_clothes-travelers",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_waterskin",
+     "weight": 2,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_rations",
+     "weight": 2,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_hunting-trap",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_caltrops",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_ball-bearings",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "magic": {
+      "category": "Wondrous Item",
+      "names": [
+       "Rope of Climbing",
+       "Bag of Holding",
+       "Boots",
+       "Cloak of Elvenkind",
+       "Goggles of Night",
+       "Decanter"
+      ]
+     },
+     "weight": 0.4
+    }
+   ],
+   "rare_find": 0.1
+  },
+  {
+   "id": "jeweler",
+   "name": "Jeweler",
+   "rarity": "Rare",
+   "staples": [
+    "srd-2024_jewelers-tools"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_jewelers-tools",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_mirror",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_perfume",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_clothes-fine",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "srd-2024_holy-symbol-amulet",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "magic": {
+      "category": "Ring"
+     },
+     "weight": 1.2
+    },
+    {
+     "magic": {
+      "category": "Wondrous Item",
+      "names": [
+       "Amulet",
+       "Necklace",
+       "Brooch",
+       "Circlet",
+       "Periapt",
+       "Medallion",
+       "Stone",
+       "Gem",
+       "Pearl"
+      ]
+     },
+     "weight": 1
+    }
+   ],
+   "rare_find": 0.4
+  },
+  {
+   "id": "tailor",
+   "name": "Tailor or clothier",
+   "rarity": "Uncommon",
+   "staples": [
+    "srd-2024_clothes-travelers",
+    "srd-2024_clothes-fine"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_clothes-fine",
+     "weight": 3,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_clothes-travelers",
+     "weight": 4,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "srd-2024_costume",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_robe",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_blanket",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_weavers-tools",
+     "weight": 1,
+     "qty": [
+      1,
+      1
+     ]
+    },
+    {
+     "item": "srd-2024_pouch",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_sack",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "srd-2024_bedroll",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "srd-2024_disguise-kit",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "magic": {
+      "category": "Wondrous Item",
+      "names": [
+       "Cloak",
+       "Boots",
+       "Gloves",
+       "Robe",
+       "Hat",
+       "Bracers",
+       "Slippers"
+      ]
+     },
+     "weight": 0.6
+    }
+   ],
+   "rare_find": 0.1
+  }
+ ]
+}

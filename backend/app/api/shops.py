@@ -101,6 +101,28 @@ class BuyEntryPatch(BaseModel):
     note: str | None = Field(default=None, max_length=500)
 
 
+class GenerateIn(BaseModel):
+    shop_type: str = Field(max_length=40)
+    wealth: str = Field(max_length=40)
+    location_type: str = Field(max_length=40)
+    max_rarity: str | None = Field(default=None, max_length=20)  # None: from the tables
+    mix_packs: bool = False
+    seed: int | None = None  # tests only
+
+
+class GenLine(BaseModel):
+    key: str = Field(max_length=200)
+    quantity: int = Field(ge=1, le=100_000)
+
+
+class StockBulkIn(BaseModel):
+    """Put a generated inventory in stock. Prices come from the Compendium (never from the client)."""
+
+    lines: list[GenLine] = Field(default_factory=list, max_length=200)
+    replace: bool = False  # take the current stock out first
+    coins: dict[str, int] | None = None  # set the coins on hand too
+
+
 class Pick(BaseModel):
     item_id: int
     quantity: int = Field(default=1, ge=1, le=100_000)
@@ -412,6 +434,63 @@ def set_coins(cid: int, sid: int, body: CoinsIn, db: Session = DB):
         db.rollback()
         raise HTTPException(422, str(e)) from e
     _commit(db)
+    return _shop_view(db, s)
+
+
+# ---- DM: inventory generator -------------------------------------------------------------------------------
+
+
+@dm_router.get(f"/addons/{KEY}/generator")
+def generator_options(cid: int, db: Session = DB):
+    _on(db, cid)
+    return S.generator_options()
+
+
+@dm_router.post("/shops/{sid}/generate")
+def generate(cid: int, sid: int, body: GenerateIn, db: Session = DB):
+    """A generated inventory to look over (nothing is stocked until the DM keeps it)."""
+    _on(db, cid)
+    s = S.shop_or_404(db, cid, sid)
+    out = S.generate(
+        db,
+        cid,
+        shop_type=body.shop_type,
+        wealth=body.wealth,
+        location_type=body.location_type,
+        max_rarity=body.max_rarity,
+        mix_packs=body.mix_packs,
+        seed=body.seed,
+    )
+    s.generator = body.model_dump(exclude={"seed"})
+    _commit(db)
+    return out
+
+
+@dm_router.post("/shops/{sid}/stock/bulk")
+def stock_bulk(cid: int, sid: int, body: StockBulkIn, db: Session = DB):
+    _on(db, cid)
+    s = S.shop_or_404(db, cid, sid)
+    if body.replace:
+        for it in S.stock_items(db, s):
+            money._log(
+                db,
+                cid,
+                kind="item",
+                item_id=it.id,
+                item_name=it.name,
+                amount=it.quantity,
+                from_ref=S.coins_ref(s),
+                to_ref="world",
+                from_label=s.name,
+                to_label="World",
+                reason="Stock replaced",
+            )
+            db.delete(it)
+        db.flush()
+    S.stock_from_keys(db, s, [(ln.key, ln.quantity) for ln in body.lines], "Generated shop stock")
+    _commit(db)
+    if body.coins is not None:
+        return set_coins(cid, sid, CoinsIn(coins=body.coins), db)
     return _shop_view(db, s)
 
 

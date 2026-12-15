@@ -11,7 +11,11 @@ The DM records trades directly, or players request them and the DM approves (whi
 
 from __future__ import annotations
 
+import functools
+import json
+import random
 import uuid
+from pathlib import Path
 from typing import Any
 
 from fastapi import HTTPException
@@ -19,8 +23,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.domain import currency as cur
+from app.domain import loot, shopgen
 from app.models import NPC, Container, Creature, Item, Location, Player, Shop, ShopTrade
 from app.services import money, views
+from app.srd import catalog
+
+TABLES_FILE = Path(__file__).resolve().parent.parent / "data" / "addons" / "shop" / "tables.json"
 
 KEY = "shop"
 
@@ -422,6 +430,7 @@ def shop_dm(db: Session, s: Shop, full: bool = True) -> dict[str, Any]:
         "employees": [{"id": i, "name": staff[i].name} for i in (s.employee_ids or []) if i in staff],
         "visible_to_players": s.visible_to_players,
         "show_coins": s.show_coins,
+        "generator": s.generator,
         "coins": money.balances(db, cid, coins_ref(s)) if s.container_id else {},
         "stock_count": sum(i.quantity for i in items),
         "buy_list_count": len(s.buy_list or []),
@@ -463,3 +472,119 @@ def delete_shop(db: Session, s: Shop) -> None:
     db.delete(s)
     if c is not None:
         db.delete(c)  # its items and coins go with it (cascade)
+
+
+# ---- Inventory generator -------------------------------------------------------------------------------------
+
+
+@functools.cache
+def tables() -> dict[str, Any]:
+    """The built-in shop tables ("shop-tables/1", original writing). Every item they name must be an SRD 5.2.1
+    Compendium key; checked when they load."""
+    data = json.loads(TABLES_FILE.read_text(encoding="utf-8"))
+    if data.get("schema") != "shop-tables/1":
+        raise ValueError(f"{TABLES_FILE} is not a shop-tables/1 file")
+    items = catalog.items_catalog()
+    for t in data["shop_types"]:
+        for key in [e["item"] for e in t["entries"] if "item" in e] + list(t.get("staples") or []):
+            if key not in items or not catalog.is_srd(items[key]):
+                raise ValueError(f"Shop type {t['id']!r} names an unknown SRD item {key!r}")
+    return data
+
+
+def generator_options() -> dict[str, Any]:
+    t = tables()
+    return {
+        "shop_types": [{"id": x["id"], "name": x["name"], "rarity": x.get("rarity", "None")} for x in t["shop_types"]],
+        "wealth": [
+            {"id": x["id"], "name": x["name"], "cash_gp": x["cash_gp"], "stock_gp": x["stock_gp"]} for x in t["wealth"]
+        ],
+        "location_types": [{"id": x["id"], "name": x["name"]} for x in t["location_types"]],
+        "rarities": list(shopgen.RARITIES),
+        "about": t["about"],
+    }
+
+
+def generate(
+    db: Session,
+    cid: int,
+    *,
+    shop_type: str,
+    wealth: str,
+    location_type: str,
+    max_rarity: str | None,
+    mix_packs: bool,
+    seed: int | None = None,
+) -> dict[str, Any]:
+    from app.services import lootdrops
+
+    rng = random.Random(seed) if seed is not None else random.Random()
+    try:
+        out = shopgen.stock_shop(
+            tables(),
+            shop_type=shop_type,
+            wealth=wealth,
+            location_type=location_type,
+            max_rarity=max_rarity,
+            currencies=lootdrops.campaign_currencies(db, cid),
+            rng=rng,
+            extra_items=lootdrops.pack_item_keys() if mix_packs else (),
+        )
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    lines = [ln.as_dict() for ln in out.lines]
+    return {
+        "lines": [{**ln, "price": price_label(db, cid, ln["unit_value_cp"])} for ln in lines],
+        "coins": out.coins,
+        "max_rarity": out.max_rarity,
+        "stock_value": price_label(db, cid, sum(ln["unit_value_cp"] * ln["quantity"] for ln in lines)) or "0",
+        "target_value": price_label(db, cid, out.target_cp) or "0",
+    }
+
+
+def stock_from_keys(db: Session, s: Shop, lines: list[tuple[str, int]], reason: str) -> None:
+    """Put Compendium items into the shop's stock at their Compendium value (stacking with a matching line)."""
+    items = catalog.items_catalog()
+    box = stock_container(db, s)
+    for key, qty in lines:
+        entry = items.get(key)
+        unit = loot.unit_value_cp(entry, items) if entry else None
+        if entry is None or not unit:
+            raise HTTPException(422, f"Unknown or unpriced Compendium item {key!r}")
+        name = loot._name(entry.get("name"))
+        same = next((i for i in stock_items(db, s) if i.srd_key == key and i.value_cp == unit), None)
+        if same is not None:
+            same.quantity += qty
+            it = same
+        else:
+            magic = loot.is_magic(entry)
+            it = Item(
+                campaign_id=s.campaign_id,
+                container_id=box.id,
+                name=name,
+                quantity=qty,
+                value_cp=unit,
+                type=loot._name(entry.get("category")) or "gear",
+                weight=float(entry.get("weight") or 0),
+                rarity=loot._name(entry.get("rarity")),
+                description="" if magic else entry.get("desc", ""),
+                magic_properties=entry.get("desc", "") if magic else "",
+                requires_attunement=bool(entry.get("requires_attunement")),
+                source="srd" if catalog.is_srd(entry) else "custom",
+                srd_key=key,
+            )
+            db.add(it)
+        db.flush()
+        money._log(
+            db,
+            s.campaign_id,
+            kind="item",
+            item_id=it.id,
+            item_name=it.name,
+            amount=qty,
+            from_ref="world",
+            to_ref=coins_ref(s),
+            from_label="World",
+            to_label=s.name,
+            reason=reason,
+        )

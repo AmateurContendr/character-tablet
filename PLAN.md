@@ -73,6 +73,10 @@
 - [x] Loot Drops add-on (DM only): Loot Drop object generated from original loot tables by race, class, faction type
       and value in gold (suggested from encounter XP by a labelled house formula); editable table, Save, Vault ›
       Loot Drops; use a drop in Create Encounter. Magic item prices from the SRD 5.2.1 rarity value table.
+- [x] Shop add-on (owner's spec, 2026-12-15): Shop object (stock, coins on hand, staff from NPCs, location, buy list);
+      barter screen (Merchant's goods · Buy · Sell · Your items, running total, confirm step) for the DM (trades at
+      once) and players (orders the DM approves; unaffordable ones flagged; accept what the merchant has); inventory
+      generator from original shop tables by shop type, location type, wealth and rarity access.
 
 ## Next (suggested)
 

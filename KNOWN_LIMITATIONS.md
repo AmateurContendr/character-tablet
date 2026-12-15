@@ -78,4 +78,6 @@
   suggestion are this app's own (labelled as such). Spell scrolls are not generated (their value depends on
   scribing costs the snapshot doesn't price per spell). Editing a Loot Drop after it was used in an encounter does
   not change that encounter's loot.
-
+- Shops: campaign export leaves out shop stock (like the other add-ons' data). The SRD 5.2.1 has no food or drink
+  beyond Rations, so bar, inn and tavern stock is mostly gear and games; add drinks as content-pack items (Food/Drink)
+  and tick "Mix in my content-pack items". The generator's ranges are house numbers, not SRD rules.
