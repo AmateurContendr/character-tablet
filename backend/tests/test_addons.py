@@ -386,3 +386,28 @@ def test_builtin_menu_orders_and_edits(party):
     from app.services import addons
 
     assert next(o for o in addons.builtin_menu()["steps"][0]["options"] if o["id"] == "longsword")["cost"] == 15
+
+
+def test_scrambled_tracker_hides_the_count(party):
+    dm, player, cid, pid = party
+    enable(dm, cid, TRACKER)
+    url = f"/api/campaigns/{cid}/addons/{TRACKER}"
+    for i in ("Shard-02", "Shard-06"):
+        dm.put(f"{url}/pieces/{i}", json={"found": True})
+    assert dm.put(f"{url}/scrambled", json={"scrambled": True}).json()["scrambled"] is True
+    pv = f"/api/campaigns/{cid}/as-player/{pid}/addons/{TRACKER}"
+    seen = player.get(pv).json()
+    assert seen["scrambled"] and seen["total"] is None and seen["base_url"] is None
+    assert [p["label"] for p in seen["pieces"]] == ["Shard 1", "Shard 2"]
+    text = json.dumps(seen)
+    assert "Shard-02" not in text and "Shard-06" not in text and "7" not in str(seen["total"])
+    assert player.get(seen["pieces"][1]["image_url"]).status_code == 200
+    assert player.get(f"{pv}/images/Shard-02").status_code == 404
+    assert player.get(f"{pv}/images/base").status_code == 404
+    dm.put(f"{url}/pieces/Shard-03", json={"found": True})
+    texts = [n["text"] for n in player.get("/api/notifications").json()["items"]]
+    assert any("recovered a shard (3 found)" in x for x in texts)
+    # Unscrambled again: the whole picture.
+    dm.put(f"{url}/scrambled", json={"scrambled": False})
+    seen = player.get(pv).json()
+    assert seen["total"] == 7 and seen["base_url"]

@@ -55,6 +55,10 @@ class FoundIn(BaseModel):
     found: bool
 
 
+class ScrambledIn(BaseModel):
+    scrambled: bool
+
+
 class OrderIn(BaseModel):
     picks: dict[str, list[str]] = Field(default_factory=dict)
     note: str = Field(default="", max_length=2000)
@@ -334,8 +338,20 @@ def set_piece(cid: int, piece: str, body: FoundIn, db: Session = DB):
         title = s.get("title") or "Shard tracker"
         verb = "recovered" if body.found else "lost"
         pids = list(db.scalars(select(Player.id).where(Player.campaign_id == cid)))
-        text = f"{title}: the party {verb} {pieces[piece]['label']} ({len(found)} of {len(pieces)})."
+        if s.get("scrambled"):
+            text = f"{title}: the party {verb} a shard ({len(found)} found)."
+        else:
+            text = f"{title}: the party {verb} {pieces[piece]['label']} ({len(found)} of {len(pieces)})."
         notify.to_players(db, cid, pids, "addon", text, f"addons/{TRACKER}")
+    _commit(db)
+    return addons.tracker_out(a, _tracker_base(cid), for_player=False)
+
+
+@dm_router.put(f"/addons/{TRACKER}/scrambled")
+def set_scrambled(cid: int, body: ScrambledIn, db: Session = DB):
+    """Scrambled: players see only the shards they hold, loose and unnumbered, with no total and no base."""
+    a = addons.enabled_addon(db, cid, TRACKER)
+    addons.set_settings(a, scrambled=body.scrambled)
     _commit(db)
     return addons.tracker_out(a, _tracker_base(cid), for_player=False)
 

@@ -58,15 +58,14 @@ test('add-ons: switch on the shard tracker, upload a pack, show a shard to playe
   await expect(page.getByRole('button', { name: /Shard 01/ })).toHaveCount(0);
 });
 
-test('add-ons: a player commissions an item, the DM approves it, the player names it', async ({ page }) => {
+test('add-ons: a player commissions an item step by step, the DM approves it, the player names it', async ({ page }) => {
   await signIn(page);
   await reset(page);
   await apiCall(page, 'PATCH', '/api/campaigns/1/addons/item-commission', { enabled: true });
-  await page.goto('/#/c/1/dm/addons/item-commission');
+  await page.goto('/#/c/1/dm/addons/item-commission/edit');
   await page.getByLabel('Upload a commission menu').setInputFiles({ name: 'menu.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(MENU)) });
   await expect(page.getByText('2 steps, 4 options, prices in gp.')).toBeVisible();
   // The DM adds an option in the menu editor.
-  await page.getByText('Edit the menu: add, change or remove options').click();
   await page.locator('summary', { hasText: 'Charm' }).click();
   await page.getByRole('button', { name: 'Add option' }).first().click();
   const form = page.getByRole('form', { name: 'New option in Charm' });
@@ -78,27 +77,43 @@ test('add-ons: a player commissions an item, the DM approves it, the player name
   await previewPlayer(page, 'Hollis Underbough');
   const menu = await openSideMenu(page);
   await menu.getByRole('link', { name: 'Item commissions' }).click();
-  await page.getByLabel('Choose item').selectOption('scarf');
-  // A restricted option doesn't fit a scarf, so players can't pick it.
-  await expect(page.getByLabel('Charm').locator('option', { hasText: 'Mirror-bright' })).toHaveCount(0);
-  await expect(page.getByLabel('Charm').locator('option', { hasText: 'Sparkly' })).toHaveCount(1);
-  await page.getByLabel('Charm').selectOption('warm');
+  // The home page lists every option.
+  await expect(page.getByRole('heading', { name: 'Compendium of options' })).toBeVisible();
+  await page.getByRole('button', { name: /^2\. Charm/ }).click();
+  await expect(page.getByText('Sparkly')).toBeVisible();
+
+  await page.getByRole('link', { name: /Start an order|Continue your order/ }).click();
+  const progress = page.getByRole('navigation', { name: 'Order progress' });
+  await expect(progress.locator('[aria-current="step"]')).toContainText('1');
+  await page.getByRole('radio', { name: /Scarf/ }).check();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(progress.locator('[aria-current="step"]')).toContainText('2');
+  // A restricted option doesn't fit a scarf, so players don't see it.
+  await expect(page.getByRole('radio', { name: /Mirror-bright/ })).toHaveCount(0);
+  await page.getByRole('radio', { name: /Ever-warm/ }).check();
+  await expect(page.getByText('Running total: 8 gp · 3 days')).toBeVisible();
+  // Back to step 1 with the progress bar, then forward again.
+  await progress.getByRole('link', { name: 'Step 1: Choose item' }).click();
+  await expect(page.getByRole('radio', { name: /Scarf/ })).toBeChecked();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Review order' }).click();
+  await expect(progress.locator('[aria-current="step"]')).toContainText('3');
   await expect(page.getByText('Total: 8 gp · 3 days')).toBeVisible();
   const name = `Cosy Scarf ${Date.now()}`;
-  await page.getByRole('button', { name: 'Send to the DM' }).click();
-  await expect(page.getByText('Sent to the DM for approval.')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit order to the DM' }).click();
+  await expect(page.getByText('Order sent to the DM for approval.')).toBeVisible();
 
   await stopScrying(page);
-  await page.goto('/#/c/1/dm/addons/item-commission');
+  await page.goto('/#/c/1/dm/addons/item-commission/orders');
   const req = page.getByRole('article').filter({ hasText: 'Waiting for the DM' }).first();
   await req.getByLabel(/Charge 8 gp/).uncheck();
   await req.getByRole('button', { name: 'Approve' }).click();
-  await expect(page.getByRole('heading', { name: 'Approved, not yet named' })).toBeVisible();
+  await expect(page.getByText('No orders are waiting for you.')).toBeVisible();
 
   await previewPlayer(page, 'Hollis Underbough');
   await expect(page).toHaveURL(/#\/c\/1\/p\/\d+/);
   const pid = /#\/c\/1\/p\/(\d+)/.exec(page.url())![1];
-  await page.goto(`/#/c/1/p/${pid}/addons/item-commission`);
+  await page.goto(`/#/c/1/p/${pid}/addons/item-commission/orders`);
   const ready = page.getByRole('article').filter({ hasText: 'Approved: name it' }).first();
   await ready.getByLabel('Name the item').fill(name);
   await ready.getByRole('button', { name: 'Add to my inventory' }).click();

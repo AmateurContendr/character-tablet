@@ -255,3 +255,12 @@
   that players (who have no Campaign page) get a View All Campaigns link. Account settings is pinned to the bottom,
   above About & Legal and Privacy. `Campaign.updated_at` is set on any saved change to the campaign's objects
   (`app/services/touch.py`); notifications don't count.
+
+## Item commission order form and scrambled shards (2026-12-15)
+
+- The item commission add-on page has tabs (Options compendium, Orders, Edit options for the DM). Ordering is a
+  step-per-page form with a numbered progress bar (last step = Submit) at `.../addons/item-commission/order/<n>`;
+  the draft lives in sessionStorage so Back and the progress bar never lose picks. The server still prices every step.
+- Shard tracker "Scrambled" mode (owner's ask: before the players know how many shards exist). The player response
+  drops the base, the total and real piece ids (opaque per-campaign hashes instead), so the count can't be read from
+  the API either.

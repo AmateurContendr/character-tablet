@@ -41,13 +41,22 @@ Or add a `manifest.json`:
 Replacing the pack keeps "found" for pieces whose ids are unchanged. "Use the built-in obelisk" goes back to it
 and removes the uploaded images.
 
+**Scrambled** (a checkbox on the DM page) is for before the players know how many pieces there are. Players then see
+only the pieces they hold, as loose, tilted fragments labelled "Shard 1", "Shard 2"… in the order found: no base, no
+outline, no total ("3 shards recovered"). The server hides the count too: it sends no base, no total and opaque piece
+ids, and notifications say "recovered a shard (N found)". Untick it to show the whole artifact again.
+
 ## Item commissions
 
 Players order custom-made items from a **commission menu**. It comes with a built-in menu, **the Spell Forge**
 (written by the project owner for this app: weapons, armor and accessories, materials, enchantments, an
 improvement and detailing styles), in `backend/app/data/addons/item-commission/menu.json`. The DM can edit it in the
 app (menu name, currency, rules, rarity order, steps, and each option: add, edit, remove), which gives the campaign
-its own copy; download it as JSON; replace it with an upload; start a blank menu; or go back to the built-in one. The order form walks through the menu's
+its own copy; download it as JSON; replace it with an upload; start a blank menu; or go back to the built-in one. The add-on's page has tabs: **Options** (the rules and a searchable compendium of every option, by step),
+**Orders** (a player sees their order history; the DM sees "Awaiting approval" and every order) and, for the DM,
+**Edit options**. "Start an order" opens the order form: one page per menu step plus a final Submit page, under a
+numbered progress bar (steps 1 to N, N = Submit). Finished steps in the bar are links back; a running total sits at
+the bottom; the draft is kept in the browser tab until it is sent. The order form walks through the menu's
 steps; the server checks the order and adds up cost and days. A player's order waits for the DM, who approves it
 (with a "Charge the total to this character" box, ticked by default) or turns it down. The DM can also order items
 directly (approved at once, never charged). An approved order is then named, by the player or the DM, and becomes an

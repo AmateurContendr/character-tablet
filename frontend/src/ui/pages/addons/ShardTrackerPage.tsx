@@ -4,6 +4,7 @@ import { ErrorText, FileButton, Loading, Section } from '@/ui/components/common'
 import { Icon } from '@/ui/components/Icon';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { addonBase, TRACKER, type Tracker } from './api';
+import { LooseShards } from './LooseShards';
 
 /**
  * The shard tracker: an artifact broken into pieces, drawn as stacked layers on one shared canvas (base first, then
@@ -27,11 +28,14 @@ export default function ShardTrackerPage() {
     fd.append('file', f);
     return api(`${base}/pack`, { method: 'POST', body: fd });
   });
-  const counter = `${data.found_count} / ${data.total} shards found`;
+  const counter = data.total == null
+    ? `${data.found_count} ${data.found_count === 1 ? 'shard' : 'shards'} recovered`
+    : `${data.found_count} / ${data.total} shards found`;
+  const loose = !dm && data.scrambled;
 
   return (
     <div>
-      <PageHeader title={title} subtitle={data.total ? counter : undefined}
+      <PageHeader title={title} subtitle={data.total || loose ? counter : undefined}
         actions={dm ? (
           <>
             <FileButton label="Upload a tracker pack" accept=".zip,application/zip" disabled={busy} onFile={upload}>
@@ -47,7 +51,12 @@ export default function ShardTrackerPage() {
         ) : undefined} />
       <ErrorText>{saveError}</ErrorText>
 
-      {!data.total ? (
+      {loose ? (
+        <div className="rounded-xl bg-[#1d1c1a] p-3 md:p-6">
+          <LooseShards pieces={data.pieces} />
+          <p className="mt-3 text-center text-lg font-bold text-[#f3efe6]" aria-live="polite">{counter}</p>
+        </div>
+      ) : !data.total ? (
         <Section title="No tracker yet">
           {dm ? (
             <div className="space-y-2">
@@ -71,6 +80,13 @@ export default function ShardTrackerPage() {
             <p className="mt-3 text-center text-lg font-bold text-[#f3efe6]" aria-live="polite">{counter}</p>
           </div>
           <Section title={dm ? 'Shards' : 'Recovered'}>
+            {dm && (
+              <label className="mb-3 flex min-h-[44px] items-start gap-2 rounded-lg border border-rule p-2">
+                <input type="checkbox" className="mt-1 h-5 w-5" checked={data.scrambled} disabled={busy}
+                  onChange={(e) => void run(() => put(`${base}/scrambled`, { scrambled: e.target.checked }))} />
+                <span><strong>Scrambled</strong><span className="block text-sm text-ink-soft">For before the party knows how many shards there are: players see only the shards they hold, loose and unnumbered, with no obelisk outline and no total.</span></span>
+              </label>
+            )}
             {dm && <p className="mb-2 text-sm text-ink-soft">Tap a shard to mark it found or lost. {data.visible_to_players ? 'Players see the change and get a notification.' : 'Players can’t see this tracker right now (Add-ons page).'}</p>}
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
               {data.pieces.map((p) => (

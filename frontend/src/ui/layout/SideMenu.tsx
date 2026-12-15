@@ -69,7 +69,7 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
           {wide && <h2 className={`px-3 text-sm font-bold uppercase tracking-wide ${soft}`}>Add-ons</h2>}
           {addons.map((a) => {
             const to = viewPid ? `/c/${mine.id}/p/${viewPid}/addons/${a.key}` : `/c/${mine.id}/dm/addons/${a.key}`;
-            return <MenuLink key={a.key} to={to} icon={a.icon} label={a.title} wide={wide} tone={tone} onGo={onGo} active={path === to} />;
+            return <MenuLink key={a.key} to={to} icon={a.icon} label={a.title} wide={wide} tone={tone} onGo={onGo} active={path === to || path.startsWith(`${to}/`)} />;
           })}
           {isDmOf && !viewPid && (
             <MenuLink to={`/c/${mine.id}/dm/addons`} icon="puzzle" label="Add-ons" sub="Browse and switch on tools" wide={wide} tone={tone} onGo={onGo}

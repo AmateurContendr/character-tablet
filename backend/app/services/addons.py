@@ -342,11 +342,44 @@ def tracker_files(settings: dict[str, Any]) -> list[str]:
     return [f for f in files if f and not f.startswith(BUILTIN_PREFIX)]
 
 
+def _opaque(a: CampaignAddon, piece_id: str) -> str:
+    """A piece's id as players see it while the tracker is scrambled: it gives away neither its number nor how many
+    pieces there are."""
+    import hashlib
+
+    v = tracker_settings(a).get("version", "")
+    return hashlib.sha256(f"{a.campaign_id}:{v}:{piece_id}".encode()).hexdigest()[:12]
+
+
 def tracker_out(a: CampaignAddon, image_base: str, for_player: bool) -> dict[str, Any]:
     s = tracker_settings(a)
     found = set(s.get("found") or [])
     v = s.get("version", "")
     pieces = s.get("pieces") or []
+    scrambled = bool(s.get("scrambled"))
+    if for_player and scrambled:
+        # Before the party knows how many pieces there are: only the found ones, unnumbered, no base, no total.
+        got = [p for p in pieces if p["id"] in found]
+        return {
+            "title": s.get("title") or "",
+            "width": s.get("width"),
+            "height": s.get("height"),
+            "base_url": None,
+            "pieces": [
+                {
+                    "id": _opaque(a, p["id"]),
+                    "label": f"Shard {i}",
+                    "found": True,
+                    "image_url": f"{image_base}/{_opaque(a, p['id'])}?v={v}",
+                }
+                for i, p in enumerate(got, 1)
+            ],
+            "found_count": len(got),
+            "total": None,
+            "scrambled": True,
+            "visible_to_players": a.visible_to_players,
+            "builtin": False,
+        }
     out_pieces = []
     for p in pieces:
         got = p["id"] in found
@@ -365,17 +398,20 @@ def tracker_out(a: CampaignAddon, image_base: str, for_player: bool) -> dict[str
         "total": len(pieces),
         "visible_to_players": a.visible_to_players,
         "builtin": bool(s.get("builtin")),
+        "scrambled": scrambled,
     }
 
 
 def tracker_image_file(a: CampaignAddon, piece: str, for_player: bool) -> str:
     s = tracker_settings(a)
     if piece == "base":
-        if not s.get("base"):
+        if not s.get("base") or (for_player and s.get("scrambled")):
             raise HTTPException(404, "No base image")
         return s["base"]
+    scrambled = for_player and s.get("scrambled")
     for p in s.get("pieces") or []:
-        if p["id"] == piece:
+        if (_opaque(a, p["id"]) if scrambled else p["id"]) == piece:
+            piece = p["id"]
             if for_player and piece not in (s.get("found") or []):
                 raise HTTPException(404, "Not found")
             return p["file"]

@@ -12,7 +12,9 @@ export type PlayerAddon = Pick<Addon, 'key' | 'name' | 'title' | 'summary' | 'ic
 export type TrackerPiece = { id: string; label: string; found: boolean; image_url?: string };
 export type Tracker = {
   title: string; width: number | null; height: number | null; base_url: string | null;
-  pieces: TrackerPiece[]; found_count: number; total: number; visible_to_players: boolean; builtin: boolean;
+  pieces: TrackerPiece[]; found_count: number; total: number | null; visible_to_players: boolean; builtin: boolean;
+  /** Players: shown as loose shards, with no total (total is null). */
+  scrambled: boolean;
 };
 
 export type MenuOption = {
