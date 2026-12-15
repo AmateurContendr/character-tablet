@@ -1,12 +1,13 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@/api/client';
 import type { Player } from '@/api/types';
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { APP_NAME } from '@/config';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { UpdatePrompt } from '@/ui/components/UpdatePrompt';
 import { useRole } from '@/ui/role';
 import { useAuth } from '@/ui/auth';
+import { playerPathFor, startScrying, stopScrying, useScrying } from '@/ui/scrying';
 import { useCurrentCampaign, ViewBadge } from './CampaignMenu';
 import { PhoneMenu, SideMenu } from './SideMenu';
 import { ProfileMenu } from './ProfileMenu';
@@ -113,6 +114,21 @@ export function Shell() {
   const isPublic = PUBLIC.some((p) => loc.pathname === p || loc.pathname.startsWith(p + '/'));
   // Signed in from a create-account link but no user name yet: only the user-name step is available.
   const signedOut = (me === null || !!me?.needs_username) && !isPublic;
+  const scry = useScrying();
+
+  // Scrying starts when a DM opens a player's view, and ends when they open another campaign (or stop it on the
+  // Scrying page). Moving around the side menu, the Library or Account settings keeps it on.
+  const dmHere = mine?.role === 'dm';
+  useEffect(() => {
+    if (cid && dmHere && pid) startScrying(cid, pid);
+    else if (cid && scry && cid !== scry.cid) stopScrying();
+  }, [cid, pid, dmHere, scry]);
+
+  // While scrying, a DM page of that campaign (a link, a notification) opens the player's matching page instead;
+  // only the Scrying page stays reachable, because that's where scrying stops.
+  if (me && scry && dmHere && isDm && cid === scry.cid && !loc.pathname.startsWith(`/c/${cid}/dm/scrying`)) {
+    return <Navigate to={playerPathFor(loc.pathname, scry.cid, scry.pid)} replace />;
+  }
 
   // Players only get their own character's views.
   if (me && cid && mine?.role === 'player' && (isDm || (pid && pid !== mine.player_id))) {

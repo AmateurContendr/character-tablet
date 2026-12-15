@@ -50,6 +50,13 @@ export async function previewPlayer(page: Page, name: string, campaign = 'The Gu
   await card.getByRole('button', { name: 'Scry' }).click();
 }
 
+/** End Scrying from the Scrying page (the only place it stops, apart from opening another campaign). */
+export async function stopScrying(page: Page, cid = 1) {
+  await page.goto(`/#/c/${cid}/dm/scrying`);
+  await page.getByRole('button', { name: 'Stop scrying' }).click();
+  await expect(page.getByRole('banner').getByText('DM view', { exact: true })).toBeVisible();
+}
+
 /** Follow a sidebar link: the sidebar on desktop, the Menu drawer on phones. */
 /** Pages that live inside a top-menu section, as tabs under it. */
 const PARENT: Record<string, string> = {

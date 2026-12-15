@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { apiCall, openNav, openSideMenu, previewPlayer, signIn } from './helpers';
+import { apiCall, openNav, openSideMenu, previewPlayer, signIn, stopScrying } from './helpers';
 
 async function noConsoleErrors(page: Page) {
   const errors: string[] = [];
@@ -172,8 +172,7 @@ test('DM view: set the current location, reveal it, and a player sees it with it
   await expect(page.getByRole('heading', { name: 'Cragwatch Keep' })).toBeVisible();
   await openNav(page, 'NPCs');
   await expect(page.getByRole('heading', { name: 'At Cragwatch Keep' })).toBeVisible();
-  await page.getByRole('link', { name: 'Back to DM view' }).click();
-  await expect(page.getByRole('banner').getByText('DM view', { exact: true })).toBeVisible();
+  await stopScrying(page);
 });
 
 test('DM combat: start the current encounter, apply damage, end it and find it in the history', async ({ page }) => {
@@ -215,7 +214,7 @@ test('Player views: DM opens a player view from the home page and never sees unm
   await expect(page.getByRole('heading', { level: 1, name: 'Hollis Underbough' })).toBeVisible();
   await expect(page.getByText('Pass. Perc.')).toHaveCount(1);
   await expect(page.getByRole('banner').getByText('Scrying', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Back to DM view' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Scrying page' })).toBeVisible();
   await page.getByRole('tab', { name: 'Wallet' }).click();
   await expect(page.getByText('Starting money').first()).toBeVisible();
 

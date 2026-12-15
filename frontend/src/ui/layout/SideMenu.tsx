@@ -33,7 +33,7 @@ function MenuLink({ to, icon, label, sub, wide, tone, active, onGo }: {
  */
 export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?: Tone; onGo?: () => void }) {
   const { me } = useAuth();
-  const { mine, pid, isPlayer } = useCurrentCampaign();
+  const { mine, pid, isPlayer, scrying } = useCurrentCampaign();
   const path = useLocation().pathname;
   const isDmOf = mine?.role === 'dm';
   // A player's own add-ons; the DM gets theirs, or a player's while previewing that player's view.
@@ -41,18 +41,19 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
   const addons = useMenuAddons(mine?.id ?? null, viewPid, isDmOf);
   if (!me) return null;
   const soft = tone === 'chrome' ? 'text-chrome-soft' : 'text-ink-soft';
-  const campaignTo = mine ? (mine.role === 'dm' ? `/c/${mine.id}/dm/settings` : `/c/${mine.id}/p/${mine.player_id}/sheet`) : null;
+  // While scrying, the campaign link stays in the player's view (as the player's own menu would).
+  const campaignTo = mine ? (scrying && pid ? `/c/${mine.id}/p/${pid}/sheet` : mine.role === 'dm' ? `/c/${mine.id}/dm/settings` : `/c/${mine.id}/p/${mine.player_id}/sheet`) : null;
   return (
     <>
       <nav aria-label="Campaign" className="mt-2 flex flex-col gap-1">
         {wide && <h2 className={`px-3 text-sm font-bold uppercase tracking-wide ${soft}`}>Campaign</h2>}
         {mine && campaignTo && (
           <MenuLink to={campaignTo} icon="book" label={mine.name} wide={wide} tone={tone} onGo={onGo} active={path === campaignTo}
-            sub={mine.role === 'dm' ? 'Campaign settings' : `Playing ${mine.player_name ?? 'a character'}`} />
+            sub={scrying ? 'Scrying: their character' : mine.role === 'dm' ? 'Campaign settings' : `Playing ${mine.player_name ?? 'a character'}`} />
         )}
         {mine && isDmOf && (
-          <MenuLink to={`/c/${mine.id}/dm/scrying`} icon="eye" label="Scrying" sub="See what a player sees" wide={wide} tone={tone} onGo={onGo}
-            active={path.startsWith(`/c/${mine.id}/dm/scrying`) || (!!viewPid && path.startsWith(`/c/${mine.id}/p/`))} />
+          <MenuLink to={scrying && pid ? `/c/${mine.id}/dm/scrying/${pid}` : `/c/${mine.id}/dm/scrying`} icon="eye" label="Scrying" sub={scrying ? 'On: stop it here' : 'See what a player sees'} wide={wide} tone={tone} onGo={onGo}
+            active={path.startsWith(`/c/${mine.id}/dm/scrying`)} />
         )}
         <MenuLink to="/" icon="library" label="Campaign Library" sub="All your campaigns" wide={wide} tone={tone} onGo={onGo} active={path === '/'} />
       </nav>

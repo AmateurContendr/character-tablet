@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiCall, openSideMenu, previewPlayer, signIn } from './helpers';
+import { apiCall, openSideMenu, previewPlayer, signIn, stopScrying } from './helpers';
 import { png, zip } from './files';
 
 // Original test content only: flat-colour squares and invented item names.
@@ -88,6 +88,7 @@ test('add-ons: a player commissions an item, the DM approves it, the player name
   await page.getByRole('button', { name: 'Send to the DM' }).click();
   await expect(page.getByText('Sent to the DM for approval.')).toBeVisible();
 
+  await stopScrying(page);
   await page.goto('/#/c/1/dm/addons/item-commission');
   const req = page.getByRole('article').filter({ hasText: 'Waiting for the DM' }).first();
   await req.getByLabel(/Charge 8 gp/).uncheck();

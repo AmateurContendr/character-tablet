@@ -216,6 +216,10 @@
   (no hover-only interactions). Opening the window no longer marks everything read: a notification is read when you
   open it, or with "Mark all read", so the window can keep showing your unread ones.
 - A DM scrying sees and deletes only the notifications a player got in this campaign, never their other campaigns.
+- Scrying is a mode remembered in the browser (owner's follow-up, 2026-12-15): it starts when a DM opens a player's
+  view and stays on through the vertical menu, the Library, Account settings and DM links (a DM page of that
+  campaign opens the player's matching page). It ends only with "Stop scrying" on the Scrying page, or when the DM
+  opens another campaign. The Campaign Library always lists the DM's own campaigns, never the player's.
 - User IDs are the account's number, shown as "#12". "#12" always means an ID; a bare "12" means an ID unless an
   account has that user name.
 - Demo players are made from the characters already in the campaign (nothing about them is in the repository) and

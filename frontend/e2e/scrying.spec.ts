@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openSideMenu, signIn } from './helpers';
+import { openSideMenu, signIn, stopScrying } from './helpers';
 
 test('profile picture menu, demo players, and Scrying a player to delete a notification', async ({ page }) => {
   await signIn(page);
@@ -28,7 +28,19 @@ test('profile picture menu, demo players, and Scrying a player to delete a notif
   await log.getByRole('button', { name: /^Delete/ }).click();
   await expect(log).toHaveCount(0);
   await page.getByRole('link', { name: /^Scry .*'s view$/ }).click();
-  await expect(page.getByRole('status').getByText('Scrying', { exact: true })).toBeVisible();
+  const badge = page.getByRole('banner').getByText('Scrying', { exact: true });
+  await expect(badge).toBeVisible();
+
+  // Scrying stays on through the vertical menu, the Library, and DM links; only the Scrying page stops it.
+  await (await openSideMenu(page)).getByRole('link', { name: 'Account settings' }).click();
+  await expect(badge).toBeVisible();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Library', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Character sheet' })).toBeVisible();
+  await expect(badge).toBeVisible();
+  await page.goto('/#/c/1/dm/vault');
+  await expect(page).toHaveURL(/#\/c\/1\/p\/\d+\/inventory/);
+  await expect(badge).toBeVisible();
+  await stopScrying(page);
 
   // Clean up so other tests see the campaign as seeded.
   await page.goto('/#/c/1/dm/settings');
