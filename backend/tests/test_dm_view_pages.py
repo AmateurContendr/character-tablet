@@ -81,3 +81,12 @@ def test_library_food_lists_rations(client):
     rows = client.get("/api/compendium/items?food=true").json()
     assert "Rations" in [r["name"] for r in rows]
     assert all(r["name"] != "Longsword" for r in rows)
+
+
+def test_campaign_list_has_member_count_and_last_update(client, seeded):
+    row = next(c for c in client.get("/api/campaigns").json() if c["id"] == seeded.id)
+    assert row["member_count"] == 1 and row["role"] == "dm"
+    before = row["last_updated"]
+    client.post(f"/api/campaigns/{seeded.id}/locations", json={"name": "Somewhere new"})
+    after = next(c for c in client.get("/api/campaigns").json() if c["id"] == seeded.id)["last_updated"]
+    assert after > before

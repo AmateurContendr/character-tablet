@@ -24,7 +24,7 @@ export default function DmHomePage() {
           <h1 className="font-display text-2xl font-bold text-ink md:text-3xl">{c.name}</h1>
           {c.description && <p className="text-ink-soft">{c.description}</p>}
         </div>
-        <Link to={`/c/${cid}/dm/settings`} className="btn no-print shrink-0 px-2" aria-label="Campaign settings" title="Campaign settings">
+        <Link to={`/c/${cid}/dm/settings`} className="btn no-print shrink-0 px-2" aria-label="Campaign" title="Campaign">
           <Icon name="cog" />
         </Link>
       </header>

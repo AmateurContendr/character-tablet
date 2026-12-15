@@ -191,7 +191,8 @@
 
 ## DM view menu (2026-12-15)
 
-- **Top menu follows the owner's spec**: campaign title (Home), Vault, Notes, Party, Location, Library, Combat.
+- **Top menu follows the owner's spec**: campaign title (Home), Vault, Notes, Party, Location, Library. Combat moved
+  to the vertical menu (owner, 2026-12-15).
   Map is the last Location tab in both the DM and the player view (owner's follow-up), and the player view's
   "Current Location" is called "Location". The side menu is unchanged (campaign, Campaign Library,
   Add-ons, Account settings).
@@ -248,3 +249,9 @@
 - Starting, importing and restoring campaigns moved off the Campaign Library to its own page, `#/campaigns/new`,
   opened by the "Create New Campaign" button at the top right of the Campaign Library (the user's choice). The button
   stays top right on phones too (`PageHeader pinActions`), wrapping its label onto two lines.
+- **Vertical menu (owner, 2026-12-15)**: no "Campaign" heading; the campaign's name opens the Campaign page
+  (formerly Campaign settings; the campaign name is its title, top left) which has View All Campaigns, a table of
+  your campaigns (title, your role, people with access including DMs, last updated). No Campaign Library link, except
+  that players (who have no Campaign page) get a View All Campaigns link. Account settings is pinned to the bottom,
+  above About & Legal and Privacy. `Campaign.updated_at` is set on any saved change to the campaign's objects
+  (`app/services/touch.py`); notifications don't count.

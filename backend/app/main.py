@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api import account, addons, auth, compendium, dm, notifications, player, srd
 from app.config import APP_NAME
 from app.db import init_db
+from app.services import touch  # noqa: F401  (registers the updated_at listener)
 
 FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", Path(__file__).resolve().parents[2] / "frontend" / "dist"))
 

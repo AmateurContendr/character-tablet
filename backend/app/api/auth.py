@@ -7,7 +7,7 @@ import smtplib
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, EmailStr, Field, TypeAdapter, ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth import service
@@ -413,7 +413,24 @@ def campaigns_for(db: Session, user: User) -> list[dict]:
         .where(Membership.user_id == user.id)
         .order_by(Campaign.id)
     ).all()
-    return [{**views.columns(c), "role": m.role, "player_id": m.player_id} for c, m in rows]
+    counts = dict(
+        db.execute(
+            select(Membership.campaign_id, func.count(Membership.id))
+            .where(Membership.campaign_id.in_([c.id for c, _ in rows]))
+            .group_by(Membership.campaign_id)
+        ).all()
+    )
+    return [
+        {
+            **views.columns(c),
+            "role": m.role,
+            "player_id": m.player_id,
+            # People with access: DMs and players.
+            "member_count": counts.get(c.id, 0),
+            "last_updated": c.updated_at or c.created_at,
+        }
+        for c, m in rows
+    ]
 
 
 @recovery.get("")

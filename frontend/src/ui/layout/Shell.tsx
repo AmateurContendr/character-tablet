@@ -27,7 +27,7 @@ type Section = NavItem & { sub: NavItem[] };
  * The vertical menu (the Menu button on phones) holds your account, the campaign and its add-ons.
  *   DM view:     [campaign title] (Home) · Vault (Items, Lore documents, NPCs) · Notes (DM notes, Player notes,
  *                Library bookmarks) · Party (Overview, each character, Party inventory) · Location (Info, NPCs,
- *                Points of interest, Map) · Library · Combat.
+ *                Points of interest, Map) · Library. Combat is in the vertical menu.
  *   Player view: Player (Character sheet, All items, Shared items, Personal items) · Location
  *                (Overview, NPCs, Points of interest, Map) · Combat · Notes · Library.
  * Which one you get comes from your sign-in: DMs get the DM view (and can open any player's view from the home page);
@@ -83,7 +83,6 @@ function useSections(): Section[] {
         page(`${b}/map`, 'Map'),
       ]),
       library,
-      section(`${b}/combat`, 'Combat', 'flame', under(`${b}/combat`)),
     ];
   }
   return [section('/', 'Campaigns', 'book', path === '/'), library];

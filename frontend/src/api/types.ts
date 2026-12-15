@@ -88,6 +88,8 @@ export interface Campaign {
   party_fund?: ContainerTree; currencies?: Currency[];
   /** Your role in this campaign (only on the campaign list). */
   role?: 'dm' | 'player'; player_id?: number | null;
+  /** Campaign list only: everyone with access (DMs included), and when anything in it last changed. */
+  member_count?: number; last_updated?: string;
 }
 
 // --- Accounts -------------------------------------------------------------------------------------------------

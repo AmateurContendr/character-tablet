@@ -27,9 +27,10 @@ function MenuLink({ to, icon, label, sub, wide, tone, active, onGo }: {
 }
 
 /**
- * The vertical menu: the campaign you're in (its name opens Campaign settings for a DM, your character
- * for a player), Scrying for a DM (see what a player sees), the Campaign Library (every campaign; its Create New Campaign button opens the create/import page), Account settings,
- * and, at the very bottom, About & Legal (SRD attribution, licenses, the AGPL source-code link) and Privacy. There is no page footer.
+ * The vertical menu: the campaign you're in (its name opens the Campaign page for a DM, with View All Campaigns;
+ * your character for a player), Combat and Scrying for a DM, View All Campaigns for players, Add-ons, and pinned to
+ * the bottom Account settings, About & Legal (SRD attribution, licenses, the AGPL source-code link) and Privacy.
+ * There is no page footer.
  */
 export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?: Tone; onGo?: () => void }) {
   const { me } = useAuth();
@@ -46,16 +47,22 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
   return (
     <>
       <nav aria-label="Campaign" className="mt-2 flex flex-col gap-1">
-        {wide && <h2 className={`px-3 text-sm font-bold uppercase tracking-wide ${soft}`}>Campaign</h2>}
         {mine && campaignTo && (
           <MenuLink to={campaignTo} icon="book" label={mine.name} wide={wide} tone={tone} onGo={onGo} active={path === campaignTo}
-            sub={scrying ? 'Scrying: their character' : mine.role === 'dm' ? 'Campaign settings' : `Playing ${mine.player_name ?? 'a character'}`} />
+            sub={scrying ? 'Scrying: their character' : mine.role === 'dm' ? 'Campaign' : `Playing ${mine.player_name ?? 'a character'}`} />
+        )}
+        {mine && isDmOf && !scrying && (
+          <MenuLink to={`/c/${mine.id}/dm/combat`} icon="flame" label="Combat" wide={wide} tone={tone} onGo={onGo}
+            active={path.startsWith(`/c/${mine.id}/dm/combat`)} />
         )}
         {mine && isDmOf && (
           <MenuLink to={scrying && pid ? `/c/${mine.id}/dm/scrying/${pid}` : `/c/${mine.id}/dm/scrying`} icon="eye" label="Scrying" sub={scrying ? 'On: stop it here' : 'See what a player sees'} wide={wide} tone={tone} onGo={onGo}
             active={path.startsWith(`/c/${mine.id}/dm/scrying`)} />
         )}
-        <MenuLink to="/" icon="library" label="Campaign Library" sub="All your campaigns" wide={wide} tone={tone} onGo={onGo} active={path === '/'} />
+        {/* DMs reach View All Campaigns from the Campaign page; players have no Campaign page, so it's here for them. */}
+        {!isDmOf && (
+          <MenuLink to="/campaigns/all" icon="library" label="View All Campaigns" wide={wide} tone={tone} onGo={onGo} active={path === '/campaigns/all'} />
+        )}
       </nav>
       {mine && (isDmOf || addons.length > 0) && (
         <nav aria-label="Add-ons" className={`mt-2 flex flex-col gap-1 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
@@ -70,11 +77,11 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
           )}
         </nav>
       )}
-      <div className={`mt-2 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
+      {/* Pinned to the very bottom (the app has no page footer): Account settings, then About & Legal and Privacy. */}
+      <div className={`mt-auto border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
         <MenuLink to="/account" icon="cog" label="Account settings" wide={wide} tone={tone} onGo={onGo} active={path === '/account'} />
       </div>
-      {/* Always the last thing in the menu, pushed to its very bottom (the app has no page footer). */}
-      <nav aria-label="About this app" className={`mt-auto flex flex-col gap-1 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
+      <nav aria-label="About this app" className="flex flex-col gap-1">
         <MenuLink to="/about" icon="info" label="About & Legal" sub="Credits, licenses, source code" wide={wide} tone={tone} onGo={onGo} active={path === '/about'} />
         <MenuLink to="/privacy" icon="shield" label="Privacy" wide={wide} tone={tone} onGo={onGo} active={path === '/privacy'} />
       </nav>

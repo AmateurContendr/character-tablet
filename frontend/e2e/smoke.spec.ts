@@ -51,10 +51,10 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await page.goto('/#/c/1/dm');
   const sections = page.getByRole('navigation', { name: 'Sections' });
   // The campaign title (Home), then the main pages, in this order.
-  await expect(sections.getByRole('link')).toHaveText(['The Gullwater Reach', 'Vault', 'Notes', 'Party', 'Location', 'Library', 'Combat']);
+  await expect(sections.getByRole('link')).toHaveText(['The Gullwater Reach', 'Vault', 'Notes', 'Party', 'Location', 'Library']);
   // Home: title with a settings gear, notifications, players, current location.
   await expect(page.getByRole('heading', { level: 1, name: 'The Gullwater Reach' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Campaign settings' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Campaign', exact: true })).toBeVisible();
   for (const h of ['Notifications', 'Current location', 'Players']) await expect(page.getByRole('heading', { name: h, exact: true })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Players' }).getByRole('link', { name: /Hollis Underbough/ })).toBeVisible();
   // Party's pages are tabs inside Party.
@@ -73,13 +73,15 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await expect(page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab')).toHaveText(['Creatures', 'Spells', 'Weapons', 'Items', 'Potions', 'Food']);
   await page.getByRole('tab', { name: 'Food' }).click();
   await expect(page.getByRole('list', { name: 'Food' })).toContainText('Rations');
-  // The side menu (desktop) holds the account, the campaign (its settings, the Campaign Library) and Add-ons, and collapses.
+  // The side menu (desktop): the campaign (to its Campaign page), Combat, Scrying, Add-ons, then Account settings,
+  // About & Legal and Privacy at the bottom. No "Campaign" heading and no Campaign Library link. It collapses.
   const side = page.getByRole('complementary', { name: 'Account' });
   if (await side.isVisible()) {
-    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /^Scrying/, /Campaign Library/, /^Add-ons/, /Account settings/, /About & Legal/, /Privacy/]);
+    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /^Combat/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/, /Privacy/]);
+    await expect(side.getByRole('heading', { name: 'Campaign', exact: true })).toHaveCount(0);
     await expect(side.getByText('Signed in as')).toHaveCount(0);
     await side.getByRole('button', { name: 'Collapse the side menu' }).click();
-    await expect(side.getByText('Campaign Library')).toHaveCount(0);
+    await expect(side.getByText('Scrying')).toHaveCount(0);
     await side.getByRole('button', { name: 'Expand the side menu' }).click();
   }
 
@@ -182,7 +184,7 @@ test('DM combat: start the current encounter, apply damage, end it and find it i
   const sample = encs.find((e) => e.name === 'Ambush at the Hollow Well');
   if (sample?.status === 'ended') await apiCall(page, 'POST', `/api/encounters/${sample.id}/start`);
   await page.goto('/#/c/1/dm');
-  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Combat' }).click();
+  await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
   await expect(page.getByRole('heading', { name: 'Current encounter' })).toBeVisible();
   await expect(page.getByText(/Round \d+|Not started|Ended/).first()).toBeVisible();
   const start = page.getByRole('button', { name: /^(Start|Restart)$/ });

@@ -22,10 +22,10 @@ export type DmSection = 'notes' | 'player-notes' | 'bookmarks' | 'lore' | 'party
 const TITLES: Record<DmSection, string> = {
   notes: 'DM notes', 'player-notes': 'Player notes', bookmarks: 'Library bookmarks', lore: 'Lore documents',
   party: 'Party overview', inventory: 'Party inventory', player: 'Character', npcs: 'NPCs', 'npc-new': 'Create NPC',
-  settings: 'Campaign settings',
+  settings: 'Campaign',
 };
 
-/** DM pages reached from the top menu and its tabs (see Shell.tsx): Vault, Notes, Party and Campaign settings. */
+/** DM pages reached from the top menu and its tabs (see Shell.tsx): Vault, Notes, Party and the Campaign page (settings). */
 export default function DmCampaignPage({ section }: { section: DmSection }) {
   const { cid } = useRole();
   const campaign = useQuery<Campaign>(cid ? `/api/campaigns/${cid}` : null);
@@ -33,7 +33,9 @@ export default function DmCampaignPage({ section }: { section: DmSection }) {
   if (!campaign.data) return campaign.error ? <ErrorText>{campaign.error}</ErrorText> : <Loading />;
   return (
     <div>
-      {section !== 'player' && <PageHeader title={TITLES[section]} subtitle={`DM · ${campaign.data.name}`} />}
+      {section === 'settings'
+        ? <PageHeader title={campaign.data.name} subtitle="Campaign" actions={<Link className="btn" to="/campaigns/all">View All Campaigns</Link>} />
+        : section !== 'player' && <PageHeader title={TITLES[section]} subtitle={`DM · ${campaign.data.name}`} />}
       {section === 'notes' && <DmNotesSection campaign={campaign.data} />}
       {section === 'player-notes' && <PlayerNotesList cid={cid} />}
       {section === 'bookmarks' && <BookmarksList />}
