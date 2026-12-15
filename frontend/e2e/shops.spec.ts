@@ -132,11 +132,13 @@ test('shops: generate an inventory from the shop tables and stock the shop', asy
   await page.getByLabel('Shop type').selectOption({ label: 'Gunsmith' });
   await page.getByLabel('Location type').selectOption({ label: 'City' });
   await page.getByLabel('Shop wealth').selectOption({ index: 2 });
+  await page.getByLabel('Culture (optional)').selectOption({ label: 'Barbarian' });
+  await expect(page.getByText(/It changes what is stocked and the prices/)).toBeVisible();
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
-  await expect(page.getByText(/^Stock worth/)).toBeVisible();
+  await expect(page.getByText(/^Barbarian · Stock worth/)).toBeVisible();
   await expect(page.getByText('Pistol', { exact: true }).first()).toBeVisible();
   await shot('dm-generated');
   await page.getByRole('button', { name: /^Stock the shop/ }).click();
-  await expect(page.getByText(/^Stock worth/)).toHaveCount(0);
-  await expect(page.getByText(/in stock · 250 gp each/)).toBeVisible();  // the SRD Pistol, priced from the Library
+  await expect(page.getByText(/Stock worth/)).toHaveCount(0);
+  await expect(page.getByText(/in stock · 375 gp each/)).toBeVisible();  // the SRD Pistol (250 gp) at a barbarian markup
 });

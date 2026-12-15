@@ -1,6 +1,6 @@
 {
  "schema": "shop-tables/1",
- "about": "Built-in shop tables of the Shop add-on. Original writing for this app: which SRD 5.2.1 items each kind of shop sells, the location and wealth ranges and the rarity access are our own choices, not SRD text. Items are named by their SRD 5.2.1 Compendium keys; prices come from the Compendium and, for magic items, from the SRD 5.2.1 Magic Item Rarities and Values table (as in the Loot Drops add-on). rare_find: the chance that the shop has one magic item it couldn't otherwise afford (up to its rarity access), like the odd treasure a curio vendor turns up.",
+ "about": "Built-in shop tables of the Shop add-on. Original writing for this app: which SRD 5.2.1 items each kind of shop sells, the location and wealth ranges and the rarity access are our own choices, not SRD text. Items are named by their SRD 5.2.1 Compendium keys; prices come from the Compendium and, for magic items, from the SRD 5.2.1 Magic Item Rarities and Values table (as in the Loot Drops add-on). rare_find: the chance that the shop has one magic item it couldn't otherwise afford (up to its rarity access), like the odd treasure a curio vendor turns up. Cultures (optional) change how likely items are to be stocked (stock: a weight multiplier; 0 = never) and their price (price: a multiplier on the Library price); extra entries add items a shop of that culture also carries (shop_types: which shop types, \"*\" = all).",
  "rarities": [
   "None",
   "Common",
@@ -2850,6 +2850,690 @@
     }
    ],
    "rare_find": 0.1
+  }
+ ],
+ "cultures": [
+  {
+   "id": "desert",
+   "name": "Desert",
+   "description": "Water, shade and camels are worth more; heavy armor and cold-weather goods are rare.",
+   "rules": [
+    {
+     "stock": 4,
+     "price": 1.5,
+     "items": [
+      "srd-2024_waterskin"
+     ]
+    },
+    {
+     "stock": 2,
+     "price": 1.25,
+     "items": [
+      "srd-2024_tent",
+      "srd-2024_robe",
+      "srd-2024_clothes-travelers",
+      "srd-2024_blanket"
+     ]
+    },
+    {
+     "stock": 6,
+     "price": 0.8,
+     "items": [
+      "srd-2024_camel"
+     ]
+    },
+    {
+     "stock": 0.5,
+     "price": 1.3,
+     "items": [
+      "srd-2024_horse-riding",
+      "srd-2024_horse-draft",
+      "srd-2024_warhorse",
+      "srd-2024_pony"
+     ]
+    },
+    {
+     "stock": 0,
+     "price": 1,
+     "items": [
+      "srd-2024_sled",
+      "srd-2024_rowboat",
+      "srd-2024_keelboat",
+      "srd-2024_galley",
+      "srd-2024_longship",
+      "srd-2024_sailing-ship",
+      "srd-2024_warship"
+     ]
+    },
+    {
+     "stock": 0.4,
+     "price": 1.2,
+     "items": [
+      "srd-2024_plate-armor",
+      "srd-2024_half-plate-armor",
+      "srd-2024_splint-armor",
+      "srd-2024_chain-mail"
+     ]
+    },
+    {
+     "stock": 2,
+     "price": 1,
+     "items": [
+      "srd-2024_scimitar",
+      "srd-2024_javelin",
+      "srd-2024_spear",
+      "srd-2024_shortbow"
+     ]
+    },
+    {
+     "stock": 3,
+     "price": 1,
+     "names": [
+      "water",
+      "sand",
+      "sun"
+     ]
+    }
+   ],
+   "extra": [
+    {
+     "item": "srd-2024_waterskin",
+     "weight": 3,
+     "qty": [
+      2,
+      10
+     ],
+     "shop_types": [
+      "*"
+     ]
+    },
+    {
+     "item": "srd-2024_camel",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ],
+     "shop_types": [
+      "stable",
+      "farmer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "coastal",
+   "name": "Coastal",
+   "description": "Boats, nets and sea gear are common; food is mostly fish (from your content packs).",
+   "rules": [
+    {
+     "stock": 3,
+     "price": 0.9,
+     "items": [
+      "srd-2024_net",
+      "srd-2024_trident",
+      "srd-2024_rope",
+      "srd-2024_navigators-tools",
+      "srd-2024_spyglass",
+      "srd-2024_rowboat",
+      "srd-2024_keelboat"
+     ]
+    },
+    {
+     "stock": 4,
+     "price": 0.8,
+     "names": [
+      "fish",
+      "crab",
+      "oyster",
+      "clam",
+      "eel",
+      "shrimp",
+      "lobster",
+      "kelp",
+      "seaweed",
+      "salt"
+     ]
+    },
+    {
+     "stock": 0,
+     "price": 1,
+     "items": [
+      "srd-2024_sled",
+      "srd-2024_camel",
+      "srd-2024_elephant"
+     ]
+    },
+    {
+     "stock": 2,
+     "price": 1,
+     "items": [
+      "srd-2024_oil",
+      "srd-2024_lantern-hooded",
+      "srd-2024_barrel",
+      "srd-2024_block-and-tackle",
+      "srd-2024_grappling-hook"
+     ]
+    },
+    {
+     "stock": 1.5,
+     "price": 1,
+     "names": [
+      "swim",
+      "water breathing",
+      "sea",
+      "tide"
+     ]
+    }
+   ],
+   "extra": [
+    {
+     "item": "srd-2024_net",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ],
+     "shop_types": [
+      "general",
+      "outfitter",
+      "blacksmith",
+      "farmer"
+     ]
+    },
+    {
+     "item": "srd-2024_trident",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ],
+     "shop_types": [
+      "blacksmith"
+     ]
+    },
+    {
+     "item": "srd-2024_rowboat",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ],
+     "shop_types": [
+      "general",
+      "outfitter",
+      "stable"
+     ]
+    },
+    {
+     "item": "srd-2024_navigators-tools",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ],
+     "shop_types": [
+      "general",
+      "outfitter"
+     ]
+    },
+    {
+     "item": "srd-2024_barrel",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ],
+     "shop_types": [
+      "general",
+      "inn",
+      "bar"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "barbarian",
+   "name": "Barbarian",
+   "description": "Hide, bone and hand-made goods over city wares; advanced weapons only now and then, from looting.",
+   "rules": [
+    {
+     "stock": 0.15,
+     "price": 1.5,
+     "items": [
+      "srd-2024_musket",
+      "srd-2024_pistol",
+      "srd-2024_bullets-firearm-10",
+      "srd-2024_hand-crossbow",
+      "srd-2024_heavy-crossbow",
+      "srd-2024_rapier",
+      "srd-2024_plate-armor",
+      "srd-2024_half-plate-armor",
+      "srd-2024_breastplate",
+      "srd-2024_splint-armor",
+      "srd-2024_spyglass",
+      "srd-2024_magnifying-glass",
+      "srd-2024_lock",
+      "srd-2024_navigators-tools",
+      "srd-2024_tinkers-tools",
+      "srd-2024_glassblowers-tools",
+      "srd-2024_lantern-bullseye"
+     ]
+    },
+    {
+     "stock": 0.2,
+     "price": 1.2,
+     "items": [
+      "srd-2024_clothes-fine",
+      "srd-2024_perfume",
+      "srd-2024_book",
+      "srd-2024_paper",
+      "srd-2024_ink",
+      "srd-2024_ink-pen",
+      "srd-2024_calligraphers-supplies",
+      "srd-2024_carriage",
+      "srd-2024_diplomats-pack",
+      "srd-2024_scholars-pack",
+      "srd-2024_gaming-set-dragonchess",
+      "srd-2024_musical-instrument-viol",
+      "srd-2024_musical-instrument-dulcimer"
+     ]
+    },
+    {
+     "stock": 2.5,
+     "price": 0.8,
+     "items": [
+      "srd-2024_hide-armor",
+      "srd-2024_leather-armor",
+      "srd-2024_greataxe",
+      "srd-2024_greatclub",
+      "srd-2024_handaxe",
+      "srd-2024_javelin",
+      "srd-2024_spear",
+      "srd-2024_club",
+      "srd-2024_battleaxe",
+      "srd-2024_shortbow",
+      "srd-2024_sling"
+     ]
+    },
+    {
+     "stock": 2,
+     "price": 0.8,
+     "items": [
+      "srd-2024_hunting-trap",
+      "srd-2024_bedroll",
+      "srd-2024_blanket",
+      "srd-2024_herbalism-kit",
+      "srd-2024_waterskin",
+      "srd-2024_rations",
+      "srd-2024_woodcarvers-tools",
+      "srd-2024_leatherworkers-tools",
+      "srd-2024_weavers-tools",
+      "srd-2024_musical-instrument-drum",
+      "srd-2024_musical-instrument-horn"
+     ]
+    },
+    {
+     "stock": 2,
+     "price": 1,
+     "names": [
+      "hide",
+      "fur",
+      "bone",
+      "totem",
+      "pelt"
+     ]
+    }
+   ],
+   "extra": [
+    {
+     "item": "srd-2024_hide-armor",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ],
+     "shop_types": [
+      "general",
+      "armorsmith",
+      "tailor",
+      "outfitter"
+     ]
+    },
+    {
+     "item": "srd-2024_handaxe",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ],
+     "shop_types": [
+      "general",
+      "blacksmith"
+     ]
+    },
+    {
+     "item": "srd-2024_hunting-trap",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ],
+     "shop_types": [
+      "general",
+      "outfitter",
+      "farmer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "arctic",
+   "name": "Arctic or tundra",
+   "description": "Warm gear, sleds and hardy animals; desert animals never.",
+   "rules": [
+    {
+     "stock": 5,
+     "price": 0.9,
+     "items": [
+      "srd-2024_sled"
+     ]
+    },
+    {
+     "stock": 3,
+     "price": 1,
+     "items": [
+      "srd-2024_mastiff"
+     ]
+    },
+    {
+     "stock": 0,
+     "price": 1,
+     "items": [
+      "srd-2024_camel",
+      "srd-2024_elephant"
+     ]
+    },
+    {
+     "stock": 3,
+     "price": 1.3,
+     "items": [
+      "srd-2024_blanket",
+      "srd-2024_bedroll",
+      "srd-2024_tent",
+      "srd-2024_oil",
+      "srd-2024_lamp",
+      "srd-2024_tinderbox"
+     ]
+    },
+    {
+     "stock": 2,
+     "price": 0.9,
+     "items": [
+      "srd-2024_hide-armor",
+      "srd-2024_hunting-trap",
+      "srd-2024_spear"
+     ]
+    },
+    {
+     "stock": 2,
+     "price": 1,
+     "names": [
+      "fur",
+      "cold",
+      "winter",
+      "frost"
+     ]
+    },
+    {
+     "stock": 0.5,
+     "price": 1.2,
+     "items": [
+      "srd-2024_horse-riding",
+      "srd-2024_warhorse"
+     ]
+    }
+   ],
+   "extra": [
+    {
+     "item": "srd-2024_sled",
+     "weight": 2,
+     "qty": [
+      1,
+      2
+     ],
+     "shop_types": [
+      "stable",
+      "general",
+      "outfitter"
+     ]
+    },
+    {
+     "item": "srd-2024_blanket",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ],
+     "shop_types": [
+      "*"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "woodland",
+   "name": "Woodland",
+   "description": "Bows, traps, herbs and wood; metal goods cost a little more.",
+   "rules": [
+    {
+     "stock": 2.5,
+     "price": 0.85,
+     "items": [
+      "srd-2024_longbow",
+      "srd-2024_shortbow",
+      "srd-2024_arrows-20",
+      "srd-2024_quiver",
+      "srd-2024_hunting-trap",
+      "srd-2024_herbalism-kit",
+      "srd-2024_woodcarvers-tools",
+      "srd-2024_druidic-focus-sprig-of-mistletoe",
+      "srd-2024_druidic-focus-wooden-staff",
+      "srd-2024_druidic-focus-yew-wand",
+      "srd-2024_handaxe",
+      "srd-2024_quarterstaff"
+     ]
+    },
+    {
+     "stock": 0.6,
+     "price": 1.2,
+     "items": [
+      "srd-2024_plate-armor",
+      "srd-2024_half-plate-armor",
+      "srd-2024_splint-armor",
+      "srd-2024_chain-mail",
+      "srd-2024_smiths-tools",
+      "srd-2024_chain"
+     ]
+    },
+    {
+     "stock": 1.5,
+     "price": 1,
+     "names": [
+      "elven",
+      "woodland",
+      "forest",
+      "herb"
+     ]
+    }
+   ],
+   "extra": [
+    {
+     "item": "srd-2024_herbalism-kit",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ],
+     "shop_types": [
+      "general",
+      "healer",
+      "alchemist"
+     ]
+    },
+    {
+     "item": "srd-2024_longbow",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ],
+     "shop_types": [
+      "general",
+      "blacksmith"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mountain",
+   "name": "Mountain",
+   "description": "Climbing gear, mules, picks and good metalwork.",
+   "rules": [
+    {
+     "stock": 3,
+     "price": 0.9,
+     "items": [
+      "srd-2024_climbers-kit",
+      "srd-2024_spikes-iron",
+      "srd-2024_rope",
+      "srd-2024_grappling-hook",
+      "srd-2024_mule",
+      "srd-2024_pony"
+     ]
+    },
+    {
+     "stock": 2,
+     "price": 0.85,
+     "items": [
+      "srd-2024_smiths-tools",
+      "srd-2024_masons-tools",
+      "srd-2024_war-pick",
+      "srd-2024_warhammer",
+      "srd-2024_light-hammer",
+      "srd-2024_shovel",
+      "srd-2024_crowbar",
+      "srd-2024_chain-mail",
+      "srd-2024_scale-mail"
+     ]
+    },
+    {
+     "stock": 0.3,
+     "price": 1.2,
+     "items": [
+      "srd-2024_camel",
+      "srd-2024_elephant",
+      "srd-2024_rowboat",
+      "srd-2024_keelboat",
+      "srd-2024_cart",
+      "srd-2024_carriage"
+     ]
+    },
+    {
+     "stock": 1.5,
+     "price": 1,
+     "names": [
+      "climb",
+      "stone",
+      "mountain"
+     ]
+    }
+   ],
+   "extra": [
+    {
+     "item": "srd-2024_climbers-kit",
+     "weight": 2,
+     "qty": [
+      1,
+      3
+     ],
+     "shop_types": [
+      "general",
+      "outfitter"
+     ]
+    },
+    {
+     "item": "srd-2024_spikes-iron",
+     "weight": 1,
+     "qty": [
+      5,
+      20
+     ],
+     "shop_types": [
+      "general",
+      "blacksmith"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cosmopolitan",
+   "name": "Cosmopolitan",
+   "description": "A trade hub: fine goods and curiosities from everywhere, at city prices.",
+   "rules": [
+    {
+     "stock": 1.8,
+     "price": 1.1,
+     "items": [
+      "srd-2024_clothes-fine",
+      "srd-2024_perfume",
+      "srd-2024_book",
+      "srd-2024_paper",
+      "srd-2024_ink",
+      "srd-2024_ink-pen",
+      "srd-2024_calligraphers-supplies",
+      "srd-2024_carriage",
+      "srd-2024_diplomats-pack",
+      "srd-2024_scholars-pack",
+      "srd-2024_gaming-set-dragonchess",
+      "srd-2024_musical-instrument-viol",
+      "srd-2024_musical-instrument-dulcimer",
+      "srd-2024_spyglass",
+      "srd-2024_magnifying-glass",
+      "srd-2024_lock",
+      "srd-2024_glassblowers-tools",
+      "srd-2024_jewelers-tools",
+      "srd-2024_tinkers-tools"
+     ]
+    }
+   ],
+   "extra": [
+    {
+     "item": "srd-2024_clothes-fine",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ],
+     "shop_types": [
+      "general",
+      "tailor"
+     ]
+    },
+    {
+     "item": "srd-2024_perfume",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ],
+     "shop_types": [
+      "general",
+      "curio",
+      "alchemist"
+     ]
+    }
+   ]
   }
  ]
 }

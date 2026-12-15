@@ -236,3 +236,37 @@ def test_generate_and_stock_a_shop(shop):
     bad = dm.post(f"{url}/stock/bulk", json={"lines": [{"key": "srd-2024_nope", "quantity": 1}]})
     assert bad.status_code == 422
     assert dm.post(f"{url}/generate", json={**body, "shop_type": "spaceport"}).status_code == 422
+
+
+def test_cultures_change_stock_and_prices(shop):
+    from app.domain import shopgen
+    from app.services import shops
+    from app.srd import catalog
+
+    t = shops.tables()
+    desert = shopgen.by_id(t["cultures"], "desert", "culture")
+    items = catalog.items_catalog()
+    camel, sled = items["srd-2024_camel"], items["srd-2024_sled"]
+    assert shopgen.culture_factor(desert, "srd-2024_camel", camel)[0] > 1
+    assert shopgen.culture_factor(desert, "srd-2024_sled", sled)[0] == 0
+    # Waterskins cost more in the desert.
+    ws = items["srd-2024_waterskin"]
+    assert shopgen.culture_price(desert, "srd-2024_waterskin", ws, 20) == 30
+
+    dm, player, cid, pid, sid, url, loc, npc = shop
+    opts = dm.get(f"/api/campaigns/{cid}/addons/{SHOP}/generator").json()
+    assert {"desert", "coastal", "barbarian"} <= {c["id"] for c in opts["cultures"]}
+    body = {"shop_type": "stable", "wealth": "wealthy", "location_type": "city", "culture": "desert"}
+    for seed in range(5):
+        g = dm.post(f"{url}/generate", json={**body, "seed": seed}).json()
+        names = {ln["name"] for ln in g["lines"]}
+        assert "Sled" not in names and g["culture"] == "Desert"
+    camels = [ln for ln in g["lines"] if ln["key"] == "srd-2024_camel"]
+    if camels:
+        assert camels[0]["library_price"] == "50 gp" and camels[0]["price"] == "40 gp"
+    # Stocking with the culture keeps the culture's prices (worked out again on the server).
+    s = dm.post(
+        f"{url}/stock/bulk", json={"lines": [{"key": "srd-2024_waterskin", "quantity": 2}], "culture": "desert"}
+    ).json()
+    assert next(i for i in s["stock"] if i["srd_key"] == "srd-2024_waterskin")["price_cp"] == 30
+    assert dm.post(f"{url}/generate", json={**body, "culture": "lunar"}).status_code == 422

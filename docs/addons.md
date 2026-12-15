@@ -167,6 +167,12 @@ item and coin movement is logged as a transaction; items the shop buys join a ma
 - **Location type** (hamlet to capital): scales the value of stock and coins, and moves rarity access a step.
 - **Shop wealth** (Poor, Modest, Comfortable, Wealthy, Aristocratic): the coins on hand and the min/max gold value of
   the stock, and a step of rarity access.
+- **Culture** (optional): Desert, Coastal, Barbarian, Arctic or tundra, Woodland, Mountain, Cosmopolitan. It changes
+  both how likely items are to be stocked and their price: in the desert, camels are common and cheaper, horses are
+  rare and dearer, sleds and boats never appear, and waterskins and tents cost more; a coastal shop carries nets,
+  boats and sea gear, and boosts fish and other seafood from your content packs (the SRD has no fish); a barbarian
+  shop favors hide, bone and hand-made goods, has city wares and advanced weapons (firearms, hand crossbows, plate)
+  only now and then and at a higher price. The preview shows the Library price next to the culture's price.
 - **Rarity access**: Auto (the type's usual access, e.g. Common for a general store, Rare for an arcane shop or a
   curio vendor, which keeps Rare even when poor) or a cap you choose; "No magic items" turns magic off.
 

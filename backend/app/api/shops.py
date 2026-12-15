@@ -107,6 +107,8 @@ class GenerateIn(BaseModel):
     location_type: str = Field(max_length=40)
     max_rarity: str | None = Field(default=None, max_length=20)  # None: from the tables
     mix_packs: bool = False
+    culture: str | None = Field(default=None, max_length=40)  # optional culture modifier
+    culture_prices: bool = True  # the culture changes prices too (else only what is stocked)
     seed: int | None = None  # tests only
 
 
@@ -121,6 +123,8 @@ class StockBulkIn(BaseModel):
     lines: list[GenLine] = Field(default_factory=list, max_length=200)
     replace: bool = False  # take the current stock out first
     coins: dict[str, int] | None = None  # set the coins on hand too
+    culture: str | None = Field(default=None, max_length=40)  # price the items for this culture
+    culture_prices: bool = True
 
 
 class Pick(BaseModel):
@@ -459,6 +463,8 @@ def generate(cid: int, sid: int, body: GenerateIn, db: Session = DB):
         location_type=body.location_type,
         max_rarity=body.max_rarity,
         mix_packs=body.mix_packs,
+        culture=body.culture,
+        culture_prices=body.culture_prices,
         seed=body.seed,
     )
     s.generator = body.model_dump(exclude={"seed"})
@@ -487,7 +493,9 @@ def stock_bulk(cid: int, sid: int, body: StockBulkIn, db: Session = DB):
             )
             db.delete(it)
         db.flush()
-    S.stock_from_keys(db, s, [(ln.key, ln.quantity) for ln in body.lines], "Generated shop stock")
+    S.stock_from_keys(
+        db, s, [(ln.key, ln.quantity) for ln in body.lines], "Generated shop stock", body.culture, body.culture_prices
+    )
     _commit(db)
     if body.coins is not None:
         return set_coins(cid, sid, CoinsIn(coins=body.coins), db)

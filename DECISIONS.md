@@ -360,3 +360,9 @@
   rarity access (Auto from the type, or a cap; "None" = no magic). Each type has a floor (a curio vendor always may
   have Rare items) and a "rare find" chance of one magic item beyond the stock's value. All numbers are house
   choices, not SRD rules. Coins on hand are mostly gold, with at most 500 sp and 200 cp.
+- **Shop cultures (owner, 2026-12-15; owner chose "stock odds and prices")**: an optional culture multiplies how
+  likely each item is to be stocked (0 = never) and its price, by item or by a word in its name (so content-pack
+  items such as fish are covered too), and adds a few items its shops also carry. Cultures and their multipliers are
+  our own (in the shop tables). Stock priced by a culture keeps that price; the server works it out again when the
+  stock is added.
+

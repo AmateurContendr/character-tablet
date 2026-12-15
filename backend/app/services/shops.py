@@ -500,6 +500,9 @@ def generator_options() -> dict[str, Any]:
             {"id": x["id"], "name": x["name"], "cash_gp": x["cash_gp"], "stock_gp": x["stock_gp"]} for x in t["wealth"]
         ],
         "location_types": [{"id": x["id"], "name": x["name"]} for x in t["location_types"]],
+        "cultures": [
+            {"id": x["id"], "name": x["name"], "description": x["description"]} for x in t.get("cultures", [])
+        ],
         "rarities": list(shopgen.RARITIES),
         "about": t["about"],
     }
@@ -514,6 +517,8 @@ def generate(
     location_type: str,
     max_rarity: str | None,
     mix_packs: bool,
+    culture: str | None = None,
+    culture_prices: bool = True,
     seed: int | None = None,
 ) -> dict[str, Any]:
     from app.services import lootdrops
@@ -529,12 +534,20 @@ def generate(
             currencies=lootdrops.campaign_currencies(db, cid),
             rng=rng,
             extra_items=lootdrops.pack_item_keys() if mix_packs else (),
+            culture=culture,
+            culture_prices=culture_prices,
         )
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
     lines = [ln.as_dict() for ln in out.lines]
+    items = catalog.items_catalog()
+    cult = culture_of(culture)
+    for ln in lines:
+        base = loot.unit_value_cp(items[ln["key"]], items) or 0
+        ln["library_price"] = price_label(db, cid, base) if base != ln["unit_value_cp"] else ""
     return {
         "lines": [{**ln, "price": price_label(db, cid, ln["unit_value_cp"])} for ln in lines],
+        "culture": cult["name"] if cult else None,
         "coins": out.coins,
         "max_rarity": out.max_rarity,
         "stock_value": price_label(db, cid, sum(ln["unit_value_cp"] * ln["quantity"] for ln in lines)) or "0",
@@ -542,15 +555,35 @@ def generate(
     }
 
 
-def stock_from_keys(db: Session, s: Shop, lines: list[tuple[str, int]], reason: str) -> None:
-    """Put Compendium items into the shop's stock at their Compendium value (stacking with a matching line)."""
+def culture_of(culture: str | None) -> dict[str, Any] | None:
+    if not culture:
+        return None
+    try:
+        return shopgen.by_id(tables().get("cultures") or [], culture, "culture")
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+def stock_from_keys(
+    db: Session,
+    s: Shop,
+    lines: list[tuple[str, int]],
+    reason: str,
+    culture: str | None = None,
+    culture_prices: bool = True,
+) -> None:
+    """Put Compendium items into the shop's stock at their Compendium value, or the culture's price for it
+    (stacking with a matching line)."""
     items = catalog.items_catalog()
+    cult = culture_of(culture) if culture_prices else None
     box = stock_container(db, s)
     for key, qty in lines:
         entry = items.get(key)
         unit = loot.unit_value_cp(entry, items) if entry else None
         if entry is None or not unit:
             raise HTTPException(422, f"Unknown or unpriced Compendium item {key!r}")
+        if cult:
+            unit = shopgen.culture_price(cult, key, entry, unit)
         name = loot._name(entry.get("name"))
         same = next((i for i in stock_items(db, s) if i.srd_key == key and i.value_cp == unit), None)
         if same is not None:
