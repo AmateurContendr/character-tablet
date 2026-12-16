@@ -14,11 +14,30 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.domain import grid
-from app.models import NPC, Encounter, Map, Participant, Player, Scene, Token
+from app.models import NPC, CampaignAddon, Encounter, Map, Participant, Player, Scene, Token
 from app.services import views
 from app.srd import catalog
 
 Viewer = Literal["dm", "present"] | int  # an int is a player character id
+
+KEY = "battle-map"  # the tabletop is the Battle map add-on (app.services.addons.CATALOG)
+
+
+def switch_on_where_used(db: Session) -> int:
+    """Campaigns that made scenes before the tabletop became an add-on keep it: switch the add-on on for them (and on
+    for players when a scene is shared with any). Campaigns that already have a row for the add-on are left alone."""
+    have = set(db.scalars(select(CampaignAddon.campaign_id).where(CampaignAddon.key == KEY)))
+    shared: dict[int, bool] = {}
+    for s in db.scalars(select(Scene)):
+        shared[s.campaign_id] = shared.get(s.campaign_id, False) or bool(s.player_ids)
+    n = 0
+    for cid, to_players in shared.items():
+        if cid not in have:
+            db.add(CampaignAddon(campaign_id=cid, key=KEY, enabled=True, visible_to_players=to_players, settings={}))
+            n += 1
+    if n:
+        db.commit()
+    return n
 
 
 # ---- Spaces and sides ----------------------------------------------------------------------------------------

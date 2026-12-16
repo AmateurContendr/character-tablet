@@ -419,6 +419,12 @@
 - **What players see on the tabletop**: their own token always; other tokens only if not hidden and not under fog;
   no hit points or AC except their own; NPCs they haven't met show as "Unknown creature". They can move their own
   token, measure, see their own ranges and end their own turn.
+- **The tabletop is the Battle map add-on** (owner's request 2026-12-16, "Make the VTT an addon"; the owner picked
+  the name "Battle map"): key `battle-map` in `app.services.addons.CATALOG`. Every tabletop route needs it switched on
+  (players: and "Enable for Players" ticked), else 404; the DM's Combat page shows only the tracker while it is off,
+  and the player's Combat page has no board. Switching it off deletes nothing. At startup, campaigns that made scenes
+  before this change get the add-on switched on (and on for players if a scene is shared with any), unless the
+  campaign already has a row for it. The Combat layout "Tabletop" is now labelled "Battle map".
 - **Crash safety for self-hosting**: SQLite runs in WAL mode with `synchronous=FULL` and a busy timeout; uploads
   are written atomically (temporary file, fsync, rename, folder fsync); files a change stops using are deleted only
   after the commit (`app/storage.py`); `python -m app.backup` makes integrity-checked online backups. See

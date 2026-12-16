@@ -9,6 +9,7 @@ import { InitiativeSetup, OutOfPlaceMark, SidesSummary, TurnOrderList } from '@/
 import { PageHeader } from '@/ui/components/PageHeader';
 import { EncounterList } from '@/ui/pages/dm/EncounterList';
 import { DmTabletop } from '@/ui/pages/dm/DmTabletop';
+import { BATTLE_MAP, useAddonOn } from '@/ui/pages/addons/api';
 import { useRole } from '@/ui/role';
 
 export default function DmCombatPage() {
@@ -17,7 +18,10 @@ export default function DmCombatPage() {
   const encounters = useQuery<Encounter[]>(`/api/campaigns/${cid}/encounters`);
   const [params, setParams] = useSearchParams();
   const top = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useCombatLayout();
+  const [chosen, setLayout] = useCombatLayout();
+  // The board is the Battle map add-on: with it off, Combat is the tracker alone.
+  const boardOn = useAddonOn(cid ?? null, null, BATTLE_MAP);
+  const layout: Layout = boardOn ? chosen : 'tracker';
   if (!cid) return null;
   const list = encounters.data ?? [];
   const open = list.filter((e) => e.status !== 'ended');
@@ -38,17 +42,19 @@ export default function DmCombatPage() {
       ) : <p className="text-ink-soft">No encounter running. Press ▶ on an encounter below to run it.</p>}
     </Section>
   );
-  const board = <Section title="Tabletop"><DmTabletop cid={cid} /></Section>;
+  const board = <Section title="Battle map"><DmTabletop cid={cid} /></Section>;
   return (
     <div className="space-y-3" ref={top}>
       <PageHeader title="Combat" subtitle="DM · Run an encounter, build new ones, and see the party at a glance"
         actions={<Link className="btn btn-primary" to={`/c/${cid}/dm/combat/new`}>+ Create Encounter</Link>} />
-      <div role="radiogroup" aria-label="Combat layout" className="flex flex-wrap gap-1">
-        {([['tracker', 'Tracker'], ['tabletop', 'Tabletop'], ['split', 'Split view']] as const).map(([k, label]) => (
-          <button key={k} type="button" role="radio" aria-checked={layout === k} className={`btn ${layout === k ? 'btn-primary' : ''}`}
-            onClick={() => setLayout(k)}>{label}</button>
-        ))}
-      </div>
+      {boardOn && (
+        <div role="radiogroup" aria-label="Combat layout" className="flex flex-wrap gap-1">
+          {([['tracker', 'Tracker'], ['tabletop', 'Battle map'], ['split', 'Split view']] as const).map(([k, label]) => (
+            <button key={k} type="button" role="radio" aria-checked={layout === k} className={`btn ${layout === k ? 'btn-primary' : ''}`}
+              onClick={() => setLayout(k)}>{label}</button>
+          ))}
+        </div>
+      )}
       {layout === 'tracker' && tracker}
       {layout === 'tabletop' && board}
       {layout === 'split' && (

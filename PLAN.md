@@ -92,6 +92,9 @@
 - [x] Virtual tabletop in Combat (Tracker / Tabletop / Split view, Full screen, Present on another screen): scenes
       with one map each, shared with chosen players; grid, tokens, ruler, attack and spell ranges, Bloodied tint,
       skull for the dead, fog of war, turn order along the bottom (DM or player ends a turn).
+- [x] The tabletop is the **Battle map** add-on (owner's request 2026-12-16): off by default, its own side-menu page,
+      and Combat's Battle map / Split view layouts and the player's board only while it is on. Campaigns that already
+      had scenes keep it switched on.
 - [x] Self-hosting: crash-safe SQLite settings, atomic uploads, deletes after commit, `app.backup`, storage guide.
 - [x] Combat moves (owner, 2026-12-16): the player's Combat page has the Initiative order on the left and their
       numbers (modifiers, saves, ability checks, Speed) and moves on the right: actions (weapon attacks, Unarmed

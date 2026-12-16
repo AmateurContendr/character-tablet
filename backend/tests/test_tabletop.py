@@ -55,6 +55,7 @@ def _setup(db):
     ).json()["id"]
     db.add(Membership(campaign_id=cid, user_id=me["id"], role="player", player_id=wren))
     db.commit()
+    dm.patch(f"/api/campaigns/{cid}/addons/battle-map", json={"enabled": True, "visible_to_players": True})
     m = dm.post(f"/api/campaigns/{cid}/maps/import", files={"file": ("fen.png", PNG, "image/png")}).json()
     return dm, pl, cid, m["id"], dict(wren=wren, tam=tam, bog=bog, secret=secret, ogre=ogre)
 
@@ -163,3 +164,51 @@ def test_reach_uses_srd_ranges(db):
             assert (tok["Bog Lurker"] in o["in_long"]) == (o["normal_ft"] < 195 <= o["long_ft"])
     finally:
         _close(dm, pl)
+
+
+def test_battle_map_is_an_addon(db):
+    """The tabletop only answers while the Battle map add-on is on; players also need "Enable for Players"."""
+    dm, pl, cid, map_id, ids = _setup(db)
+    sid = dm.post(
+        f"/api/campaigns/{cid}/scenes", json={"name": "Ford", "map_id": map_id, "player_ids": [ids["wren"]]}
+    ).json()["id"]
+    mine = f"/api/campaigns/{cid}/as-player/{ids['wren']}"
+    assert pl.get(f"{mine}/scenes").status_code == 200
+    assert "battle-map" in [a["key"] for a in pl.get(f"{mine}/addons").json()]
+
+    dm.patch(f"/api/campaigns/{cid}/addons/battle-map", json={"visible_to_players": False})
+    assert dm.get(f"/api/scenes/{sid}").status_code == 200
+    assert pl.get(f"{mine}/scenes").status_code == 404
+    assert pl.get(f"{mine}/scenes/{sid}").status_code == 404
+    assert "battle-map" not in [a["key"] for a in pl.get(f"{mine}/addons").json()]
+
+    dm.patch(f"/api/campaigns/{cid}/addons/battle-map", json={"enabled": False})
+    assert dm.get(f"/api/campaigns/{cid}/scenes").status_code == 404
+    assert dm.get(f"/api/scenes/{sid}").status_code == 404
+    assert dm.post(f"/api/campaigns/{cid}/scenes", json={"name": "Nope"}).status_code == 404
+    # The rest of Combat still works with it off.
+    assert dm.get(f"/api/campaigns/{cid}/encounters").status_code == 200
+
+    # Switching it back on brings the scene back: nothing was deleted.
+    dm.patch(f"/api/campaigns/{cid}/addons/battle-map", json={"enabled": True, "visible_to_players": True})
+    assert dm.get(f"/api/scenes/{sid}").json()["name"] == "Ford"
+    texts = [n["text"] for n in pl.get("/api/notifications").json()["items"]]
+    assert texts.count("The DM enabled the Battle map add-on for you.") == 2  # once at setup, once now
+
+
+def test_campaigns_with_scenes_keep_the_battle_map(db):
+    from app.models import CampaignAddon, Scene
+    from app.services import tabletop
+
+    dm, pl, cid, map_id, ids = _setup(db)
+    db.query(CampaignAddon).filter_by(campaign_id=cid, key="battle-map").delete()
+    db.add(Scene(campaign_id=cid, name="Old", map_id=map_id, revealed=[], player_ids=[ids["wren"]]))
+    db.commit()
+    assert tabletop.switch_on_where_used(db) == 1
+    a = db.query(CampaignAddon).filter_by(campaign_id=cid, key="battle-map").one()
+    assert a.enabled and a.visible_to_players
+    # Once there is a row (the DM may have switched it off), it is left alone.
+    a.enabled = False
+    db.commit()
+    assert tabletop.switch_on_where_used(db) == 0
+    assert not db.query(CampaignAddon).filter_by(campaign_id=cid, key="battle-map").one().enabled

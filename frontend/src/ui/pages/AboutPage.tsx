@@ -12,7 +12,7 @@ export default function AboutPage() {
           {APP_NAME} is a campaign manager for a DM and their players: party roster, NPC library and generator,
           maps with pins, money and loot with a full ledger, and a combat tracker. It works with the 2024 SRD rules (SRD 5.2.1).
         </p>
-        <p className="mt-2">It does not roll dice, run a virtual tabletop, or chat.</p>
+        <p className="mt-2">It does not roll dice or chat.</p>
       </section>
       <section className="card mb-4 p-4" aria-labelledby="legal">
         <h2 id="legal" className="font-display mb-2 text-lg font-semibold">Legal</h2>

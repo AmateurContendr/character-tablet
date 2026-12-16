@@ -103,6 +103,7 @@ export type RelationshipMap = {
 };
 
 export const BASTION = 'bastion';
+export const BATTLE_MAP = 'battle-map';
 export type BastionFacility = {
   id: number; kind: 'special' | 'basic'; name: string; size: string; description: string; current_order: string;
   state: 'ready' | 'building' | 'damaged' | 'closed'; staff: string[];
@@ -128,6 +129,14 @@ export type BastionView = {
 /** Where an add-on's API lives for this view: the DM's routes, or the player's own. */
 export function addonBase(cid: number, pid: number | null) {
   return pid ? `/api/campaigns/${cid}/as-player/${pid}` : `/api/campaigns/${cid}`;
+}
+
+/** Whether an add-on is on in this view: for the DM, switched on; for a player, also enabled for players. */
+export function useAddonOn(cid: number | null, pid: number | null, key: string): boolean {
+  const dm = useQuery<Addon[]>(cid && !pid ? `/api/campaigns/${cid}/addons` : null).data;
+  const pl = useQuery<PlayerAddon[]>(cid && pid ? `/api/campaigns/${cid}/as-player/${pid}/addons` : null, { pollMs: 30_000 }).data;
+  if (pid) return !!pl?.some((a) => a.key === key);
+  return !!dm?.some((a) => a.key === key && a.enabled);
 }
 
 /** The add-ons to list in the side menu: for the DM every switched-on add-on, for a player the ones they can see. */

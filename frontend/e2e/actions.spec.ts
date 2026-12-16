@@ -17,7 +17,9 @@ test('Combat moves: the DM picks a combatant, Multiattack spends half an action,
   });
   try {
     await page.goto(`/#/c/1/dm/combat?run=${enc.id}`);
-    await page.getByRole('radio', { name: 'Tracker' }).click();
+    // With the Battle map add-on on, pick the Tracker layout; with it off, Combat is the tracker alone.
+    const tracker = page.getByRole('radio', { name: 'Tracker' });
+    if (await tracker.count()) await tracker.click();
     const panel = page.getByRole('region', { name: 'Moves' });
     // Whoever's turn it is: the captain, with its stat-block Multiattack.
     await expect(panel.getByRole('heading', { name: 'E2E Captain' })).toBeVisible();

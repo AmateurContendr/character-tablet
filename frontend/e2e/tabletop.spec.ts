@@ -3,8 +3,17 @@ import { apiCall, openSideMenu, signIn } from './helpers';
 
 type Scene = { id: number; tokens: { id: number; name: string; creature_id: number | null; kind: string }[] };
 
-test('Tabletop: a scene with tokens, the ruler, ranges, the turn order, and the presentation screen', async ({ page }) => {
+test('Battle map add-on: a scene with tokens, the ruler, ranges, the turn order, and the presentation screen', async ({ page }) => {
+  test.setTimeout(60_000);
   await signIn(page);
+  // Off: Combat is the tracker alone.
+  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/battle-map', { enabled: false, visible_to_players: false });
+  await page.goto('/#/c/1/dm');
+  await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
+  await expect(page.getByRole('heading', { name: 'Combat', level: 1 })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Battle map' })).toHaveCount(0);
+
+  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/battle-map', { enabled: true });
   const map = await apiCall<{ id: number }>(page, 'POST', '/api/campaigns/1/maps/sample');
   const players = await apiCall<{ id: number; name: string }[]>(page, 'GET', '/api/campaigns/1/players');
   const encs = await apiCall<{ id: number; name: string; status: string }[]>(page, 'GET', '/api/campaigns/1/encounters');
@@ -17,9 +26,14 @@ test('Tabletop: a scene with tokens, the ruler, ranges, the turn order, and the 
     scene = await apiCall<Scene>(page, 'POST', `/api/scenes/${scene.id}/tokens/from-encounter`);
     expect(scene.tokens.length).toBeGreaterThan(1);
 
+    // Its own entry in the side menu, and the board in Combat.
     await page.goto('/#/c/1/dm');
+    await page.reload(); // the DM's menu reads the add-on list once per load
+    await expect(page.getByRole('heading', { name: 'The Gullwater Reach', level: 1 })).toBeVisible();
+    await (await openSideMenu(page)).getByRole('link', { name: /Battle map/ }).click();
+    await expect(page.getByRole('heading', { name: 'Battle map', level: 1 })).toBeVisible();
     await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
-    await page.getByRole('radio', { name: 'Tabletop' }).click();
+    await page.getByRole('radio', { name: 'Battle map' }).click();
     await page.getByLabel('Scene', { exact: true }).selectOption({ label: 'E2E ford' });
     const board = page.getByRole('group', { name: 'Scene E2E ford' });
     await expect(board).toBeVisible();
@@ -46,5 +60,6 @@ test('Tabletop: a scene with tokens, the ruler, ranges, the turn order, and the 
     await expect(page.getByRole('navigation')).toHaveCount(0);
   } finally {
     await apiCall(page, 'DELETE', `/api/scenes/${scene.id}`);
+    await apiCall(page, 'PATCH', '/api/campaigns/1/addons/battle-map', { enabled: false, visible_to_players: false });
   }
 });

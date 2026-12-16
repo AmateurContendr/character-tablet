@@ -182,3 +182,20 @@ app, like the loot tables; every item in them is an SRD 5.2.1 Compendium item, p
 from the SRD 5.2.1 "Magic Item Rarities and Values" table, as in Loot Drops). The SRD has no drinks, so add your own
 as content-pack items and tick "Mix in my content-pack items".
 
+
+## Battle map
+
+The virtual tabletop. While it is on, Combat gets **Battle map** and **Split view** layouts next to the Tracker,
+the add-on has its own page in the side menu, and once you tick **Enable for Players** players see the board on
+their Combat page and in their menu. With it off, Combat is the initiative tracker alone; your scenes are kept and
+come back when you switch it on again.
+
+A **scene** is one map (one of the campaign's maps or a new upload) with a square grid you line up with the picture,
+tokens, fog of war, and the players who may view it. Add the running encounter's combatants in one tap, measure
+distances, and select a token to see what its attacks and spells can reach. The distances and ranges follow the SRD
+5.2.1 grid rules (5-foot squares, a diagonal counts as one square) and are worked out on the server. **Present on
+another screen** opens a page with no menus that shows exactly what players see, for a TV or a stream.
+
+Players see their own token, other tokens that aren't hidden or under fog, and no numbers but their own; NPCs they
+haven't met show as "Unknown creature". They can move their own token, measure, check their ranges and end their
+turn.

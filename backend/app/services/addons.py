@@ -11,6 +11,8 @@ tracker images and the commission menu come from the DM.
 - loot-drops: generate Loot Drops (Compendium items and coins) from loot tables; DM only. See app.services.lootdrops.
 - shop: shops with stock, coins on hand, staff, a location and a buy list (app.services.shops, app.api.shops).
 - calendar, travel: the campaign's date and journey times (app.services.timekeeping, app.api.timekeeping).
+- battle-map: the virtual tabletop (scenes with a grid, tokens and fog of war) in Combat and on its own page
+  (app.services.tabletop, app.api.tabletop).
 """
 
 from __future__ import annotations
@@ -149,6 +151,20 @@ CATALOG: list[dict[str, Any]] = [
             "Hirelings table. Players see the bastions you show them, without your notes or secret events."
         ),
         "icon": "castle",
+        "for_players": True,
+    },
+    {
+        "key": "battle-map",
+        "name": "Battle map",
+        "summary": "A virtual tabletop: scenes with a square grid, tokens, fog of war, a ruler and attack ranges.",
+        "description": (
+            "Turn one of your maps into a scene with a square grid, put the encounter's combatants on it as tokens, "
+            "and reveal it square by square under fog of war. Measure distances and see who an attack or spell can "
+            "reach, using the SRD grid rules. Adds Tabletop and Split view to Combat, a Present on another screen "
+            "view, and its own menu entry. Players see the scenes you share with them, move their own token and end "
+            "their turn; they never see hidden tokens, anything under fog, or other creatures' numbers."
+        ),
+        "icon": "grid",
         "for_players": True,
     },
 ]

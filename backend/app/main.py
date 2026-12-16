@@ -44,6 +44,7 @@ FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", Path(__file__).resolve().pa
 async def lifespan(_: FastAPI):
     init_db()
     _load_homebrew()
+    _switch_on_battle_map()
     _purge_deleted_accounts()
     task = asyncio.create_task(_purge_hourly())
     yield
@@ -56,6 +57,14 @@ def _load_homebrew() -> None:
 
     with SessionLocal() as db:
         content_homebrew.refresh(db)
+
+
+def _switch_on_battle_map() -> None:
+    """Keep the tabletop on in campaigns that used it before it became the Battle map add-on."""
+    from app.services import tabletop as tabletop_service
+
+    with SessionLocal() as db:
+        tabletop_service.switch_on_where_used(db)
 
 
 def _purge_deleted_accounts() -> None:

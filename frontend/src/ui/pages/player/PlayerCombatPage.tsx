@@ -8,6 +8,7 @@ import { ErrorText, HpBar, KeyStats, Loading, Section, signed } from '@/ui/compo
 import { OutOfPlaceMark } from '@/ui/components/initiative';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { PlayerTabletop } from '@/ui/pages/player/PlayerTabletop';
+import { BATTLE_MAP, useAddonOn } from '@/ui/pages/addons/api';
 import { useRole } from '@/ui/role';
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
@@ -57,6 +58,7 @@ export function EndTurnButton({ path }: { path: string }) {
 export default function PlayerCombatPage() {
   const { cid, pid } = useRole();
   const base = `/api/campaigns/${cid}/as-player/${pid}`;
+  const boardOn = useAddonOn(cid, pid, BATTLE_MAP);
   const q = useQuery<{ me: Player; encounter: PlayerEncounter | null; card: CombatCard | null; history: EncounterHistoryItem[] }>(`${base}/combat`, { pollMs: 4000 });
   if (!q.data) return q.error ? <ErrorText>{q.error}</ErrorText> : <Loading />;
   const { me, encounter, card, history } = q.data;
@@ -108,7 +110,7 @@ export default function PlayerCombatPage() {
           <div className="mt-3"><ConditionPicker c={me} base={base} /></div>
           <div className="mt-3"><ConcentrationControl c={me} base={base} /></div>
         </Section>
-        <Section title="Tabletop" className="lg:col-span-2"><PlayerTabletop base={base} /></Section>
+        {boardOn && <Section title="Battle map" className="lg:col-span-2"><PlayerTabletop base={base} /></Section>}
         {!card && <Section title="Attacks">
           {me.attacks.length ? (
             <ul className="divide-y divide-rule">

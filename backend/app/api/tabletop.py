@@ -1,27 +1,45 @@
 """Virtual tabletop endpoints: scenes (a map, grid, fog of war and tokens) for the DM, and the scenes a player may
-view. Every route checks campaign membership through the router-level `require_dm` / `require_player_view`."""
+view. Every route checks campaign membership through the router-level `require_dm` / `require_player_view`.
+
+The tabletop is the Battle map add-on: every route also needs it switched on in the campaign (players: and
+"Enable for Players" ticked), else 404."""
 
 from __future__ import annotations
 
 import math
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import schemas as S
 from app.api.deps import campaign_or_404, get_or_404
 from app.api.dm import commit, serve_map_image
-from app.auth.deps import require_dm, require_player_view
+from app.auth.deps import campaign_of_request, require_dm, require_player_view
 from app.db import get_session
 from app.domain import grid
 from app.models import Creature, Encounter, Map, Player, Scene, Token
-from app.services import tabletop
+from app.services import addons, tabletop
 
-dm_router = APIRouter(prefix="/api", dependencies=[Depends(require_dm)])
-player_router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}", dependencies=[Depends(require_player_view)])
 DB = Depends(get_session)
+
+
+def _addon_on_for_dm(request: Request, db: Session = DB) -> None:
+    cid = campaign_of_request(request, db)
+    if cid is not None:
+        addons.enabled_addon(db, cid, tabletop.KEY)
+
+
+def _addon_on_for_player(cid: int, db: Session = DB) -> None:
+    addons.enabled_addon(db, cid, tabletop.KEY, for_player=True)
+
+
+dm_router = APIRouter(prefix="/api", dependencies=[Depends(require_dm), Depends(_addon_on_for_dm)])
+player_router = APIRouter(
+    prefix="/api/campaigns/{cid}/as-player/{pid}",
+    dependencies=[Depends(require_player_view), Depends(_addon_on_for_player)],
+)
 
 MAX_TOKENS = 300
 

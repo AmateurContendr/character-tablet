@@ -5,7 +5,7 @@ import { ErrorText, Loading } from '@/ui/components/common';
 import { TabletopBoard } from '@/ui/components/Tabletop';
 
 /** A scene for a screen the table watches (or a stream): exactly what players see, with the turn order. No
- * menus; the DM opens it from Combat › Tabletop › Present on another screen. */
+ * menus; the DM opens it from Combat › Battle map › Present on another screen. */
 export default function PresentScenePage() {
   const { sid } = useParams();
   const q = useQuery<SceneView>(`/api/scenes/${sid}/present`, { pollMs: 2000 });
