@@ -105,6 +105,13 @@
   the date starts on the first day of that year. Next/previous day, move on N days, set a date, month grid.
   The Travel add-on works out journey times at each SRD Travel Pace and keeps a journey log; setting out moves the
   calendar on. Players see both read-only when the DM shows them.
+- [x] Faction reputation and Relationship map add-ons (owner, 2026-12-16): factions with the DM's own rank ladder
+  (renown needed, other requirements, perks), enemies, recruiter, DM notes; each character's renown (awards with a
+  reason, logged), membership or enemy status, and rank (the DM promotes once the renown is there; enemies and members
+  of hostile factions can't join); import factions from a JSON file. The relationship map links NPCs, player
+  characters and factions (ally, friend, family, romance, works for, member of, rival, enemy, other; one-way or both;
+  player note, DM note, secret) on a board the DM arranges by dragging or with the arrow keys, with a list of every
+  link. Players see their own standing and the links between people they've met.
 
 ## Next (suggested)
 

@@ -730,3 +730,83 @@ class ShopTrade(Base):
     dm_note: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# --- Faction reputation add-on ---------------------------------------------------------------------------------
+
+
+class Faction(Base):
+    """A faction (the Faction reputation add-on): the DM's own writing. `ranks` is the ladder members climb:
+    [{id, title, renown, requirements, perks}] in order, `renown` being the renown a character needs for that rank.
+    `enemy_ids` are other factions of this campaign it is hostile to. Players see a faction only once the DM shows it,
+    and never `dm_notes`."""
+
+    __tablename__ = "factions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    summary: Mapped[str] = mapped_column(Text, default="")
+    alignment: Mapped[str] = mapped_column(String(80), default="")
+    values: Mapped[str] = mapped_column(Text, default="")
+    methods: Mapped[str] = mapped_column(Text, default="")
+    recruiter_npc_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="SET NULL"), nullable=True)
+    recruiter_note: Mapped[str] = mapped_column(String(300), default="")
+    enemy_ids: Mapped[list[int]] = mapped_column(JSON, default=list)
+    ranks: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    dm_notes: Mapped[str] = mapped_column(Text, default="")
+    visible_to_players: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class FactionStanding(Base):
+    """A character's standing with a faction: renown, whether they are a member or an enemy, and their rank
+    (an index into the faction's ladder; NULL = no rank)."""
+
+    __tablename__ = "faction_standings"
+    __table_args__ = (UniqueConstraint("faction_id", "player_id", name="uq_faction_standing"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    faction_id: Mapped[int] = mapped_column(ForeignKey("factions.id", ondelete="CASCADE"), index=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"), index=True)
+    renown: Mapped[int] = mapped_column(Integer, default=0)
+    # none, member, enemy
+    status: Mapped[str] = mapped_column(String(10), default="none")
+    rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class FactionLogEntry(Base):
+    """One change to a character's standing, with the DM's reason. Players read their own entries."""
+
+    __tablename__ = "faction_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    faction_id: Mapped[int] = mapped_column(ForeignKey("factions.id", ondelete="CASCADE"), index=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"), index=True)
+    # renown, rank, status
+    kind: Mapped[str] = mapped_column(String(10))
+    change: Mapped[int] = mapped_column(Integer, default=0)
+    text: Mapped[str] = mapped_column(String(300), default="")
+    reason: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+# --- Relationship map add-on -----------------------------------------------------------------------------------
+
+
+class Relationship(Base):
+    """A link on the relationship map (the Relationship map add-on) between two of: an NPC ("npc:ID"), a player
+    character ("pc:ID") or a faction ("faction:ID"). `note` is for players; `dm_note` never leaves the DM's view.
+    A secret link is DM-only; otherwise players see it once they can see both ends (met NPCs, shown factions)."""
+
+    __tablename__ = "relationships"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    a_ref: Mapped[str] = mapped_column(String(30))
+    b_ref: Mapped[str] = mapped_column(String(30))
+    kind: Mapped[str] = mapped_column(String(20), default="ally")
+    label: Mapped[str] = mapped_column(String(120), default="")
+    # True: one-way (a → b), e.g. "works for", "owes a debt to".
+    directed: Mapped[bool] = mapped_column(Boolean, default=False)
+    note: Mapped[str] = mapped_column(Text, default="")
+    dm_note: Mapped[str] = mapped_column(Text, default="")
+    secret: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

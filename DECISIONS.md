@@ -462,3 +462,21 @@
   arrival dates; moving the calendar is optional.
 - Both add-ons keep their data in the add-on's `settings` (no new tables). A player sees the journey dates only if
   the Calendar add-on is shown to players too.
+
+## Faction reputation and Relationship map add-ons (2026-12-16)
+
+- Faction reputation follows the owner's own system (factions with a numbered ladder of ranks, each with a renown
+  threshold, requirements and perks; "cannot be an enemy or part of an enemy faction" to join). The repository ships
+  no factions: they are the DM's own data (typed in or imported from a JSON file), so no published faction names or
+  text enter the code or tests. The owner's factions from their notes were converted into a private import file that
+  is not committed.
+- Renown never promotes on its own: ranks also have requirements only the DM can judge (such as formal acceptance),
+  so the app marks a character "ready for promotion" and the DM promotes. Promotion is refused below the renown the
+  next rank needs. Joining is refused for a faction's enemy or a member of a hostile faction (either side listing the
+  other as an enemy). Each change is logged with the DM's reason; players read their own log.
+- Standing is per character, not per party. Players see only factions the DM shows, never DM notes, and a recruiter
+  NPC only once they have met them.
+- The relationship map's ends are refs ("npc:ID", "pc:ID", "faction:ID") and its layout is kept in the add-on's
+  settings; new people are placed on a spiral away from the others. Links are in their own table. Players see a link
+  only when it isn't secret and they can see both ends (met NPCs, shown factions, player characters). The board is
+  also a list, and the DM can move the selected person with the arrow keys, so nothing needs dragging.

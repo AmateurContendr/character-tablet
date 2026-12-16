@@ -67,6 +67,41 @@ export type Journey = { pace: string; miles: number; days: number; hours: number
 export type Trip = Journey & { id: string; origin: string; destination: string; note: string; set_out: string | null; arrived: string | null };
 export type TravelView = { title: string; paces: Pace[]; trips: Trip[]; calendar: CalendarDay | null };
 
+export const FACTIONS = 'factions';
+export const RELATIONSHIPS = 'relationships';
+
+export type FactionRank = { id: string; title: string; renown: number; requirements: string; perks: string };
+export type FactionStatus = 'none' | 'member' | 'enemy';
+export type Standing = {
+  renown: number; status: FactionStatus; rank: number | null; rank_title: string;
+  next_rank: number | null; next_title: string; next_renown: number | null; ready_for_promotion: boolean;
+};
+export type FactionLog = { id: number; faction_id: number; player_id: number; kind: string; change: number; text: string; reason: string; created_at: string | null };
+type FactionCommon = {
+  id: number; name: string; summary: string; alignment: string; values: string; methods: string;
+  recruiter_name: string; recruiter_note: string; enemies: string[]; ranks: FactionRank[];
+};
+export type FactionDm = FactionCommon & {
+  recruiter_npc_id: number | null; enemy_ids: number[]; dm_notes: string; visible_to_players: boolean;
+  standings: (Standing & { player_id: number; player_name: string })[];
+};
+export type FactionsDmView = {
+  title: string; factions: FactionDm[]; players: { id: number; name: string }[]; npcs: { id: number; name: string }[]; log: FactionLog[];
+};
+export type FactionPlayer = FactionCommon & { standing: Standing };
+export type FactionsPlayerView = { title: string; factions: FactionPlayer[]; log: FactionLog[] };
+
+export type MapNode = { ref: string; name: string; type: 'npc' | 'pc' | 'faction'; x: number; y: number; visible?: boolean };
+export type MapLink = {
+  id: number; a_ref: string; b_ref: string; kind: string; label: string; directed: boolean; note: string;
+  dm_note?: string; secret?: boolean;
+};
+export type RelationshipMap = {
+  title: string; width: number; height: number; kinds: string[]; nodes: MapNode[]; links: MapLink[];
+  /** DM only: everyone who can go on the map. */
+  options?: { ref: string; name: string; type: MapNode['type'] }[];
+};
+
 /** Where an add-on's API lives for this view: the DM's routes, or the player's own. */
 export function addonBase(cid: number, pid: number | null) {
   return pid ? `/api/campaigns/${cid}/as-player/${pid}` : `/api/campaigns/${cid}`;

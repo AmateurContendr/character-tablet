@@ -110,6 +110,33 @@ CATALOG: list[dict[str, Any]] = [
         "icon": "compass",
         "for_players": True,
     },
+    {
+        "key": "factions",
+        "name": "Faction reputation",
+        "summary": "Factions with a rank ladder, and each character's renown, membership and rank.",
+        "description": (
+            "Write up your factions (values, methods, recruiter, enemies) and a ladder of ranks, each with the "
+            "renown it needs, its other requirements and its perks. Award or take away renown with a reason, mark "
+            "characters as members or enemies, and promote them when they're ready. A character can't join a faction "
+            "that sees them as an enemy, or one hostile to a faction they belong to. Players see the factions you "
+            "show them, their own standing and what the next rank needs."
+        ),
+        "icon": "flag",
+        "for_players": True,
+    },
+    {
+        "key": "relationships",
+        "name": "Relationship map",
+        "summary": "A map of who knows whom: NPCs, player characters and factions, linked as allies, rivals, family…",
+        "description": (
+            "Place NPCs, player characters and (with Faction reputation) factions on a board and link them: ally, "
+            "friend, family, romance, employer, member, rival, enemy or your own label, one-way or both ways. Drag "
+            "them where you like. Links can carry a note for players and a note only you see, or be secret. Players "
+            "see links between characters they've met, unless you keep them secret."
+        ),
+        "icon": "network",
+        "for_players": True,
+    },
 ]
 KEYS = {a["key"] for a in CATALOG}
 

@@ -18,9 +18,11 @@ from app.api import (
     auth,
     compendium,
     dm,
+    factions,
     homebrew,
     notifications,
     player,
+    relationships,
     shops,
     social,
     srd,
@@ -92,6 +94,10 @@ app.include_router(shops.dm_router)
 app.include_router(tabletop.player_router)
 app.include_router(timekeeping.player_router)
 app.include_router(timekeeping.dm_router)
+app.include_router(factions.player_router)
+app.include_router(factions.dm_router)
+app.include_router(relationships.player_router)
+app.include_router(relationships.dm_router)
 app.include_router(tabletop.dm_router)
 app.include_router(dm.router)
 

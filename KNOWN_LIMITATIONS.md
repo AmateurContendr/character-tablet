@@ -106,3 +106,9 @@
   days beyond what the DM enters as months; there is no time of day. Travel uses the three SRD paces only: no
   mounts, vehicles, terrain, forced march or a party's slower members; distances are typed in by the DM, not
   measured on a map. Removing a journey from the log does not move the calendar back.
+
+- Faction reputation: renown is per character (no party-wide standing); the app doesn't check rank requirements other
+  than renown, nor apply perks (quartermaster discounts, stipends) automatically. Neither add-on is in the campaign
+  export, like the other add-ons.
+- Relationship map: no automatic layout beyond placing new people apart; links are straight lines; NPCs' free-text
+  faction field is not turned into map links.
