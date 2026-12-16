@@ -53,7 +53,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await page.goto('/#/c/1/dm');
   const sections = page.getByRole('navigation', { name: 'Sections' });
   // Home, then the main pages, in this order. The campaign title is centered in the top bar and opens the Campaign page.
-  await expect(sections.getByRole('link')).toHaveText(['Home', 'Vault', 'Notes', 'Party', 'Location', 'Library']);
+  await expect(sections.getByRole('link')).toHaveText(['Home', 'Notes', 'Party', 'Location', 'Library']);
   // Home: title with a settings gear, notifications, players, current location.
   await expect(page.getByRole('heading', { level: 1, name: 'The Gullwater Reach' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Campaign', exact: true })).toBeVisible();
@@ -70,7 +70,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await expect(partyTabs.getByRole('link', { name: 'Hollis Underbough' })).toBeVisible();
   await expect(page.getByText('Passive Perception').first()).toBeVisible();
   // Vault's and Notes' pages.
-  await sections.getByRole('link', { name: 'Vault', exact: true }).click();
+  await (await openSideMenu(page)).getByRole('link', { name: 'Vault', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Vault pages' }).getByRole('link')).toHaveText(['Items', 'Lore documents', 'NPCs', 'Encounters']);
   await sections.getByRole('link', { name: 'Notes', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Notes pages' }).getByRole('link')).toHaveText(['DM notes', 'Player notes', 'Library bookmarks']);
@@ -89,7 +89,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   // heading and no Campaign Library link. It collapses.
   const side = page.getByRole('complementary', { name: 'Account' });
   if (await side.isVisible()) {
-    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /^Combat/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/]);
+    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /^Combat/, /^Vault/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/]);
     await expect(side.getByRole('heading', { name: 'Campaign', exact: true })).toHaveCount(0);
     await expect(side.getByText('Signed in as')).toHaveCount(0);
     await side.getByRole('button', { name: 'Collapse the side menu' }).click();

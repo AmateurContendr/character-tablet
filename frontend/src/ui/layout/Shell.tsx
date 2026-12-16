@@ -23,12 +23,13 @@ const PUBLIC = ['/about', '/legal', '/privacy', '/auth/verify', '/invite'];
 
 type NavItem = { to: string; label: string; icon?: IconName; active: boolean };
 /** A top-menu section with the pages inside it (shown as tabs under the menu when the section is open). */
-type Section = NavItem & { sub: NavItem[] };
+/** `sideMenu`: reached from the vertical menu, not shown in the top menu, but its pages are still tabs under it. */
+type Section = NavItem & { sub: NavItem[]; sideMenu?: boolean };
 
 /**
  * Navigation. Every section is in the horizontal menu across the top; the pages inside a section are tabs under it.
  * The vertical menu (the Menu button on phones) holds your account, the campaign and its add-ons.
- *   DM view:     Home · Vault (Items, Lore documents, NPCs, Encounters) · Notes (DM notes, Player notes,
+ *   DM view:     Home · [Vault, in the vertical menu] (Items, Lore documents, NPCs, Encounters) · Notes (DM notes, Player notes,
  *                Library bookmarks) · Party (Overview, each character, Party inventory) · Location (Info, NPCs,
  *                Points of interest, Map) · Library. Combat is in the vertical menu.
  *   Player view: Player (Character sheet, All items, Shared items, Personal items) · Location
@@ -70,12 +71,13 @@ function useSections(): Section[] {
     const locPage = (to: string, label: string): NavItem => ({ to: to + keep, label, active: path === to });
     return [
       section(b, 'Home', 'home', path === b),
-      section(`${b}/vault`, 'Vault', 'vault', under(`${b}/vault`), [
+      // Vault is in the vertical menu (owner, 2026-12-16); its pages are still tabs here.
+      { ...section(`${b}/vault`, 'Vault', 'vault', under(`${b}/vault`), [
         page(`${b}/vault`, 'Items'), page(`${b}/vault/lore`, 'Lore documents'), { ...page(`${b}/vault/npcs`, 'NPCs'), active: under(`${b}/vault/npcs`) },
         page(`${b}/vault/encounters`, 'Encounters'),
         // Loot Drops add-on: saved drops live in the Vault while it is switched on.
         ...(lootDrops ? [{ ...page(`${b}/vault/loot-drops`, 'Loot Drops'), active: under(`${b}/vault/loot-drops`) }] : []),
-      ]),
+      ]), sideMenu: true },
       section(`${b}/notes`, 'Notes', 'edit', under(`${b}/notes`), [
         page(`${b}/notes`, 'DM notes'), page(`${b}/notes/players`, 'Player notes'), page(`${b}/notes/bookmarks`, 'Library bookmarks'),
       ]),
@@ -173,7 +175,7 @@ export function Shell() {
             <div className="flex shrink-0 items-center justify-end gap-2"><ProfileMenu /><PhoneMenu /></div>
           </header>
           <nav aria-label="Sections" className="flex h-[48px] gap-1 overflow-x-auto border-b border-rule bg-card px-2 md:px-4">
-            {sections.map((n) => (
+            {sections.filter((n) => !n.sideMenu).map((n) => (
               <Link key={n.to} to={n.to} aria-current={n.active ? 'page' : undefined}
                 className={`flex min-h-[44px] shrink-0 items-center gap-2 border-b-4 px-3 font-semibold ${n.active ? 'border-accent text-accent' : 'border-transparent text-ink-soft hover:text-ink'}`}>
                 {n.icon && <Icon name={n.icon} size={18} />}{n.label}

@@ -65,6 +65,8 @@ const PARENT: Record<string, string> = {
   'Character sheet': 'Player', 'All items': 'Player', 'Shared items': 'Player', 'Personal items': 'Player',
 };
 
+const SIDE_MENU_SECTIONS = new Set(['Vault']);
+
 /** Go to a section in the top menu, or to a page inside one (opening its section first when needed). Pass the section
  * when the page's name is in more than one (DM view: Vault › NPCs and Location › NPCs). */
 export async function openNav(page: Page, name: string, parentSection?: string) {
@@ -75,7 +77,11 @@ export async function openNav(page: Page, name: string, parentSection?: string) 
     return;
   }
   const sub = page.getByRole('navigation', { name: `${parent} pages` });
-  if (!(await sub.isVisible())) await top.getByRole('link', { name: parent, exact: true }).click();
+  if (!(await sub.isVisible())) {
+    // Some sections (the DM's Vault) are opened from the vertical menu instead of the top menu.
+    if (SIDE_MENU_SECTIONS.has(parent)) await (await openSideMenu(page)).getByRole('link', { name: parent, exact: true }).click();
+    else await top.getByRole('link', { name: parent, exact: true }).click();
+  }
   await sub.getByRole('link', { name, exact: true }).click();
 }
 

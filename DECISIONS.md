@@ -492,3 +492,6 @@
 - Wages are stored in copper and shown in the fewest coins; the server adds up the wage bill. Paying it is done in
   the Vault (so it goes through a Transaction like every coin movement), not by the add-on.
 - An event logged without a date takes today's date from the Calendar add-on when it is on.
+- **Vault in the vertical menu (owner, 2026-12-16)**: the DM's Vault link sits under Combat in the vertical menu, not
+  in the top menu; its pages (Items, Lore documents, NPCs, Encounters, Loot Drops) are still tabs under it. DM Home
+  shows Notifications full width, then Current location, then Players.
