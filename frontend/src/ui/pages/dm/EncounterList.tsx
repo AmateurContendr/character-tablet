@@ -131,6 +131,16 @@ function EncounterPreview({ e }: { e: Encounter }) {
           </div>
         ))}
       </div>
+      {(e.noncombatants?.length > 0 || e.plan.some((p) => p.side === 'noncombatant')) && (
+        <div>
+          <h3 className="font-semibold">Noncombatants</h3>
+          <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5" aria-label="Noncombatants">
+            {e.noncombatants.map((n) => <li key={`n${n.creature_id}`}><strong>{n.name}</strong> <span className="text-sm text-ink-soft">· {n.kind === 'player' ? `Level ${n.level ?? 1}` : n.xp != null ? `${n.xp.toLocaleString()} XP` : 'NPC'}</span></li>)}
+            {e.plan.filter((p) => p.side === 'noncombatant').map((p) => <li key={`p${p.statblock_key}`}><strong>{p.count} × {p.name}</strong> <span className="text-sm text-ink-soft">· {p.xp != null ? `${p.xp.toLocaleString()} XP each` : `CR ${p.cr}`}</span></li>)}
+          </ul>
+          <p className="text-xs text-ink-soft">Not in initiative and not counted for XP.</p>
+        </div>
+      )}
       {e.plan.length > 0 && <p className="text-sm text-ink-soft">Library creatures join the campaign as NPCs when you press Play.</p>}
       <DifficultyMeter d={e.difficulty} />
       {e.loot && <LootView cid={e.campaign_id} encName={e.name} loot={e.loot} />}

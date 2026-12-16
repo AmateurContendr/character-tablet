@@ -123,8 +123,14 @@ def get_campaign_packs(cid: int, request: Request, db: Session = DB):
 
     used, mine = packaccess.of_campaign(db, cid), packaccess.installed(db, request.state.user.id)
     rows = [
-        {"key": p["key"], "name": p["name"], "description": p["description"], "counts": p["counts"],
-         "used": p["key"] in used, "installed": p["key"] in mine}
+        {
+            "key": p["key"],
+            "name": p["name"],
+            "description": p["description"],
+            "counts": p["counts"],
+            "used": p["key"] in used,
+            "installed": p["key"] in mine,
+        }
         for p in catalog.packs().packs
         if p["key"] in used | mine
     ]
@@ -1487,10 +1493,11 @@ def encounter_difficulty(cid: int, body: S.EncounterRoster, db: Session = DB):
     Difficulty), with the XP of each planned compendium creature."""
     campaign_or_404(db, cid)
     friendly, enemy, plan = encounters.check_roster(db, cid, body)
+    idle = encounters.noncombatants(db, cid, body)
     return {
         **encounters.difficulty(friendly, enemy, plan),
         "plan": [encounters.plan_row(p) for p in plan],
-        "creature_xp": {c.id: encounters.creature_xp(c) for c in friendly + enemy},
+        "creature_xp": {c.id: encounters.creature_xp(c) for c in friendly + enemy + idle},
     }
 
 

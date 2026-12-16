@@ -596,4 +596,12 @@
   (owner: "Hide faction ranks"). Shown for now: HP, conditions, concentration, spell slots ("We will worry about
   secret conditions later").
 - The Scrying icon is an original crystal orb drawing (owner asked for "a mystical orb" look).
+- **Create Encounter redesign (2026-12-16, owner's layout)**: one page. Encounter name (and optional location) on
+  top; on the left the player roster, campaign NPCs and the Library creature search; on the right a T chart (Party
+  side | Enemy side) with a Noncombatants strip across the bottom, then the XP counter (total enemy XP and the SRD
+  difficulty). Player characters show their level under the name, every NPC and creature its XP. Clicking a
+  creature opens its options: Remove, Move to party side / enemy side / noncombatants (and how many, for Library
+  creatures). Noncombatants (`Encounter.noncombatant_ids`, plan side "noncombatant") are not in initiative and
+  not counted for XP; Play makes planned ones campaign NPCs (neutral) without adding them to initiative. My call:
+  the fourth option "Move to noncombatants" was added so creatures can be put there.
 

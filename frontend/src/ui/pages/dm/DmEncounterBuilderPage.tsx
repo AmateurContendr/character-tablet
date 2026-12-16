@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useId, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, post, put, useMutation, useQuery } from '@/api/client';
-import type { ContainerTree, CreatureRow, DifficultyPreview, Encounter, EncounterRosterIn, Location, Npc, Player, Side } from '@/api/types';
+import type { ContainerTree, CreatureRow, DifficultyPreview, Encounter, EncounterRosterIn, EncounterSlot, Location, Npc, Player, Side } from '@/api/types';
+import { BottomSheet } from '@/ui/components/BottomSheet';
 import { ContainerView, ErrorText, Loading, Section } from '@/ui/components/common';
 import { useCurrencies } from '@/ui/components/money';
 import { useMenuAddons } from '@/ui/pages/addons/api';
@@ -14,24 +15,34 @@ import { useRole } from '@/ui/role';
 interface Planned { key: string; name: string; count: number; cr: string; xp: number | null }
 interface SideState { ids: number[]; plan: Planned[] }
 interface LootLine { srd_key?: string; name: string; quantity: number }
-interface Draft { name: string; locationId: number | null; friendly: SideState; enemy: SideState; loot: LootLine[]; coins: Record<string, string>; lootDropId?: number | null }
+interface Draft {
+  name: string; locationId: number | null; friendly: SideState; enemy: SideState; noncombatant: SideState;
+  loot: LootLine[]; coins: Record<string, string>; lootDropId?: number | null;
+}
 
+const SLOTS: EncounterSlot[] = ['friendly', 'enemy', 'noncombatant'];
+const SLOT_LABEL: Record<EncounterSlot, string> = { friendly: 'Party side', enemy: 'Enemy side', noncombatant: 'Noncombatants' };
 const emptySide: SideState = { ids: [], plan: [] };
 
 function roster(d: Draft): EncounterRosterIn {
   const side = (s: SideState) => ({ creature_ids: s.ids, statblocks: s.plan.map((p) => ({ statblock_key: p.key, count: p.count })) });
-  return { friendly: side(d.friendly), enemy: side(d.enemy) };
+  return { friendly: side(d.friendly), enemy: side(d.enemy), noncombatant: side(d.noncombatant) };
 }
 
 function fromEncounter(e: Encounter): Draft {
-  const side = (s: Side): SideState => ({
-    ids: e.participants.filter((p) => p.side === s).map((p) => p.creature_id),
-    plan: e.plan.filter((p) => p.side === s).map((p) => ({ key: p.statblock_key, name: p.name, count: p.count, cr: p.cr, xp: p.xp })),
-  });
-  return { name: e.name, locationId: e.location_id, friendly: side('friendly'), enemy: side('enemy'), loot: [], coins: {} };
+  const plan = (s: EncounterSlot) => e.plan.filter((p) => p.side === s).map((p) => ({ key: p.statblock_key, name: p.name, count: p.count, cr: p.cr, xp: p.xp }));
+  const side = (s: Side): SideState => ({ ids: e.participants.filter((p) => p.side === s).map((p) => p.creature_id), plan: plan(s) });
+  return {
+    name: e.name, locationId: e.location_id, friendly: side('friendly'), enemy: side('enemy'),
+    noncombatant: { ids: (e.noncombatants ?? []).map((n) => n.creature_id), plan: plan('noncombatant') }, loot: [], coins: {},
+  };
 }
 
-/** Create Encounter (and Edit): page 1 is the players' side, page 2 the enemy side, difficulty, name and location. */
+/** What was clicked: a campaign creature (players and NPCs) or a Library creature (planned, with a count). */
+type Pick = { kind: 'creature'; id: number; name: string } | { kind: 'library'; row: Planned };
+
+/** Create Encounter (and Edit): name on top; roster and Library search on the left; on the right a T chart of the
+ * party and enemy sides with the noncombatants across the bottom, and the XP counter. */
 export default function DmEncounterBuilderPage() {
   const { cid } = useRole();
   const { eid } = useParams();
@@ -40,10 +51,10 @@ export default function DmEncounterBuilderPage() {
   const existing = useQuery<Encounter>(editing ? `/api/encounters/${editing}` : null);
   if (!cid) return null;
   const title = editing ? 'Edit encounter' : 'Create Encounter';
-  // Start from the encounter being edited, or (new) with the whole party on the players' side.
+  // Start from the encounter being edited, or (new) with the whole party on the party side.
   const initial: Draft | null = editing
     ? existing.data ? fromEncounter(existing.data) : null
-    : players.data ? { name: '', locationId: null, friendly: { ids: players.data.map((p) => p.id), plan: [] }, enemy: emptySide, loot: [], coins: {} } : null;
+    : players.data ? { name: '', locationId: null, friendly: { ids: players.data.map((p) => p.id), plan: [] }, enemy: emptySide, noncombatant: emptySide, loot: [], coins: {} } : null;
   if (!initial) return <div className="space-y-3"><PageHeader title={title} /><ErrorText>{existing.error ?? players.error}</ErrorText><Loading /></div>;
   return <Builder cid={cid} editing={editing} title={title} initial={initial} existingLoot={existing.data?.loot ?? null} linkedDrops={existing.data?.loot_drops ?? []} />;
 }
@@ -52,20 +63,20 @@ function Builder({ cid, editing, title, initial, existingLoot, linkedDrops }: {
   cid: number; editing: number | null; title: string; initial: Draft; existingLoot: ContainerTree | null; linkedDrops: { id: number; name: string }[];
 }) {
   const lootDrops = useMenuAddons(cid, null, true).some((a) => a.key === LOOT);
-  const [params, setParams] = useSearchParams();
-  const step = params.get('step') === 'enemies' ? 'enemies' : 'players';
   const nav = useNavigate();
   const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`);
   const npcs = useQuery<Npc[]>(`/api/campaigns/${cid}/npcs`);
   const locations = useQuery<Location[]>(`/api/campaigns/${cid}/locations`).data ?? [];
   const [draft, setDraft] = useState<Draft>(initial);
   const [preview, setPreview] = useState<DifficultyPreview | null>(null);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [npcFilter, setNpcFilter] = useState('');
   const save = useMutation();
   const nameId = useId();
   const locId = useId();
-  const top = useRef<HTMLDivElement>(null);
+  const npcFilterId = useId();
 
-  // The difficulty is worked out by the back end (SRD 5.2.1 rules) whenever the sides change.
+  // The difficulty and XP are worked out by the back end (SRD 5.2.1 rules) whenever the roster changes.
   const rosterKey = JSON.stringify(roster(draft));
   useEffect(() => {
     let alive = true;
@@ -76,22 +87,42 @@ function Builder({ cid, editing, title, initial, existingLoot, linkedDrops }: {
     return () => { alive = false; clearTimeout(t); };
   }, [cid, rosterKey]);
 
-  useEffect(() => { top.current?.scrollIntoView?.({ block: 'start' }); }, [step]);
+  const pcs = players.data ?? [];
+  const allNpcs = npcs.data ?? [];
+  const placedIds = new Set(SLOTS.flatMap((s) => draft[s].ids));
+  const slotOf = (p: Pick): EncounterSlot | null =>
+    SLOTS.find((s) => (p.kind === 'creature' ? draft[s].ids.includes(p.id) : draft[s].plan.some((x) => x.key === p.row.key))) ?? null;
 
-  const setSide = (s: Side, fn: (x: SideState) => SideState) => setDraft({ ...draft, [s]: fn(draft[s]) });
-  const other = (s: Side) => new Set(draft[s === 'friendly' ? 'enemy' : 'friendly'].ids);
-  const toggle = (s: Side, id: number, on: boolean) =>
-    setSide(s, (x) => ({ ...x, ids: on ? [...x.ids, id] : x.ids.filter((i) => i !== id) }));
-  const addPlanned = (s: Side, c: CreatureRow) => setSide(s, (x) => {
-    const have = x.plan.find((p) => p.key === c.key);
-    return {
-      ...x,
-      plan: have ? x.plan.map((p) => (p.key === c.key ? { ...p, count: Math.min(50, p.count + 1) } : p))
-        : [...x.plan, { key: c.key, name: c.name, count: 1, cr: c.cr, xp: c.xp }],
-    };
+  /** Put a creature on a side (or take it out with null). A Library creature moves as a whole group. */
+  const place = (p: Pick, to: EncounterSlot | null) => setDraft((d) => {
+    const next = { ...d };
+    for (const s of SLOTS) {
+      next[s] = p.kind === 'creature'
+        ? { ...d[s], ids: d[s].ids.filter((i) => i !== p.id) }
+        : { ...d[s], plan: d[s].plan.filter((x) => x.key !== p.row.key) };
+    }
+    if (to) {
+      const from = slotOf(p);
+      const count = p.kind === 'library' ? (from ? d[from].plan.find((x) => x.key === p.row.key)?.count ?? p.row.count : p.row.count) : 0;
+      next[to] = p.kind === 'creature' ? { ...next[to], ids: [...next[to].ids, p.id] } : { ...next[to], plan: [...next[to].plan, { ...p.row, count }] };
+    }
+    return next;
   });
-  const setCount = (s: Side, key: string, n: number) =>
-    setSide(s, (x) => ({ ...x, plan: n <= 0 ? x.plan.filter((p) => p.key !== key) : x.plan.map((p) => (p.key === key ? { ...p, count: Math.min(50, n) } : p)) }));
+  const setCount = (key: string, n: number) => setDraft((d) => {
+    const next = { ...d };
+    for (const s of SLOTS) {
+      next[s] = { ...d[s], plan: n <= 0 ? d[s].plan.filter((x) => x.key !== key) : d[s].plan.map((x) => (x.key === key ? { ...x, count: Math.min(50, n) } : x)) };
+    }
+    return next;
+  });
+  const addLibrary = (c: CreatureRow, to: EncounterSlot) => {
+    const row = { key: c.key, name: c.name, count: 1, cr: c.cr, xp: c.xp };
+    const at = slotOf({ kind: 'library', row });
+    if (at === to) {
+      const have = draft[to].plan.find((x) => x.key === c.key);
+      setCount(c.key, (have?.count ?? 0) + 1);
+    } else place({ kind: 'library', row }, to);
+  };
 
   const submit = async () => {
     const coins = Object.fromEntries(Object.entries(draft.coins).filter(([, n]) => Number(n) > 0).map(([k, n]) => [k, Number(n)]));
@@ -101,141 +132,155 @@ function Builder({ cid, editing, title, initial, existingLoot, linkedDrops }: {
     if (enc) nav(`/c/${cid}/dm/combat`);
   };
 
-  const pcs = players.data ?? [];
-  const allNpcs = npcs.data ?? [];
-  const stepper = (
-    <ol className="flex flex-wrap gap-2 text-sm" aria-label="Steps">
-      {(['players', 'enemies'] as const).map((s, i) => (
-        <li key={s} aria-current={step === s ? 'step' : undefined}
-          className={`chip ${step === s ? 'border-accent bg-accent text-accent-ink' : ''}`}>{i + 1}. {s === 'players' ? 'Players’ side' : 'Enemy side'}</li>
-      ))}
-    </ol>
-  );
+  const xpOf = (id: number) => preview?.creature_xp[id];
+  const tokens = (s: EncounterSlot) => [
+    ...draft[s].ids.map((id) => {
+      const pc = pcs.find((x) => x.id === id);
+      const npc = allNpcs.find((x) => x.id === id);
+      const name = pc?.name ?? npc?.name ?? `#${id}`;
+      const xp = xpOf(id);
+      const sub = pc ? `Level ${pc.level ?? 1}` : xp != null ? `${xp.toLocaleString()} XP` : 'XP unknown';
+      return <Token key={`c${id}`} name={name} sub={sub} onClick={() => setPick({ kind: 'creature', id, name })} />;
+    }),
+    ...draft[s].plan.map((p) => (
+      <Token key={`p${p.key}`} name={p.count > 1 ? `${p.name} ×${p.count}` : p.name}
+        sub={p.xp == null ? 'XP unknown' : p.count > 1 ? `${p.xp.toLocaleString()} XP each` : `${p.xp.toLocaleString()} XP`}
+        onClick={() => setPick({ kind: 'library', row: p })} />
+    )),
+  ];
+  const unplacedPcs = pcs.filter((p) => !placedIds.has(p.id));
+  const q = npcFilter.trim().toLowerCase();
+  const unplacedNpcs = allNpcs.filter((n) => !placedIds.has(n.id) && (!q || n.name.toLowerCase().includes(q)));
+  const picked = pick ? slotOf(pick) : null;
+  const pickedRow = pick?.kind === 'library' && picked ? draft[picked].plan.find((x) => x.key === pick.row.key) : null;
 
   return (
-    <div className="space-y-3" ref={top}>
-      <PageHeader title={title} subtitle={step === 'players' ? 'Who fights on the players’ side' : 'Who they face, how hard it is, and where'}
-        actions={<Link className="btn" to={`/c/${cid}/dm/combat`}>Cancel</Link>} />
-      {stepper}
-      {step === 'players' ? (
-        <>
-          <Section title="Player characters">
-            {!players.data ? <Loading /> : !pcs.length ? <p className="text-ink-soft">This campaign has no player characters yet.</p> : (
-              <div className="flex flex-wrap gap-1.5">
-                {pcs.filter((p) => !other('friendly').has(p.id)).map((p) => (
-                  <label key={p.id} className="chip min-h-[44px] cursor-pointer">
-                    <input type="checkbox" checked={draft.friendly.ids.includes(p.id)} onChange={(e) => toggle('friendly', p.id, e.target.checked)} />
-                    {p.name} <span className="text-ink-soft">· {p.class_name} {p.level}</span>
-                  </label>
+    <div className="space-y-3">
+      <PageHeader title={title} subtitle="Who fights, who watches, and how hard it is" actions={<Link className="btn" to={`/c/${cid}/dm/combat`}>Cancel</Link>} />
+      <div className="card grid gap-3 p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:p-4">
+        <div>
+          <label className="label" htmlFor={nameId}>Encounter name</label>
+          <input id={nameId} className="field mt-1 font-display text-xl" value={draft.name} maxLength={200} required placeholder="e.g. Ambush at the ford"
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+        </div>
+        <div>
+          <label className="label" htmlFor={locId}>Location (optional)</label>
+          <select id={locId} className="field mt-1" value={draft.locationId ?? ''} onChange={(e) => setDraft({ ...draft, locationId: e.target.value ? Number(e.target.value) : null })}>
+            <option value="">No location</option>
+            {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        {/* Left: who can join. Right (first on phones): the T chart. */}
+        <div className="order-2 space-y-3 lg:order-1">
+          <Section title="Player roster">
+            {!players.data ? <Loading /> : !pcs.length ? <p className="text-sm text-ink-soft">This campaign has no player characters yet.</p>
+              : !unplacedPcs.length ? <p className="text-sm text-ink-soft">Every player character is placed. Click one on the right to move or remove it.</p> : (
+                <ul className="flex flex-wrap gap-1.5" aria-label="Player characters not placed">
+                  {unplacedPcs.map((p) => <li key={p.id}><Token name={p.name} sub={`Level ${p.level ?? 1}`} onClick={() => setPick({ kind: 'creature', id: p.id, name: p.name })} /></li>)}
+                </ul>
+              )}
+          </Section>
+          <Section title="Campaign NPCs">
+            <label className="label" htmlFor={npcFilterId}>Find an NPC</label>
+            <input id={npcFilterId} type="search" className="field mb-2 mt-1" value={npcFilter} onChange={(e) => setNpcFilter(e.target.value)} placeholder="Name…" />
+            {!npcs.data ? <Loading /> : !unplacedNpcs.length ? <p className="text-sm text-ink-soft">{allNpcs.length ? 'No other NPCs match.' : 'No NPCs in this campaign yet.'}</p> : (
+              <ul className="flex max-h-64 flex-wrap gap-1.5 overflow-y-auto" aria-label="Campaign NPCs not placed">
+                {unplacedNpcs.map((n) => (
+                  <li key={n.id}><Token name={n.name} sub={n.challenge_rating ? `CR ${n.challenge_rating}` : 'NPC'} onClick={() => setPick({ kind: 'creature', id: n.id, name: n.name })} /></li>
                 ))}
-              </div>
-            )}
-          </Section>
-          <Section title="Allies">
-            <p className="mb-2 text-sm text-ink-soft">Creatures fighting alongside the party: NPCs from this campaign, or creatures from the Library.</p>
-            <NpcChecklist npcs={allNpcs.filter((n) => !other('friendly').has(n.id))} chosen={draft.friendly.ids} onToggle={(id, on) => toggle('friendly', id, on)} label="Campaign NPCs" />
-            <PlannedList side="friendly" plan={draft.friendly.plan} onCount={(k, n) => setCount('friendly', k, n)} />
-            <details className="mt-2">
-              <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold">Add creatures from the Library</summary>
-              <CompendiumCreaturePicker label="Search the Library" onAdd={(c) => addPlanned('friendly', c)} />
-            </details>
-          </Section>
-          <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="btn btn-primary" onClick={() => setParams({ step: 'enemies' })}>Next: Enemy side ▶</button>
-          </div>
-        </>
-      ) : (
-        <>
-          <Section title="Enemies">
-            <PlannedList side="enemy" plan={draft.enemy.plan} onCount={(k, n) => setCount('enemy', k, n)} />
-            {draft.enemy.ids.length > 0 && (
-              <ul className="mb-2 flex flex-wrap gap-1.5" aria-label="Campaign NPCs on the enemy side">
-                {draft.enemy.ids.map((id) => {
-                  const n = allNpcs.find((x) => x.id === id) ?? pcs.find((x) => x.id === id);
-                  return <li key={id} className="chip">{n?.name ?? `#${id}`}{preview?.creature_xp[id] != null ? ` · ${preview.creature_xp[id]?.toLocaleString()} XP` : ''}</li>;
-                })}
               </ul>
             )}
-            {!draft.enemy.plan.length && !draft.enemy.ids.length && <p className="mb-2 text-ink-soft">No enemies yet. Add creatures from the Library below.</p>}
-            <CompendiumCreaturePicker label="Search the Library" onAdd={(c) => addPlanned('enemy', c)} />
-            <details className="mt-2">
-              <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold">Campaign NPCs</summary>
-              <NpcChecklist npcs={allNpcs.filter((n) => !other('enemy').has(n.id))} chosen={draft.enemy.ids} onToggle={(id, on) => toggle('enemy', id, on)} label="NPCs from this campaign" />
-            </details>
           </Section>
-          <Section title="Difficulty">
-            {preview ? <DifficultyMeter d={preview} /> : <Loading what="Working out the difficulty" />}
+          <Section title="Creature search">
+            <CompendiumCreaturePicker label="Search the Library" onAdd={(c) => setPick({ kind: 'library', row: { key: c.key, name: c.name, count: 1, cr: c.cr, xp: c.xp } })} />
           </Section>
-          <Section title="Details">
-            <div className="grid gap-3 md:grid-cols-2">
-              <div>
-                <label className="label" htmlFor={nameId}>Name</label>
-                <input id={nameId} className="field mt-1" value={draft.name} maxLength={200} required onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-              </div>
-              <div>
-                <label className="label" htmlFor={locId}>Location (optional)</label>
-                <select id={locId} className="field mt-1" value={draft.locationId ?? ''} onChange={(e) => setDraft({ ...draft, locationId: e.target.value ? Number(e.target.value) : null })}>
-                  <option value="">No location</option>
-                  {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-                </select>
-              </div>
+        </div>
+
+        <div className="order-1 space-y-3 lg:order-2">
+          <section className="card p-3 md:p-4" aria-label="Encounter sides">
+            <div className="grid grid-cols-2">
+              {(['friendly', 'enemy'] as const).map((s) => (
+                <div key={s} className={`min-w-0 ${s === 'friendly' ? 'border-r-2 border-ink pr-2' : 'pl-2'}`}>
+                  <h2 className="border-b-2 border-ink pb-1 text-center font-display text-lg font-semibold">{SLOT_LABEL[s]}</h2>
+                  <ul className="mt-2 flex min-h-[8rem] flex-col gap-1.5" aria-label={SLOT_LABEL[s]}>
+                    {tokens(s).map((t) => <li key={t.key}>{t}</li>)}
+                    {!tokens(s).length && <li className="py-3 text-center text-sm text-ink-soft">{s === 'friendly' ? 'Add player characters and allies' : 'Add enemies from the left'}</li>}
+                  </ul>
+                </div>
+              ))}
             </div>
-          </Section>
-          <LootSection cid={cid} existing={editing ? existingLoot : null} lines={draft.loot} coins={draft.coins}
-            onLines={(loot) => setDraft({ ...draft, loot })} onCoins={(c) => setDraft({ ...draft, coins: c })}
-            open={!!draft.lootDropId}
-            dropBlock={lootDrops ? (
-              <EncounterLootDrop cid={cid} roster={roster(draft)} encounterName={draft.name.trim()} linked={editing ? linkedDrops : []}
-                chosen={draft.lootDropId ?? null} onChoose={(id) => setDraft((d) => ({ ...d, lootDropId: id }))} />
-            ) : null} />
-          <ErrorText>{save.error}</ErrorText>
-          <div className="flex flex-wrap justify-between gap-2">
-            <button type="button" className="btn" onClick={() => setParams({})}>◀ Back: Players’ side</button>
-            <button type="button" className="btn btn-primary" disabled={!draft.name.trim() || save.busy} onClick={() => void submit()}>
-              {editing ? 'Save encounter' : 'Create Encounter'}
-            </button>
+            <div className="mt-3 rounded-lg border-2 border-dashed border-rule p-2">
+              <h2 className="font-display font-semibold">Noncombatants</h2>
+              <p className="text-xs text-ink-soft">Spectating or waiting. Not in initiative and not counted for XP.</p>
+              <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Noncombatants">
+                {tokens('noncombatant').map((t) => <li key={t.key}>{t}</li>)}
+                {!tokens('noncombatant').length && <li className="text-sm text-ink-soft">Nobody</li>}
+              </ul>
+            </div>
+          </section>
+          <section className="card p-3 md:p-4" aria-label="XP counter">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-display text-lg font-semibold">XP counter</h2>
+              <span className="font-display text-2xl font-bold" aria-label="Total enemy XP">{(preview?.enemy_xp ?? 0).toLocaleString()} XP</span>
+            </div>
+            {preview ? <DifficultyMeter d={preview} /> : <Loading what="Adding up the XP" />}
+          </section>
+        </div>
+      </div>
+
+      <LootSection cid={cid} existing={editing ? existingLoot : null} lines={draft.loot} coins={draft.coins}
+        onLines={(loot) => setDraft({ ...draft, loot })} onCoins={(c) => setDraft({ ...draft, coins: c })}
+        open={!!draft.lootDropId}
+        dropBlock={lootDrops ? (
+          <EncounterLootDrop cid={cid} roster={roster(draft)} encounterName={draft.name.trim()} linked={editing ? linkedDrops : []}
+            chosen={draft.lootDropId ?? null} onChoose={(id) => setDraft((d) => ({ ...d, lootDropId: id }))} />
+        ) : null} />
+      <ErrorText>{save.error}</ErrorText>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {!draft.name.trim() && <span className="text-sm text-ink-soft">Give the encounter a name to create it.</span>}
+        <button type="button" className="btn btn-primary" disabled={!draft.name.trim() || save.busy} onClick={() => void submit()}>
+          {editing ? 'Save encounter' : 'Create Encounter'}
+        </button>
+      </div>
+
+      <BottomSheet open={!!pick} onClose={() => setPick(null)} title={pick ? (pick.kind === 'creature' ? pick.name : pick.row.name) : ''}>
+        {pick && (
+          <div className="flex flex-col gap-2" role="group" aria-label="Options">
+            <p className="text-sm text-ink-soft">{picked ? `Now: ${SLOT_LABEL[picked]}` : 'Not in the encounter yet'}</p>
+            {SLOTS.filter((s) => s !== picked).map((s) => (
+              <button key={s} type="button" className="btn justify-start" onClick={() => {
+                if (pick.kind === 'library' && !picked) addLibrary({ key: pick.row.key, name: pick.row.name, cr: pick.row.cr, xp: pick.row.xp } as CreatureRow, s);
+                else place(pick, s);
+                setPick(null);
+              }}>{picked ? 'Move to' : 'Add to'} {s === 'friendly' ? 'party side' : s === 'enemy' ? 'enemy side' : 'noncombatants'}</button>
+            ))}
+            {pickedRow && (
+              <div className="flex items-center gap-2">
+                <button type="button" className="btn" aria-label={`One fewer ${pickedRow.name}`} onClick={() => setCount(pickedRow.key, pickedRow.count - 1)}>−</button>
+                <span className="w-10 text-center font-bold" aria-label={`${pickedRow.count} ${pickedRow.name}`}>{pickedRow.count}</span>
+                <button type="button" className="btn" aria-label={`One more ${pickedRow.name}`} onClick={() => setCount(pickedRow.key, pickedRow.count + 1)}>+</button>
+                <span className="text-sm text-ink-soft">How many</span>
+              </div>
+            )}
+            {picked && <button type="button" className="btn btn-danger justify-start" onClick={() => { place(pick, null); setPick(null); }}>Remove</button>}
           </div>
-          {!draft.name.trim() && <p className="text-right text-sm text-ink-soft">Give the encounter a name to create it.</p>}
-        </>
-      )}
+        )}
+      </BottomSheet>
     </div>
   );
 }
 
-function NpcChecklist({ npcs, chosen, onToggle, label }: { npcs: Npc[]; chosen: number[]; onToggle: (id: number, on: boolean) => void; label: string }) {
-  if (!npcs.length) return <p className="text-sm text-ink-soft">No NPCs in this campaign to add.</p>;
+/** A creature on the chart or in the roster: name, with its level (player characters) or XP below in small text. */
+function Token({ name, sub, onClick }: { name: string; sub: string; onClick: () => void }) {
   return (
-    <fieldset>
-      <legend className="label">{label}</legend>
-      <div className="mt-1 flex max-h-60 flex-wrap gap-1.5 overflow-y-auto">
-        {npcs.map((n) => (
-          <label key={n.id} className="chip min-h-[44px] cursor-pointer">
-            <input type="checkbox" checked={chosen.includes(n.id)} onChange={(e) => onToggle(n.id, e.target.checked)} />
-            {n.name}{n.challenge_rating ? <span className="text-ink-soft"> · CR {n.challenge_rating}</span> : null}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function PlannedList({ side, plan, onCount }: { side: Side; plan: Planned[]; onCount: (key: string, n: number) => void }) {
-  if (!plan.length) return null;
-  return (
-    <ul className="mb-3 divide-y divide-rule rounded-lg border border-rule" aria-label={side === 'enemy' ? 'Chosen enemies' : 'Chosen allies'}>
-      {plan.map((p) => (
-        <li key={p.key} className="flex flex-wrap items-center gap-2 px-2 py-1">
-          <span className="min-w-0 flex-1">
-            <strong>{p.name}</strong>
-            <span className="block text-sm text-ink-soft">CR {p.cr}{p.xp != null ? ` · ${p.xp.toLocaleString()} XP each` : ''}</span>
-          </span>
-          <button type="button" className="btn" aria-label={`One fewer ${p.name}`} onClick={() => onCount(p.key, p.count - 1)}>−</button>
-          <span className="w-8 text-center font-bold" aria-label={`${p.count} ${p.name}`}>{p.count}</span>
-          <button type="button" className="btn" aria-label={`One more ${p.name}`} onClick={() => onCount(p.key, p.count + 1)}>+</button>
-          <button type="button" className="btn btn-ghost" aria-label={`Remove ${p.name}`} onClick={() => onCount(p.key, 0)}>✕</button>
-        </li>
-      ))}
-    </ul>
+    <button type="button" className="flex min-h-[44px] w-full min-w-0 flex-col items-start rounded-lg border border-rule bg-card px-2 py-1 text-left hover:border-accent"
+      aria-label={`${name}, ${sub}`} onClick={onClick}>
+      <span className="truncate font-semibold">{name}</span>
+      <span className="text-xs text-ink-soft">{sub}</span>
+    </button>
   );
 }
 

@@ -232,6 +232,8 @@ export interface Encounter {
   hand_ordered: boolean; initiative_mode: 'auto' | 'manual' | null; npc_mode: NpcInitiativeMode | null; npc_group_roll: number | null;
   /** Compendium creatures planned for the fight; Play turns them into campaign NPCs. */
   plan: PlannedCreature[];
+  /** Present but not fighting (spectating or waiting): not in initiative, no XP. */
+  noncombatants: { creature_id: number; name: string; kind: 'player' | 'npc'; xp: number | null; level: number | null }[];
   difficulty: EncounterDifficulty;
   updated_at: string | null; location_name: string | null;
   /** The encounter's loot container (hidden from players until handed out). */
@@ -247,10 +249,12 @@ export interface EncounterDifficulty {
   enemy_xp: number; rating: DifficultyRating; unknown_xp: number; allies: number; source: string;
 }
 export interface PlannedCreature {
-  statblock_key: string; count: number; side: Side; name: string; cr: string; type: string; xp: number | null;
+  statblock_key: string; count: number; side: EncounterSlot; name: string; cr: string; type: string; xp: number | null;
 }
 export interface EncounterSideIn { creature_ids: number[]; statblocks: { statblock_key: string; count: number }[] }
-export interface EncounterRosterIn { friendly: EncounterSideIn; enemy: EncounterSideIn }
+/** Where a creature stands in an encounter being built: a fighting side, or present but not fighting. */
+export type EncounterSlot = Side | 'noncombatant';
+export interface EncounterRosterIn { friendly: EncounterSideIn; enemy: EncounterSideIn; noncombatant?: EncounterSideIn }
 export interface DifficultyPreview extends EncounterDifficulty {
   plan: PlannedCreature[]; creature_xp: Record<string, number | null>;
 }

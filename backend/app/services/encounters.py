@@ -88,13 +88,23 @@ def _plan(side: S.EncounterSide, name: str) -> list[dict[str, Any]]:
     return [{"statblock_key": k, "count": n, "side": name} for k, n in merged.items()]
 
 
+def noncombatants(db: Session, cid: int, r: S.EncounterRoster) -> list[Creature]:
+    return _creatures(db, cid, r.noncombatant.creature_ids)
+
+
 def check_roster(db: Session, cid: int, r: S.EncounterRoster) -> tuple[list[Creature], list[Creature], list[dict]]:
+    """The fighting sides and the plan (planned noncombatants included, with side "noncombatant")."""
     friendly = _creatures(db, cid, r.friendly.creature_ids)
     enemy = _creatures(db, cid, r.enemy.creature_ids)
-    both = {c.id for c in friendly} & {c.id for c in enemy}
-    if both:
+    idle = {c.id for c in noncombatants(db, cid, r)}
+    f, en = {c.id for c in friendly}, {c.id for c in enemy}
+    if f & en or f & idle or en & idle:
         raise HTTPException(422, "A creature can only be on one side")
-    return friendly, enemy, _plan(r.friendly, "friendly") + _plan(r.enemy, "enemy")
+    return (
+        friendly,
+        enemy,
+        _plan(r.friendly, "friendly") + _plan(r.enemy, "enemy") + _plan(r.noncombatant, "noncombatant"),
+    )
 
 
 def set_roster(db: Session, e: Encounter, r: S.EncounterRoster) -> None:
@@ -113,6 +123,7 @@ def set_roster(db: Session, e: Encounter, r: S.EncounterRoster) -> None:
         else:
             e.participants.append(Participant(creature_id=crid, side=side))
     e.plan = plan
+    e.noncombatant_ids = [c.id for c in noncombatants(db, e.campaign_id, r)]
     e.updated_at = now()
 
 
@@ -137,7 +148,7 @@ def play(db: Session, e: Encounter) -> None:
                 name=name,
                 alignment=sb.get("alignment") or "",
                 role=sb["name"],
-                disposition="friendly" if side == "friendly" else "hostile",
+                disposition={"friendly": "friendly", "enemy": "hostile"}.get(side, "neutral"),
                 location_id=e.location_id,
                 tags=["encounter"],
                 **npcgen.statblock_fields(key),
@@ -145,7 +156,27 @@ def play(db: Session, e: Encounter) -> None:
             db.add(n)
             db.flush()
             money.inventory_container(db, n)
-            e.participants.append(Participant(creature_id=n.id, side=side))
+            if side == "noncombatant":
+                e.noncombatant_ids = [*(e.noncombatant_ids or []), n.id]
+            else:
+                e.participants.append(Participant(creature_id=n.id, side=side))
             n_done += 1
     e.plan = []
     e.updated_at = now()
+
+
+def noncombatant_rows(db: Session, e: Encounter) -> list[dict[str, Any]]:
+    out = []
+    for i in e.noncombatant_ids or []:
+        c = db.get(Creature, i)
+        if c is not None:
+            out.append(
+                {
+                    "creature_id": c.id,
+                    "name": c.name,
+                    "kind": c.kind,
+                    "xp": creature_xp(c),
+                    "level": c.level if isinstance(c, Player) else None,
+                }
+            )
+    return out

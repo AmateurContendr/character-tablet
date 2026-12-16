@@ -122,3 +122,33 @@ def test_optional_loot(db):
         assert r.status_code == 422
     finally:
         dm.__exit__(None, None, None)
+
+
+def test_noncombatants_are_not_counted_or_in_initiative(db):
+    dm, cid, wren, ash, guide, loc = _setup()
+    try:
+        roster = {
+            "friendly": {"creature_ids": [wren, ash]},
+            "enemy": {"statblocks": [{"statblock_key": "srd-2024_goblin-warrior", "count": 2}]},
+            "noncombatant": {
+                "creature_ids": [guide],
+                "statblocks": [{"statblock_key": "srd-2024_bugbear-warrior", "count": 1}],
+            },
+        }
+        preview = dm.post(f"/api/campaigns/{cid}/encounter-difficulty", json=roster).json()
+        assert preview["enemy_xp"] == 100 and preview["allies"] == 0
+        assert str(guide) in preview["creature_xp"]
+        enc = dm.post(f"/api/campaigns/{cid}/encounters", json={"name": "Watched duel", "roster": roster}).json()
+        assert [n["creature_id"] for n in enc["noncombatants"]] == [guide]
+        assert {p["creature_id"] for p in enc["participants"]} == {wren, ash}
+        assert enc["difficulty"]["enemy_xp"] == 100
+        # On a second side too is refused.
+        bad = {**roster, "enemy": {"creature_ids": [guide]}}
+        assert dm.post(f"/api/campaigns/{cid}/encounter-difficulty", json=bad).status_code == 422
+        played = dm.post(f"/api/encounters/{enc['id']}/play").json()
+        names = sorted(n["name"] for n in played["noncombatants"])
+        assert names == ["Bugbear Warrior", "Marsh Guide"]
+        assert "Bugbear Warrior" not in {p["creature"]["name"] for p in played["participants"]}
+        assert played["difficulty"]["enemy_xp"] == 100
+    finally:
+        dm.__exit__(None, None, None)

@@ -312,6 +312,8 @@ class EncounterSide(Model):
 class EncounterRoster(Model):
     friendly: EncounterSide = EncounterSide()
     enemy: EncounterSide = EncounterSide()
+    # Present but not fighting (spectating or waiting): not in initiative, not counted for XP.
+    noncombatant: EncounterSide = EncounterSide()
 
 
 class LootItemIn(Model):

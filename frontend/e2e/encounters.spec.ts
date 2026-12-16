@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openSideMenu, signIn } from './helpers';
 
-// Create Encounter (two pages), the SRD 5.2.1 difficulty, the encounter list (filter, sort, preview, options), Play.
+// Create Encounter (T chart of sides, noncombatants, XP counter), the SRD 5.2.1 difficulty, the encounter list (filter, sort, preview, options), Play.
 test('Create Encounter: players’ side, enemies from the Library, difficulty, location; then list, edit, play, delete', async ({ page }, info) => {
   const name = `Goblin raid ${info.project.name}`;
   await signIn(page);
@@ -10,27 +10,39 @@ test('Create Encounter: players’ side, enemies from the Library, difficulty, l
   await page.getByRole('link', { name: '+ Create Encounter' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Create Encounter' })).toBeVisible();
 
-  // Page 1: the whole party starts on the players' side.
-  await expect(page.getByRole('heading', { name: 'Player characters' })).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: /Hollis Underbough/ })).toBeChecked();
-  await page.getByRole('button', { name: /Next: Enemy side/ }).click();
+  // The whole party starts on the party side of the T chart, each with their level under the name.
+  const party = page.getByRole('list', { name: 'Party side' });
+  await expect(party.getByRole('button', { name: /^Hollis Underbough, Level \d+$/ })).toBeVisible();
 
-  // Page 2: search the Library and filter by type and CR.
+  // Creature search on the left: search, filter by type and CR, then put it on the enemy side.
   await page.getByLabel('Search the Library').fill('goblin');
   await page.getByLabel('Creature type').selectOption('Fey');
   await page.getByLabel('CR', { exact: true }).selectOption('1/4');
   const lib = page.getByRole('list', { name: 'Library creatures' });
   await expect(lib.getByRole('listitem')).toHaveCount(1);
   await lib.getByRole('button', { name: 'Add Goblin Warrior' }).click();
-  await page.getByRole('button', { name: 'One more Goblin Warrior' }).click();
-  await expect(page.getByLabel('2 Goblin Warrior')).toBeVisible();
+  let opts = page.getByRole('dialog', { name: 'Goblin Warrior' });
+  await opts.getByRole('button', { name: 'Add to enemy side' }).click();
+  const enemies = page.getByRole('list', { name: 'Enemy side' });
+  await enemies.getByRole('button', { name: 'Goblin Warrior, 50 XP' }).click();
+  opts = page.getByRole('dialog', { name: 'Goblin Warrior' });
+  await opts.getByRole('button', { name: 'One more Goblin Warrior' }).click();
+  await expect(opts.getByLabel('2 Goblin Warrior')).toBeVisible();
+  await opts.getByRole('button', { name: 'Close' }).click();
+  await expect(enemies.getByRole('button', { name: 'Goblin Warrior ×2, 50 XP each' })).toBeVisible();
+  await expect(page.getByLabel('Total enemy XP')).toHaveText('100 XP');
   const diff = page.getByLabel('Encounter difficulty');
-  await expect(diff).toContainText('100 XP of enemies');
   await expect(diff).toContainText(/Low|Moderate|High/);
   await expect(diff).toContainText('SRD 5.2.1');
 
+  // Click a creature for its options: Hollis waits it out as a noncombatant (no XP, not in the budget).
+  await party.getByRole('button', { name: /^Hollis Underbough/ }).click();
+  await page.getByRole('dialog', { name: 'Hollis Underbough' }).getByRole('button', { name: 'Move to noncombatants' }).click();
+  await expect(page.getByRole('list', { name: 'Noncombatants' })).toContainText('Hollis Underbough');
+  await expect(page.getByLabel('Total enemy XP')).toHaveText('100 XP');
+
   await expect(page.getByRole('button', { name: 'Create Encounter' })).toBeDisabled();
-  await page.getByLabel('Name').fill(name);
+  await page.getByLabel('Encounter name').fill(name);
   await page.getByLabel('Location (optional)').selectOption({ label: 'Fernbridge' });
   // Optional loot: a Library item, one of the DM's own, and coins.
   await page.getByText('Loot (optional)').click();
@@ -56,6 +68,7 @@ test('Create Encounter: players’ side, enemies from the Library, difficulty, l
   await list.getByRole('button', { name: `Preview ${name}` }).click();
   const sheet = page.getByRole('dialog', { name });
   await expect(sheet.getByRole('list', { name: 'Enemy side' })).toContainText('2 × Goblin Warrior');
+  await expect(sheet.getByRole('list', { name: 'Noncombatants' })).toContainText('Hollis Underbough');
   await expect(sheet.getByText('Owl-crest key')).toBeVisible();
   await expect(sheet.getByLabel('Give the loot coins to')).toBeVisible();
   await sheet.getByRole('button', { name: 'Close' }).click();
@@ -64,9 +77,10 @@ test('Create Encounter: players’ side, enemies from the Library, difficulty, l
   await list.getByRole('button', { name: `Options for ${name}` }).click();
   await page.getByRole('menuitem', { name: 'Edit' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Edit encounter' })).toBeVisible();
-  await page.getByRole('button', { name: /Next: Enemy side/ }).click();
-  await page.getByRole('button', { name: 'One more Goblin Warrior' }).click();
-  await expect(page.getByLabel('Encounter difficulty')).toContainText('150 XP of enemies');
+  await page.getByRole('list', { name: 'Enemy side' }).getByRole('button', { name: /^Goblin Warrior ×2/ }).click();
+  await page.getByRole('dialog', { name: 'Goblin Warrior' }).getByRole('button', { name: 'One more Goblin Warrior' }).click();
+  await page.getByRole('dialog', { name: 'Goblin Warrior' }).getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByLabel('Total enemy XP')).toHaveText('150 XP');
   await page.getByRole('button', { name: 'Save encounter' }).click();
   await expect(list.getByRole('button', { name: `Preview ${name}` })).toBeVisible();
 

@@ -20,12 +20,15 @@ test('Loot Drops: generate from an encounter, edit, save, see it in the Vault', 
   await expect(page.getByText('For the DM only')).toBeVisible();
 
   await page.goto('/#/c/1/dm/combat/new');
-  await page.getByRole('button', { name: /Next: Enemy side/ }).click();
   await page.getByLabel('Search the Library').fill('bandit');
   await page.getByRole('list', { name: 'Library creatures' }).getByRole('button', { name: 'Add Bandit', exact: true }).click();
-  await page.getByRole('button', { name: 'One more Bandit' }).click();
-  await page.getByRole('button', { name: 'One more Bandit' }).click();
-  await page.getByLabel('Name', { exact: true }).fill(name);
+  const opts = page.getByRole('dialog', { name: 'Bandit' });
+  await opts.getByRole('button', { name: 'Add to enemy side' }).click();
+  await page.getByRole('list', { name: 'Enemy side' }).getByRole('button', { name: /^Bandit,/ }).click();
+  await opts.getByRole('button', { name: 'One more Bandit' }).click();
+  await opts.getByRole('button', { name: 'One more Bandit' }).click();
+  await opts.getByRole('button', { name: 'Close' }).click();
+  await page.getByLabel('Encounter name').fill(name);
   await page.getByText('Loot (optional)').click();
 
   const box = page.getByRole('region', { name: 'Loot Drop' });

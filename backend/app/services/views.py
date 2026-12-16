@@ -306,6 +306,7 @@ def encounter_dm(db: Session, e: Encounter) -> dict[str, Any]:
     from app.services import encounters
 
     d["plan"] = [encounters.plan_row(x) for x in e.plan or []]
+    d["noncombatants"] = encounters.noncombatant_rows(db, e)
     d["difficulty"] = encounters.of_encounter(e)
     d["updated_at"] = d.get("updated_at") or d.get("created_at")
     d["location_name"] = e.location.name if getattr(e, "location", None) else None
