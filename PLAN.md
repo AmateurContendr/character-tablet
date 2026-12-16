@@ -128,6 +128,11 @@
   creature portraits (copied to NPCs made from them), maps, trackers, factions and commission menus, which each
   campaign adds from its own pages ("From a content pack").
 
+- [x] Account Home and content packs as frameworks (owner, 2026-12-16): Home outside a campaign (Create campaign,
+  Upload content pack, Characters, Library, Sign out, campaigns); packs installed per account and picked per campaign
+  at creation (Campaign settings changes it), seen by everyone in that campaign; account characters copied into
+  compatible campaigns with Save back.
+
 ## Next (suggested)
 
 1. Live updates (server-sent events) instead of polling in combat.

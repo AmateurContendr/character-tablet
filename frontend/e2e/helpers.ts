@@ -17,7 +17,7 @@ export async function signIn(page: Page, email = DM_EMAIL, username?: string) {
   expect(link).toContain('#/auth/verify?token=');
   await page.goto(link);
   // A first sign-in finishes creating the account by choosing a user name.
-  const home = page.getByRole('heading', { name: 'Campaign Library' });
+  const home = page.getByRole('heading', { level: 1, name: 'Home', exact: true });
   const pick = page.getByRole('heading', { name: 'Choose your user name' });
   await expect(home.or(pick)).toBeVisible();
   if (await pick.isVisible()) {
@@ -40,7 +40,7 @@ export async function apiCall<T>(page: Page, method: string, path: string, body?
   }, { method, path, body }) as Promise<T>;
 }
 
-/** A DM scries a player from the Campaign Library: "Scrying…", pick the player, Scry. */
+/** A DM scries a player from Home: "Scrying…", pick the player, Scry. */
 export async function previewPlayer(page: Page, name: string, campaign = 'The Gullwater Reach') {
   await page.goto('/#/');
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: campaign }) });

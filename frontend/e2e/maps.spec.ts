@@ -127,7 +127,7 @@ test('Import & export: the copyright note, a .tabletbackup, a .tablet and a .tab
   await importFile(page, 'lantern.tabletpack', tabletpack({ name: 'E2E Lantern Pack', items: [{ name: 'E2E Tide Lantern', picture: 'pictures/lantern.png' }] }, {
     'pictures/lantern.png': png(40, 40),
   }));
-  await expect(page.getByRole('status').filter({ hasText: 'Added the content pack' })).toContainText('E2E Lantern Pack: 1 items');
+  await expect(page.getByRole('status').filter({ hasText: 'Added the content pack' })).toContainText('E2E Lantern Pack to your account: 1 items');
   await expect(page.getByText('Maps and pictures may contain copyrighted artwork. Keep exports and content packs for personal use.')).toBeVisible();
   let download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export my data' }).click();

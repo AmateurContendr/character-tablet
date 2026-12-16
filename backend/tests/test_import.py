@@ -133,10 +133,44 @@ def test_pack_upload_replace_and_delete(client, seeded, pack_dir):  # noqa: F811
     assert not list(pack_dir.glob("*.json")) and client.get("/api/compendium/packs").json()["packs"] == []
 
 
-def test_only_dms_manage_packs(pack_dir):  # noqa: F811
-    c = new_client()
-    sign_in(c, "nodm@example.com")
-    assert c.post("/api/compendium/packs", json=PACK).status_code == 403
+def test_packs_belong_to_accounts_and_campaigns(pack_dir):  # noqa: F811
+    """Anyone installs packs on their own account; a campaign picks from its DM's packs at creation, and everyone
+    in that campaign sees the pack's Library entries without installing it."""
+    owner, other, player = new_client(), new_client(), new_client()
+    sign_in(owner, "owner@example.com")
+    sign_in(other, "other@example.com")
+    sign_in(player, "player@example.com")
+    assert owner.post("/api/compendium/packs", json=PACK).status_code == 201
+    key = owner.get("/api/compendium/packs").json()["packs"][0]["key"]
+    item = owner.get("/api/compendium/items", params={"q": "Tin Whistle"}).json()
+    assert item and owner.get("/api/compendium/packs").json()["packs"][0]["installed"] is True
+    # Someone else doesn't see it, can't export or remove it, and can't make a campaign run on it.
+    assert other.get("/api/compendium/packs").json()["packs"] == []
+    assert other.get("/api/compendium/items", params={"q": "Tin Whistle"}).json() == []
+    assert other.get(f"/api/compendium/items/{item[0]['key']}").status_code == 404
+    assert other.delete(f"/api/compendium/packs/{key}").status_code == 403
+    assert other.post("/api/campaigns", json={"name": "X", "packs": [key]}).status_code == 422
+    # A different pack under the same name is refused; the same pack is just installed for them too.
+    clash = {**PACK, "items": [{"name": "Other", "type": "Wondrous Item", "rarity": "Common"}]}
+    assert other.post("/api/compendium/packs", json=clash).status_code == 409
+    # The owner's campaign runs on it: its player sees the entries.
+    c = owner.post("/api/campaigns", json={"name": "Framework", "packs": [key]}).json()
+    assert [p["key"] for p in owner.get(f"/api/campaigns/{c['id']}/packs").json()["packs"] if p["used"]] == [key]
+    pc = owner.post(f"/api/campaigns/{c['id']}/players", json={"name": "Pip"}).json()
+    from app.db import SessionLocal
+    from app.models import Membership, User
+
+    with SessionLocal() as db:
+        uid = db.query(User).filter_by(email="player@example.com").one().id
+        db.add(Membership(campaign_id=c["id"], user_id=uid, role="player", player_id=pc["id"]))
+        db.commit()
+    assert player.get("/api/compendium/items", params={"q": "Tin Whistle"}).json()
+    # Switching the pack off hides it again; removing it from the owner's account keeps nothing behind.
+    assert owner.put(f"/api/campaigns/{c['id']}/packs", json={"packs": []}).status_code == 200
+    assert player.get("/api/compendium/items", params={"q": "Tin Whistle"}).json() == []
+    assert owner.delete(f"/api/compendium/packs/{key}").status_code == 204
+    assert not list(pack_dir.glob("*.json"))
+    assert other.post("/api/compendium/packs", json=clash).status_code == 201
 
 
 def test_pack_delete_rejects_paths(pack_dir):  # noqa: F811

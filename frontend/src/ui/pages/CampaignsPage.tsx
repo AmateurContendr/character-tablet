@@ -1,17 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@/api/client';
-import type { Campaign, Player } from '@/api/types';
+import { useMutation, useQuery } from '@/api/client';
+import type { Campaign, PacksStatus, Player } from '@/api/types';
 import { APP_NAME } from '@/config';
 import { PageHeader } from '@/ui/components/PageHeader';
-import { Loading } from '@/ui/components/common';
+import { Icon, type IconName } from '@/ui/components/Icon';
+import { ErrorText, FileButton, Loading } from '@/ui/components/common';
+import { FILE_TYPES, importFile } from '@/ui/components/tabletFiles';
+import { leaveCampaign } from '@/ui/layout/CampaignMenu';
 import { useAuth } from '@/ui/auth';
 
 function CampaignCard({ c }: { c: Campaign }) {
   const isDm = c.role === 'dm';
   return (
     <li className="card p-4">
-      <h2 className="font-display text-xl font-semibold">{c.name}</h2>
+      <h3 className="font-display text-xl font-semibold">{c.name}</h3>
       <p className="text-sm text-ink-soft">{isDm ? 'You are a DM' : 'You are a player'}</p>
       {c.description && <p className="mt-1 text-ink-soft">{c.description}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -47,32 +50,81 @@ function PlayerViewPicker({ cid }: { cid: number }) {
   );
 }
 
+/** One big, tappable action on the Home page. */
+function Tile({ icon, title, text, to, onClick, children }: {
+  icon: IconName; title: string; text: string; to?: string; onClick?: () => void; children?: ReactNode;
+}) {
+  const body = (
+    <>
+      <span className="flex items-center gap-2 font-display text-lg font-semibold"><Icon name={icon} />{title}</span>
+      <span className="text-sm text-ink-soft">{text}</span>
+    </>
+  );
+  const cls = 'card flex min-h-[88px] flex-col items-start gap-1 p-4 text-left hover:border-accent focus-visible:outline-2';
+  if (to) return <li><Link to={to} className={cls}>{body}</Link></li>;
+  if (onClick) return <li><button type="button" onClick={onClick} className={`${cls} w-full`}>{body}</button></li>;
+  return <li className={cls}>{body}{children}</li>;
+}
+
+/**
+ * Home: the page you land on when you aren't in a campaign. Your campaigns, Create campaign, Upload content pack,
+ * Characters, Library and Sign out. Opening it leaves the campaign you were last in.
+ */
 export default function CampaignsPage() {
   const { data, error, loading } = useQuery<Campaign[]>('/api/campaigns');
-  const { me, signOut } = useAuth();
+  const packs = useQuery<PacksStatus>('/api/compendium/packs');
+  const { me, signOut, refresh } = useAuth();
+  const up = useMutation();
+  const [added, setAdded] = useState('');
+  useEffect(() => { leaveCampaign(); }, []);
+  const rows = [...(data ?? [])].sort((a, b) => (b.last_updated ?? '').localeCompare(a.last_updated ?? ''));
+  const packCount = packs.data?.packs.length ?? 0;
+
+  const upload = (f: File) => void up.run(() => importFile(f)).then((r) => {
+    if (!r) return;
+    if (r.kind !== 'pack') { setAdded('That file was a campaign or a backup, so it was imported as one. Find it under Your campaigns.'); void refresh(); }
+    else setAdded(`Added the content pack “${r.pack?.name ?? f.name}”. Pick it when you create a campaign.`);
+  });
+
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Campaign Library"
-        subtitle={`${APP_NAME}: campaign manager for the DM and players. Works with the 2024 SRD rules.`}
-        pinActions
-        actions={<Link className="btn btn-primary max-w-[9.5rem] text-center leading-tight md:max-w-none" to="/campaigns/new">Create New Campaign</Link>}
+        title="Home"
+        subtitle={`${me?.display_name || me?.username ? `Welcome, ${me.display_name || me.username}. ` : ''}${APP_NAME}: campaign manager for the DM and players. Works with the 2024 SRD rules.`}
       />
-      {me && (
-        <div className="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm md:hidden">
-          <span className="min-w-0 truncate">Signed in as <strong>{me.username ?? me.email}</strong></span>
-          <span className="flex gap-2"><Link className="btn" to="/account">Account</Link><button className="btn" onClick={() => void signOut()}>Sign out</button></span>
+
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="What would you like to do?">
+        <Tile icon="plus" title="Create campaign" text="Start a new campaign or import a .tablet file. You become its DM." to="/campaigns/new" />
+        <Tile icon="upload" title="Upload content pack" text={`Add a ${FILE_TYPES.pack} file to your account. ${packCount ? `${packCount} installed.` : 'None installed yet.'}`}>
+          <span className="mt-2 flex flex-wrap gap-2">
+            <FileButton label="Upload content pack" accept=".tabletpack,.json,.zip" className="btn btn-primary" disabled={up.busy} onFile={upload}>
+              {up.busy ? 'Uploading…' : 'Choose a file'}
+            </FileButton>
+            {packCount > 0 && <Link className="btn" to="/account">Manage packs</Link>}
+          </span>
+        </Tile>
+        <Tile icon="users" title="Characters" text="Create or manage your characters, and bring them into compatible campaigns." to="/characters" />
+        <Tile icon="search" title="Library" text="Spells, creatures, weapons, items, food and your homebrew." to="/compendium/creatures" />
+        <Tile icon="back" title="Sign out" text={me ? `Signed in as ${me.username ?? me.email}.` : ''} onClick={() => void signOut()} />
+      </ul>
+      {added && <p role="status" className="text-sm font-semibold">{added}</p>}
+      <ErrorText>{up.error}</ErrorText>
+
+      <section aria-labelledby="campaigns-h" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="campaigns-h" className="font-display text-xl font-semibold">Your campaigns{data ? ` (${data.length})` : ''}</h2>
+          {rows.length > 0 && <Link className="btn" to="/campaigns/all">View all as a table</Link>}
         </div>
-      )}
-      {loading && <Loading what="Loading campaigns" />}
-      {error && (
-        <div className="card p-4" role="alert">
-          <p className="font-semibold text-bad">Can’t reach the back end ({error}).</p>
-          <p className="mt-1 text-sm">Start it with <code>uv run uvicorn app.main:app</code> in <code>backend/</code> (see README).</p>
-        </div>
-      )}
-      <ul className="grid gap-3 md:grid-cols-2">{data?.map((c) => <CampaignCard key={c.id} c={c} />)}</ul>
-      {data && !data.length && <p className="text-ink-soft">No campaigns yet. Use <strong>Create New Campaign</strong> to start or import one. If a DM invited you, ask them to check they used this email address.</p>}
+        {loading && <Loading what="Loading campaigns" />}
+        {error && (
+          <div className="card p-4" role="alert">
+            <p className="font-semibold text-bad">Can’t reach the back end ({error}).</p>
+            <p className="mt-1 text-sm">Start it with <code>uv run uvicorn app.main:app</code> in <code>backend/</code> (see README).</p>
+          </div>
+        )}
+        <ul className="grid gap-3 md:grid-cols-2">{rows.map((c) => <CampaignCard key={c.id} c={c} />)}</ul>
+        {data && !data.length && <p className="text-ink-soft">No campaigns yet. Use <strong>Create campaign</strong> to start or import one. If a DM invited you, ask them to check they used this email address.</p>}
+      </section>
       <p className="text-sm text-ink-soft">Locked out of a campaign you ran? <Link className="underline" to="/account">Use its DM recovery key</Link> in Account settings.</p>
     </div>
   );

@@ -516,7 +516,7 @@
   `GET /campaigns/{cid}/export` stays JSON (the documented import format).
 - Map packs, tracker packs, commission menus and factions files now arrive inside a `.tabletpack` (older single
   files are wrapped into a small pack on import). A campaign then adds them from its own page, by pack and index.
-  Packs stay server-wide (any DM may add them), as before.
+  Packs stay server-wide (any DM may add them), as before. (Superseded 2026-12-16: packs belong to accounts, below.)
 - Pictures belong in the pack (the owner's choice): item `picture` and creature `portrait`. A pack's files live in
   `<pack>.files/` next to its JSON; each map or tracker folder is kept as one ZIP so the existing readers check it
   again when it is used. An NPC made from a pack creature gets a copy of the portrait with the campaign (so it
@@ -539,3 +539,25 @@
   (srd / app / custom) and every list takes `origin=`; the Source filter offers SRD 5.2.1, App-made, User-created
   (all) and each pack or homebrew source. The entry's details still say Source: App-made. User-created keeps its badge.
 - Spells: concentration is a circled C after the name (owner's request), not a column.
+
+## Account Home, content packs per account and campaign, account characters (2026-12-16)
+
+- Outside a campaign, `/` is **Home** (owner's spec): Create campaign, Upload content pack, Characters, Library,
+  Sign out, then your campaigns. Opening Home leaves the campaign you were last in (menus stop showing it, except
+  while scrying). The side menu starts with Home everywhere.
+- Content packs are **installed on an account** like a framework (owner's choice), and a campaign picks which of
+  its DM's installed packs it runs on **when it is created** (all ticked by default; Campaign settings › Content
+  packs changes it). Everyone in a campaign sees the Library entries of the packs it runs on, without installing
+  them (owner's choice). Tables `pack_installs` and `campaign_packs`; files stay once on the server.
+- Anyone may upload a pack to their own account (no longer DMs only), since it is visible only to them and their
+  campaigns. Pack names are the keys, so a different pack with a name another account already has is refused (409:
+  rename it in pack.json); the identical pack is simply installed for the second account too. Removing a pack
+  from your account deletes its file only once no account has it and no campaign uses it.
+- Packs with no owner (from before this change, or copied into the folder by hand) are installed for every account
+  and used by every campaign, at startup and on `POST /compendium/packs/reload`, so nothing disappears.
+- **Account characters** (Home › Characters, table `account_characters`): the sheet in the PlayerIn shape without
+  campaign state. Bringing one into a campaign makes a **copy** (owner's choice); the copy's owner can **Save back**
+  its sheet to the account character. A player's copy becomes their character there (replacing one asks first and
+  leaves the old one in the party); a DM's copy joins the party. A campaign is **compatible** when it runs on every
+  pack the character is built with (ticked on the character, plus any pack whose entries the sheet refers to).
+  Items and coins stay with each campaign copy. Export my data includes `account-characters.json`.

@@ -1,16 +1,21 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, post, useMutation } from '@/api/client';
-import type { Campaign } from '@/api/types';
+import { api, post, useMutation, useQuery } from '@/api/client';
+import type { Campaign, PacksStatus } from '@/api/types';
+import { PackChecklist } from '@/ui/components/PackChecklist';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { ErrorText, FileButton } from '@/ui/components/common';
 import { FILE_TYPES } from '@/ui/components/tabletFiles';
 import { useAuth } from '@/ui/auth';
 
 /** Create New Campaign: start an empty campaign or import a campaign file (.tablet).
- *  Reached from the "Create New Campaign" button at the top right of the Campaign Library. */
+ *  Reached from the "Create New Campaign" button at the top right of Home. */
 export default function NewCampaignPage() {
   const [name, setName] = useState('');
+  const mine = useQuery<PacksStatus>('/api/compendium/packs').data?.packs.filter((p) => p.installed);
+  const [packs, setPacks] = useState<string[] | null>(null);
+  // Every installed pack is ticked until you change it.
+  const chosen = packs ?? mine?.map((p) => p.key) ?? [];
   const m = useMutation();
   const nav = useNavigate();
   const { refresh } = useAuth();
@@ -18,20 +23,21 @@ export default function NewCampaignPage() {
     <div className="space-y-4">
       <PageHeader
         title="Create New Campaign"
-        subtitle="Start an empty campaign, or bring one in from a file. You become its DM."
-        actions={<Link className="btn" to="/">Back to Campaign Library</Link>}
+        subtitle="Start an empty campaign on the content packs you pick, or bring one in from a file. You become its DM."
+        actions={<Link className="btn" to="/">Back to Home</Link>}
       />
       <section className="card space-y-3 p-4" aria-labelledby="new-h">
         <h2 id="new-h" className="font-display text-lg font-semibold">Start an empty campaign</h2>
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
           e.preventDefault();
-          void m.run(() => post<Campaign>('/api/campaigns', { name })).then(async (c) => { if (c) { await refresh(); nav(`/c/${c.id}/dm`); } });
+          void m.run(() => post<Campaign>('/api/campaigns', { name, packs: chosen })).then(async (c) => { if (c) { await refresh(); nav(`/c/${c.id}/dm`); } });
         }}>
           <div className="min-w-[12rem] flex-1">
             <label className="label" htmlFor="new-campaign">Start an empty campaign named</label>
             <input id="new-campaign" className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <button className="btn btn-primary" disabled={!name.trim() || m.busy}>Create campaign</button>
+          {mine && <div className="w-full"><PackChecklist packs={mine} value={chosen} onChange={setPacks} disabled={m.busy} /></div>}
         </form>
         <div className="border-t border-rule pt-3">
           <p className="mb-2 text-sm">

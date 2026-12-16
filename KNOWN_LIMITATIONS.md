@@ -120,3 +120,9 @@
   the ledger, encounters or people's access. Content packs are shared by everyone on the server; there are no
   per-user packs. NPC pictures come only from content-pack creatures (there is no NPC picture upload). Item pictures
   are shown in the Library, not on items in a character's inventory.
+
+- Account characters (Home › Characters) carry the sheet only: items and coins stay with each campaign copy, and
+  Save back doesn't bring them. Accepting a campaign invite doesn't yet offer to bring an account character; join,
+  then use Characters › Play this character. A campaign imported from a `.tablet` starts on no content packs; tick
+  them in Campaign settings. Generators (Loot Drops, shop stock, encounter search) still read every pack on the
+  server, not only the campaign's.

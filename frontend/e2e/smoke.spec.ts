@@ -31,11 +31,11 @@ test('campaign list shows the sample campaign; SRD attribution and source link a
   expect(errors).toEqual([]);
 });
 
-test('Create New Campaign: the button on the Campaign Library opens its own page, which starts an empty campaign', async ({ page }) => {
+test('Create New Campaign: the Create campaign tile on Home opens its own page, which starts an empty campaign', async ({ page }) => {
   await signIn(page);
-  // The form lives on its own page now, not on the Campaign Library.
+  // The form lives on its own page now, not on Home.
   await expect(page.getByLabel('Start an empty campaign named')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Create New Campaign' }).click();
+  await page.getByRole('link', { name: /^Create campaign/ }).click();
   await expect(page).toHaveURL(/#\/campaigns\/new$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Create New Campaign' })).toBeVisible();
   await expect(page.getByLabel('Import a campaign')).toBeAttached();
@@ -86,10 +86,10 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await page.getByLabel('Keeps').selectOption('');
   // The side menu (desktop): the campaign (to its Campaign page), Combat, Scrying, Add-ons, then Account settings,
   // About & Legal at the bottom; the DM's Add-ons page sits just above the Account settings divider. No "Campaign"
-  // heading and no Campaign Library link. It collapses.
+  // heading and Home first. It collapses.
   const side = page.getByRole('complementary', { name: 'Account' });
   if (await side.isVisible()) {
-    await expect(side.getByRole('link')).toHaveText([/The Gullwater Reach/, /^Combat/, /^Vault/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/]);
+    await expect(side.getByRole('link')).toHaveText([/^Home/, /The Gullwater Reach/, /^Combat/, /^Vault/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/]);
     await expect(side.getByRole('heading', { name: 'Campaign', exact: true })).toHaveCount(0);
     await expect(side.getByText('Signed in as')).toHaveCount(0);
     await side.getByRole('button', { name: 'Collapse the side menu' }).click();
@@ -144,7 +144,7 @@ test('DM view: add a premade character, then export the campaign and import the 
   expect(buffer.subarray(0, 2).toString()).toBe('PK'); // a ZIP: campaign.json, tablet.json and the maps
 
   await page.goto('/#/');
-  await page.getByRole('link', { name: 'Create New Campaign' }).click();
+  await page.getByRole('link', { name: /^Create campaign/ }).click();
   await page.getByLabel('Import a campaign').setInputFiles({ name: 'copy.tablet', mimeType: 'application/octet-stream', buffer });
   await expect(page).toHaveURL(/#\/c\/\d+\/dm$/);
   const cid = Number(/#\/c\/(\d+)\/dm/.exec(page.url())![1]);

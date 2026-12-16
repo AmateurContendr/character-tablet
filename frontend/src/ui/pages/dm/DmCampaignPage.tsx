@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DmLoreSection } from '@/ui/components/Lore';
-import { api, del, patch, post, useMutation, useQuery } from '@/api/client';
-import type { Campaign, Currency, Location, MapT, Member, Npc, Player, PlayerSheet, SharedItem, Transaction } from '@/api/types';
+import { api, del, patch, post, put, useMutation, useQuery } from '@/api/client';
+import type { Campaign, CampaignPack, Currency, Location, MapT, Member, Npc, Player, PlayerSheet, SharedItem, Transaction } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { BottomSheet } from '@/ui/components/BottomSheet';
 import { ContainerView, ErrorText, FileButton, HpBar, KeyStats, Loading, Section, TextArea, TransactionList, formatCoins } from '@/ui/components/common';
@@ -16,6 +16,7 @@ import { CampaignInvites } from '@/ui/components/CampaignInvites';
 import { SplitForm, TransferForm } from '@/ui/components/money';
 import { NpcGenerator } from '@/ui/components/NpcGenerator';
 import { download, FILE_TYPES } from '@/ui/components/tabletFiles';
+import { PackChecklist } from '@/ui/components/PackChecklist';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 
@@ -533,10 +534,30 @@ function SettingsSection({ campaign }: { campaign: Campaign }) {
         <ErrorText>{error}</ErrorText>
       </Section>
       <AccessTab cid={campaign.id} />
+      <CampaignPacksSection cid={campaign.id} />
       <CurrencyTab cid={campaign.id} />
       <ExportSection campaign={campaign} />
       <RecoveryKeySection cid={campaign.id} />
     </div>
+  );
+}
+
+/** Content packs the campaign runs on (picked at Create campaign): the DM's installed packs, plus any it already uses. */
+function CampaignPacksSection({ cid }: { cid: number }) {
+  const q = useQuery<{ packs: CampaignPack[] }>(`/api/campaigns/${cid}/packs`);
+  const m = useMutation();
+  const rows = q.data?.packs ?? [];
+  const used = rows.filter((p) => p.used).map((p) => p.key);
+  return (
+    <Section title="Content packs">
+      {!q.data ? <Loading /> : (
+        <PackChecklist
+          packs={rows.map((p) => ({ ...p, note: p.installed ? undefined : 'Not on your account (another DM added it). Untick to stop using it.' }))}
+          value={used} disabled={m.busy}
+          onChange={(keys) => void m.run(() => put(`/api/campaigns/${cid}/packs`, { packs: keys }))} />
+      )}
+      <ErrorText>{m.error}</ErrorText>
+    </Section>
   );
 }
 

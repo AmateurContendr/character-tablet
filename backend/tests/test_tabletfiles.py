@@ -188,10 +188,10 @@ def test_bad_tabletpacks_are_refused_whole(client, pack_dir):
     assert list(pack_dir.iterdir()) == []
 
 
-def test_only_a_dm_adds_packs_and_old_files_still_work(client, pack_dir):
+def test_anyone_adds_packs_to_their_account_and_old_files_still_work(client, pack_dir):
     with new_client() as nobody:
-        sign_in(nobody, "nobody@example.com")
-        assert import_file(nobody, tabletpack()).status_code == 403
+        sign_in(nobody, "nobody@example.com")  # not a DM anywhere: packs belong to accounts now
+        assert import_file(nobody, tabletpack()).status_code == 201
     client.post("/api/campaigns", json={"name": "Any"})
     # An older single map pack becomes a pack with that one map.
     r = import_file(client, pack(), "vale.mappack.zip")

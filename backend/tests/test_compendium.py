@@ -55,7 +55,7 @@ def test_weapon_search_and_detail(client):
 
 def test_content_pack_entries_are_merged_and_labelled(client, pack_dir):
     shutil.copy(EXAMPLE, pack_dir / "example.json")
-    catalog.reload_packs()
+    client.post("/api/compendium/packs/reload")
     p = client.get("/api/compendium/packs").json()
     assert p["errors"] == [] and p["packs"][0]["counts"] == {
         "spells": 1,
@@ -85,7 +85,7 @@ def test_content_pack_entries_are_merged_and_labelled(client, pack_dir):
 def test_broken_pack_is_reported_not_fatal(client, pack_dir):
     shutil.copy(EXAMPLE, pack_dir / "good.json")
     (pack_dir / "bad.json").write_text(json.dumps({"name": "Bad", "spells": [{"name": "X", "levl": 1}]}))
-    catalog.reload_packs()
+    client.post("/api/compendium/packs/reload")
     p = client.get("/api/compendium/packs").json()
     assert [x["name"] for x in p["packs"]] == ["Example Pack"]
     assert p["errors"][0]["file"] == "bad.json" and "levl" in p["errors"][0]["error"]
@@ -116,7 +116,7 @@ def test_creature_search_filters_and_detail(client):
 
 def test_pack_creatures_are_merged_and_can_become_npcs(client, pack_dir):
     shutil.copy(EXAMPLE, pack_dir / "example.json")
-    catalog.reload_packs()
+    client.post("/api/compendium/packs/reload")
     rows = client.get("/api/compendium/creatures", params={"source": "Example Pack"}).json()
     assert [r["name"] for r in rows] == ["Brasswing Moth"] and rows[0]["user_created"] and rows[0]["cr"] == "1/8"
     d = client.get(f"/api/compendium/creatures/{rows[0]['key']}").json()
@@ -133,7 +133,7 @@ def test_bad_pack_creature_is_reported(client, pack_dir):
     (pack_dir / "bad.json").write_text(
         json.dumps({"name": "Bad", "creatures": [{"name": "X", "skills": {"flying": 2}}]})
     )
-    catalog.reload_packs()
+    client.post("/api/compendium/packs/reload")
     p = client.get("/api/compendium/packs").json()
     assert p["packs"] == [] and "Unknown skill" in p["errors"][0]["error"]
 
@@ -155,7 +155,7 @@ def test_potion_search_and_detail(client):
 
 def test_pack_potions_are_listed(client, pack_dir):
     shutil.copy(EXAMPLE, pack_dir / "example.json")
-    catalog.reload_packs()
+    client.post("/api/compendium/packs/reload")
     rows = client.get("/api/compendium/potions", params={"source": "Example Pack"}).json()
     assert [r["name"] for r in rows] == ["Draught of Quiet Steps"] and rows[0]["user_created"]
     assert "Uncommon" in client.get("/api/compendium/filters").json()["potion_rarities"]

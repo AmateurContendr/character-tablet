@@ -178,6 +178,8 @@ export interface PacksStatus {
     key: string; name: string; description: string; file: string; counts: Record<string, number>;
     /** What a DM can add to a campaign from the pack (pictures, maps, trackers, factions, menus come from .tabletpack files). */
     maps: PackEntry[]; trackers: PackEntry[]; commission_menus: PackEntry[]; factions: string[];
+    /** On your account (true), or seen only because a campaign you're in runs on it (false). */
+    installed: boolean;
   }[];
   errors: { file: string; error: string }[];
 }
@@ -404,3 +406,19 @@ export interface ReachOption {
   normal_squares: number | null; long_squares: number | null; in_normal: number[]; in_long: number[];
 }
 export interface Reach { options: ReachOption[]; distances: Record<string, number> }
+
+/** A content pack a campaign runs on (used), or one of the DM's installed packs it could add. */
+export interface CampaignPack {
+  key: string; name: string; description: string; counts: Record<string, number>; used: boolean; installed: boolean;
+}
+
+/** Home › Characters: a character on your account, copied into campaigns. `data` is the sheet (PlayerIn fields). */
+export interface AccountCharacter {
+  id: number; name: string; data: Record<string, unknown> & { name: string; level?: number; race?: string; class_key?: string | null };
+  packs: string[];
+  required_packs: { key: string; name: string; detected: boolean }[];
+  summary: { class_name: string; level: number; race: string; background: string };
+  copies: { player_id: number; campaign_id: number; campaign_name: string; name: string; level: number | null }[];
+  campaigns: { id: number; name: string; role: 'dm' | 'player'; compatible: boolean; missing: string[]; playing: boolean }[];
+  updated_at: string | null;
+}

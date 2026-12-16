@@ -25,6 +25,16 @@ class CampaignIn(Model):
     notes: str = ""
 
 
+class CampaignNew(CampaignIn):
+    """Create campaign: which of your installed content packs the campaign runs on (pack keys, "pack-<name>")."""
+
+    packs: list[str] = Field(default_factory=list, max_length=200)
+
+
+class CampaignPacksIn(Model):
+    packs: list[str] = Field(default_factory=list, max_length=200)
+
+
 class CampaignPatch(Model):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None

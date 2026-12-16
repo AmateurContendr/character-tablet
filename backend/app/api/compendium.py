@@ -14,27 +14,33 @@ from app.auth.deps import current_user
 from app.content import homebrew, packs
 from app.db import get_session
 from app.models import CompendiumBookmark, User
-from app.services import compendium, mappack, tabletfiles
+from app.services import compendium, mappack, packaccess, tabletfiles
 from app.srd import catalog
 
 router = APIRouter(prefix="/api/compendium", tags=["compendium"], dependencies=[Depends(current_user)])
 
 
 class Viewer:
-    """Who is asking: homebrew shows only to its maker and to people who share a campaign with them."""
+    """Who is asking: homebrew shows only to its maker and to people who share a campaign with them; a content pack's
+    entries show to accounts that installed it and to everyone in a campaign that runs on it."""
 
     def __init__(self, user: User = Depends(current_user), db: Session = Depends(get_session)):
         self.user = user
         self.owners = visible_owners(db, user)
+        self.packs = packaccess.visible(db, user.id)
+
+    def sees(self, key: str) -> bool:
+        doc = catalog.pack_documents().get(key)
+        return can_see(key, self.owners) and (doc is None or doc in self.packs)
 
     def rows(self, rows: list[dict]) -> list[dict]:
-        return [self.mark(r) for r in rows if can_see(r["key"], self.owners)]
+        return [self.mark(r) for r in rows if self.sees(r["key"])]
 
     def mark(self, row: dict) -> dict:
         return {**row, "mine": homebrew.owner_of(row["key"]) == self.user.id}
 
     def one(self, key: str, found: dict | None, what: str) -> dict:
-        if not found or not can_see(key, self.owners):
+        if not found or not self.sees(key):
             raise HTTPException(404, f"Unknown {what}")
         return found
 
@@ -54,7 +60,7 @@ def _arrange(rows: list[dict], origin: str, sort: str) -> list[dict]:
 def get_filters(v: Viewer = Depends()):
     hb = catalog.homebrew()
     sources = [e["pack"] for e in (*hb.creatures, *hb.spells, *hb.items) if can_see(e["key"], v.owners)]
-    return compendium.filters(sources)
+    return compendium.filters(sources, packs=v.packs)
 
 
 @router.get("/spells")
@@ -236,41 +242,40 @@ def remove_bookmark(kind: Kind, key: str, user: User = Depends(current_user), db
     return Response(status_code=204)
 
 
+def _status(db: Session, user: User) -> dict:
+    """The packs this account can see: "installed" marks the ones on the account (the rest come with a campaign)."""
+    p = catalog.packs()
+    mine, seen = packaccess.installed(db, user.id), packaccess.visible(db, user.id)
+    rows = [{**x, "installed": x["key"] in mine} for x in p.packs if x["key"] in seen]
+    return {"packs": rows, "errors": p.errors}
+
+
 @router.get("/packs")
-def get_packs():
-    p = catalog.packs()
-    return {"packs": p.packs, "errors": p.errors}
-
-
-def _require_any_dm(user: User, db: Session, action: str) -> None:
-    tabletfiles.require_any_dm(db, user, action)
-
-
-def _status():
-    p = catalog.packs()
-    return {"packs": p.packs, "errors": p.errors}
+def get_packs(user: User = Depends(current_user), db: Session = Depends(get_session)):
+    return _status(db, user)
 
 
 @router.post("/packs/reload")
 def reload_packs(user: User = Depends(current_user), db: Session = Depends(get_session)):
-    """Re-read the pack files after editing them."""
-    _require_any_dm(user, db, "reload")
+    """Re-read the pack files after editing them. A pack file copied into the folder by hand goes to everyone, as
+    packs did before they belonged to accounts."""
     catalog.reload_packs()
-    return _status()
+    packaccess.adopt_unowned(db)
+    return _status(db, user)
 
 
 @router.post("/packs", status_code=201)
 def add_pack(body: packs.PackFile, user: User = Depends(current_user), db: Session = Depends(get_session)):
-    """Save an uploaded pack into the packs folder. A pack with the same name is replaced."""
-    _require_any_dm(user, db, "add")
-    path = packs.save(body)
-    catalog.reload_packs()
-    return {**_status(), "file": path.name}
+    """Install an uploaded pack on this account (anyone may: a pack is theirs until a campaign uses it)."""
+    entry = packaccess.store(db, user, body)
+    return {**_status(db, user), "file": entry["file"]}
 
 
 @router.get("/packs/{key}/files/{rel:path}")
-def pack_picture(key: str, rel: str):
+def pack_picture(key: str, rel: str, user: User = Depends(current_user), db: Session = Depends(get_session)):
     """A picture of a loaded pack (an item's picture or a creature's portrait)."""
+    if key not in packaccess.visible(db, user.id):
+        raise HTTPException(404, "No such picture")
     path, pack = tabletfiles.pack_source(key)
     if rel not in pack.files():
         raise HTTPException(404, "No such picture")
@@ -288,7 +293,7 @@ def pack_picture(key: str, rel: str):
 @router.get("/packs/{key}/file")
 def pack_download(key: str, user: User = Depends(current_user), db: Session = Depends(get_session)):
     """A loaded pack as a .tabletpack file, to take it to another device."""
-    _require_any_dm(user, db, "export")
+    packaccess.require_installed(db, user, key, "export")
     _, pack = tabletfiles.pack_source(key)
     name = tabletfiles.download_name(pack.name, tabletfiles.PACK_EXT)
     return Response(
@@ -300,9 +305,5 @@ def pack_download(key: str, user: User = Depends(current_user), db: Session = De
 
 @router.delete("/packs/{key}", status_code=204)
 def delete_pack(key: str, user: User = Depends(current_user), db: Session = Depends(get_session)):
-    _require_any_dm(user, db, "remove")
-    entry = next((p for p in catalog.packs().packs if p["key"] == key), None)
-    if entry is None:
-        raise HTTPException(404, "Unknown pack")
-    packs.delete_file(entry["file"])
-    catalog.reload_packs()
+    """Take a pack off your account. Campaigns that run on it keep it until their DM switches it off."""
+    packaccess.uninstall(db, user, key)

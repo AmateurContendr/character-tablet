@@ -506,12 +506,14 @@ def search_conditions(q: str = "") -> list[dict[str, Any]]:
     return sorted(out, key=lambda r: r["name"])
 
 
-def filters(extra_sources: list[str] | None = None) -> dict[str, Any]:
+def filters(extra_sources: list[str] | None = None, packs: set[str] | None = None) -> dict[str, Any]:
+    """Filter choices. `packs`: the content-pack keys this viewer sees (None = all)."""
     spells = [spell_summary(s) for s in catalog.spells().values()]
     weapons = list(catalog.weapons().values())
     props = sorted({p["name"] for w in weapons for p in _properties(w) if not p["mastery"] and p["name"]})
     masteries = sorted({p["name"] for w in weapons for p in _properties(w) if p["mastery"] and p["name"]})
-    sources = [SRD_SOURCE] + [p["name"] for p in catalog.packs().packs] + sorted(set(extra_sources or []))
+    pack_names = [p["name"] for p in catalog.packs().packs if packs is None or p["key"] in packs]
+    sources = [SRD_SOURCE] + pack_names + sorted(set(extra_sources or []))
     creatures = list(catalog.creatures().values())
     sizes = {_name(c.get("size")) for c in creatures}
     crs = sorted({catalog.cr_value(c.get("challenge_rating")) for c in creatures})

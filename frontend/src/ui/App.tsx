@@ -5,6 +5,8 @@ import CampaignsPage from './pages/CampaignsPage';
 import { AuthProvider } from './auth';
 
 const AllCampaignsPage = lazy(() => import('./pages/AllCampaignsPage'));
+const CharactersPage = lazy(() => import('./pages/CharactersPage'));
+const CharacterEditorPage = lazy(() => import('./pages/CharactersPage').then((m) => ({ default: m.CharacterEditorPage })));
 const NewCampaignPage = lazy(() => import('./pages/NewCampaignPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const InvitePage = lazy(() => import('./pages/InvitePage'));
@@ -50,6 +52,9 @@ const router = createHashRouter([
       { index: true, element: <CampaignsPage /> },
       { path: 'campaigns/new', element: <NewCampaignPage /> },
       { path: 'campaigns/all', element: <AllCampaignsPage /> },
+      { path: 'characters', element: <CharactersPage /> },
+      { path: 'characters/new', element: <CharacterEditorPage /> },
+      { path: 'characters/:id', element: <CharacterEditorPage /> },
       { path: 'about', element: <AboutPage /> },
       { path: 'legal', element: <AboutPage /> },
       { path: 'privacy', element: <Navigate to="/about" replace /> }, // Privacy is part of About & Legal now

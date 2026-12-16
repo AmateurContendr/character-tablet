@@ -172,6 +172,11 @@ class Player(Creature):
     dm_notes: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
     # Player ids this player shares their notes with (they read them in Notes › Shared notes).
     notes_shared_with: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
+    # The account character this campaign copy was made from (Home › Characters). The copy is the campaign's own;
+    # its owner can save its state back to the account character.
+    account_character_id: Mapped[int | None] = mapped_column(
+        ForeignKey("account_characters.id", ondelete="SET NULL"), nullable=True
+    )
     __mapper_args__ = {"polymorphic_identity": "player"}
 
 
@@ -558,6 +563,46 @@ class HomebrewEntry(Base):
     based_on: Mapped[str | None] = mapped_column(String(200), nullable=True)  # Library key of the template, if any
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class PackInstall(Base):
+    """A content pack installed on an account (Home › Upload content pack, or Import & export). Packs are kept once
+    on the server (app/content/packs.py) under their key ("pack-<name>"); this row says whose they are."""
+
+    __tablename__ = "pack_installs"
+    __table_args__ = (UniqueConstraint("user_id", "pack_key", name="uq_pack_install"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    pack_key: Mapped[str] = mapped_column(String(120), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AccountCharacter(Base):
+    """A character that belongs to an account, outside any campaign (Home › Characters). `data` holds the
+    character's sheet in the PlayerIn shape (app/schemas.py) without campaign-only fields. Bringing it into a campaign
+    makes a copy there (Player.account_character_id); "Save back" copies a campaign copy's sheet into `data`
+    (owner, 2026-12-16). `packs`: content packs the character is built with; a campaign is compatible when it runs on
+    all of them."""
+
+    __tablename__ = "account_characters"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    packs: Mapped[list[str]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class CampaignPack(Base):
+    """A content pack a campaign runs on, picked when the campaign is created (changeable in Campaign settings).
+    Everyone in the campaign sees that pack's Library entries, even without installing it (owner, 2026-12-16)."""
+
+    __tablename__ = "campaign_packs"
+    __table_args__ = (UniqueConstraint("campaign_id", "pack_key", name="uq_campaign_pack"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    pack_key: Mapped[str] = mapped_column(String(120), index=True)
 
 
 class CompendiumBookmark(Base):

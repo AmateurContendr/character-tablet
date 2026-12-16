@@ -105,11 +105,41 @@ def list_campaigns(request: Request, db: Session = DB):
 
 
 @router.post("/campaigns", status_code=201)
-def post_campaign(body: S.CampaignIn, request: Request, db: Session = DB):
-    c = create_campaign(db, body)
+def post_campaign(body: S.CampaignNew, request: Request, db: Session = DB):
+    from app.services import packaccess
+
+    c = create_campaign(db, S.CampaignIn(**body.model_dump(exclude={"packs"})))
     db.add(Membership(campaign_id=c.id, user_id=request.state.user.id, role="dm"))
+    packaccess.set_campaign_packs(db, c.id, request.state.user, body.packs)
     commit(db)
     return {**views.columns(c), "role": "dm", "player_id": None}
+
+
+@router.get("/campaigns/{cid}/packs")
+def get_campaign_packs(cid: int, request: Request, db: Session = DB):
+    """The content packs this campaign runs on, and the DM's installed packs it could add."""
+    from app.services import packaccess
+    from app.srd import catalog
+
+    used, mine = packaccess.of_campaign(db, cid), packaccess.installed(db, request.state.user.id)
+    rows = [
+        {"key": p["key"], "name": p["name"], "description": p["description"], "counts": p["counts"],
+         "used": p["key"] in used, "installed": p["key"] in mine}
+        for p in catalog.packs().packs
+        if p["key"] in used | mine
+    ]
+    return {"packs": rows}
+
+
+@router.put("/campaigns/{cid}/packs")
+def put_campaign_packs(cid: int, body: S.CampaignPacksIn, request: Request, db: Session = DB):
+    """Pick which content packs the campaign runs on (from the DM's installed packs and the ones it already uses)."""
+    from app.services import packaccess
+
+    get_or_404(db, Campaign, cid)
+    packaccess.set_campaign_packs(db, cid, request.state.user, body.packs)
+    commit(db)
+    return get_campaign_packs(cid, request, db)
 
 
 @router.get("/campaigns/{cid}/export")

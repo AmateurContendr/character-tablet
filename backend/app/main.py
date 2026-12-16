@@ -17,6 +17,7 @@ from app.api import (
     addons,
     auth,
     bastions,
+    characters,
     compendium,
     dm,
     factions,
@@ -45,6 +46,7 @@ async def lifespan(_: FastAPI):
     init_db()
     _load_homebrew()
     _switch_on_battle_map()
+    _adopt_unowned_packs()
     _purge_deleted_accounts()
     task = asyncio.create_task(_purge_hourly())
     yield
@@ -65,6 +67,14 @@ def _switch_on_battle_map() -> None:
 
     with SessionLocal() as db:
         tabletop_service.switch_on_where_used(db)
+
+
+def _adopt_unowned_packs() -> None:
+    """Content packs from before packs belonged to accounts stay with everyone (app.services.packaccess)."""
+    from app.services import packaccess
+
+    with SessionLocal() as db:
+        packaccess.adopt_unowned(db)
 
 
 def _purge_deleted_accounts() -> None:
@@ -93,6 +103,7 @@ app.include_router(srd.public)
 app.include_router(srd.router)
 app.include_router(compendium.router)
 app.include_router(homebrew.router)
+app.include_router(characters.router)
 app.include_router(notifications.router)
 app.include_router(notifications.scrying)
 app.include_router(account.router)

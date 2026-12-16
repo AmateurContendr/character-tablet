@@ -612,6 +612,13 @@ def packs():  # -> app.content.packs.Packs
     return content_packs.load()
 
 
+@cache
+def pack_documents() -> dict[str, str]:
+    """Library key -> the content pack ("pack-<name>") it comes from, for every content-pack entry."""
+    p = packs()
+    return {e["key"]: e["document"] for e in (*p.spells, *p.weapons, *p.items, *p.creatures)}
+
+
 def homebrew():  # -> app.content.homebrew.Homebrew
     """Homebrew made in the Library (app/content/homebrew.py keeps it in memory; this module never reads the DB)."""
     from app.content import homebrew as content_homebrew
@@ -621,7 +628,7 @@ def homebrew():  # -> app.content.homebrew.Homebrew
 
 def reload_packs() -> None:
     """Re-read the content pack files (after the user edits them)."""
-    for f in (packs, items_catalog, spells, weapons, creatures):
+    for f in (packs, pack_documents, items_catalog, spells, weapons, creatures):
         f.cache_clear()
 
 

@@ -210,7 +210,8 @@ function ImportExportSection({ me, onDone }: { me: Me; onDone: () => Promise<voi
   const [dl, setDl] = useState<{ busy: boolean; error: string }>({ busy: false, error: '' });
   const dmOf = me.campaigns.filter((c) => c.role === 'dm');
   const [cid, setCid] = useState<number | ''>(dmOf[0]?.id ?? '');
-  const packs = useQuery<PacksStatus>(dmOf.length ? '/api/compendium/packs' : null).data?.packs ?? [];
+  const packs = useQuery<PacksStatus>('/api/compendium/packs').data?.packs.filter((p) => p.installed) ?? [];
+  const rm = useMutation();
   const get = (path: string, fallback: string) => {
     setDl({ busy: true, error: '' });
     download(path, fallback).then(() => setDl({ busy: false, error: '' }), (e: unknown) => setDl({ busy: false, error: e instanceof Error ? e.message : String(e) }));
@@ -236,7 +237,7 @@ function ImportExportSection({ me, onDone }: { me: Me; onDone: () => Promise<voi
         <div>
           <p className="text-sm">
             <strong>Export my data</strong> (<code>{FILE_TYPES.backup}</code>): every campaign you run, with its maps and pins, your characters in
-            other people's campaigns, and the homebrew you made in the Library.
+            other people's campaigns, your characters from Home › Characters, and the homebrew you made in the Library.
           </p>
           <button type="button" className="btn mt-1" disabled={dl.busy} onClick={() => get('/api/account/export', `dungeon-tablet${FILE_TYPES.backup}`)}>
             <Icon name="download" size={18} /> {dl.busy ? 'Preparing…' : 'Export my data'}
@@ -257,13 +258,17 @@ function ImportExportSection({ me, onDone }: { me: Me; onDone: () => Promise<voi
         )}
         {packs.length > 0 && (
           <div>
-            <p className="text-sm">Content packs on this server (<code>{FILE_TYPES.pack}</code>), to take to another device:</p>
+            <p className="text-sm">Your content packs (<code>{FILE_TYPES.pack}</code>): export one to take it to another device, or remove it from your account (campaigns that use it keep it until their DM unticks it).</p>
             <ul className="mt-1 space-y-1">
               {packs.map((p) => (
                 <li key={p.key} className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 text-sm"><strong>{p.name}</strong></span>
                   <button type="button" className="btn" disabled={dl.busy} onClick={() => get(`/api/compendium/packs/${p.key}/file`, `pack${FILE_TYPES.pack}`)}>
                     <Icon name="download" size={18} /> Export<span className="sr-only"> {p.name}</span>
+                  </button>
+                  <button type="button" className="btn btn-danger" disabled={rm.busy}
+                    onClick={() => { if (confirm(`Remove ${p.name} from your account?`)) void rm.run(() => del(`/api/compendium/packs/${p.key}`)); }}>
+                    Remove<span className="sr-only"> {p.name}</span>
                   </button>
                 </li>
               ))}
@@ -274,6 +279,7 @@ function ImportExportSection({ me, onDone }: { me: Me; onDone: () => Promise<voi
           Maps and pictures may contain copyrighted artwork. Keep exports and content packs for personal use.
         </p>
         <ErrorText>{dl.error}</ErrorText>
+        <ErrorText>{rm.error}</ErrorText>
       </div>
     </Section>
   );
@@ -286,7 +292,7 @@ function ImportDone({ result }: { result: ImportResult }) {
       .filter((k) => c[k]).map((k) => `${c[k]} ${k.replace('_', ' ')}`);
     return (
       <p role="status" className="text-sm text-good">
-        Added the content pack <strong>{result.pack.name}</strong>{parts.length ? `: ${parts.join(', ')}` : ''}. Its entries are in the{' '}
+        Added the content pack <strong>{result.pack.name}</strong> to your account{parts.length ? `: ${parts.join(', ')}` : ''}. Tick it in a campaign’s settings (or when you create one) to use it there. Its entries are in the{' '}
         <Link className="underline" to="/compendium">Library</Link>; add its maps, factions, trackers and menus from each campaign.
       </p>
     );

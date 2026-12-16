@@ -48,6 +48,8 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
   return (
     <>
       <nav aria-label="Campaign" className="mt-2 flex flex-col gap-1">
+        {/* Home: outside every campaign (campaigns, characters, content packs). */}
+        <MenuLink to="/" icon="home" label="Home" sub={mine ? 'Leave this campaign' : undefined} wide={wide} tone={tone} onGo={onGo} active={path === '/'} />
         {mine && campaignTo && (
           <MenuLink to={campaignTo} icon="book" label={mine.name} wide={wide} tone={tone} onGo={onGo} active={path === campaignTo}
             sub={scrying ? 'Scrying: their character' : mine.role === 'dm' ? 'Campaign' : `Playing ${mine.player_name ?? 'a character'}`} />

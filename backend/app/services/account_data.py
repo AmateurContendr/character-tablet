@@ -10,6 +10,7 @@ Layout (format "character-tablet-export/1"):
                                          character (never the DM's notes), as a one-character campaign
     homebrew/homebrew-pack.json          the creatures, spells, weapons and items you made in the Library, as a
                                          content pack (only if you made any)
+    account-characters.json              your characters from Home › Characters (only if you made any)
 
 Importing it creates every campaign again (you are DM of each), with its maps and pins. Everything is checked
 before anything is written, and it all lands in one transaction.
@@ -29,12 +30,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import schemas as S
-from app.models import Campaign, HomebrewEntry, Map, Membership, Player, User
+from app.models import AccountCharacter, Campaign, HomebrewEntry, Map, Membership, Player, User
 from app.services import importer, mappack, money, views
 from app.services.exporter import export_campaign, location_names
 from app.services.importer import EXPORT_FORMAT
 
 FORMAT = "character-tablet-export/1"
+ACCOUNT_CHARACTERS = "account-characters.json"
 COPYRIGHT_NOTE = "Maps may contain copyrighted artwork. Keep exports for personal use."
 README = f"""Dungeon Tablet export ({FORMAT}).
 
@@ -136,6 +138,11 @@ def build_export(db: Session, user: User) -> bytes:
         if hb:
             zf.writestr("homebrew/homebrew-pack.json", json.dumps(hb, indent=2, ensure_ascii=False))
             index["homebrew"] = "homebrew/homebrew-pack.json"
+        chars = db.scalars(select(AccountCharacter).where(AccountCharacter.owner_id == user.id)).all()
+        if chars:
+            rows = [{"name": ch.name, "data": ch.data, "packs": ch.packs or []} for ch in chars]
+            zf.writestr(ACCOUNT_CHARACTERS, json.dumps(rows, indent=2, ensure_ascii=False))
+            index["account_characters"] = ACCOUNT_CHARACTERS
         zf.writestr("export.json", json.dumps(index, indent=2, ensure_ascii=False))
         zf.writestr("README.txt", README)
     db.commit()  # money.balances / views may create default rows
@@ -162,10 +169,40 @@ def import_export(db: Session, data: bytes, user: User) -> list[Campaign]:
         if n.endswith("/campaign.json") and n.count("/") == 2 and n.startswith(("campaigns/", "characters/"))
     )
     plan = [read_campaign_folder(z, root, folder) for folder in folders]
-    if not plan:
+    chars = _read_account_characters(z, root) if ACCOUNT_CHARACTERS in rel else []
+    if not plan and not chars:
         raise HTTPException(422, "The export holds no campaigns or characters")
-
+    for name, sheet, packs in chars:
+        db.add(AccountCharacter(owner_id=user.id, name=name, data=sheet, packs=packs))
+    if not plan:
+        db.commit()
+        return []
     return create_all(db, plan, user)
+
+
+def _read_account_characters(z: mappack.SafeZip, root: str) -> list[tuple[str, dict[str, Any], list[str]]]:
+    """Home › Characters from an export, each sheet checked like a new character. Packs not on this server are
+    dropped (the character's pack list is only a compatibility hint)."""
+    from app.api.characters import _sheet
+    from app.services.packaccess import loaded_keys
+
+    try:
+        rows = json.loads(z.read(root + ACCOUNT_CHARACTERS, 20 * 1024 * 1024))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise HTTPException(422, f"{ACCOUNT_CHARACTERS} is not valid JSON") from None
+    if not isinstance(rows, list):
+        raise HTTPException(422, f"{ACCOUNT_CHARACTERS} must be a list")
+    known, out = loaded_keys(), []
+    for i, r in enumerate(rows[:500]):
+        if not isinstance(r, dict) or not isinstance(r.get("data"), dict):
+            raise HTTPException(422, f"{ACCOUNT_CHARACTERS}: character {i + 1} has no sheet")
+        try:
+            sheet = _sheet(r["data"])
+        except HTTPException as e:
+            raise HTTPException(422, f"{ACCOUNT_CHARACTERS}: character {i + 1}: {e.detail}") from None
+        packs = [k for k in r.get("packs") or [] if isinstance(k, str) and k in known]
+        out.append((sheet["name"], sheet, packs))
+    return out
 
 
 Plan = tuple[importer.CampaignImport, list[mappack.Pack]]

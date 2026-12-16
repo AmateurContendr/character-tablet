@@ -93,7 +93,7 @@ function useSections(): Section[] {
       library,
     ];
   }
-  return [section('/', 'Campaigns', 'book', path === '/'), library];
+  return [section('/', 'Home', 'home', path === '/'), library];
 }
 
 /** The campaign's name, centered in the top bar. For its DM (not while scrying) it opens the Campaign page. */

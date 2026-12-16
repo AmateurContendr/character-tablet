@@ -21,11 +21,10 @@ from typing import Any
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, ValidationError
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.content import packs
-from app.models import Campaign, Membership, User
+from app.models import Campaign, User
 from app.services import account_data, importer, mappack, views
 
 CAMPAIGN_EXT = ".tablet"
@@ -52,12 +51,6 @@ def campaign_file(db: Session, c: Campaign) -> bytes:
         }
         zf.writestr("tablet.json", json.dumps(index, indent=2, ensure_ascii=False))
     return buf.getvalue()
-
-
-def require_any_dm(db: Session, user: User, action: str) -> None:
-    """Content packs are shared by the whole server, so any DM may manage them (and only a DM)."""
-    if db.scalar(select(Membership.id).where(Membership.user_id == user.id, Membership.role == "dm")) is None:
-        raise HTTPException(403, f"Only a DM can {action} content packs")
 
 
 def _json(data: bytes) -> Any:
@@ -210,13 +203,9 @@ def read_pack_zip(data: bytes) -> tuple[packs.PackFile, dict[str, bytes]]:
 
 
 def _store_pack(db: Session, user: User, pack: packs.PackFile, files: dict[str, bytes]) -> dict[str, Any]:
-    from app.srd import catalog
+    from app.services import packaccess
 
-    require_any_dm(db, user, "add")
-    path = packs.save(pack, files=files)
-    catalog.reload_packs()
-    entry = next((p for p in catalog.packs().packs if p["file"] == path.name), None)
-    return {"kind": "pack", "pack": entry, "campaigns": []}
+    return {"kind": "pack", "pack": packaccess.store(db, user, pack, files), "campaigns": []}
 
 
 def pack_source(key: str) -> tuple[Any, packs.PackFile]:

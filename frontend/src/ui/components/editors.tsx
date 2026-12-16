@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Ability, Location, Npc, Player } from '@/api/types';
 import { ABILITIES } from '@/api/types';
@@ -17,7 +17,7 @@ type PlayerDraft = {
   max_hp: number; armor_class: number; speed: number; skill_proficiencies: string[]; skill_expertise: string[];
 } & Record<Ability, number>;
 
-function draftOf(p?: Player): PlayerDraft {
+function draftOf(p?: Partial<Player>): PlayerDraft {
   return {
     name: p?.name ?? '', player_name: p?.player_name ?? '', race: p?.race ?? '', gender: p?.gender ?? '', class_key: p?.class_key ?? '',
     subclass: p?.subclass ?? '', level: p?.level ?? 1, background: p?.background ?? '', max_hp: p?.max_hp ?? 10,
@@ -27,11 +27,17 @@ function draftOf(p?: Player): PlayerDraft {
   };
 }
 
+/** An account character (Home › Characters) edited with the same form: its own save and delete, no "Played by". */
+export interface AccountSheet {
+  initial?: Partial<Player>; label: string; onSave: (draft: Omit<PlayerDraft, 'player_name'>) => Promise<unknown>;
+  onDelete?: () => Promise<unknown>; extra?: ReactNode;
+}
+
 /** Create or edit a player character. Only inputs are editable; derived numbers are shown, never typed. */
-export function PlayerEditor({ cid, player, onDone }: { cid: number; player?: Player; onDone: () => void }) {
+export function PlayerEditor({ cid, player, onDone, account }: { cid?: number; player?: Player; onDone: () => void; account?: AccountSheet }) {
   const classes = useQuery<SrdClass[]>('/api/srd/classes').data ?? [];
   const skills = useSkills();
-  const [d, setD] = useState<PlayerDraft>(draftOf(player));
+  const [d, setD] = useState<PlayerDraft>(draftOf(account ? account.initial : player));
   const { run, busy, error } = useMutation();
   const set = <K extends keyof PlayerDraft>(k: K, v: PlayerDraft[K]) => setD({ ...d, [k]: v });
   const num = (k: keyof PlayerDraft, min = 0, max = 999) => (
@@ -40,14 +46,20 @@ export function PlayerEditor({ cid, player, onDone }: { cid: number; player?: Pl
   );
   const save = () => run(async () => {
     const body = { ...d, class_key: d.class_key || null };
+    if (account) {
+      const { player_name: _drop, ...sheet } = body;
+      void _drop;
+      await account.onSave({ ...sheet, class_key: sheet.class_key ?? '' });
+      return true;
+    }
     if (player) await patch(`/api/players/${player.id}`, body);
-    else await post(`/api/campaigns/${cid}/players`, body);
+    else await post(`/api/campaigns/${cid ?? 0}/players`, body);
     return true;
   }).then((ok) => { if (ok) onDone(); });
   return (
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <div className="grid grid-cols-2 gap-2">
-        {(['name', 'player_name', 'race', 'gender', 'background', 'subclass'] as const).map((k) => (
+        {(['name', 'player_name', 'race', 'gender', 'background', 'subclass'] as const).filter((k) => !account || k !== 'player_name').map((k) => (
           <div key={k}>
             <label className="label" htmlFor={`pe-${k}`}>{k === 'player_name' ? 'Played by' : k === 'race' ? 'Species' : cap(k)}</label>
             <input id={`pe-${k}`} className="field mt-0.5" value={d[k]} onChange={(e) => set(k, e.target.value)} required={k === 'name'} />
@@ -86,10 +98,12 @@ export function PlayerEditor({ cid, player, onDone }: { cid: number; player?: Pl
           })}
         </div>
       </fieldset>
+      {account?.extra}
       <div className="flex gap-2">
-        <button className="btn btn-primary" disabled={busy || !d.name.trim()}>{player ? 'Save' : 'Add player'}</button>
+        <button className="btn btn-primary" disabled={busy || !d.name.trim()}>{account ? account.label : player ? 'Save' : 'Add player'}</button>
         <button type="button" className="btn" onClick={onDone}>Cancel</button>
-        {player && <button type="button" className="btn btn-danger ml-auto" onClick={() => { if (confirm(`Delete ${player.name}?`)) void run(() => del(`/api/creatures/${player.id}`)).then(onDone); }}>Delete</button>}
+        {account?.onDelete && <button type="button" className="btn btn-danger ml-auto" onClick={() => { if (confirm(`Delete ${d.name || 'this character'} from your account? Copies in campaigns stay.`)) void run(() => account.onDelete!()).then(onDone); }}>Delete</button>}
+        {!account && player && <button type="button" className="btn btn-danger ml-auto" onClick={() => { if (confirm(`Delete ${player.name}?`)) void run(() => del(`/api/creatures/${player.id}`)).then(onDone); }}>Delete</button>}
       </div>
       <ErrorText>{error}</ErrorText>
     </form>
