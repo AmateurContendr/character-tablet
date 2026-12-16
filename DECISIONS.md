@@ -561,3 +561,7 @@
   leaves the old one in the party); a DM's copy joins the party. A campaign is **compatible** when it runs on every
   pack the character is built with (ticked on the character, plus any pack whose entries the sheet refers to).
   Items and coins stay with each campaign copy. Export my data includes `account-characters.json`.
+
+- 2026-12-16 (owner): Player view top menu order is Character · Notes · Location · Library ("Player" renamed
+  "Character"; Combat stays in the vertical menu). NPC lists (player Character › NPCs and DM Location › NPCs) are
+  tables, not tiles; a player opens an NPC's name for picture, appearance and their notes.

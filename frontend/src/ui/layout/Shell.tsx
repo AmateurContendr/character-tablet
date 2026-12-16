@@ -32,8 +32,8 @@ type Section = NavItem & { sub: NavItem[]; sideMenu?: boolean };
  *   DM view:     Home · [Vault, in the vertical menu] (Items, Lore documents, NPCs, Encounters) · Notes (DM notes, Player notes,
  *                Library bookmarks) · Party (Overview, each character, Party inventory) · Location (Info, NPCs,
  *                Points of interest, Map) · Library. Combat is in the vertical menu.
- *   Player view: Player (Character sheet, All items, Shared items, Personal items) · Location
- *                (Overview, NPCs, Points of interest, Map) · Notes · Library. Combat is in the vertical menu.
+ *   Player view: Character (Character sheet, All items, Shared items, Personal items) · Notes · Location
+ *                (Overview, NPCs, Points of interest, Map) · Library. Combat is in the vertical menu.
  * Which one you get comes from your sign-in: DMs get the DM view (and can open any player's view from the home page);
  * players only ever get their own player view.
  */
@@ -52,14 +52,15 @@ function useSections(): Section[] {
   if (cid && viewing && (mine?.role === 'player' || isDmOf)) {
     const b = `/c/${cid}/p/${viewing}`;
     return [
-      section(`${b}/sheet`, 'Player', 'scroll', under(`${b}/sheet`, `${b}/inventory`), [
+      // Order (owner, 2026-12-16): Character · Notes · Location · Library.
+      section(`${b}/sheet`, 'Character', 'scroll', under(`${b}/sheet`, `${b}/inventory`), [
         page(`${b}/sheet`, 'Character sheet'),
         page(`${b}/inventory`, 'All items'), page(`${b}/inventory/shared`, 'Shared items'), page(`${b}/inventory/personal`, 'Personal items'),
       ]),
+      section(`${b}/notes`, 'Notes', 'edit', under(`${b}/notes`)),
       section(`${b}/here`, 'Location', 'pin', under(`${b}/here`, `${b}/map`), [
         page(`${b}/here`, 'Overview'), page(`${b}/here/npcs`, 'NPCs'), page(`${b}/here/places`, 'Points of interest'), page(`${b}/map`, 'Map'),
       ]),
-      section(`${b}/notes`, 'Notes', 'edit', under(`${b}/notes`)),
       library,
     ];
   }

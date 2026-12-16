@@ -174,7 +174,7 @@ test('DM view: set the current location, reveal it, and a player sees it with it
   await expect(page.getByLabel('Population', { exact: true })).toHaveValue(pop);
   await openNav(page, 'NPCs', 'Location');
   await expect(page.getByRole('heading', { name: 'NPCs at Cragwatch Keep' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Kethra Coalbrow' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Kethra Coalbrow', exact: true })).toBeVisible();
   await openNav(page, 'Info', 'Location');
   const reveal = page.getByRole('button', { name: 'Reveal to players' });
   if (await reveal.isVisible()) await reveal.click();
@@ -281,7 +281,13 @@ test('Player views: DM opens a player view from the home page and never sees unm
   await expect(page.getByText('Starting money').first()).toBeVisible();
 
   await openNav(page, 'NPCs');
-  await expect(page.getByRole('heading', { name: 'Odile Brightwater' }).first()).toBeVisible();
+  // Player view top menu order, and NPCs as a table.
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText(['Character', 'Notes', 'Location', 'Library']);
+  const npcTable = page.getByRole('table', { name: 'NPCs' });
+  await expect(npcTable.getByRole('button', { name: 'Odile Brightwater' })).toBeVisible();
+  await npcTable.getByRole('button', { name: 'Odile Brightwater' }).click();
+  await expect(page.getByRole('dialog', { name: 'Odile Brightwater' }).getByLabel('My notes')).toBeVisible();
+  await page.getByRole('dialog', { name: 'Odile Brightwater' }).getByRole('button', { name: /close/i }).first().click();
   await expect(page.getByText('Veshra')).toHaveCount(0);
   await expect(page.getByText(/paying the cult/)).toHaveCount(0);
 

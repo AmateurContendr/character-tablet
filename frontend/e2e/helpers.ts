@@ -63,7 +63,7 @@ export async function stopScrying(page: Page, cid = 1) {
 const PARENT: Record<string, string> = {
   NPCs: 'Location', 'Points of interest': 'Location', Map: 'Location', 'Party inventory': 'Party',
   'Lore documents': 'Vault', 'Player notes': 'Notes', 'Library bookmarks': 'Notes', 'DM notes': 'Notes',
-  'Character sheet': 'Player', 'All items': 'Player', 'Shared items': 'Player', 'Personal items': 'Player',
+  'Character sheet': 'Character', 'All items': 'Character', 'Shared items': 'Character', 'Personal items': 'Character',
 };
 
 const SIDE_MENU_SECTIONS = new Set(['Vault']);

@@ -35,7 +35,7 @@ test('profile picture menu, demo players, and Scrying a player to delete a notif
   await (await openSideMenu(page)).getByRole('link', { name: 'Account settings' }).click();
   await expect(badge).toBeVisible();
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Library', exact: true }).click();
-  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Player', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Character', exact: true })).toBeVisible();
   await expect(badge).toBeVisible();
   await page.goto('/#/c/1/dm/vault');
   await expect(page).toHaveURL(/#\/c\/1\/p\/\d+\/inventory/);

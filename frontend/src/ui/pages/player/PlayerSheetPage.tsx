@@ -329,23 +329,51 @@ function NpcsMet({ base }: { base: string }) {
   return <NpcCards npcs={npcs} base={base} empty="You haven’t met anyone yet." />;
 }
 
+/** NPCs the character knows, as a table (owner, 2026-12-16). Tap a name for the picture, appearance and your notes. */
 function NpcCards({ npcs, base, empty }: { npcs: NpcPublic[]; base: string; empty: string }) {
   const { run } = useMutation();
+  const [openId, setOpenId] = useState<number | null>(null);
   if (!npcs.length) return <p className="text-ink-soft">{empty}</p>;
+  const open = npcs.find((n) => n.id === openId);
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
-      {npcs.map((n) => (
-        <li key={n.id} className="rounded-lg border border-rule p-3">
-          <div className="flex items-center gap-3">
-            {n.portrait && <img src={`${base}/npcs/${n.id}/portrait?v=${encodeURIComponent(n.portrait)}`} alt={`Picture of ${n.name}`}
-              className="h-16 w-16 shrink-0 rounded-full border border-rule object-cover" />}
-            <h3 className="font-display text-lg font-semibold">{n.name}</h3>
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[36rem] text-left text-sm">
+          <caption className="sr-only">NPCs</caption>
+          <thead>
+            <tr className="border-b border-rule">
+              <th scope="col" className="py-2 pr-2">Name</th><th scope="col" className="pr-2">Species</th><th scope="col" className="pr-2">Gender</th>
+              <th scope="col" className="pr-2">Faction</th><th scope="col" className="pr-2">Location</th><th scope="col">My notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {npcs.map((n) => (
+              <tr key={n.id} className="border-b border-rule align-top">
+                <th scope="row" className="py-1 pr-2">
+                  <button type="button" className="flex min-h-[44px] items-center gap-2 text-left font-semibold text-accent underline-offset-2 hover:underline" onClick={() => setOpenId(n.id)}>
+                    {n.portrait && <img src={`${base}/npcs/${n.id}/portrait?v=${encodeURIComponent(n.portrait)}`} alt="" className="h-8 w-8 shrink-0 rounded-full border border-rule object-cover" />}
+                    {n.name}
+                  </button>
+                </th>
+                <td className="py-3 pr-2">{n.race}</td><td className="py-3 pr-2">{n.gender}</td><td className="py-3 pr-2">{n.faction}</td>
+                <td className="py-3 pr-2">{n.location_name}</td>
+                <td className="py-3"><span className="line-clamp-2">{n.my_note || <span className="text-ink-soft">—</span>}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <BottomSheet open={!!open} onClose={() => setOpenId(null)} title={open?.name ?? ''}>
+        {open && (
+          <div className="space-y-2">
+            {open.portrait && <img src={`${base}/npcs/${open.id}/portrait?v=${encodeURIComponent(open.portrait)}`} alt={`Picture of ${open.name}`}
+              className="h-24 w-24 rounded-full border border-rule object-cover" />}
+            <p className="text-sm text-ink-soft">{[open.race, open.gender, open.faction, open.location_name].filter(Boolean).join(' · ')}</p>
+            {open.appearance && <p>{open.appearance}</p>}
+            <TextArea key={open.id} label="My notes" rows={4} value={open.my_note ?? ''} onSave={(v) => run(() => put(`${base}/npcs/${open.id}/note`, { text: v }))} />
           </div>
-          <p className="text-sm text-ink-soft">{[n.race, n.gender, n.faction, n.location_name].filter(Boolean).join(' · ')}</p>
-          {n.appearance && <p className="mt-1">{n.appearance}</p>}
-          <div className="mt-2"><TextArea label="My notes" rows={3} value={n.my_note ?? ''} onSave={(v) => run(() => put(`${base}/npcs/${n.id}/note`, { text: v }))} /></div>
-        </li>
-      ))}
-    </ul>
+        )}
+      </BottomSheet>
+    </>
   );
 }

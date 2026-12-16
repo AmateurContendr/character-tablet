@@ -205,24 +205,35 @@ function NpcsTab({ cid, loc }: { cid: number; loc: Location }) {
       <Link className="btn" to={`/c/${cid}/dm/vault/npcs/new`}>Create NPC</Link>
     </>}>
       {!npcs ? <Loading /> : !here.length ? <p className="text-ink-soft">No NPCs here yet.</p> : (
-        <ul className="grid gap-2 md:grid-cols-2">
-          {here.map((n) => (
-            <li key={n.id} className="rounded-lg border border-rule p-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h3 className="font-display text-lg font-semibold">
-                    <button type="button" className="min-h-[44px] text-left text-accent underline-offset-2 hover:underline" onClick={() => setOpenId(n.id)}>{n.name}</button>
-                  </h3>
-                  <p className="text-sm text-ink-soft">{[n.race, n.gender, n.role, n.disposition].filter(Boolean).join(' · ')}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {!n.revealed && <button className="btn text-sm" disabled={m.busy} onClick={() => void m.run(() => patch(`/api/npcs/${n.id}`, { revealed: true }))}>Mark as met</button>}
-                  <button className="btn btn-ghost text-sm" disabled={m.busy} onClick={() => void m.run(() => patch(`/api/npcs/${n.id}`, { location_id: null }))}>Remove from here</button>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] text-left text-sm">
+            <caption className="sr-only">NPCs at {loc.name}</caption>
+            <thead>
+              <tr className="border-b border-rule">
+                <th scope="col" className="py-2 pr-2">Name</th><th scope="col" className="pr-2">Species</th><th scope="col" className="pr-2">Gender</th>
+                <th scope="col" className="pr-2">Role</th><th scope="col" className="pr-2">Disposition</th><th scope="col" className="pr-2">Met</th><th scope="col"><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {here.map((n) => (
+                <tr key={n.id} className="border-b border-rule">
+                  <th scope="row" className="py-1 pr-2">
+                    <button type="button" className="min-h-[44px] text-left font-semibold text-accent underline-offset-2 hover:underline" onClick={() => setOpenId(n.id)}>{n.name}</button>
+                  </th>
+                  <td className="pr-2">{n.race}</td><td className="pr-2">{n.gender}</td><td className="pr-2">{n.role}</td>
+                  <td className="pr-2 capitalize">{n.disposition}</td>
+                  <td className="pr-2">{n.revealed ? 'Yes' : (
+                    <button className="btn py-1 text-sm" disabled={m.busy} onClick={() => void m.run(() => patch(`/api/npcs/${n.id}`, { revealed: true }))}>Mark as met</button>
+                  )}</td>
+                  <td className="text-right">
+                    <button className="btn btn-ghost py-1 text-sm" disabled={m.busy} aria-label={`Remove ${n.name} from ${loc.name}`}
+                      onClick={() => void m.run(() => patch(`/api/npcs/${n.id}`, { location_id: null }))}>Remove from here</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       <ErrorText>{m.error}</ErrorText>
       <BottomSheet open={!!open} onClose={() => setOpenId(null)} title={open?.name ?? ''} wide>
