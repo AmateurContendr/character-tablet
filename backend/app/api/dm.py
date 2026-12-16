@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app import schemas as S
 from app.api.deps import apply_patch, campaign_or_404, check_refs, get_or_404
 from app.auth.deps import require_dm
+from app.content import packs
 from app.db import get_session
 from app.domain import combat
 from app.models import (
@@ -49,9 +50,11 @@ from app.services import (
     moves,
     notify,
     npcgen,
+    tabletfiles,
     views,
 )
 from app.srd import catalog
+from app.storage import delete_after_commit
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_dm)])
 DB = Depends(get_session)
@@ -119,6 +122,17 @@ def export_campaign(cid: int, db: Session = DB):
     c = get_or_404(db, Campaign, cid)
     safe = "".join(ch if ch.isalnum() else "-" for ch in c.name.lower()).strip("-") or "campaign"
     return JSONResponse(build(db, c), headers={"Content-Disposition": f'attachment; filename="{safe}.campaign.json"'})
+
+
+@router.get("/campaigns/{cid}/file")
+def campaign_file(cid: int, db: Session = DB):
+    """The campaign as a .tablet file: the export above plus every map as a map pack."""
+    c = get_or_404(db, Campaign, cid)
+    data = tabletfiles.campaign_file(db, c)
+    name = tabletfiles.download_name(c.name, tabletfiles.CAMPAIGN_EXT)
+    return Response(
+        data, media_type=tabletfiles.MEDIA_TYPE, headers={"Content-Disposition": f'attachment; filename="{name}"'}
+    )
 
 
 @router.post("/campaigns/import", status_code=201)
@@ -313,6 +327,25 @@ def post_map(cid: int, body: S.MapIn, db: Session = DB):
     m = Map(campaign_id=cid, revealed=False, **data)
     db.add(m)
     commit(db)
+    return views.map_out(db, m)
+
+
+@router.post("/campaigns/{cid}/maps/from-pack", status_code=201)
+def map_from_pack(cid: int, body: tabletfiles.FromPackIn, db: Session = DB):
+    """Add a map (with its pins) from a loaded content pack. Hidden from players until the DM shows it."""
+    campaign_or_404(db, cid)
+    _, blob = tabletfiles.pack_folder_bytes(body.pack, "map", body.index)
+    written: list[str] = []
+    try:
+        m = mappack.create_from_pack(db, cid, mappack.read_pack_bytes(blob), written)
+        db.commit()
+    except Exception:
+        db.rollback()
+        for f in written:
+            p = mappack.image_path(f)
+            if p:
+                p.unlink(missing_ok=True)
+        raise
     return views.map_out(db, m)
 
 
@@ -578,6 +611,31 @@ def get_portrait(id: int, db: Session = DB):
     return FileResponse(path, media_type=media, headers=headers)
 
 
+def portrait_response(stored: str | None) -> FileResponse:
+    path = mappack.image_path(stored) if stored else None
+    if path is None:
+        raise HTTPException(404, "No picture")
+    media = mappack.IMAGE_MEDIA.get(path.suffix.lstrip("."), "application/octet-stream")
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=31536000, immutable"}
+    return FileResponse(path, media_type=media, headers=headers)
+
+
+@router.get("/npcs/{id}/portrait")
+def get_npc_portrait(id: int, db: Session = DB):
+    """An NPC's picture: the portrait of the content-pack creature it was made from."""
+    return portrait_response(get_or_404(db, NPC, id).portrait_file)
+
+
+@router.delete("/npcs/{id}/portrait")
+def delete_npc_portrait(id: int, db: Session = DB):
+    n = get_or_404(db, NPC, id)
+    if n.portrait_file:
+        delete_after_commit(db, [mappack.image_path(n.portrait_file)])
+    n.portrait_file = None
+    commit(db)
+    return views.creature_dm(db, n)
+
+
 # ---- Lore documents (DM writes, shares with players) ----
 
 
@@ -725,8 +783,32 @@ def npc_from_statblock(cid: int, body: dict[str, Any], db: Session = DB):
     db.add(n)
     db.flush()
     money.inventory_container(db, n)
-    commit(db)
+    stored = _pack_portrait(cid, n.id, sb)
+    n.portrait_file = stored
+    try:
+        commit(db)
+    except Exception:
+        if stored:
+            p = mappack.image_path(stored)
+            if p:
+                p.unlink(missing_ok=True)
+        raise
     return views.creature_dm(db, n)
+
+
+def _pack_portrait(cid: int, npc_id: int, sb: dict[str, Any]) -> str | None:
+    """Copy a content-pack creature's portrait into the campaign, so the NPC keeps it if the pack goes away."""
+    if not sb.get("portrait_file"):
+        return None
+    src = catalog.packs().sources.get(sb.get("document", ""))
+    blob = packs.read_file(src[0], sb["portrait_file"]) if src else None
+    if blob is None:
+        return None
+    try:
+        img = mappack.check_image(blob, "Portrait")
+    except HTTPException:
+        return None
+    return mappack.store_upload(cid, f"npc_{npc_id}", img)
 
 
 @router.get("/campaigns/{cid}/npc-tags")

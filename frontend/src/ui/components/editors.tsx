@@ -150,6 +150,15 @@ export function NpcDetail({ npc, onClose }: { npc: Npc; onClose: () => void }) {
   const dispositions = ['friendly', 'neutral', 'hostile'] as const;
   return (
     <div className="space-y-4">
+      {npc.portrait_file && (
+        <div className="flex flex-wrap items-center gap-3">
+          <img src={`/api/npcs/${npc.id}/portrait?v=${encodeURIComponent(npc.portrait_file)}`} alt={`Picture of ${npc.name}`}
+            className="h-24 w-24 shrink-0 rounded-full border border-rule object-cover" />
+          <button type="button" className="btn btn-ghost" onClick={() => {
+            if (confirm(`Remove ${npc.name}’s picture?`)) void run(() => del(`/api/npcs/${npc.id}/portrait`));
+          }}>Remove picture</button>
+        </div>
+      )}
       <p className="text-ink-soft">{[npc.race, npc.gender, npc.npc_class, npc.role, npc.alignment].filter(Boolean).join(' · ') || 'No details yet'}</p>
       <label className="chip min-h-[44px]"><input type="checkbox" checked={npc.revealed} onChange={(e) => run(() => patch(`/api/npcs/${npc.id}`, { revealed: e.target.checked }))} /> Party has met them</label>
       <div className="grid gap-3 md:grid-cols-2">

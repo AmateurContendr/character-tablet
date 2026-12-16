@@ -99,7 +99,8 @@ used the app before user names existed is asked to pick one the next time they o
 
 ## Importing a campaign
 
-**Campaign Library → Create New Campaign → Import a campaign file** creates a campaign from one JSON file: locations, players, NPCs, items and
+**Campaign Library → Create New Campaign → Import a campaign** (or Account settings › Import & export) creates a
+campaign from a `.tablet` file (an export, maps included) or one hand-written JSON file: locations, players, NPCs, items and
 a session log. You become its DM. The format is in `docs/campaign-import.md`. Imported characters start with
 default ability scores and level 1, so fill those in from the character editor.
 
@@ -107,8 +108,10 @@ default ability scores and level 1, so fill those in from the character editor.
 
 The bundled data is the SRD 5.2.1 only. To add spells, weapons, items and creatures you own, put JSON files in
 `backend/var/packs/` (gitignored, never committed or published), then press **Reload packs** in the Compendium or
-restart the back end. DMs can also use **Add pack file** in the Compendium, which saves the file there for
-you (uploading a pack with the same name replaces it). The format, with a working example, is in `content-packs.example/`. Pack content shows a
+restart the back end. DMs can also import a `.tabletpack` file (or a pack JSON) in Account settings › Import & export,
+which saves it there for you (a pack with the same name replaces it). A `.tabletpack` can also carry item pictures,
+creature portraits, maps, shard trackers, factions and commission menus, which a DM adds to a campaign from that
+campaign's own pages. The format, with a working example, is in `content-packs.example/`. Pack content shows a
 "User-created" badge and can be added to characters like SRD items. Broken files are listed in the Compendium
 instead of stopping the app. Don't commit pack files to a public fork: they are your own copies of content you own.
 
@@ -161,11 +164,13 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
 - **Premade characters** (Party › **Add a premade character**): 36 original level-1 characters, three per SRD class,
   with light nods to public-domain stories and internet culture. Scores use the SRD Standard Array; skills, hit
   points, unarmored AC and Speed follow the SRD for their class, species and background.
-- **Export and import**: Campaign settings › **Export campaign** downloads the whole campaign as one file.
-  Account settings › **Export my data** downloads one ZIP with every campaign you run (maps included, as map
-  packs) and your characters; **Restore from an export ZIP** on the Create New Campaign page brings it all back. On the
-  Campaign Library, **New campaign** can start empty or **Import a campaign file** (an export, or a hand-written file:
-  `docs/campaign-import.md`).
+- **Files and Import & export**: Dungeon Tablet has one file type per kind: **`.tablet`** (one campaign, maps
+  included), **`.tabletbackup`** (Export my data: every campaign you run and your characters) and **`.tabletpack`**
+  (a private content pack with its pictures, maps, trackers, factions and commission menus). Account settings ›
+  **Import & export** is the one place files come in: **Import a file** works out which kind it is from what's
+  inside (older `.json` and `.zip` exports work too), and the exports are there as well. Create New Campaign can
+  also **Import a campaign** (`.tablet`, or a hand-written file: `docs/campaign-import.md`). Maps, trackers,
+  factions and commission menus are then added to a campaign from a content pack, on that campaign's own pages.
 - **Combat** (top menu): the **current encounter** (initiative, HP, conditions, a live log), planned encounters,
   and the **encounter history**: every ended encounter with when it ran, its rounds, a log (damage, healing, who
   dropped, conditions, rounds) and how everyone stood at the end. **Run again** restarts one. Players get their own
@@ -194,7 +199,7 @@ All routes are under `/api`; interactive docs at `/docs`.
 | Money | `POST /campaigns/{id}/money/transfer · exchange · split · trade`, `POST /items/{id}/move`, `GET /campaigns/{id}/convert`, `GET /campaigns/{id}/holders/{ref}` |
 | NPC generator | `GET /npcgen/options`, `POST /npcgen/generate · reroll`, `POST /campaigns/{id}/npcgen/save` |
 | Maps | `POST /campaigns/{cid}/maps/import` (multipart `file` = map pack ZIP or image, or `url`), `POST /campaigns/{cid}/maps/sample`, `GET /maps/{id}/image?key=`, `POST /maps/{id}/image?key=`, `DELETE /maps/{id}/images/{key}`, `GET /maps/{id}/pack` |
-| Your data | `GET /account/export` (ZIP), `POST /account/import` |
+| Your data | `GET /account/export` (`.tabletbackup`), `POST /account/import-file` (any Dungeon Tablet file), `POST /account/import-campaign` (`.tablet` only), `POST /account/import` (backup only) |
 | Encounter history | `GET /encounters/{id}/events`; player: `/campaigns/{cid}/as-player/{pid}/combat` (with `history`), `…/encounters/{eid}/events` |
 | Player notes (DM) | `GET /campaigns/{cid}/player-notes` |
 | Lore | `GET·POST /campaigns/{cid}/lore`, `PATCH·DELETE /campaigns/{cid}/lore/{lid}`, `PUT /campaigns/{cid}/lore/{lid}/share`; player: `/campaigns/{cid}/as-player/{pid}/lore` |
@@ -203,7 +208,8 @@ All routes are under `/api`; interactive docs at `/docs`.
 | Player views | `/campaigns/{cid}/as-player/{pid}/sheet · party · npcs · combat · maps` and quick actions |
 | Sign-in | `GET /auth/config · me`, `POST /auth/request-link · verify · logout · username · change-email · recover-campaign`, `GET /auth/username-available`, `PATCH /auth/me`, `/campaigns/{cid}/members`, `/campaigns/{cid}/recovery-key` |
 | Compendium | `GET /compendium/filters · spells(/{key}) · weapons(/{key}) · creatures(/{key}) · items(/{key}) · potions(/{key}) · conditions(/{key}) · packs`, `GET·POST /compendium/bookmarks`, `DELETE /compendium/bookmarks/{kind}/{key}`, `POST /compendium/packs · packs/reload`, `DELETE /compendium/packs/{key}` |
-| Import and export | `POST /campaigns/import`, `GET /campaigns/{cid}/export` (format in `docs/campaign-import.md`) |
+| Import and export | `POST /campaigns/import`, `GET /campaigns/{cid}/export` (JSON, format in `docs/campaign-import.md`), `GET /campaigns/{cid}/file` (`.tablet`) |
+| From a content pack | `POST /campaigns/{cid}/maps/from-pack`, `POST /campaigns/{cid}/factions/from-pack`, `POST /campaigns/{cid}/addons/shard-tracker/from-pack`, `PUT /campaigns/{cid}/addons/item-commission/menu/from-pack` (body `{pack, index}`); `GET /compendium/packs/{key}/file` (`.tabletpack`), `GET /compendium/packs/{key}/files/{path}` (a picture); `GET /npcs/{id}/portrait` |
 | Premades | `GET /premades`, `POST /campaigns/{cid}/players/premade` |
 | SRD reference | `/srd/meta · conditions · classes · skills · races · alignments · statblocks · items · spells` |
 

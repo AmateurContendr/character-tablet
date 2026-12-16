@@ -40,10 +40,10 @@ README = f"""Dungeon Tablet export ({FORMAT}).
 
 {COPYRIGHT_NOTE}
 
-Import this ZIP on the Campaign Library page of any Dungeon Tablet install to restore your campaigns,
-characters, notes and maps. Each folder under maps/ is a map pack (map-pack/1).
-homebrew/homebrew-pack.json (if present) holds the homebrew you made in the Library as a content pack: add it in
-Library › Your content packs › Add pack file.
+Import this .tabletbackup file in Account settings › Import & export on any Dungeon Tablet install to restore
+your campaigns, characters, notes and maps. Each folder under maps/ is a map pack (map-pack/1).
+homebrew/homebrew-pack.json (if present) holds the homebrew you made in the Library as a content pack: import it
+the same way to add it back.
 """
 
 
@@ -80,7 +80,7 @@ def _character_campaign(db: Session, p: Player, campaign: Campaign) -> dict[str,
 
 
 def _homebrew_pack(db: Session, user: User) -> dict[str, Any] | None:
-    """The user's Library homebrew as a content pack file (it can be added back with "Add pack file")."""
+    """The user's Library homebrew as a content pack file (it can be imported again as a content pack)."""
     rows = list(db.scalars(select(HomebrewEntry).where(HomebrewEntry.owner_id == user.id).order_by(HomebrewEntry.id)))
     if not rows:
         return None
@@ -88,6 +88,16 @@ def _homebrew_pack(db: Session, user: User) -> dict[str, Any] | None:
     for kind in ("spells", "weapons", "items", "creatures"):
         pack[kind] = [r.data for r in rows if r.kind == kind]
     return pack
+
+
+def write_campaign_folder(zf: zipfile.ZipFile, db: Session, c: Campaign, folder: str) -> int:
+    """campaign.json and every map as a map pack under maps/, into folder ("" for the ZIP root). Returns the maps."""
+    zf.writestr(folder + "campaign.json", json.dumps(export_campaign(db, c), indent=2, ensure_ascii=False))
+    loc_names = location_names(db, c.id)
+    maps = list(db.scalars(select(Map).where(Map.campaign_id == c.id).order_by(Map.id)))
+    for i, m in enumerate(maps, 1):
+        mappack.write_files(zf, f"{folder}maps/{_slug(i, m.name)}/", mappack.pack_files(m, loc_names))
+    return len(maps)
 
 
 def build_export(db: Session, user: User) -> bytes:
@@ -111,12 +121,8 @@ def build_export(db: Session, user: User) -> bytes:
             if mem.role == "dm":
                 n_c += 1
                 folder = f"campaigns/{_slug(n_c, c.name)}/"
-                zf.writestr(folder + "campaign.json", json.dumps(export_campaign(db, c), indent=2, ensure_ascii=False))
-                loc_names = location_names(db, c.id)
-                maps = list(db.scalars(select(Map).where(Map.campaign_id == c.id).order_by(Map.id)))
-                for i, m in enumerate(maps, 1):
-                    mappack.write_files(zf, f"{folder}maps/{_slug(i, m.name)}/", mappack.pack_files(m, loc_names))
-                index["campaigns"].append({"folder": folder, "name": c.name, "maps": len(maps)})
+                n_maps = write_campaign_folder(zf, db, c, folder)
+                index["campaigns"].append({"folder": folder, "name": c.name, "maps": n_maps})
             elif mem.player_id:
                 p = db.get(Player, mem.player_id)
                 if p is None:
@@ -155,31 +161,41 @@ def import_export(db: Session, data: bytes, user: User) -> list[Campaign]:
         for n in rel
         if n.endswith("/campaign.json") and n.count("/") == 2 and n.startswith(("campaigns/", "characters/"))
     )
-    plan: list[tuple[importer.CampaignImport, list[mappack.Pack]]] = []
-    for folder in folders:
-        try:
-            body = importer.CampaignImport.model_validate_json(
-                z.read(root + folder + "campaign.json", 20 * 1024 * 1024)
-            )
-        except ValidationError as e:
-            first = e.errors()[0]
-            where = ".".join(str(p) for p in first["loc"])
-            raise HTTPException(422, f"{folder}campaign.json: {where}: {first['msg']}") from None
-        packs = []
-        map_dirs = sorted(
-            n[: -len("manifest.json")]
-            for n in rel
-            if n.startswith(folder + "maps/") and n.endswith("/manifest.json") and n.count("/") == 4
-        )
-        for md in map_dirs:
-            try:
-                packs.append(mappack.read_pack(z, root + md))
-            except HTTPException as e:
-                raise HTTPException(e.status_code, f"{md}: {e.detail}") from None
-        plan.append((body, packs))
+    plan = [read_campaign_folder(z, root, folder) for folder in folders]
     if not plan:
         raise HTTPException(422, "The export holds no campaigns or characters")
 
+    return create_all(db, plan, user)
+
+
+Plan = tuple[importer.CampaignImport, list[mappack.Pack]]
+
+
+def read_campaign_folder(z: mappack.SafeZip, root: str, folder: str) -> Plan:
+    """The campaign.json in folder (relative to root) and the map packs under its maps/ folder, checked."""
+    try:
+        body = importer.CampaignImport.model_validate_json(z.read(root + folder + "campaign.json", 20 * 1024 * 1024))
+    except ValidationError as e:
+        first = e.errors()[0]
+        where = ".".join(str(p) for p in first["loc"])
+        raise HTTPException(422, f"{folder}campaign.json: {where}: {first['msg']}") from None
+    depth = folder.count("/") + 2
+    map_dirs = sorted(
+        n[len(root) : -len("manifest.json")]
+        for n in z.entries
+        if n.startswith(root + folder + "maps/") and n.endswith("/manifest.json") and n[len(root) :].count("/") == depth
+    )
+    packs = []
+    for md in map_dirs:
+        try:
+            packs.append(mappack.read_pack(z, root + md))
+        except HTTPException as e:
+            raise HTTPException(e.status_code, f"{md}: {e.detail}") from None
+    return body, packs
+
+
+def create_all(db: Session, plan: list[Plan], user: User) -> list[Campaign]:
+    """Create every planned campaign with its maps in one transaction (no files left behind if it fails)."""
     written: list[str] = []
     created = []
     try:

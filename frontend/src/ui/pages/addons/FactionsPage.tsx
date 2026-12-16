@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { del, post, put, useMutation, useQuery } from '@/api/client';
 import { ErrorText, Loading, Section } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
+import { PackPicker } from '@/ui/components/PackPicker';
 import {
   addonBase, FACTIONS, type FactionDm, type FactionLog, type FactionPlayer, type FactionRank, type FactionsDmView,
   type FactionsPlayerView, type Standing,
@@ -62,26 +63,24 @@ function DmFactions({ cid }: { cid: number }) {
   );
 }
 
-/** Load factions from a JSON file: {"factions": [{name, …, ranks: [...], enemy_names: [...]}]}. */
+/** Add the factions of a content pack (a faction with the same name is updated, enemies are linked by name). */
 function ImportButton({ cid }: { cid: number }) {
   const { run, busy, error } = useMutation();
+  const [open, setOpen] = useState(false);
   const [done, setDone] = useState('');
-  const load = async (file: File) => {
+  const add = async (pack: string) => {
     setDone('');
-    const r = await run(async () => {
-      let body: unknown;
-      try { body = JSON.parse(await file.text()); } catch { throw new Error('That file isn’t valid JSON'); }
-      return post<{ imported: number }>(`/api/campaigns/${cid}/factions/import`, body);
-    });
-    if (r) setDone(`Imported ${r.imported} ${r.imported === 1 ? 'faction' : 'factions'}`);
+    const r = await run(() => post<{ imported: number }>(`/api/campaigns/${cid}/factions/from-pack`, { pack }));
+    if (r) { setDone(`Added ${r.imported} ${r.imported === 1 ? 'faction' : 'factions'}`); setOpen(false); }
   };
   return (
     <div>
-      <label className={`btn focus-within:ring-2 focus-within:ring-accent ${busy ? "opacity-60" : ""}`}>
-        Import factions
-        <input type="file" accept="application/json,.json" className="sr-only" disabled={busy}
-          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void load(f); }} />
-      </label>
+      <button type="button" className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>Factions from a content pack</button>
+      {open && (
+        <div className="card mt-2 max-w-xl p-3">
+          <PackPicker kind="factions" verb="Add" busy={busy} onPick={(pack) => add(pack)} />
+        </div>
+      )}
       {done && <p role="status" className="mt-1 text-sm text-good">{done}</p>}
       <ErrorText>{error}</ErrorText>
     </div>

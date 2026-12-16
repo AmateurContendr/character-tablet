@@ -63,6 +63,10 @@ def test_content_pack_entries_are_merged_and_labelled(client, pack_dir):
         "items": 2,
         "creatures": 1,
         "calendars": 1,
+        "maps": 0,
+        "trackers": 0,
+        "factions": 0,
+        "commission_menus": 0,
     }
     spell = next(r for r in client.get("/api/compendium/spells", params={"q": "lantern"}).json())
     assert spell["source"] == "Example Pack" and spell["user_created"] and spell["ritual"]

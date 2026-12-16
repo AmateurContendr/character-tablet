@@ -336,7 +336,11 @@ function NpcCards({ npcs, base, empty }: { npcs: NpcPublic[]; base: string; empt
     <ul className="grid gap-3 md:grid-cols-2">
       {npcs.map((n) => (
         <li key={n.id} className="rounded-lg border border-rule p-3">
-          <h3 className="font-display text-lg font-semibold">{n.name}</h3>
+          <div className="flex items-center gap-3">
+            {n.portrait && <img src={`${base}/npcs/${n.id}/portrait?v=${encodeURIComponent(n.portrait)}`} alt={`Picture of ${n.name}`}
+              className="h-16 w-16 shrink-0 rounded-full border border-rule object-cover" />}
+            <h3 className="font-display text-lg font-semibold">{n.name}</h3>
+          </div>
           <p className="text-sm text-ink-soft">{[n.race, n.gender, n.faction, n.location_name].filter(Boolean).join(' · ')}</p>
           {n.appearance && <p className="mt-1">{n.appearance}</p>}
           <div className="mt-2"><TextArea label="My notes" rows={3} value={n.my_note ?? ''} onSave={(v) => run(() => put(`${base}/npcs/${n.id}/note`, { text: v }))} /></div>

@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { zip } from './files';
 
 export const DM_EMAIL = 'dm@example.com';
 
@@ -99,4 +100,16 @@ export async function openSideMenu(page: Page) {
     return page.getByRole('dialog', { name: 'Menu' });
   }
   return page.getByRole('complementary', { name: 'Account' });
+}
+
+/** The one Import (Account settings › Import & export): bring in a .tablet, .tabletpack or .tabletbackup file. */
+export async function importFile(page: Page, name: string, buffer: Buffer) {
+  await page.goto('/#/account');
+  await page.getByLabel('Import a file').setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
+  await expect(page.getByRole('status').filter({ hasText: /^(Added|Imported|Restored)/ })).toBeVisible();
+}
+
+/** A .tabletpack (pack.json plus files) made in the test from original placeholder content. */
+export function tabletpack(pack: Record<string, unknown>, files: Record<string, Buffer> = {}): Buffer {
+  return zip({ 'pack.json': Buffer.from(JSON.stringify(pack)), ...files });
 }

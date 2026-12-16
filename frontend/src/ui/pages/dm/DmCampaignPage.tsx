@@ -15,6 +15,7 @@ import { Icon } from '@/ui/components/Icon';
 import { CampaignInvites } from '@/ui/components/CampaignInvites';
 import { SplitForm, TransferForm } from '@/ui/components/money';
 import { NpcGenerator } from '@/ui/components/NpcGenerator';
+import { download, FILE_TYPES } from '@/ui/components/tabletFiles';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 
@@ -622,21 +623,15 @@ function ExportSection({ campaign }: { campaign: Campaign }) {
   return (
     <Section title="Export campaign">
       <p className="text-sm text-ink-soft">
-        Download this campaign as one file: notes, locations, characters (with their coins), NPCs, items, custom currencies
-        and the party fund. Import it again from Campaign Library → Create New Campaign, here or on another server. Not included: the ledger and
-        loot log, maps, encounters, people's access, and players' notes on NPCs. To take maps too, use <em>Export my data</em> in
-        Account settings, or download a map's own map pack from the Map page.
+        Download this campaign as one <code>{FILE_TYPES.campaign}</code> file: notes, locations, characters (with their coins), NPCs, items,
+        custom currencies, the party fund, and every map with its pins. Import it again from Campaign Library → Create New Campaign, or
+        Account settings › Import &amp; export, here or on another server. Not included: the ledger and loot log, encounters, people's access,
+        and players' notes on NPCs. Maps may contain copyrighted artwork: keep exports for personal use.
       </p>
       <button className="btn mt-2" disabled={m.busy} onClick={() => void m.run(async () => {
-        const data = await api<unknown>(`/api/campaigns/${campaign.id}/export`);
-        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `${campaign.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'campaign'}.campaign.json`;
-        a.click();
-        URL.revokeObjectURL(a.href);
+        await download(`/api/campaigns/${campaign.id}/file`, `campaign${FILE_TYPES.campaign}`);
         return true;
-      })}>Download campaign file</button>
+      })}><Icon name="download" size={18} /> Download campaign file</button>
       <ErrorText>{m.error}</ErrorText>
     </Section>
   );

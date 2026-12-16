@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { del, post, useMutation, useQuery } from '@/api/client';
 import type { Bookmark, BookmarkKind, CompendiumFilters, HomebrewEntry, ConditionRow, CreatureDetail, CreatureRow, ItemDetail, ItemRow, Npc, PacksStatus, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
 import { useAuth } from '@/ui/auth';
-import { cap, ErrorText, JsonFileButton, Loading, Section, Tabs } from '@/ui/components/common';
+import { cap, ErrorText, Loading, Section, Tabs } from '@/ui/components/common';
+import { API_BASE } from '@/config';
 import { Icon } from '@/ui/components/Icon';
 import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -234,11 +235,17 @@ function Entries({ title, items }: { title: string; items: StatblockEntry[] }) {
 }
 
 /** A full stat block, laid out like the SRD 5.2.1 ones. All numbers come from the back end. */
+/** A picture from a content pack (an item's picture or a creature's portrait). */
+function PackPicture({ src, alt }: { src: string; alt: string }) {
+  return <img src={`${API_BASE}${src}`} alt={alt} loading="lazy" className="mb-2 max-h-64 max-w-full rounded-lg border border-rule object-contain" />;
+}
+
 function StatblockView({ d }: { d: CreatureDetail }) {
   const xp = d.experience_points != null ? `XP ${d.experience_points.toLocaleString()}; ` : '';
   const senses = [d.senses, d.passive_perception != null && `Passive Perception ${d.passive_perception}`].filter(Boolean).join('; ');
   return (
     <article aria-label={`${d.name} stat block`}>
+      {d.portrait && <PackPicture src={d.portrait} alt={`Portrait of ${d.name}`} />}
       <p className="italic">{[`${d.size} ${d.type}`, d.alignment && cap(d.alignment)].filter(Boolean).join(', ')}</p>
       <div className="mt-2 space-y-0.5">
         <p><strong>AC</strong> {d.armor_class}{d.armor_detail && ` (${d.armor_detail})`} <strong className="ml-3">Initiative</strong> {d.initiative}</p>
@@ -531,6 +538,7 @@ function EntryText({ kind, k }: { kind: BookmarkKind; k: string }) {
   );
   return (
     <>
+      {d.picture && <PackPicture src={d.picture} alt={`Picture of ${d.name}`} />}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         {d.kind_label && <><dt className="font-semibold">Kind</dt><dd>{d.kind_label}</dd></>}
         {d.category && <><dt className="font-semibold">Category</dt><dd>{d.category}</dd></>}
@@ -575,6 +583,12 @@ export function BookmarksList() {
   );
 }
 
+function packSummary(c: Record<string, number>) {
+  const labels: [string, string][] = [['spells', 'spells'], ['weapons', 'weapons'], ['items', 'items'], ['creatures', 'creatures'],
+    ['calendars', 'calendars'], ['maps', 'maps'], ['trackers', 'trackers'], ['factions', 'factions'], ['commission_menus', 'commission menus']];
+  return labels.filter(([k]) => c[k]).map(([k, l]) => `${c[k]} ${l}`).join(', ') || 'empty';
+}
+
 /** Personal content packs loaded on this server, any problems with them, and (for DMs) a reload button. */
 function Packs() {
   const status = useQuery<PacksStatus>('/api/compendium/packs');
@@ -585,15 +599,14 @@ function Packs() {
   return (
     <Section title="Your content packs" actions={isAnyDm && (
       <div className="flex flex-wrap gap-2">
-        <JsonFileButton label="Add pack file" className="btn btn-primary" disabled={m.busy}
-          onData={(json) => void m.run(() => post('/api/compendium/packs', json))} />
+        <Link className="btn" to="/account">Import a pack…</Link>
         <button className="btn" disabled={m.busy} onClick={() => void m.run(() => post('/api/compendium/packs/reload'))}>Reload packs</button>
       </div>
     )}>
       {!data.packs.length && !data.errors.length && (
         <p className="text-sm text-ink-soft">
-          None loaded. To add your own spells, weapons, items and creatures (for example from books you own), use “Add pack file”,
-          or put a pack file in <code>backend/var/packs/</code> on the computer running the app.
+          None loaded. To add your own spells, weapons, items, creatures, calendars, maps and factions (for example from books you own),
+          import a <code>.tabletpack</code> file in Account settings › Import &amp; export, or put a pack file in <code>backend/var/packs/</code> on the computer running the app.
           See <code>content-packs.example/README.md</code> for the format.
         </p>
       )}
@@ -601,7 +614,7 @@ function Packs() {
       <ul className="mt-2 space-y-1 text-sm">
         {data.packs.map((p) => (
           <li key={p.key} className="flex flex-wrap items-center gap-2">
-            <span><strong>{p.name}</strong> ({p.file}): {p.counts.spells} spells, {p.counts.weapons} weapons, {p.counts.items} items, {p.counts.creatures ?? 0} creatures</span>
+            <span><strong>{p.name}</strong> ({p.file}): {packSummary(p.counts)}</span>
             {isAnyDm && <button className="btn btn-ghost text-bad" disabled={m.busy} onClick={() => {
               if (confirm(`Remove the pack “${p.name}” from this server? This deletes ${p.file}.`)) void m.run(() => del(`/api/compendium/packs/${p.key}`));
             }}>Remove</button>}

@@ -120,6 +120,13 @@
   work; SRD Hirelings table wages offered as minimums), the wage bill per day and for N days (worked out by the
   server), and a bastion event log dated by the Calendar add-on when it's on. Players see shown bastions without DM
   notes or secret events.
+- [x] One Import & export and Dungeon Tablet file types (owner, 2026-12-16): `.tablet` (a campaign with its maps),
+  `.tabletbackup` (Export my data) and `.tabletpack` (a private content pack). Account settings › Import & export
+  has the one Import (it works out the kind from the contents; older `.json`/`.zip` files still work) and every
+  export; Create New Campaign keeps "Import a campaign". The scattered data uploads (Library "Add pack file", map
+  pack upload, tracker pack, commission menu and factions files) are gone: a `.tabletpack` can carry item pictures,
+  creature portraits (copied to NPCs made from them), maps, trackers, factions and commission menus, which each
+  campaign adds from its own pages ("From a content pack").
 
 ## Next (suggested)
 

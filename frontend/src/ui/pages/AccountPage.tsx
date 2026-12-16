@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, del, patch, post, useMutation, useQuery } from '@/api/client';
-import type { Me, MyCampaign } from '@/api/types';
+import type { Me, MyCampaign, PacksStatus } from '@/api/types';
 import { Avatar } from '@/ui/components/Notifications';
-import { ErrorText, Section, Tabs } from '@/ui/components/common';
+import { ErrorText, FileButton, Section, Tabs } from '@/ui/components/common';
+import { download, FILE_TYPES, IMPORT_ACCEPT, importFile, type ImportResult } from '@/ui/components/tabletFiles';
 import { FriendsPanel } from './Friends';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useAuth } from '@/ui/auth';
 import { Icon } from '@/ui/components/Icon';
-import { API_BASE, DELETED_NOTE_KEY } from '@/config';
+import { DELETED_NOTE_KEY } from '@/config';
 import { PALETTES, setMode, setPalette, useTheme } from '@/ui/theme';
 
 /**
@@ -39,7 +40,7 @@ export default function AccountPage({ tab = 'settings' }: { tab?: 'settings' | '
       <UsernameSection current={me.username ?? ''} onDone={refresh} />
       <EmailSection current={me.email} />
       <AppearanceSection />
-      <ExportMyData />
+      <ImportExportSection me={me} onDone={refresh} />
       <RecoverSection onDone={refresh} />
       <Section title="Sign out">
         <button type="button" className="btn" onClick={() => void signOut()}><Icon name="back" size={18} /> Sign out</button>
@@ -198,34 +199,105 @@ function AppearanceSection() {
   );
 }
 
-/** "Export my data": one ZIP with your campaigns (maps included, as map packs) and your characters. */
-function ExportMyData() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+/**
+ * Import & export: the one place files come in. Import takes any Dungeon Tablet file (.tablet campaign,
+ * .tabletbackup from Export my data, .tabletpack content pack) and works out which it is from what's inside.
+ * Exports give each kind its own extension.
+ */
+function ImportExportSection({ me, onDone }: { me: Me; onDone: () => Promise<void> }) {
+  const m = useMutation();
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const [dl, setDl] = useState<{ busy: boolean; error: string }>({ busy: false, error: '' });
+  const dmOf = me.campaigns.filter((c) => c.role === 'dm');
+  const [cid, setCid] = useState<number | ''>(dmOf[0]?.id ?? '');
+  const packs = useQuery<PacksStatus>(dmOf.length ? '/api/compendium/packs' : null).data?.packs ?? [];
+  const get = (path: string, fallback: string) => {
+    setDl({ busy: true, error: '' });
+    download(path, fallback).then(() => setDl({ busy: false, error: '' }), (e: unknown) => setDl({ busy: false, error: e instanceof Error ? e.message : String(e) }));
+  };
   return (
-    <Section title="Export my data">
-      <p className="text-sm">
-        Download one ZIP with every campaign you run (notes, characters, NPCs, items, lore, and every map as a map pack with its
-        pins) and your characters in other people's campaigns. Restore it from Create New Campaign on the Campaign Library of any Dungeon Tablet.
-      </p>
-      <p className="mt-2 rounded-lg border border-rule bg-paper-2 p-2 text-sm font-semibold" role="note">
-        Maps may contain copyrighted artwork. Keep exports for personal use.
-      </p>
-      <button type="button" className="btn mt-2" disabled={busy} onClick={async () => {
-        setBusy(true); setError('');
-        try {
-          const r = await fetch(`${API_BASE}/api/account/export`, { credentials: 'same-origin' });
-          if (!r.ok) throw new Error(`The export failed (${r.status}).`);
-          const name = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') ?? '')?.[1] ?? 'dungeon-tablet-export.zip';
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(await r.blob());
-          a.download = name;
-          a.click();
-          URL.revokeObjectURL(a.href);
-        } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
-      }}><Icon name="download" size={18} /> {busy ? 'Preparing…' : 'Export my data'}</button>
-      <ErrorText>{error}</ErrorText>
+    <Section title="Import & export">
+      <div className="space-y-2">
+        <h3 className="font-display font-semibold">Import</h3>
+        <p className="text-sm">
+          One button for every Dungeon Tablet file: a campaign (<code>{FILE_TYPES.campaign}</code>), a backup from Export my data
+          (<code>{FILE_TYPES.backup}</code>) or a content pack (<code>{FILE_TYPES.pack}</code>) with its pictures, maps, trackers, factions
+          and commission menus. Older <code>.json</code> and <code>.zip</code> exports work too.
+        </p>
+        <FileButton label="Import a file" accept={IMPORT_ACCEPT} className="btn btn-primary" disabled={m.busy}
+          onFile={(f) => { setResult(null); void m.run(() => importFile(f)).then(async (r) => { if (r) { setResult(r); await onDone(); } }); }}>
+          <Icon name="upload" size={18} /> {m.busy ? 'Importing…' : 'Import a file'}
+        </FileButton>
+        {result && <ImportDone result={result} />}
+        <ErrorText>{m.error}</ErrorText>
+      </div>
+      <div className="mt-4 space-y-3 border-t border-rule pt-3">
+        <h3 className="font-display font-semibold">Export</h3>
+        <div>
+          <p className="text-sm">
+            <strong>Export my data</strong> (<code>{FILE_TYPES.backup}</code>): every campaign you run, with its maps and pins, your characters in
+            other people's campaigns, and the homebrew you made in the Library.
+          </p>
+          <button type="button" className="btn mt-1" disabled={dl.busy} onClick={() => get('/api/account/export', `dungeon-tablet${FILE_TYPES.backup}`)}>
+            <Icon name="download" size={18} /> {dl.busy ? 'Preparing…' : 'Export my data'}
+          </button>
+        </div>
+        {dmOf.length > 0 && (
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-[12rem] flex-1">
+              <label className="label" htmlFor="export-campaign">One campaign (<code>{FILE_TYPES.campaign}</code>, maps included)</label>
+              <select id="export-campaign" className="field mt-1" value={cid} onChange={(e) => setCid(Number(e.target.value))}>
+                {dmOf.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <button type="button" className="btn" disabled={dl.busy || cid === ''} onClick={() => get(`/api/campaigns/${cid}/file`, `campaign${FILE_TYPES.campaign}`)}>
+              <Icon name="download" size={18} /> Export campaign
+            </button>
+          </div>
+        )}
+        {packs.length > 0 && (
+          <div>
+            <p className="text-sm">Content packs on this server (<code>{FILE_TYPES.pack}</code>), to take to another device:</p>
+            <ul className="mt-1 space-y-1">
+              {packs.map((p) => (
+                <li key={p.key} className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1 text-sm"><strong>{p.name}</strong></span>
+                  <button type="button" className="btn" disabled={dl.busy} onClick={() => get(`/api/compendium/packs/${p.key}/file`, `pack${FILE_TYPES.pack}`)}>
+                    <Icon name="download" size={18} /> Export<span className="sr-only"> {p.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <p className="rounded-lg border border-rule bg-paper-2 p-2 text-sm font-semibold" role="note">
+          Maps and pictures may contain copyrighted artwork. Keep exports and content packs for personal use.
+        </p>
+        <ErrorText>{dl.error}</ErrorText>
+      </div>
     </Section>
+  );
+}
+
+function ImportDone({ result }: { result: ImportResult }) {
+  if (result.kind === 'pack' && result.pack) {
+    const c = result.pack.counts;
+    const parts = (['spells', 'weapons', 'items', 'creatures', 'calendars', 'maps', 'trackers', 'factions', 'commission_menus'] as const)
+      .filter((k) => c[k]).map((k) => `${c[k]} ${k.replace('_', ' ')}`);
+    return (
+      <p role="status" className="text-sm text-good">
+        Added the content pack <strong>{result.pack.name}</strong>{parts.length ? `: ${parts.join(', ')}` : ''}. Its entries are in the{' '}
+        <Link className="underline" to="/compendium">Library</Link>; add its maps, factions, trackers and menus from each campaign.
+      </p>
+    );
+  }
+  return (
+    <div role="status" className="text-sm text-good">
+      <p>{result.kind === 'backup' ? 'Restored' : 'Imported'} {result.campaigns.length === 1 ? 'a campaign' : `${result.campaigns.length} campaigns`}. You are their DM:</p>
+      <ul className="list-disc pl-5">
+        {result.campaigns.map((c) => <li key={c.id}><Link className="underline" to={`/c/${c.id}/dm`}>{c.name}</Link></li>)}
+      </ul>
+    </div>
   );
 }
 
@@ -281,7 +353,7 @@ function DeleteAccountSection({ username, onDeleted }: { username: string; onDel
               <li>Your bookmarks, notifications and profile picture go too. Once the {plan.grace_days} days are over, this can’t be undone.</li>
             </ul>
           )}
-          <p className="rounded-lg border border-rule bg-paper-2 p-2 text-sm" role="note">Want a copy first? Use <strong>Export my data</strong> above.</p>
+          <p className="rounded-lg border border-rule bg-paper-2 p-2 text-sm" role="note">Want a copy first? Use <strong>Export my data</strong> under Import &amp; export above.</p>
           <div>
             <label className="label" htmlFor="acct-delete">Type your user name, <strong>{username}</strong>, to confirm</label>
             <input id="acct-delete" className="field mt-1" autoCapitalize="none" spellCheck={false} autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />

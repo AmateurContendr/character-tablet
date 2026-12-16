@@ -64,6 +64,18 @@ def npcs_met(cid: int, pid: int, db: Session = DB):
     return [views.npc_public(db, n, pid) for n in rows]
 
 
+@router.get("/npcs/{nid}/portrait")
+def npc_portrait(cid: int, pid: int, nid: int, db: Session = DB):
+    """The picture of an NPC the party has met."""
+    from app.api.dm import portrait_response
+
+    me(db, cid, pid)
+    n = db.get(NPC, nid)
+    if n is None or n.campaign_id != cid or not n.revealed:
+        raise HTTPException(404, "NPC not found")
+    return portrait_response(n.portrait_file)
+
+
 @router.put("/npcs/{nid}/note")
 def put_note(cid: int, pid: int, nid: int, body: S.NoteIn, db: Session = DB):
     me(db, cid, pid)

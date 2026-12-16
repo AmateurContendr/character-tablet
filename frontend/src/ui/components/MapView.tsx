@@ -5,6 +5,7 @@ import { API_BASE } from '@/config';
 import { BottomSheet } from './BottomSheet';
 import { ContainerView, ErrorText, FileButton, cap } from './common';
 import { Icon } from './Icon';
+import { PackPicker } from './PackPicker';
 import { ImagePicker, LabelsToggle, MapCanvas, PIN_TYPE_LABELS, imageName, useShowLabels } from './MapCanvas';
 
 const IMAGE_TYPES = 'image/png,image/jpeg,image/gif,image/webp';
@@ -299,9 +300,15 @@ export function AddMapSheet({ cid, open, onClose, onAdded }: { cid: number; open
           <input id="add-map-name" className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="Taken from the pack or file if empty" />
         </div>
         <section className="space-y-1">
-          <h3 className="font-display font-semibold">From a file</h3>
-          <p className="text-sm text-ink-soft">A map pack (.zip with manifest.json, images and pins) or a single PNG, JPEG, GIF or WebP image.</p>
-          <FileButton label="Choose a map pack or image" accept={`.zip,application/zip,${IMAGE_TYPES}`} disabled={busy} className="btn btn-primary"
+          <h3 className="font-display font-semibold">From a content pack</h3>
+          <p className="text-sm text-ink-soft">Maps with their pins, from the .tabletpack files imported in Account settings.</p>
+          <PackPicker kind="maps" verb="Add" busy={busy}
+            onPick={(pack, index) => void run(() => post<MapT>(`/api/campaigns/${cid}/maps/from-pack`, { pack, index })).then(done)} />
+        </section>
+        <section className="space-y-1">
+          <h3 className="font-display font-semibold">From a picture</h3>
+          <p className="text-sm text-ink-soft">A single PNG, JPEG, GIF or WebP image (no pins).</p>
+          <FileButton label="Choose a map picture" accept={IMAGE_TYPES} disabled={busy} className="btn"
             onFile={(f) => void run(() => { const fd = new FormData(); fd.append('file', f); return send(fd); }).then(done)} />
         </section>
         <form className="space-y-1" onSubmit={(e) => {

@@ -6,7 +6,7 @@ marketplace). A switched-on add-on gets its own entry in the side menu, for the 
 once on reload) and each player gets a notification. New add-ons start with players off, so the DM can set one up
 first.
 
-The add-ons are part of the app. Apart from the shard tracker's built-in obelisk, what they show is **your own upload**, stored with the campaign under
+The add-ons are part of the app. Apart from the shard tracker's built-in obelisk, what they show is **your own content** (from your private content packs, or made in the app), stored with the campaign under
 `backend/var/uploads/campaign_<id>/addons/` (or in the database), never in this repository. Don't commit adventure
 artwork, price lists or other third-party material; keep it as your private upload.
 
@@ -16,7 +16,7 @@ An artifact broken into pieces. The DM marks each piece found or lost; players s
 holds (a missing piece's picture is never sent to players) and get a notification when one is found or lost.
 
 It comes with a **built-in obelisk**: seven shards on a pedestal (artwork provided by the project owner, see
-`CREDITS.md`), ready as soon as the add-on is switched on. To track something else, upload a **tracker pack**: a ZIP of PNG/WebP/GIF/JPEG images that all share one canvas size, so they stack into the
+`CREDITS.md`), ready as soon as the add-on is switched on. To track something else, use a **tracker** from a content pack (a `trackers` folder in a `.tabletpack`, imported in Account settings › Import & export; then **Use your own images**): PNG/WebP/GIF/JPEG images that all share one canvas size, so they stack into the
 whole artifact (transparent everywhere except their own piece).
 
 Without a manifest the images are found by name:
@@ -54,7 +54,7 @@ Players order custom-made items from a **commission menu**. It comes with a buil
 (written by the project owner for this app: weapons, armor and accessories, materials, enchantments, an
 improvement and detailing styles), in `backend/app/data/addons/item-commission/menu.json`. The DM can edit it in the
 app (menu name, currency, rules, rarity order, steps, and each option: add, edit, remove), which gives the campaign
-its own copy; download it as JSON; replace it with an upload; start a blank menu; or go back to the built-in one. The add-on's page has tabs: **Options** (the rules and a searchable compendium of every option, by step),
+its own copy; download it as JSON; replace it with a menu from a content pack (`commission_menus` in a `.tabletpack`); start a blank menu; or go back to the built-in one. The add-on's page has tabs: **Options** (the rules and a searchable compendium of every option, by step),
 **Orders** (a player sees their order history; the DM sees "Awaiting approval" and every order) and, for the DM,
 **Edit options**. "Start an order" opens the order form: one page per menu step plus a final Submit page, under a
 numbered progress bar (steps 1 to N, N = Submit). Finished steps in the bar are links back; a running total sits at

@@ -3,9 +3,15 @@
 Content packs let you add your own spells, weapons, items and creatures, for example from books you own, without putting
 them in this repository. Everything in a pack shows up in the app labelled **User-created** with the pack's name.
 
+## Adding a pack
+
+The easy way: **Account settings › Import & export › Import a file**, and choose a `.tabletpack` file (or an older
+pack `.json`). Any DM can add packs; a pack with the same name replaces the earlier one. **Export** in the same
+place downloads a pack again as a `.tabletpack`, to take it to another device.
+
 ## Where packs live
 
-Put pack files in **`backend/var/packs/`** (create the folder if it isn't there). That folder is ignored by git,
+Packs are kept in **`backend/var/packs/`**: you can also put pack files there yourself (create the folder if it isn't there). That folder is ignored by git,
 so your packs never get committed or pushed. To keep them somewhere else, set the `CONTENT_PACKS_DIR`
 environment variable to that folder before starting the back end.
 
@@ -14,7 +20,9 @@ on the Compendium page as the DM.
 
 ## Format
 
-One JSON file per pack. Start from `example-pack.json` in this folder. Every list is optional.
+A pack is one JSON file (start from `example-pack.json` in this folder), or a `.tabletpack` file: a ZIP with that
+JSON named `pack.json` at the top, next to the pictures, maps and trackers it names (see below). Every list is
+optional.
 
 | Field | Spells | Weapons | Items |
 |---|---|---|---|
@@ -55,10 +63,41 @@ A calendar shows up as a choice in the **Calendar** add-on, next to the real-wor
 A setting's calendar from a book you own belongs in a pack (or is typed in as a custom calendar), never in this
 repository. The example pack's calendar is invented.
 
+### Pictures, maps, trackers, factions and commission menus (`.tabletpack` only)
+
+These need files, so they come in a `.tabletpack`. Paths are inside the ZIP, with `/` between folders.
+
+```
+pack.json
+pictures/lantern.png          an item's "picture"
+portraits/warden.png          a creature's "portrait"
+maps/coast/manifest.json      a map pack (map-pack/1): manifest.json plus its images
+maps/coast/coast.png
+trackers/panes/Base.png       a shard tracker: a base image and one image per shard
+trackers/panes/Pane-01.png
+```
+
+- Items: `picture`, shown with the item in the Library. Creatures: `portrait`, shown with the stat block; an NPC
+  made from the creature gets a copy as its picture (players see it once they've met the NPC).
+- `maps`: a list of `{name, folder}`; each folder is a map pack. A DM adds one to a campaign from **Map › Add map ›
+  From a content pack** (with its pins; hidden from players until shown).
+- `trackers`: a list of `{name, folder}`; each folder holds a tracker's images, the same as a tracker ZIP. Used from
+  the Shard tracker add-on's **Use your own images**.
+- `factions`: a list in the Faction reputation add-on's format (`name`, `summary`, `alignment`, `values`,
+  `methods`, `ranks` of `{title, renown, requirements, perks}`, `enemy_names`). Added from **Factions from a
+  content pack**; a faction with the same name is updated.
+- `commission_menus`: a list of `{name, menu}`, where `menu` is a `commission-menu/1` menu. Used from the Item
+  commissions add-on's menu setup.
+
+Pictures must be PNG, JPEG, GIF or WebP. Everything in a `.tabletpack` is checked before anything is saved: one
+bad picture or map and nothing from the file is added. Older single map pack ZIPs, factions files and commission
+menu files can be imported too: each becomes a small pack.
+
 Unknown fields are rejected so typos get caught. If a pack has a mistake, the Compendium page lists the file
 and the error; the other packs still load.
 
 ## Keep your packs private
 
-Material from books you own is for your own use. Don't commit pack files, put them in a public repository,
-or host the app on the internet with them loaded for other people.
+Material from books you own is for your own use. Don't commit pack files or `.tabletpack` files, put them in a
+public repository, or host the app on the internet with them loaded for other people. Maps and pictures may be
+copyrighted artwork: keep them for personal use.

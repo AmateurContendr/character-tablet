@@ -13,8 +13,8 @@ from app.api.homebrew import can_see, visible_owners
 from app.auth.deps import current_user
 from app.content import homebrew, packs
 from app.db import get_session
-from app.models import CompendiumBookmark, Membership, User
-from app.services import compendium
+from app.models import CompendiumBookmark, User
+from app.services import compendium, mappack, tabletfiles
 from app.srd import catalog
 
 router = APIRouter(prefix="/api/compendium", tags=["compendium"], dependencies=[Depends(current_user)])
@@ -214,9 +214,7 @@ def get_packs():
 
 
 def _require_any_dm(user: User, db: Session, action: str) -> None:
-    # Packs are shared by the whole server, so any DM may manage them.
-    if db.scalar(select(Membership.id).where(Membership.user_id == user.id, Membership.role == "dm")) is None:
-        raise HTTPException(403, f"Only a DM can {action} content packs")
+    tabletfiles.require_any_dm(db, user, action)
 
 
 def _status():
@@ -239,6 +237,36 @@ def add_pack(body: packs.PackFile, user: User = Depends(current_user), db: Sessi
     path = packs.save(body)
     catalog.reload_packs()
     return {**_status(), "file": path.name}
+
+
+@router.get("/packs/{key}/files/{rel:path}")
+def pack_picture(key: str, rel: str):
+    """A picture of a loaded pack (an item's picture or a creature's portrait)."""
+    path, pack = tabletfiles.pack_source(key)
+    if rel not in pack.files():
+        raise HTTPException(404, "No such picture")
+    blob = packs.read_file(path, rel)
+    if blob is None:
+        raise HTTPException(404, "No such picture")
+    try:
+        kind = mappack.sniff_image(blob)
+    except HTTPException:
+        raise HTTPException(404, "No such picture") from None
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"}
+    return Response(blob, media_type=mappack.IMAGE_MEDIA[kind], headers=headers)
+
+
+@router.get("/packs/{key}/file")
+def pack_download(key: str, user: User = Depends(current_user), db: Session = Depends(get_session)):
+    """A loaded pack as a .tabletpack file, to take it to another device."""
+    _require_any_dm(user, db, "export")
+    _, pack = tabletfiles.pack_source(key)
+    name = tabletfiles.download_name(pack.name, tabletfiles.PACK_EXT)
+    return Response(
+        tabletfiles.pack_file(key),
+        media_type=tabletfiles.MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
 
 
 @router.delete("/packs/{key}", status_code=204)

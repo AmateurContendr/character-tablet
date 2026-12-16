@@ -38,8 +38,8 @@ test('Create New Campaign: the button on the Campaign Library opens its own page
   await page.getByRole('link', { name: 'Create New Campaign' }).click();
   await expect(page).toHaveURL(/#\/campaigns\/new$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Create New Campaign' })).toBeVisible();
-  await expect(page.getByLabel('Import a campaign file')).toBeAttached();
-  await expect(page.getByText('Restore from an export ZIP', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Import a campaign')).toBeAttached();
+  await expect(page.getByText('Restore from an export ZIP', { exact: true })).toHaveCount(0); // backups: Account settings
   const name = `Empty test campaign ${test.info().project.name}`;
   await page.getByLabel('Start an empty campaign named').fill(name);
   await page.getByRole('button', { name: 'Create campaign' }).click();
@@ -137,16 +137,15 @@ test('DM view: add a premade character, then export the campaign and import the 
   await page.goto('/#/c/1/dm/settings');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download campaign file' }).click();
-  const file = await (await download).path();
+  const got = await download;
+  expect(got.suggestedFilename()).toBe('the-gullwater-reach.tablet');
   const { readFileSync } = await import('node:fs');
-  const data = JSON.parse(readFileSync(file, 'utf8'));
-  expect(data.format).toBe('character-tablet-campaign/1');
-  expect(data.players.map((p: { name: string }) => p.name)).toContain('Archibald Fizzwick');
+  const buffer = readFileSync(await got.path());
+  expect(buffer.subarray(0, 2).toString()).toBe('PK'); // a ZIP: campaign.json, tablet.json and the maps
 
-  data.campaign.name = `Exported copy ${test.info().project.name}`;
   await page.goto('/#/');
   await page.getByRole('link', { name: 'Create New Campaign' }).click();
-  await page.getByLabel('Import a campaign file').setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+  await page.getByLabel('Import a campaign').setInputFiles({ name: 'copy.tablet', mimeType: 'application/octet-stream', buffer });
   await expect(page).toHaveURL(/#\/c\/\d+\/dm$/);
   const cid = Number(/#\/c\/(\d+)\/dm/.exec(page.url())![1]);
   await expect(page.getByRole('list', { name: 'Players' }).getByRole('link', { name: /Archibald Fizzwick/ })).toBeVisible();

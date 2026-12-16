@@ -25,7 +25,7 @@ from app.auth.deps import require_dm, require_player_view
 from app.db import get_session
 from app.domain import commission as rules
 from app.models import CampaignAddon, Commission, Container, Item, LootDrop, Membership, Player
-from app.services import addons, lootdrops, mappack, money, notify
+from app.services import addons, lootdrops, mappack, money, notify, tabletfiles
 
 dm_router = APIRouter(prefix="/api/campaigns/{cid}", dependencies=[Depends(require_dm)])
 player_router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}", dependencies=[Depends(require_player_view)])
@@ -319,6 +319,25 @@ async def upload_tracker_pack(cid: int, file: UploadFile = File(...), db: Sessio
     return addons.tracker_out(a, _tracker_base(cid), for_player=False)
 
 
+@dm_router.post(f"/addons/{TRACKER}/from-pack")
+def tracker_from_pack(cid: int, body: tabletfiles.FromPackIn, db: Session = DB):
+    """Use a shard tracker from a loaded content pack (replacing the current one)."""
+    a = addons.enabled_addon(db, cid, TRACKER)
+    _, blob = tabletfiles.pack_folder_bytes(body.pack, "tracker", body.index)
+    pack = addons.read_tracker_pack(blob)
+    written: list[str] = []
+    try:
+        old = addons.install_tracker(cid, a, pack)
+        written = addons.tracker_files(a.settings)
+        db.commit()
+    except Exception:
+        db.rollback()
+        addons.delete_files(written)
+        raise
+    addons.delete_files(old)
+    return addons.tracker_out(a, _tracker_base(cid), for_player=False)
+
+
 @dm_router.post(f"/addons/{TRACKER}/builtin")
 def use_builtin(cid: int, db: Session = DB):
     """Drop an uploaded pack and go back to the built-in obelisk."""
@@ -385,6 +404,20 @@ def dm_commissions(cid: int, db: Session = DB):
 async def upload_menu(cid: int, file: UploadFile = File(...), db: Session = DB):
     a = addons.enabled_addon(db, cid, COMMISSION)
     menu = addons.read_menu(await file.read(addons.MAX_MENU_BYTES + 1))
+    _value_of(db, cid, menu.get("currency") or "gp")
+    addons.set_settings(a, menu=menu)
+    _commit(db)
+    return {"title": menu.get("title") or "", "steps": len(menu["steps"])}
+
+
+@dm_router.put(f"/addons/{COMMISSION}/menu/from-pack")
+def menu_from_pack(cid: int, body: tabletfiles.FromPackIn, db: Session = DB):
+    """Use a commission menu from a loaded content pack (replacing the current one)."""
+    a = addons.enabled_addon(db, cid, COMMISSION)
+    _, pack = tabletfiles.pack_source(body.pack)
+    if not 0 <= body.index < len(pack.commission_menus):
+        raise HTTPException(404, "That pack has no such commission menu")
+    menu = addons.check_menu(pack.commission_menus[body.index].menu)
     _value_of(db, cid, menu.get("currency") or "gp")
     addons.set_settings(a, menu=menu)
     _commit(db)

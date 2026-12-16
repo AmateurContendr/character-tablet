@@ -234,6 +234,7 @@ def item_detail(i: dict[str, Any]) -> dict[str, Any]:
         "description": i.get("desc") or "",
         "storage_detail": (i.get("food") or {}).get("storage_detail", ""),
         "price_basis": (i.get("food") or {}).get("price_basis", ""),
+        "picture": i.get("picture") or "",
     }
 
 
@@ -383,6 +384,7 @@ def creature_detail(c: dict[str, Any]) -> dict[str, Any]:
                 groups[g].append({"name": a["name"], "usage": _usage(a), "desc": a.get("desc") or ""})
     return {
         **creature_summary(c),
+        "portrait": c.get("portrait") or "",
         "armor_detail": c.get("armor_detail") or "",
         "hit_dice": c.get("hit_dice") or "",
         "speed": _speed(c.get("speed") or {}),

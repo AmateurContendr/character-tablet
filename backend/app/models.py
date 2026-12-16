@@ -124,6 +124,9 @@ class Creature(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
     kind: Mapped[str] = mapped_column(String(10))
+    # Portrait image, stored under UPLOAD_DIR like map images. None = no picture. A player's is uploaded by the DM;
+    # an NPC's is copied from the content-pack creature it was made from.
+    portrait_file: Mapped[str | None] = mapped_column(String(200), nullable=True)
     name: Mapped[str] = mapped_column(String(200))
     strength: Mapped[int] = mapped_column(Integer, default=10)
     dexterity: Mapped[int] = mapped_column(Integer, default=10)
@@ -169,9 +172,6 @@ class Player(Creature):
     dm_notes: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
     # Player ids this player shares their notes with (they read them in Notes › Shared notes).
     notes_shared_with: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
-    # Portrait image, stored under UPLOAD_DIR like map images. None = no picture.
-    portrait_file: Mapped[str | None] = mapped_column(String(200), nullable=True)
-
     __mapper_args__ = {"polymorphic_identity": "player"}
 
 

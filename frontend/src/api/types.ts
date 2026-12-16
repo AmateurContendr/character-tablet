@@ -62,6 +62,8 @@ export interface Npc extends CreatureBase {
   appearance: string; faction: string; voice: string; mannerisms: string; goals: string; secrets: string;
   personality: string; gender: string; role: string; npc_class: string; alignment: string; tags: string[];
   revealed: boolean; active: boolean;
+  /** DM only: the stored portrait name (from a content-pack creature); show it from /api/npcs/{id}/portrait. */
+  portrait_file?: string | null;
 }
 
 export type Creature = Player | Npc;
@@ -142,6 +144,8 @@ export interface CreatureDetail extends CreatureRow {
   passive_perception: number | null; languages: string; experience_points: number | null; proficiency_bonus: string;
   traits: StatblockEntry[]; actions: StatblockEntry[]; bonus_actions: StatblockEntry[]; reactions: StatblockEntry[];
   legendary_actions: StatblockEntry[];
+  /** A content-pack creature's portrait (served from the pack), or "". */
+  portrait?: string;
 }
 export interface PotionRow {
   key: string; name: string; rarity: string; cost_gp: number | null; weight: number | null;
@@ -152,7 +156,11 @@ export type ItemKind = 'mundane' | 'wondrous' | 'magic';
 /** Built-in food's attributes (Library › Food). */
 export interface FoodInfo { storage: string; storage_label: string; tags: string[]; price: string }
 export interface ItemRow extends PotionRow { kind: ItemKind; kind_label: string; category: string; app_made?: boolean; food?: FoodInfo | null }
-export interface ItemDetail extends ItemRow { attunement_detail: string; description: string; storage_detail?: string; price_basis?: string }
+export interface ItemDetail extends ItemRow {
+  attunement_detail: string; description: string; storage_detail?: string; price_basis?: string;
+  /** A content-pack item's picture (served from the pack), or "". */
+  picture?: string;
+}
 export interface FoodOption { id: string; name: string; description: string }
 export type BookmarkKind = 'spells' | 'weapons' | 'creatures' | 'items' | 'potions' | 'conditions';
 export interface Bookmark { kind: BookmarkKind; key: string; name: string; created_at: string }
@@ -163,8 +171,14 @@ export interface CompendiumFilters {
   item_kinds: { value: ItemKind; label: string }[]; item_categories: string[]; item_rarities: string[];
   sources: string[]; food_storage: FoodOption[]; food_tags: FoodOption[];
 }
+export interface PackEntry { index: number; name: string }
+
 export interface PacksStatus {
-  packs: { key: string; name: string; description: string; file: string; counts: Record<string, number> }[];
+  packs: {
+    key: string; name: string; description: string; file: string; counts: Record<string, number>;
+    /** What a DM can add to a campaign from the pack (pictures, maps, trackers, factions, menus come from .tabletpack files). */
+    maps: PackEntry[]; trackers: PackEntry[]; commission_menus: PackEntry[]; factions: string[];
+  }[];
   errors: { file: string; error: string }[];
 }
 
@@ -280,6 +294,8 @@ export interface PlayerSheet extends Player {
 export interface NpcPublic {
   id: number; name: string; race: string; gender: string; appearance: string; faction: string;
   location_name: string | null; my_note?: string;
+  /** A cache key when the NPC has a picture (shown from the player view's /npcs/{id}/portrait), or null. */
+  portrait?: string | null;
 }
 
 export interface GeneratedNpc {

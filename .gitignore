@@ -12,5 +12,9 @@ test-results
 *-map-pack/
 character-tablet-export-*.zip
 dungeon-tablet-export-*.zip
+# Dungeon Tablet files: campaigns, backups and content packs are private too.
+*.tablet
+*.tabletbackup
+*.tabletpack
 uploads/
 backend/var/

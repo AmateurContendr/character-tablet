@@ -13,7 +13,7 @@ from app.auth import settings as cfg
 from app.auth.deps import current_user
 from app.db import get_session
 from app.models import User
-from app.services import account_data, account_delete, mappack, views
+from app.services import account_data, account_delete, mappack, tabletfiles, views
 
 router = APIRouter(prefix="/api/account", tags=["account"], dependencies=[Depends(current_user)])
 
@@ -22,10 +22,28 @@ router = APIRouter(prefix="/api/account", tags=["account"], dependencies=[Depend
 def export_my_data(user: User = Depends(current_user), db: Session = Depends(get_session)):
     """One ZIP: the campaigns you run (with every map as a map pack) and your characters in other campaigns."""
     data = account_data.build_export(db, user)
-    name = f"dungeon-tablet-export-{datetime.now(UTC):%Y-%m-%d}.zip"
+    name = f"dungeon-tablet-{datetime.now(UTC):%Y-%m-%d}{tabletfiles.BACKUP_EXT}"
     return Response(
-        data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"'}
+        data, media_type=tabletfiles.MEDIA_TYPE, headers={"Content-Disposition": f'attachment; filename="{name}"'}
     )
+
+
+@router.post("/import-file", status_code=201)
+async def import_any_file(
+    file: UploadFile = File(...), user: User = Depends(current_user), db: Session = Depends(get_session)
+):
+    """The one Import: a .tablet campaign, a .tabletbackup (Export my data) or a .tabletpack content pack, found
+    from what is inside the file (older .json and .zip exports work too)."""
+    return tabletfiles.import_any(db, await file.read(mappack.MAX_ZIP_BYTES + 1), user)
+
+
+@router.post("/import-campaign", status_code=201)
+async def import_campaign_file(
+    file: UploadFile = File(...), user: User = Depends(current_user), db: Session = Depends(get_session)
+):
+    """Only a campaign file (.tablet, or an older campaign JSON): the New campaign page's import."""
+    c = tabletfiles.import_campaign_bytes(db, await file.read(mappack.MAX_ZIP_BYTES + 1), user)
+    return {**views.columns(c), "role": "dm", "player_id": None}
 
 
 @router.post("/import", status_code=201)

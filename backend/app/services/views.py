@@ -168,6 +168,8 @@ def npc_public(db: Session, npc: NPC, player_id: int | None = None) -> dict[str,
     d = {k: getattr(npc, k) for k in NPC_PUBLIC_FIELDS}
     loc = db.get(Location, npc.location_id) if npc.location_id else None
     d["location_name"] = loc.name if loc and loc.revealed else None
+    # Only whether there is a picture (and a cache key), never the stored file name.
+    d["portrait"] = npc.portrait_file.rsplit("_", 1)[-1].split(".")[0] if npc.portrait_file else None
     if player_id is not None:
         note = db.scalar(
             select(PlayerNpcNote).where(PlayerNpcNote.player_id == player_id, PlayerNpcNote.npc_id == npc.id)

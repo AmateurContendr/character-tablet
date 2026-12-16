@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { api, patch, post, put, useMutation, useQuery } from '@/api/client';
-import { ErrorText, FileButton, Loading, Section } from '@/ui/components/common';
+import { patch, post, put, useMutation, useQuery } from '@/api/client';
+import { ErrorText, Loading, Section } from '@/ui/components/common';
+import { PackPicker } from '@/ui/components/PackPicker';
 import { Icon } from '@/ui/components/Icon';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { addonBase, TRACKER, type Tracker } from './api';
@@ -19,15 +21,13 @@ export default function ShardTrackerPage() {
   const base = `${addonBase(cid, pid)}/addons/${TRACKER}`;
   const { data, error } = useQuery<Tracker>(base, { pollMs: dm ? undefined : 15000 });
   const { run, busy, error: saveError } = useMutation();
+  const [choosing, setChoosing] = useState(false);
   if (error) return <ErrorText>{error}</ErrorText>;
   if (!data) return <Loading />;
 
   const title = data.title || 'Shard tracker';
-  const upload = (f: File) => run(() => {
-    const fd = new FormData();
-    fd.append('file', f);
-    return api(`${base}/pack`, { method: 'POST', body: fd });
-  });
+  const fromPack = (pack: string, index: number) =>
+    run(() => post(`${base}/from-pack`, { pack, index })).then((r) => { if (r) setChoosing(false); });
   const counter = data.total == null
     ? `${data.found_count} ${data.found_count === 1 ? 'shard' : 'shards'} recovered`
     : `${data.found_count} / ${data.total} shards found`;
@@ -38,9 +38,9 @@ export default function ShardTrackerPage() {
       <PageHeader title={title} subtitle={data.total || loose ? counter : undefined}
         actions={dm ? (
           <>
-            <FileButton label="Upload a tracker pack" accept=".zip,application/zip" disabled={busy} onFile={upload}>
-              <Icon name="upload" size={18} /> {data.builtin ? 'Use your own images' : 'Replace tracker pack'}
-            </FileButton>
+            <button type="button" className="btn" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+              <Icon name="upload" size={18} /> {data.builtin ? 'Use your own images' : 'Change tracker'}
+            </button>
             {!data.builtin && (
               <button type="button" className="btn" disabled={busy}
                 onClick={() => { if (confirm('Go back to the built-in obelisk? Your uploaded images are removed.')) void run(() => post(`${base}/builtin`)); }}>
@@ -50,6 +50,14 @@ export default function ShardTrackerPage() {
           </>
         ) : undefined} />
       <ErrorText>{saveError}</ErrorText>
+      {dm && choosing && (
+        <Section title="Trackers in your content packs">
+          <p className="mb-2 text-sm text-ink-soft">
+            A tracker is one base image and one transparent image per shard, all the same size, kept in a content pack (.tabletpack).
+          </p>
+          <PackPicker kind="trackers" busy={busy} onPick={fromPack} />
+        </Section>
+      )}
 
       {loose ? (
         <div className="rounded-xl bg-[#1d1c1a] p-3 md:p-6">
@@ -60,8 +68,8 @@ export default function ShardTrackerPage() {
         <Section title="No tracker yet">
           {dm ? (
             <div className="space-y-2">
-              <p>Upload a tracker pack: a ZIP with one base image and one transparent image per shard, all the same size, so they stack into the whole artifact.</p>
-              <p className="text-ink-soft">Images named like “base” or “pedestal” become the base; names like “full”, “original” or “preview” are skipped; if there is an “aligned” folder, only it is used. The rest are the shards, in name order. A <code>manifest.json</code> (<code>tracker-pack/1</code>) can name them instead.</p>
+              <p>Choose a tracker from a content pack: one base image and one transparent image per shard, all the same size, so they stack into the whole artifact.</p>
+              <PackPicker kind="trackers" busy={busy} onPick={fromPack} />
             </div>
           ) : <p>The DM hasn’t set this up yet.</p>}
         </Section>

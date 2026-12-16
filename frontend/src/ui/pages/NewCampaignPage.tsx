@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api, post, useMutation } from '@/api/client';
 import type { Campaign } from '@/api/types';
 import { PageHeader } from '@/ui/components/PageHeader';
-import { ErrorText, FileButton, JsonFileButton } from '@/ui/components/common';
+import { ErrorText, FileButton } from '@/ui/components/common';
+import { FILE_TYPES } from '@/ui/components/tabletFiles';
 import { useAuth } from '@/ui/auth';
 
-/** Create New Campaign: start an empty campaign, import a campaign file, or restore an export ZIP.
+/** Create New Campaign: start an empty campaign or import a campaign file (.tablet).
  *  Reached from the "Create New Campaign" button at the top right of the Campaign Library. */
 export default function NewCampaignPage() {
   const [name, setName] = useState('');
@@ -34,23 +35,16 @@ export default function NewCampaignPage() {
         </form>
         <div className="border-t border-rule pt-3">
           <p className="mb-2 text-sm">
-            …or <strong>import one</strong> from a campaign file (made by <em>Export campaign</em> in Campaign settings, or
-            written by hand as described in <code>docs/campaign-import.md</code>). You become its DM; it stays private on this server.
+            …or <strong>import one</strong> from a campaign file (<code>{FILE_TYPES.campaign}</code>, made by <em>Export campaign</em> in
+            Campaign settings or Account settings, maps included). You become its DM; it stays private on this server. To restore a whole
+            backup or add a content pack, use <Link className="underline" to="/account">Account settings › Import &amp; export</Link>.
           </p>
-          <JsonFileButton label="Import a campaign file" disabled={m.busy} onData={(json) =>
-            void m.run(() => post<Campaign>('/api/campaigns/import', json)).then(async (c) => { if (c) { await refresh(); nav(`/c/${c.id}/dm`); } })} />
-        </div>
-        <div className="border-t border-rule pt-3">
-          <p className="mb-2 text-sm">
-            <strong>Restore an export:</strong> the ZIP made by <em>Export my data</em> in Account settings brings back every
-            campaign in it, with its maps and pins, and your characters. Maps may contain copyrighted artwork: keep exports for personal use.
-          </p>
-          <FileButton label="Restore from an export ZIP" accept=".zip,application/zip" disabled={m.busy} onFile={(f) =>
-            void m.run(async () => {
+          <FileButton label="Import a campaign" accept=".tablet,.json" disabled={m.busy} onFile={(f) =>
+            void m.run(() => {
               const fd = new FormData();
               fd.append('file', f);
-              return api<Campaign[]>('/api/account/import', { method: 'POST', body: fd });
-            }).then(async (made) => { if (made?.length) { await refresh(); nav(made.length === 1 ? `/c/${made[0]!.id}/dm` : '/'); } })} />
+              return api<Campaign>('/api/account/import-campaign', { method: 'POST', body: fd });
+            }).then(async (c) => { if (c) { await refresh(); nav(`/c/${c.id}/dm`); } })} />
         </div>
       </section>
       <ErrorText>{m.error}</ErrorText>

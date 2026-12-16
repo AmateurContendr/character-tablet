@@ -4,6 +4,11 @@ A pack is a JSON file in CONTENT_PACKS_DIR (default: backend/var/packs/, which g
 own spells, weapons, items and creatures, for example content from books they own. Packs are never committed, never sent
 anywhere, and are shown in the app as "User-created" with the pack's name, apart from the SRD.
 
+A pack imported from a .tabletpack file (app.services.tabletfiles) can also carry pictures (item pictures, creature
+portraits), maps (map packs), shard trackers, factions and commission menus that a DM adds to a campaign. Its files
+sit next to the JSON in "<name>.files/": pictures under the path pack.json names, and each map or tracker folder as
+one ZIP ("maps/faerun/" -> "maps/faerun.zip").
+
 Pack entries are written in a simple format (see content-packs.example/ in the repository) and converted here
 into the same shapes the SRD snapshot uses, so the rest of the app treats them like SRD entries.
 """
@@ -13,11 +18,13 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from app.db import DATA_DIR
 from app.storage import write_atomic
@@ -28,6 +35,28 @@ ABILITY_NAMES = ("strength", "dexterity", "constitution", "intelligence", "wisdo
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+def check_path(v: str, folder: bool = False) -> str:
+    """A file or folder inside the pack: relative, "/" separated, no "..", no drive letters or control characters."""
+    if not v:
+        return v
+    raw = v.rstrip("/") if folder else v
+    parts = raw.split("/")
+    if (
+        not raw
+        or len(raw) > 200
+        or "\\" in raw
+        or ":" in raw
+        or raw.startswith("/")
+        or any(p in ("", ".", "..") for p in parts)
+        or any(ord(ch) < 32 for ch in raw)
+        or len(parts) > 6
+    ):
+        raise ValueError("must be a path inside the pack, like pictures/name.png")
+    if raw == "pack.json" or raw.endswith(".files"):
+        raise ValueError("that name is reserved")
+    return raw + "/" if folder else raw
 
 
 class PackSpell(_Strict):
@@ -71,6 +100,12 @@ class PackItem(_Strict):
     cost_gp: float = Field(default=0, ge=0)
     weight: float = Field(default=0, ge=0)
     description: str = ""
+    picture: str = ""  # an image inside a .tabletpack, e.g. "pictures/lantern.png"
+
+    @field_validator("picture")
+    @classmethod
+    def _picture(cls, v: str) -> str:
+        return check_path(v)
 
 
 class PackTrait(_Strict):
@@ -124,6 +159,12 @@ class PackCreature(_Strict):
     condition_immunities: str = ""
     traits: list[PackTrait] = []
     actions: list[PackAction] = []
+    portrait: str = ""  # an image inside a .tabletpack; NPCs made from this creature get it as their portrait
+
+    @field_validator("portrait")
+    @classmethod
+    def _portrait(cls, v: str) -> str:
+        return check_path(v)
 
     @field_validator("speed")
     @classmethod
@@ -177,6 +218,25 @@ class PackCalendar(_Strict):
     year_label: str = Field(default="", max_length=20)
 
 
+class PackFolder(_Strict):
+    """A map (a map pack, "map-pack/1") or a shard tracker (a tracker pack) kept in a folder of the .tabletpack."""
+
+    name: str = Field(min_length=1, max_length=200)
+    folder: str = Field(min_length=1, max_length=201)
+
+    @field_validator("folder")
+    @classmethod
+    def _folder(cls, v: str) -> str:
+        return check_path(v, folder=True)
+
+
+class PackMenu(_Strict):
+    """An item commission menu (the Item Commission add-on's menu format)."""
+
+    name: str = Field(min_length=1, max_length=120)
+    menu: dict[str, Any]
+
+
 class PackFile(_Strict):
     name: str = Field(min_length=1, max_length=80)
     description: str = ""
@@ -185,6 +245,38 @@ class PackFile(_Strict):
     items: list[PackItem] = []
     creatures: list[PackCreature] = []
     calendars: list[PackCalendar] = []
+    maps: list[PackFolder] = Field(default=[], max_length=50)
+    trackers: list[PackFolder] = Field(default=[], max_length=20)
+    factions: list[dict[str, Any]] = Field(default=[], max_length=200)  # the Faction reputation add-on's format
+    commission_menus: list[PackMenu] = Field(default=[], max_length=20)
+
+    @model_validator(mode="after")
+    def _addon_parts(self) -> PackFile:
+        from fastapi import HTTPException
+
+        from app.services import addons, factions
+
+        try:
+            self.factions = [
+                factions.FactionImport.model_validate(f).model_dump() for f in self.factions
+            ]  # checked like a factions file
+        except ValidationError as e:
+            first = e.errors()[0]
+            raise ValueError(f"factions: {'.'.join(str(x) for x in first['loc'])}: {first['msg']}") from None
+        for m in self.commission_menus:
+            try:
+                m.menu = addons.check_menu(m.menu)
+            except HTTPException as e:
+                raise ValueError(f"commission menu {m.name!r}: {e.detail}") from None
+        for kind, rows in (("map", self.maps), ("tracker", self.trackers)):
+            names = [r.folder for r in rows]
+            if len(names) != len(set(names)):
+                raise ValueError(f"two {kind}s use the same folder")
+        return self
+
+    def files(self) -> list[str]:
+        """Pictures this pack names."""
+        return sorted({x.picture for x in self.items if x.picture} | {c.portrait for c in self.creatures if c.portrait})
 
 
 @dataclass
@@ -196,6 +288,8 @@ class Packs:
     items: list[dict[str, Any]] = field(default_factory=list)
     creatures: list[dict[str, Any]] = field(default_factory=list)
     calendars: list[dict[str, Any]] = field(default_factory=list)
+    # pack key -> (its JSON file, the parsed pack); the pack's files are in files_dir(path)
+    sources: dict[str, tuple[Path, PackFile]] = field(default_factory=dict)
 
 
 def slug(text: str) -> str:
@@ -291,7 +385,14 @@ def _item(pack: str, doc: str, i: PackItem) -> dict[str, Any]:
     }
     if i.rarity:
         out["rarity"] = {"name": i.rarity, "key": slug(i.rarity)}
+    if i.picture:
+        out["picture"] = file_url(doc, i.picture)
     return out
+
+
+def file_url(doc: str, path: str) -> str:
+    """Where the app serves a picture of a pack (signed-in users only, like the rest of the Library)."""
+    return f"/api/compendium/packs/{doc}/files/{path}"
 
 
 def _creature(pack: str, doc: str, c: PackCreature) -> dict[str, Any]:
@@ -350,6 +451,7 @@ def _creature(pack: str, doc: str, c: PackCreature) -> dict[str, Any]:
             {"name": a.name, "desc": a.description, "action_type": action_types[a.kind], "order_in_statblock": i}
             for i, a in enumerate(c.actions)
         ],
+        **({"portrait": file_url(doc, c.portrait), "portrait_file": c.portrait} if c.portrait else {}),
     }
 
 
@@ -389,6 +491,7 @@ def load(directory: Path | None = None) -> Packs:
         out.calendars += [
             {"key": f"{doc}_{slug(c.name)}", "source": data.name, **c.model_dump()} for c in data.calendars
         ]
+        out.sources[doc] = (path, data)
         out.packs.append(
             {
                 "key": doc,
@@ -401,21 +504,67 @@ def load(directory: Path | None = None) -> Packs:
                     "items": len(items),
                     "creatures": len(creatures),
                     "calendars": len(data.calendars),
+                    "maps": len(data.maps),
+                    "trackers": len(data.trackers),
+                    "factions": len(data.factions),
+                    "commission_menus": len(data.commission_menus),
                 },
+                # What a DM can add to a campaign from this pack (by index).
+                "maps": [{"index": i, "name": m.name} for i, m in enumerate(data.maps)],
+                "trackers": [{"index": i, "name": t.name} for i, t in enumerate(data.trackers)],
+                "factions": [f["name"] for f in data.factions],
+                "commission_menus": [{"index": i, "name": m.name} for i, m in enumerate(data.commission_menus)],
             }
         )
     return out
 
 
-def save(pack: PackFile, directory: Path | None = None) -> Path:
-    """Write a validated pack as <slug>.json, replacing the file of an existing pack with the same name."""
+def files_dir(path: Path) -> Path:
+    """The folder holding a pack's pictures, maps and trackers: "<name>.files" next to "<name>.json"."""
+    return path.with_name(path.stem + ".files")
+
+
+def folder_zip(folder: str) -> str:
+    """Where a map or tracker folder of a .tabletpack is kept in files_dir: "maps/faerun/" -> "maps/faerun.zip"."""
+    return folder.rstrip("/") + ".zip"
+
+
+def read_file(path: Path, rel: str) -> bytes | None:
+    """A file of a pack, only if it is inside the pack's files folder."""
+    root = files_dir(path).resolve()
+    try:
+        p = (root / check_path(rel)).resolve()
+    except ValueError:
+        return None
+    if root not in p.parents or not p.is_file():
+        return None
+    return p.read_bytes()
+
+
+def save(pack: PackFile, directory: Path | None = None, files: dict[str, bytes] | None = None) -> Path:
+    """Write a validated pack as <slug>.json, replacing the file of an existing pack with the same name, and its
+    files (relative path -> bytes) into <slug>.files/ (any earlier files of that pack are replaced)."""
     d = directory or PACKS_DIR
     d.mkdir(parents=True, exist_ok=True)
     doc = f"pack-{slug(pack.name)}"
     existing = next((p["file"] for p in load(d).packs if p["key"] == doc), None)
     path = d / (existing or f"{slug(pack.name)}.json")
+    target = files_dir(path)
+    old = target.with_name(f"{target.name}.old-{uuid.uuid4().hex[:8]}")
+    if files:
+        new = target.with_name(f"{target.name}.new-{uuid.uuid4().hex[:8]}")
+        for rel, data in files.items():
+            dest = new / check_path(rel)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            write_atomic(dest, data)
+        if target.exists():
+            target.rename(old)
+        new.rename(target)
+    elif target.exists():
+        target.rename(old)
     data = json.dumps(pack.model_dump(exclude_defaults=True), indent=2, ensure_ascii=False).encode("utf-8")
     write_atomic(path, data)
+    shutil.rmtree(old, ignore_errors=True)
     return path
 
 
@@ -425,3 +574,4 @@ def delete_file(name: str, directory: Path | None = None) -> None:
     if path.parent != d or path.suffix != ".json":
         raise ValueError("Not a pack file")
     path.unlink(missing_ok=True)
+    shutil.rmtree(files_dir(path), ignore_errors=True)

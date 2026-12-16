@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, del, post, useMutation } from '@/api/client';
-import { ErrorText, FileButton, Section } from '@/ui/components/common';
+import { del, post, put, useMutation } from '@/api/client';
+import { ErrorText, Section } from '@/ui/components/common';
+import { PackPicker } from '@/ui/components/PackPicker';
 import { Icon } from '@/ui/components/Icon';
 import { MenuEditor } from './MenuEditor';
 import { COMMISSION, days, money, type Commission, type CommissionMenu, type MenuOption, type Quote } from './api';
@@ -15,18 +16,16 @@ export const STATUS: Record<Commission['status'], string> = {
 export function MenuSetup({ cid, menu, builtin }: { cid: number; menu: CommissionMenu | null; builtin: boolean }) {
   const { run, busy, error } = useMutation();
   const url = `/api/campaigns/${cid}/addons/${COMMISSION}/menu`;
-  const upload = (f: File) => run(() => {
-    const fd = new FormData();
-    fd.append('file', f);
-    return api(url, { method: 'PUT', body: fd });
-  });
+  const [choosing, setChoosing] = useState(false);
+  const fromPack = (pack: string, index: number) =>
+    run(() => put(`${url}/from-pack`, { pack, index })).then((r) => { if (r) setChoosing(false); });
   const count = menu?.steps.reduce((n, s) => n + s.options.length, 0) ?? 0;
   return (
     <Section title="Commission menu" actions={
       <>
-        <FileButton label="Upload a commission menu" accept=".json,application/json" disabled={busy} onFile={upload}>
-          <Icon name="upload" size={18} /> {menu ? 'Replace menu' : 'Upload menu'}
-        </FileButton>
+        <button type="button" className="btn" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+          <Icon name="upload" size={18} /> {menu ? 'Replace from a content pack' : 'Menu from a content pack'}
+        </button>
         {!builtin && <button type="button" className="btn" disabled={busy}
           onClick={() => { if (confirm('Go back to the built-in Spell Forge menu? Your changes to the menu are lost; orders already made are kept.')) void run(() => post(`${url}/builtin`)); }}>Use the built-in menu</button>}
         {menu && <a className="btn" href={`${url}/download`} download><Icon name="download" size={18} /> Download</a>}
@@ -34,11 +33,17 @@ export function MenuSetup({ cid, menu, builtin }: { cid: number; menu: Commissio
           onClick={() => { if (confirm('Remove the commission menu? Orders already made are kept.')) void run(() => del(url)); }}>Remove</button>}
       </>
     }>
+      {choosing && (
+        <div className="mb-3 rounded-lg border border-rule p-3">
+          <h3 className="mb-2 font-display font-semibold">Commission menus in your content packs</h3>
+          <PackPicker kind="commission_menus" busy={busy} onPick={fromPack} />
+        </div>
+      )}
       {menu
         ? <p><strong>{menu.title || 'Untitled menu'}</strong>{builtin ? ' (built in)' : ''}: {menu.steps.length} steps, {count} options, prices in {menu.currency}.</p>
         : (
           <div className="space-y-2">
-            <p>Upload a commission menu file (<code>commission-menu/1</code> JSON), start a blank menu and add the options here, or go back to the built-in menu.</p>
+            <p>Take a commission menu from a content pack, start a blank menu and add the options here, or go back to the built-in menu.</p>
             <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run(() => post(`${url}/blank`))}>Start a blank menu</button>
           </div>
         )}

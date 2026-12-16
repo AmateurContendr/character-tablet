@@ -15,7 +15,7 @@ from app.api.deps import campaign_or_404
 from app.auth.deps import require_dm, require_player_view
 from app.db import get_session
 from app.models import Faction, FactionStanding, Player
-from app.services import addons, notify
+from app.services import addons, notify, tabletfiles
 from app.services import factions as F
 
 dm_router = APIRouter(prefix="/api/campaigns/{cid}", dependencies=[Depends(require_dm)])
@@ -83,6 +83,22 @@ def import_file(cid: int, body: F.ImportIn, db: Session = DB):
     _settings(db, cid)
     try:
         made = F.import_factions(db, cid, body)
+    except F.FactionError as e:
+        db.rollback()
+        raise HTTPException(422, str(e)) from e
+    _commit(db)
+    return {"imported": len(made)}
+
+
+@dm_router.post("/factions/from-pack")
+def import_from_pack(cid: int, body: tabletfiles.FromPackIn, db: Session = DB):
+    """Add (or update, by name) the factions of a loaded content pack."""
+    _settings(db, cid)
+    _, pack = tabletfiles.pack_source(body.pack)
+    if not pack.factions:
+        raise HTTPException(422, "That content pack has no factions")
+    try:
+        made = F.import_factions(db, cid, F.ImportIn.model_validate({"factions": pack.factions}))
     except F.FactionError as e:
         db.rollback()
         raise HTTPException(422, str(e)) from e

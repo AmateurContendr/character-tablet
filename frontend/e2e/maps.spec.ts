@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
-import { apiCall, openNav, previewPlayer, signIn } from './helpers';
+import { apiCall, importFile, openNav, previewPlayer, signIn, tabletpack } from './helpers';
 
 /** A tiny original PNG (flat colour), made in the test. */
 function png(w: number, h: number): Buffer {
@@ -63,10 +63,12 @@ test('maps: add a map pack, place and edit pins, show it to players', async ({ p
   };
   const pack = zip({ 'manifest.json': Buffer.from(JSON.stringify(manifest)), 'vale.png': png(400, 200), 'vale-labeled.png': png(200, 100), 'README.txt': Buffer.from('Test pack.') });
 
+  // A map pack comes in through the one Import (an older single map pack becomes a content pack with that map).
+  await importFile(page, 'thistle.zip', pack);
   await page.goto('/#/c/1/dm/map');
   await page.getByRole('button', { name: 'Add map' }).click();
   const sheet = page.getByRole('dialog', { name: 'Add a map' });
-  await sheet.getByLabel('Choose a map pack or image').setInputFiles({ name: 'thistle.zip', mimeType: 'application/zip', buffer: pack });
+  await sheet.getByRole('listitem').filter({ hasText: 'Thistle Vale' }).getByRole('button', { name: /^Add/ }).click();
   await expect(page.getByLabel('Choose map')).toHaveValue(/\d+/);
   await expect(page.getByText('Hidden from players')).toBeVisible();
   const mill = page.getByRole('button', { name: 'Old Pennyroyal Mill (Farm)' });
@@ -120,11 +122,26 @@ test('maps: add a map pack, place and edit pins, show it to players', async ({ p
   for (const m of maps.filter((x) => x.name === 'Thistle Vale')) await apiCall(page, 'DELETE', `/api/maps/${m.id}`);
 });
 
-test('Export my data shows the copyright note and downloads a ZIP', async ({ page }) => {
+test('Import & export: the copyright note, a .tabletbackup, a .tablet and a .tabletpack', async ({ page }) => {
   await signIn(page);
-  await page.goto('/#/account');
-  await expect(page.getByText('Maps may contain copyrighted artwork. Keep exports for personal use.')).toBeVisible();
-  const download = page.waitForEvent('download');
+  await importFile(page, 'lantern.tabletpack', tabletpack({ name: 'E2E Lantern Pack', items: [{ name: 'E2E Tide Lantern', picture: 'pictures/lantern.png' }] }, {
+    'pictures/lantern.png': png(40, 40),
+  }));
+  await expect(page.getByRole('status').filter({ hasText: 'Added the content pack' })).toContainText('E2E Lantern Pack: 1 items');
+  await expect(page.getByText('Maps and pictures may contain copyrighted artwork. Keep exports and content packs for personal use.')).toBeVisible();
+  let download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export my data' }).click();
-  expect((await download).suggestedFilename()).toMatch(/^dungeon-tablet-export-.*\.zip$/);
+  expect((await download).suggestedFilename()).toMatch(/^dungeon-tablet-.*\.tabletbackup$/);
+  await page.getByLabel(/One campaign/).selectOption({ label: 'The Gullwater Reach' });
+  download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export campaign' }).click();
+  expect((await download).suggestedFilename()).toBe('the-gullwater-reach.tablet');
+  download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export E2E Lantern Pack' }).click();
+  expect((await download).suggestedFilename()).toBe('e2e-lantern-pack.tabletpack');
+  // The item's picture shows in the Library.
+  await page.goto('/#/compendium/items');
+  await page.getByLabel(/Search/).first().fill('E2E Tide Lantern');
+  await page.getByRole('button', { name: /E2E Tide Lantern/ }).first().click();
+  await expect(page.getByRole('img', { name: 'Picture of E2E Tide Lantern' })).toBeVisible();
 });

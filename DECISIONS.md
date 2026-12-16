@@ -501,3 +501,27 @@
 - **Vault in the vertical menu (owner, 2026-12-16)**: the DM's Vault link sits under Combat in the vertical menu, not
   in the top menu; its pages (Items, Lore documents, NPCs, Encounters, Loot Drops) are still tabs under it. DM Home
   shows Notifications full width, then Current location, then Players.
+
+
+## One Import & export, and Dungeon Tablet file types (2026-12-16)
+
+- The owner wants one import place and named file types. Files come in only through Account settings › Import &
+  export (plus "Import a campaign" on Create New Campaign, which takes only campaigns, so a pack or backup chosen
+  there by mistake is refused rather than imported).
+- One extension per kind: `.tablet` (campaign), `.tabletbackup` (Export my data), `.tabletpack` (content pack). The
+  extension is only a label: what a file is comes from its contents (`export.json`, `campaign.json`, `pack.json`,
+  a map pack's `manifest.json`), so renamed and older files still import. Downloads are sent as
+  `application/octet-stream` so browsers keep the extension.
+- A `.tablet` is the campaign JSON plus every map as a map pack, so a campaign export finally includes its maps.
+  `GET /campaigns/{cid}/export` stays JSON (the documented import format).
+- Map packs, tracker packs, commission menus and factions files now arrive inside a `.tabletpack` (older single
+  files are wrapped into a small pack on import). A campaign then adds them from its own page, by pack and index.
+  Packs stay server-wide (any DM may add them), as before.
+- Pictures belong in the pack (the owner's choice): item `picture` and creature `portrait`. A pack's files live in
+  `<pack>.files/` next to its JSON; each map or tracker folder is kept as one ZIP so the existing readers check it
+  again when it is used. An NPC made from a pack creature gets a copy of the portrait with the campaign (so it
+  survives removing the pack); players see it only for NPCs they've met, and get a cache key, never the file name.
+- A `.tabletpack` is checked whole (every picture sniffed as an image, every map and tracker read) before anything
+  is written; the files are written to a new folder that then replaces the old one.
+- Picture uploads stay where they are pictures, not data files: profile picture, a character's portrait, a map
+  from a single image, a scene's map image.

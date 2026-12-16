@@ -115,3 +115,8 @@
 
 - Bastion: no bastion turns, orders or event tables (not in the SRD); the add-on doesn't pay wages itself (pay them
   from the Vault) and isn't in the campaign export.
+
+- Import & export: a `.tablet` doesn't include the add-ons' data (factions, bastions, calendar, trackers and so on),
+  the ledger, encounters or people's access. Content packs are shared by everyone on the server; there are no
+  per-user packs. NPC pictures come only from content-pack creatures (there is no NPC picture upload). Item pictures
+  are shown in the Library, not on items in a character's inventory.

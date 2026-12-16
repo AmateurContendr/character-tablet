@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { apiCall, openSideMenu, previewPlayer, signIn, stopScrying } from './helpers';
-import { png, zip } from './files';
+import { apiCall, importFile, openSideMenu, previewPlayer, signIn, stopScrying, tabletpack } from './helpers';
+import { png } from './files';
 
 // Original test content only: flat-colour squares and invented item names.
 const MENU = {
@@ -39,11 +39,16 @@ test('add-ons: switch on the shard tracker, upload a pack, show a shard to playe
   await forPlayers.click();
   await expect(forPlayers).toBeChecked();
   await card.getByRole('link', { name: 'Open' }).click();
+  await expect(page.getByRole('heading', { name: /Shard tracker|tracker/i, level: 1 })).toBeVisible();
 
-  const pack = zip({
-    'aligned/Base.png': png(20, 30), 'aligned/Shard-01.png': png(20, 30), 'aligned/Shard-02.png': png(20, 30), 'Full-Preview.png': png(20, 30),
-  });
-  await page.getByLabel('Upload a tracker pack').setInputFiles({ name: 'tracker.zip', mimeType: 'application/zip', buffer: pack });
+  // The tracker's pictures come in a content pack, through the one Import in Account settings.
+  await importFile(page, 'panes.tabletpack', tabletpack({ name: 'E2E Trackers', trackers: [{ name: 'Two Panes', folder: 'trackers/panes/' }] }, {
+    'trackers/panes/aligned/Base.png': png(20, 30), 'trackers/panes/aligned/Shard-01.png': png(20, 30),
+    'trackers/panes/aligned/Shard-02.png': png(20, 30), 'trackers/panes/Full-Preview.png': png(20, 30),
+  }));
+  await page.goto('/#/c/1/dm/addons/shard-tracker');
+  await page.getByRole('button', { name: /Use your own images|Change tracker/ }).click();
+  await page.getByRole('listitem').filter({ hasText: 'Two Panes' }).getByRole('button', { name: /Use/ }).click();
   await expect(page.getByText(/\d \/ 2 shards found/).last()).toBeVisible();
   // Start from nothing found (an earlier run may have left shards marked).
   for (const id of ['Shard-01', 'Shard-02']) await apiCall(page, 'PUT', `/api/campaigns/1/addons/shard-tracker/pieces/${id}`, { found: false });
@@ -66,8 +71,10 @@ test('add-ons: a player commissions an item step by step, the DM approves it, th
   await signIn(page);
   await reset(page);
   await apiCall(page, 'PATCH', '/api/campaigns/1/addons/item-commission', { enabled: true, visible_to_players: true });
+  await importFile(page, 'kettle.tabletpack', tabletpack({ name: 'E2E Menus', commission_menus: [{ name: 'Kettle Workshop', menu: MENU }] }));
   await page.goto('/#/c/1/dm/addons/item-commission/edit');
-  await page.getByLabel('Upload a commission menu').setInputFiles({ name: 'menu.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(MENU)) });
+  await page.getByRole('button', { name: /from a content pack/ }).click();
+  await page.getByRole('listitem').filter({ hasText: 'Kettle Workshop' }).getByRole('button', { name: /Use/ }).click();
   await expect(page.getByText('2 steps, 4 options, prices in gp.')).toBeVisible();
   // The DM adds an option in the menu editor.
   await page.locator('summary', { hasText: 'Charm' }).click();

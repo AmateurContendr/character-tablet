@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { apiCall, openSideMenu, previewPlayer, signIn, stopScrying } from './helpers';
+import { apiCall, importFile, openSideMenu, previewPlayer, signIn, stopScrying, tabletpack } from './helpers';
 
 // Invented factions, ranks and NPCs only.
 const SHOTS = process.env.SHOTS_DIR;
@@ -24,6 +24,9 @@ test('faction reputation: a ladder, renown, a promotion, and the player sees the
   await signIn(page);
   await reset(page);
   await apiCall(page, 'PATCH', '/api/campaigns/1/addons/factions', { enabled: true, visible_to_players: true });
+  // More factions come in a content pack (Account settings › Import & export); enemies are linked by name.
+  const pack = { name: 'E2E Factions', factions: [{ name: 'Smoke Market', alignment: 'Neutral', enemy_names: ["Lamplighters' Guild"], ranks: [{ title: 'Runner', renown: 0 }] }] };
+  await importFile(page, 'factions.tabletpack', tabletpack(pack));
   await page.goto('/#/c/1/dm');
   const menu = await openSideMenu(page);
   await menu.getByRole('link', { name: 'Faction reputation' }).click();
@@ -54,10 +57,9 @@ test('faction reputation: a ladder, renown, a promotion, and the player sees the
   await expect(standing.getByText('5 renown · Wick')).toBeVisible();
   await shot('dm');
 
-  // Import more factions from a file; enemies are linked by name.
-  const file = { factions: [{ name: 'Smoke Market', alignment: 'Neutral', enemy_names: ["Lamplighters' Guild"], ranks: [{ title: 'Runner', renown: 0 }] }] };
-  await page.locator('input[type=file]').setInputFiles({ name: 'factions.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
-  await expect(page.getByRole('status').filter({ hasText: 'Imported 1 faction' })).toBeVisible();
+  await page.getByRole('button', { name: 'Factions from a content pack' }).click();
+  await page.getByRole('listitem').filter({ hasText: 'E2E Factions' }).getByRole('button', { name: /^Add/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Added 1 faction' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Factions' }).getByRole('button', { name: 'Smoke Market' }).click();
   await expect(page.getByText("Lamplighters' Guild", { exact: true }).last()).toBeVisible();
 

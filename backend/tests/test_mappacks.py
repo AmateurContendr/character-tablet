@@ -263,7 +263,7 @@ def test_export_my_data_round_trip(db):
         db.commit()
 
         r = dm.get("/api/account/export")
-        assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
+        assert r.status_code == 200 and r.headers["content-type"] == "application/octet-stream"
         with zipfile.ZipFile(io.BytesIO(r.content)) as zf:
             names = zf.namelist()
             index = json.loads(zf.read("export.json"))
