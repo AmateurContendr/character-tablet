@@ -28,10 +28,9 @@ export default function DmHomePage() {
           <Icon name="cog" />
         </Link>
       </header>
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Notifications cid={cid} />
-        <CurrentLocation cid={cid} />
-      </div>
+      {/* Full width, one under another (owner, 2026-12-16): notifications, then the current location, then players. */}
+      <Notifications cid={cid} />
+      <CurrentLocation cid={cid} />
       <PlayersQuickView cid={cid} />
     </div>
   );
