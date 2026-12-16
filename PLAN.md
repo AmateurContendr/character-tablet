@@ -93,6 +93,12 @@
       with one map each, shared with chosen players; grid, tokens, ruler, attack and spell ranges, Bloodied tint,
       skull for the dead, fog of war, turn order along the bottom (DM or player ends a turn).
 - [x] Self-hosting: crash-safe SQLite settings, atomic uploads, deletes after commit, `app.backup`, storage guide.
+- [x] Combat moves (owner, 2026-12-16): the player's Combat page has the Initiative order on the left and their
+      numbers (modifiers, saves, ability checks, Speed) and moves on the right: actions (weapon attacks, Unarmed
+      Strike grapple and shove, spells, features, Dodge, Dash...), Bonus Actions (drink a potion from the inventory)
+      and Reactions. Action (circle), Bonus Action (triangle) and Reaction (!) are tracked and reset when each
+      creature's turn starts; Multiattack attacks spend half an action; Haste adds an action for a set number of
+      turns. The DM picks any combatant and can restore or remove each resource.
 
 ## Next (suggested)
 

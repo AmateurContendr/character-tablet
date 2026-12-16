@@ -28,5 +28,35 @@
     "source_pdf": "github.com/open5e/open5e-api › data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf",
     "source_pdf_sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
     "desc": "Table: Food, Drink, and Lodging\n\n| Item | Cost |\n|---|---|\n| Ale (mug) | 4 CP |\n| Bread (loaf) | 2 CP |\n| Cheese (wedge) | 1 SP |\n| Inn Stay per Day: Squalid | 7 CP |\n| Inn Stay per Day: Poor | 1 SP |\n| Inn Stay per Day: Modest | 5 SP |\n| Inn Stay per Day: Comfortable | 8 SP |\n| Inn Stay per Day: Wealthy | 2 GP |\n| Inn Stay per Day: Aristocratic | 4 GP |\n| Meal: Squalid | 1 CP |\n| Meal: Poor | 2 CP |\n| Meal: Modest | 1 SP |\n| Meal: Comfortable | 2 SP |\n| Meal: Wealthy | 3 SP |\n| Meal: Aristocratic | 6 SP |\n| Wine (bottle): Common | 2 SP |\n| Wine (bottle): Fine | 10 GP |"
+  },
+  {
+    "key": "srd-2024_playing-the-game_actions",
+    "name": "Actions",
+    "document": "srd-2024",
+    "ruleset": "Playing the Game › Actions",
+    "page": 9,
+    "source_pdf": "github.com/open5e/open5e-api › data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf",
+    "source_pdf_sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "desc": "Table: Actions\n\n| Action | Summary |\n|---|---|\n| Attack | Attack with a weapon or an Unarmed Strike. |\n| Dash | For the rest of the turn, give yourself extra movement equal to your Speed. |\n| Disengage | Your movement doesn’t provoke Opportunity Attacks for the rest of the turn. |\n| Dodge | Until the start of your next turn, attack rolls against you have Disadvantage, and you make Dexterity saving throws with Advantage. You lose this benefit if you have the Incapacitated condition or if your Speed is 0. |\n| Help | Help another creature’s ability check or attack roll, or administer first aid. |\n| Hide | Make a Dexterity (Stealth) check. |\n| Influence | Make a Charisma (Deception, Intimidation, Performance, or Persuasion) or Wisdom (Animal Handling) check to alter a creature’s attitude. |\n| Magic | Cast a spell, use a magic item, or use a magical feature. |\n| Ready | Prepare to take an action in response to a trigger you define. |\n| Search | Make a Wisdom (Insight, Medicine, Perception, or Survival) check. |\n| Study | Make an Intelligence (Arcana, History, Investigation, Nature, or Religion) check. |\n| Utilize | Use a nonmagical object. |"
+  },
+  {
+    "key": "srd-2024_rules-glossary_unarmed-strike",
+    "name": "Unarmed Strike",
+    "document": "srd-2024",
+    "ruleset": "Rules Glossary",
+    "page": 190,
+    "source_pdf": "github.com/open5e/open5e-api › data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf",
+    "source_pdf_sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "desc": "Instead of using a weapon to make a melee attack, you can use a punch, kick, headbutt, or similar forceful blow. In game terms, this is an Unarmed Strike—a melee attack that involves you using your body to damage, grapple, or shove a target within 5 feet of you.\n\nWhenever you use your Unarmed Strike, choose one of the following options for its effect.\n\nDamage. You make an attack roll against the target. Your bonus to the roll equals your Strength modifier plus your Proficiency Bonus. On a hit, the target takes Bludgeoning damage equal to 1 plus your Strength modifier.\n\nGrapple. The target must succeed on a Strength or Dexterity saving throw (it chooses which), or it has the Grappled condition. The DC for the saving throw and any escape attempts equals 8 plus your Strength modifier and Proficiency Bonus. This grapple is possible only if the target is no more than one size larger than you and if you have a hand free to grab it. See also “Grappling.”\n\nShove. The target must succeed on a Strength or Dexterity saving throw (it chooses which), or you either push it 5 feet away or cause it to have the Prone condition. The DC for the saving throw equals 8 plus your Strength modifier and Proficiency Bonus. This shove is possible only if the target is no more than one size larger than you."
+  },
+  {
+    "key": "srd-2024_magic-items_potions",
+    "name": "Potions",
+    "document": "srd-2024",
+    "ruleset": "Magic Items › Magic Item Categories",
+    "page": 204,
+    "source_pdf": "github.com/open5e/open5e-api › data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf",
+    "source_pdf_sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "desc": "Using a Potion. Potions are consumable items. Drinking a potion or administering it to another creature requires a Bonus Action. Applying an oil might take longer as specified in its description. Once used, a potion takes effect immediately, and it is used up."
   }
 ]

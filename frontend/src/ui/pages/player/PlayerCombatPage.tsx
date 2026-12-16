@@ -1,6 +1,7 @@
 import { post, useMutation, useQuery } from '@/api/client';
 import { useState } from 'react';
-import type { EncounterHistoryItem, Player, PlayerEncounter } from '@/api/types';
+import type { CombatCard, EncounterHistoryItem, Player, PlayerEncounter } from '@/api/types';
+import { CombatPanel, ResourcePips } from '@/ui/components/CombatPanel';
 import { EncounterLogView, when } from '@/ui/pages/dm/DmCombatPage';
 import { ConcentrationControl, ConditionPicker, HpControls } from '@/ui/components/combat';
 import { ErrorText, HpBar, KeyStats, Loading, Section, signed } from '@/ui/components/common';
@@ -56,9 +57,9 @@ export function EndTurnButton({ path }: { path: string }) {
 export default function PlayerCombatPage() {
   const { cid, pid } = useRole();
   const base = `/api/campaigns/${cid}/as-player/${pid}`;
-  const q = useQuery<{ me: Player; encounter: PlayerEncounter | null; history: EncounterHistoryItem[] }>(`${base}/combat`, { pollMs: 4000 });
+  const q = useQuery<{ me: Player; encounter: PlayerEncounter | null; card: CombatCard | null; history: EncounterHistoryItem[] }>(`${base}/combat`, { pollMs: 4000 });
   if (!q.data) return q.error ? <ErrorText>{q.error}</ErrorText> : <Loading />;
-  const { me, encounter, history } = q.data;
+  const { me, encounter, card, history } = q.data;
   const myTurn = encounter?.order.some((o) => o.is_me && o.is_current);
   return (
     <div className="space-y-3">
@@ -69,33 +70,46 @@ export default function PlayerCombatPage() {
           <EndTurnButton path={`${base}/encounters/${encounter.id}/end-turn`} />
         </div>
       )}
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Section title="You">
-          <HpBar c={me} />
-          <div className="mt-2"><KeyStats c={me} /></div>
-          <div className="mt-3"><HpControls base={base} label={me.name} /></div>
-          <div className="mt-3"><ConditionPicker c={me} base={base} /></div>
-          <div className="mt-3"><ConcentrationControl c={me} base={base} /></div>
-        </Section>
-        <Section title={encounter ? `Initiative · Round ${encounter.round}` : 'Initiative'}>
+      {/* Initiative order on the left; your numbers and moves on the right (stacked on phones). */}
+      <div className="grid gap-3 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
+        <Section title={encounter ? `Initiative · Round ${encounter.round}` : 'Initiative'} className="lg:self-start">
           {encounter ? (
-            <ol className="space-y-1">
+            <ol className="space-y-1" aria-label="Initiative order">
               {encounter.order.map((o) => (
-                <li key={o.participant_id} className={`flex min-h-[44px] items-center justify-between rounded-lg border px-3 ${o.is_current ? 'border-2 border-accent bg-paper-2/60 font-bold' : 'border-rule'}`}
+                <li key={o.participant_id} className={`flex min-h-[44px] flex-wrap items-center justify-between gap-x-2 rounded-lg border px-3 py-1 ${o.is_current ? 'border-2 border-accent bg-paper-2/60 font-bold' : 'border-rule'}`}
                   aria-current={o.is_current ? 'step' : undefined}>
                   <span>
                     {o.is_current && '▶ '}{o.name}<OutOfPlaceMark show={o.out_of_place} />{o.is_me && ' (you)'}
                     <span className="ml-2 text-sm font-normal text-ink-soft">{o.side === 'friendly' ? 'Friendly' : 'Enemy'}</span>
                   </span>
-                  <span className="text-ink-soft">{o.initiative ?? '—'}</span>
+                  <span className="flex items-center gap-2">
+                    {o.economy && <ResourcePips economy={o.economy} size={16} />}
+                    <span className="text-ink-soft">{o.initiative ?? '—'}</span>
+                  </span>
                 </li>
               ))}
               {encounter.current_hidden && <li className="rounded-lg border border-dashed border-rule px-3 py-2 text-ink-soft">▶ Someone you can’t see is acting…</li>}
             </ol>
           ) : <p className="text-ink-soft">You’re not in a fight right now.</p>}
         </Section>
+        <Section title={card ? 'Your moves' : 'You'}>
+          {card && encounter ? <CombatPanel card={card} base={`${base}/encounters/${encounter.id}`} /> : (
+            <>
+              <HpBar c={me} />
+              <div className="mt-2"><KeyStats c={me} /></div>
+            </>
+          )}
+        </Section>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Section title="Hit points and conditions">
+          <HpBar c={me} />
+          <div className="mt-3"><HpControls base={base} label={me.name} /></div>
+          <div className="mt-3"><ConditionPicker c={me} base={base} /></div>
+          <div className="mt-3"><ConcentrationControl c={me} base={base} /></div>
+        </Section>
         <Section title="Tabletop" className="lg:col-span-2"><PlayerTabletop base={base} /></Section>
-        <Section title="Attacks">
+        {!card && <Section title="Attacks">
           {me.attacks.length ? (
             <ul className="divide-y divide-rule">
               {me.attacks.map((a) => (
@@ -108,7 +122,7 @@ export default function PlayerCombatPage() {
             </ul>
           ) : <p className="text-ink-soft">No attacks listed.</p>}
           {me.derived.spell_attack_bonus != null && <p className="mt-2">Spell attack {signed(me.derived.spell_attack_bonus)} · Spell save DC {me.derived.spell_save_dc}</p>}
-        </Section>
+        </Section>}
         <Section title="Spell slots"><SpellSlots p={me} base={base} /></Section>
         <Section title="Encounter history" className="lg:col-span-2">
           {history.length ? (

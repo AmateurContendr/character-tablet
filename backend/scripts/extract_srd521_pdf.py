@@ -4,7 +4,9 @@ Open5e's API has no "Gameplay Toolbox" entries or magic item values, so the enco
 (SRD 5.2.1 › Gameplay Toolbox › Combat Encounters › Combat Encounter Difficulty › "XP Budget per Character",
 page 201) and the magic item values (SRD 5.2.1 › Magic Items › Magic Item Rarity › "Magic Item Rarities and
 Values", page 205) and the food prices (SRD 5.2.1 › Equipment › Lifestyle Expenses › "Food, Drink, and
-Lodging", pages 101-102) are read here from the
+Lodging", pages 101-102) and the main actions (SRD 5.2.1 › Playing the Game › Actions, "Actions" table,
+pages 9-10, and the Rules Glossary's "Unarmed Strike", page 190, and
+Magic Items › Potions › "Using a Potion", page 204) are read here from the
 official PDF ("SRD_CC_v5.2.1.pdf", Wizards of the Coast, CC-BY-4.0). Open5e keeps a copy of that exact PDF as the
 reference for its srd-2024 data: github.com/open5e/open5e-api, data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf.
 The script refuses any other file (SHA-256 check) and writes srd521_toolbox.json, one entry per rule, in the same
@@ -116,6 +118,99 @@ def food_table(pdf: Path) -> list[tuple[str, str]]:
     return rows
 
 
+def _page_text(pdf: Path, page: int) -> str:
+    return subprocess.run(
+        ["pdftotext", "-layout", "-f", str(page), "-l", str(page), str(pdf), "-"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+
+
+def _actions_column(text: str, stop: str) -> list[str]:
+    """One page's part of the Actions table: the text column under its "Action  Summary" header, cut at the next
+    column (if any) and ended at the first line starting with `stop` (or the page's end)."""
+    lines = text.splitlines()
+    i, m = next((n, m) for n, line in enumerate(lines) if (m := re.search(r"Action\s+Summary", line)))
+    rest = re.search(r"\S", lines[i][m.end() :])
+    end = m.end() + rest.start() - 1 if rest else None
+    out = []
+    for line in lines[i + 1 :]:
+        cell = line[m.start() : end].rstrip()
+        if cell.strip().startswith(stop) or "System Reference Document" in line:
+            break
+        out.append(cell)
+    return out
+
+
+def actions_table(pdf: Path) -> list[tuple[str, str]]:
+    """Rows (action, summary) of the Actions table (SRD 5.2.1 › Playing the Game › Actions, printed pages 9-10 =
+    PDF pages 9-10). It starts in the right-hand column of page 9 and ends in the left-hand column of page 10."""
+    cells = _actions_column(_page_text(pdf, 9), "\x00") + _actions_column(_page_text(pdf, 10), "Player characters")
+    rows: list[list[str]] = []
+    for cell in cells:
+        m = re.match(r"([A-Z][a-z]+)\s{2,}(\S.*)$", cell)
+        if m:
+            rows.append([m[1], m[2].strip()])
+        elif cell.strip() and rows:
+            prev = rows[-1][1]
+            # Words broken across lines ("Oppor-" / "tunity") are joined back together.
+            joined = (
+                prev[:-1] + cell.strip()
+                if prev.endswith("-") and cell.strip()[:1].islower()
+                else prev + " " + cell.strip()
+            )
+            rows[-1][1] = joined
+    if len(rows) != 12 or not all(s.endswith(".") for _, s in rows):
+        raise ValueError(f"Could not read the Actions table: {rows}")
+    return [(a, s) for a, s in rows]
+
+
+def unarmed_strike(pdf: Path) -> str:
+    """The Unarmed Strike entry (SRD 5.2.1 › Rules Glossary › Unarmed Strike, printed page 190 = PDF page 190):
+    the right-hand column from its heading to the page's end, with line breaks and broken words joined."""
+    lines = _page_text(pdf, 190).splitlines()
+    i, col = next(
+        (n, line.index("Unarmed Strike")) for n, line in enumerate(lines) if line.strip().endswith("Unarmed Strike")
+    )
+    text = ""
+    for line in lines[i + 1 :]:
+        if "System Reference Document" in line:
+            break
+        cell = line[col - 2 :].strip()
+        if not cell:
+            continue
+        # Words broken across lines ("grap-" / "ple") are joined back together.
+        text = text[:-1] + cell if text.endswith("-") and cell[:1].islower() else f"{text} {cell}".strip()
+    # Paragraphs: the entry's introduction, "Whenever you use ...", and its three options.
+    desc = re.sub(r" (?=Whenever you use|Damage\. |Grapple\. |Shove\. )", "\n\n", text)
+    for needed in ("Damage. ", "Grapple. ", "Shove. ", "8 plus your Strength modifier and Proficiency Bonus"):
+        if needed not in desc:
+            raise ValueError(f"Could not read the Unarmed Strike entry: {desc!r}")
+    return desc
+
+
+def using_a_potion(pdf: Path) -> str:
+    """The "Using a Potion" paragraph (SRD 5.2.1 › Magic Items › Magic Item Categories › Potions, printed page 204 =
+    PDF page 204), from the left-hand column up to "Mixing Potions"."""
+    lines = _page_text(pdf, 204).splitlines()
+    # The right-hand column starts where its "Rods" heading starts.
+    split = next(m.start() for line in lines if (m := re.search(r"\s{3}Rods$", line))) + 3
+    text = ""
+    on = False
+    for line in lines:
+        cell = line[:split].strip()
+        if "Using a Potion." in cell:
+            on = True
+        elif "Mixing Potions." in cell:
+            break
+        if on and cell:
+            text = text[:-1] + cell if text.endswith("-") and cell[:1].islower() else f"{text} {cell}".strip()
+    if not text.startswith("Using a Potion.") or "requires a Bonus Action" not in text:
+        raise ValueError(f"Could not read Using a Potion: {text!r}")
+    return text
+
+
 def main(pdf: Path) -> None:
     digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
     if digest != PDF_SHA256:
@@ -128,6 +223,9 @@ def main(pdf: Path) -> None:
         + [f"| {lv} | {lo} | {mo} | {hi} |" for lv, lo, mo, hi in rows]
     )
     food = food_table(pdf)
+    actions = actions_table(pdf)
+    unarmed = unarmed_strike(pdf)
+    potion = using_a_potion(pdf)
     entries = [
         {
             "key": "srd-2024_gameplay-toolbox_combat-encounter-difficulty",
@@ -162,6 +260,37 @@ def main(pdf: Path) -> None:
             "source_pdf_sha256": PDF_SHA256,
             "desc": "Table: Food, Drink, and Lodging\n\n"
             + "\n".join(["| Item | Cost |", "|---|---|"] + [f"| {n} | {c} |" for n, c in food]),
+        },
+        {
+            "key": "srd-2024_playing-the-game_actions",
+            "name": "Actions",
+            "document": "srd-2024",
+            "ruleset": "Playing the Game › Actions",
+            "page": 9,
+            "source_pdf": PDF_SOURCE,
+            "source_pdf_sha256": PDF_SHA256,
+            "desc": "Table: Actions\n\n"
+            + "\n".join(["| Action | Summary |", "|---|---|"] + [f"| {a} | {t} |" for a, t in actions]),
+        },
+        {
+            "key": "srd-2024_rules-glossary_unarmed-strike",
+            "name": "Unarmed Strike",
+            "document": "srd-2024",
+            "ruleset": "Rules Glossary",
+            "page": 190,
+            "source_pdf": PDF_SOURCE,
+            "source_pdf_sha256": PDF_SHA256,
+            "desc": unarmed,
+        },
+        {
+            "key": "srd-2024_magic-items_potions",
+            "name": "Potions",
+            "document": "srd-2024",
+            "ruleset": "Magic Items › Magic Item Categories",
+            "page": 204,
+            "source_pdf": PDF_SOURCE,
+            "source_pdf_sha256": PDF_SHA256,
+            "desc": potion,
         },
     ]
     OUT.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

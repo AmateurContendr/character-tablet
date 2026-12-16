@@ -578,3 +578,28 @@ class Measure(Model):
     y0: float
     x1: float
     y1: float
+
+
+class UseMove(BaseModel):
+    """Take a move from the combat panel (its id from the panel's move list)."""
+
+    move_id: str = Field(min_length=1, max_length=80)
+
+
+class DrinkPotion(BaseModel):
+    item_id: int
+
+
+class EconomyEdit(BaseModel):
+    """The DM restores (available=True) or removes an action, the Bonus Action or the Reaction."""
+
+    kind: Literal["action", "bonus", "reaction"]
+    slot: int = Field(default=0, ge=0, le=3)
+    available: bool
+
+
+class HasteIn(BaseModel):
+    """Haste on for this many of the creature's turns (counting the current one), or until removed (turns null)."""
+
+    on: bool
+    turns: int | None = Field(default=None, ge=1, le=100)

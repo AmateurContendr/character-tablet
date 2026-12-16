@@ -349,6 +349,16 @@ class Participant(Base):
     side: Mapped[str | None] = mapped_column(String(10), nullable=True)
     # The d20 the player or DM rolled at the table, when initiative was entered as a roll (the app never rolls).
     roll: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # This turn's resources (app.services.economy): each action in halves (2 unused, 1 half spent on a Multiattack
+    # attack, 0 spent), and whether the Bonus Action and Reaction are used. NULL = all unused. They reset when the
+    # creature's turn starts.
+    actions_left: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
+    bonus_used: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    reaction_used: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # Haste (SRD 5.2.1 › Spells › Haste): an extra action each turn, for this many of the creature's turns (counting
+    # the current one); haste_turns NULL = until removed.
+    hasted: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    haste_turns: Mapped[int | None] = mapped_column(Integer, nullable=True)
     encounter: Mapped[Encounter] = relationship(back_populates="participants")
     creature: Mapped[Creature] = relationship()
 

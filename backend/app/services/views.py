@@ -280,6 +280,8 @@ def out_of_place_ids(e: Encounter, order: list[Participant]) -> set[int]:
 
 
 def encounter_dm(db: Session, e: Encounter) -> dict[str, Any]:
+    from app.services import economy
+
     d = columns(e)
     order = ordered_participants(e)
     starred = out_of_place_ids(e, order)
@@ -295,6 +297,7 @@ def encounter_dm(db: Session, e: Encounter) -> dict[str, Any]:
                 "initiative_modifier": initiative_modifier(c),
                 "out_of_place": part.id in starred,
                 "is_current": e.status == "active" and i == e.turn_index,
+                "economy": economy.state(part),
             }
         )
     d["participants"] = parts
@@ -348,6 +351,13 @@ def _event_text(ev: EncounterEvent, numbers: bool, hp: bool) -> str | None:
             return f"{who} leaves the encounter"
         case "turn_end":
             return f"{who} ends their turn"
+        case "move":
+            # Players see the moves of player characters only; an NPC's action names are the DM's to describe.
+            return f"{who}: {ev.detail}" if numbers else None
+        case "haste_on":
+            return f"{who} is Hasted"
+        case "haste_off":
+            return f"{who} is no longer Hasted"
     return None
 
 
@@ -395,6 +405,8 @@ def encounter_history_player(e: Encounter) -> dict[str, Any]:
 def encounter_player(db: Session, e: Encounter, player_id: int) -> dict[str, Any]:
     """What a player may see: visible participants' names and initiative order, their own stats, whose turn it is
     (only if that creature is visible). No NPC hit points, AC, statblocks or hidden creatures."""
+    from app.services import economy
+
     order = ordered_participants(e)
     current = order[e.turn_index] if e.status == "active" and order else None
     visible = [p for p in order if p.visible_to_players or p.creature_id == player_id]
@@ -414,6 +426,8 @@ def encounter_player(db: Session, e: Encounter, player_id: int) -> dict[str, Any
                 "out_of_place": p.id in starred,
                 "is_me": p.creature_id == player_id,
                 "is_current": current is not None and p.id == current.id,
+                # Only your own action, Bonus Action and Reaction: whether an NPC has used its Reaction is the DM's.
+                **({"economy": economy.state(p)} if p.creature_id == player_id else {}),
             }
             for p in visible
         ],

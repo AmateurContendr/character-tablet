@@ -187,7 +187,9 @@ def test_drag_order_marks_out_of_place_and_players_see_it(db):
             "out_of_place",
             "is_me",
             "is_current",
+            "economy",  # your own action, Bonus Action and Reaction (other rows never carry it)
         }
+        assert all("economy" not in o for o in cur["order"] if not o["is_me"])
 
         # A new Initiative for Wren puts them back where it belongs and clears the mark.
         enc = dm.patch(f"/api/participants/{part['wren']}", json={"initiative": 3}).json()

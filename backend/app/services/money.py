@@ -310,6 +310,33 @@ def move_item(
     return moving
 
 
+def use_up_item(db: Session, campaign_id: int, item: Item, quantity: int = 1, reason: str = "") -> None:
+    """One (or more) of an item stack is used up (a potion drunk): the stack shrinks or goes. Logs an item
+    Transaction from its container to nowhere."""
+    if item.campaign_id != campaign_id:
+        raise MoneyError("Item not in this campaign")
+    if quantity <= 0 or quantity > item.quantity:
+        raise MoneyError(f"Can't use {quantity} of {item.quantity}")
+    from_ref = f"container:{item.container_id}" if item.container_id else "world"
+    _log(
+        db,
+        campaign_id,
+        kind="item",
+        item_id=item.id if quantity < item.quantity else None,
+        item_name=item.name,
+        amount=quantity,
+        from_ref=from_ref,
+        to_ref="used",
+        from_label=_container_label(db, from_ref),
+        to_label="Used up",
+        reason=reason,
+    )
+    if quantity < item.quantity:
+        item.quantity -= quantity
+    else:
+        db.delete(item)
+
+
 def _container_label(db: Session, ref: str, location_id: int | None = None) -> str:
     if ref == "world":
         if location_id:

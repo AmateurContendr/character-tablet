@@ -204,6 +204,7 @@ export interface Participant {
   side: Side; initiative_modifier: number;
   /** Moved by hand to a place its Initiative would not give it (shown with *). */
   out_of_place: boolean;
+  economy: Economy;
 }
 export type Side = 'friendly' | 'enemy';
 export type NpcInitiativeMode = 'auto' | 'each' | 'group';
@@ -248,7 +249,28 @@ export interface EncounterHistoryItem { id: number; name: string; status: string
 
 export interface PlayerEncounter {
   id: number; name: string; status: string; round: number; current_hidden: boolean;
-  order: { participant_id: number; name: string; kind: string; initiative: number | null; side: Side; out_of_place: boolean; is_me: boolean; is_current: boolean }[];
+  order: { participant_id: number; name: string; kind: string; initiative: number | null; side: Side; out_of_place: boolean; is_me: boolean; is_current: boolean; economy?: Economy }[];
+}
+
+/** This turn's resources. Each action is counted in halves: 2 unused, 1 half spent (Multiattack), 0 spent. */
+export interface Economy { actions: number[]; bonus: boolean; reaction: boolean; hasted: boolean; haste_turns: number | null }
+export type MoveCost = 'action' | 'bonus' | 'reaction';
+export interface Move { id: string; name: string; cost: MoveCost; group: string; detail: string; desc: string; multiattack: boolean }
+/** One combatant's combat panel: numbers, moves, resources and potions (all from the back end). */
+export interface CombatCard {
+  participant_id: number; creature_id: number; name: string; kind: 'player' | 'npc'; side: Side;
+  is_current: boolean; running: boolean;
+  hp: { current: number; max: number; temp: number }; conditions: string[];
+  stats: {
+    abilities: { key: string; abbr: string; score: number; modifier: number }[];
+    saves: { key: string; bonus: number; proficient: boolean }[];
+    skills: { key: string; name: string; ability: string; bonus: number }[];
+    speed: number; armor_class: number; initiative_bonus: number; proficiency_bonus: number;
+    spell_save_dc: number | null; spell_attack_bonus: number | null;
+  };
+  economy: Economy; moves: Move[]; multiattack: string | null;
+  potions: { id: number; name: string; quantity: number; description: string }[];
+  rules: { using_a_potion: string; haste_limit: string; haste_turns: number };
 }
 
 export interface PlayerSheet extends Player {

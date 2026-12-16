@@ -179,3 +179,11 @@ def attack_numbers(ability_mod: int, pb: int, proficient: bool, magic_bonus: int
     applies to both, per the item's own text.
     """
     return ability_mod + (pb if proficient else 0) + magic_bonus, ability_mod + magic_bonus
+
+
+def unarmed_strike(str_mod: int, pb: int) -> dict[str, int]:
+    """Unarmed Strike numbers (SRD 5.2.1 › Rules Glossary › Unarmed Strike, catalog.action_rules()): the attack bonus
+    is the Strength modifier plus the Proficiency Bonus; Damage deals 1 plus the Strength modifier; the Grapple and
+    Shove save DC is 8 plus the Strength modifier and Proficiency Bonus."""
+    r = catalog.action_rules()
+    return {"to_hit": str_mod + pb, "damage": r.unarmed_damage_base + str_mod, "dc": r.unarmed_dc_base + str_mod + pb}

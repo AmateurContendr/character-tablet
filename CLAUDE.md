@@ -14,8 +14,9 @@ done and what is next.
    Document 5.2", publisher Wizards of the Coast); the supplement comes from document `srd-2014`.
    `backend/scripts/snapshot_srd.py` fetches only those, filters every entry by its own `document.key`, and writes
    static JSON to `backend/app/srd/data/`. The one exception: SRD 5.2.1 tables that Open5e's API lacks (so far the
-   Gameplay Toolbox "XP Budget per Character" table, the Magic Items "Magic Item Rarities and Values" table and the
-   Equipment "Food, Drink, and Lodging" table) are
+   Gameplay Toolbox "XP Budget per Character" table, the Magic Items "Magic Item Rarities and Values" table, the
+   Equipment "Food, Drink, and Lodging" table, the Playing the Game "Actions" table, the Rules Glossary's "Unarmed
+   Strike" and Magic Items › Potions › "Using a Potion") are
    read from the official SRD 5.2.1 PDF by
    `backend/scripts/extract_srd521_pdf.py` (SHA-256 checked) into `srd521_toolbox.json`.
    **The app never calls Open5e at runtime.**

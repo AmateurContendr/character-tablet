@@ -294,6 +294,103 @@ def grid_rules() -> GridRules:
     return GridRules(feet, diag, space, base_reach, reach_add, _FRACTION_WORDS[word])
 
 
+def _toolbox(key: str) -> str:
+    """Text of one rule read from the official SRD 5.2.1 PDF (srd521_toolbox.json, scripts/extract_srd521_pdf.py)."""
+    for e in _load("srd521_toolbox"):
+        if e["key"] == key:
+            return e["desc"]
+    raise LookupError(f"SRD rule {key} missing from srd521_toolbox.json")
+
+
+@dataclass(frozen=True)
+class ActionRules:
+    """What a creature can do on a turn, for the combat page's action tracker."""
+
+    # SRD 5.2.1 › Playing the Game › Actions, "Actions" table (srd521_toolbox srd-2024_playing-the-game_actions):
+    # (action, summary) in printed order.
+    actions: tuple[tuple[str, str], ...]
+    # SRD 5.2.1 › Rules Glossary › Unarmed Strike (srd521_toolbox srd-2024_rules-glossary_unarmed-strike): the
+    # options (Damage, Grapple, Shove) with their text.
+    unarmed_options: tuple[tuple[str, str], ...]
+    # Same entry: "The DC for the saving throw ... equals 8 plus your Strength modifier and Proficiency Bonus".
+    unarmed_dc_base: int
+    # Same entry, Damage: "Your bonus to the roll equals your Strength modifier plus your Proficiency Bonus. On a hit,
+    # the target takes Bludgeoning damage equal to 1 plus your Strength modifier."
+    unarmed_damage_base: int
+    # SRD 5.2.1 › Combat › Melee Attacks › Opportunity Attacks (rules srd-2024_combat_melee-attacks), "Making an
+    # Opportunity Attack": take a Reaction to make one melee attack.
+    opportunity_attack: str
+    # SRD 5.2.1 › Weapon properties › Light (weaponproperties srd-2024_light-wp): one extra attack as a Bonus Action.
+    light_property: str
+    # SRD 5.2.1 › Magic Items › Potions › Using a Potion (srd521_toolbox srd-2024_magic-items_potions): "Drinking a
+    # potion or administering it to another creature requires a Bonus Action."
+    using_a_potion: str
+    # SRD 5.2.1 › Spells › Haste (spells srd-2024_haste): "it gains an additional action on each of its turns", and
+    # what that action can be used for.
+    haste_extra_actions: int
+    haste_limit: str
+    # Haste's duration in turns: its duration (spells srd-2024_haste "duration") over the length of a round, "A round
+    # represents about 6 seconds" (rules srd-2024_combat_the-order-of-combat).
+    haste_turns: int
+
+
+_NUMBER_WORDS = {"an": 1, "one": 1, "two": 2}
+
+
+@cache
+def action_rules() -> ActionRules:
+    rows = _table_rows(_toolbox("srd-2024_playing-the-game_actions"))
+    if not rows or rows[0][:2] != ["Action", "Summary"]:
+        raise ValueError("Actions table header changed")
+    actions = tuple((r[0], r[1]) for r in rows[1:] if len(r) >= 2)
+    if len(actions) < 10:
+        raise ValueError("Actions table parse failed")
+
+    unarmed = _toolbox("srd-2024_rules-glossary_unarmed-strike")
+    options = tuple(
+        (m.group(1), m.group(2).strip()) for m in re.finditer(r"^([A-Z][a-z]+)\. (.+)$", unarmed, re.MULTILINE)
+    )
+    if [o for o, _ in options] != ["Damage", "Grapple", "Shove"]:
+        raise ValueError(f"Unarmed Strike options parse failed: {options}")
+    dc = int(
+        _must(
+            re.search(r"equals (\d+) plus your Strength modifier and Proficiency Bonus", unarmed), "Unarmed Strike DC"
+        ).group(1)
+    )
+
+    _must(re.search(r"Your bonus to the roll equals your Strength modifier plus your Proficiency Bonus", unarmed), "UA")
+    dmg = int(
+        _must(re.search(r"Bludgeoning damage equal to (\d+) plus your Strength modifier", unarmed), "UA damage").group(
+            1
+        )
+    )
+
+    melee = _rule("srd-2024_combat_melee-attacks")
+    opp = _must(re.search(r"\*\*Making an Opportunity Attack\.\*\* (.+)", melee), "Opportunity Attack").group(1)
+    light = next(p for p in raw("weaponproperties") if p["key"] == f"{DOC_KEY}_light-wp")["desc"]
+    potion = _toolbox("srd-2024_magic-items_potions")
+    _must(re.search(r"Drinking a potion .* requires a Bonus Action", potion), "Using a Potion")
+
+    haste = spells()[f"{DOC_KEY}_haste"]
+    extra = _must(re.search(r"it gains (an|one|two) additional actions? on each of its turns", haste["desc"]), "Haste")
+    limit = _must(re.search(r"That action can be used to take only [^.]+\.", haste["desc"]), "Haste limit").group(0)
+    minutes = int(_must(re.fullmatch(r"(\d+) minutes?", haste["duration"]), "Haste duration").group(1))
+    order = _rule("srd-2024_combat_the-order-of-combat")
+    round_s = int(_must(re.search(r"A round represents about (\d+) seconds", order), "round length").group(1))
+    return ActionRules(
+        actions=actions,
+        unarmed_options=options,
+        unarmed_dc_base=dc,
+        unarmed_damage_base=dmg,
+        opportunity_attack=opp.strip(),
+        light_property=light,
+        using_a_potion=potion,
+        haste_extra_actions=_NUMBER_WORDS[extra.group(1)],
+        haste_limit=limit,
+        haste_turns=minutes * 60 // round_s,
+    )
+
+
 _ORDINAL = {"1st": 1, "2nd": 2, "3rd": 3, **{f"{n}th": n for n in range(4, 10)}}
 
 

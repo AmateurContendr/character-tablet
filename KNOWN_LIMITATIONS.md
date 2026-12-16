@@ -94,4 +94,10 @@
   a range of Self or Touch show their range text but no overlay.
 - Scenes and their tokens are not part of "Export my data" or campaign export yet.
 - The tabletop updates by polling every 2–3 seconds, not instantly.
+- Combat moves: the app has no "equipped" flag, so the weapon attacks offered are the character's Attacks list. A
+  move spends the action but not a spell slot, Focus Point or other limited use (spend those on the sheet). Haste's
+  limit on what its extra action can do, Action Surge, and legendary actions are not tracked; the DM can restore an
+  action by tapping its circle. Class features are sorted by the words in their text, so a feature that only
+  mentions a Bonus Action or Reaction can show up in that list. Potions are found by SRD key, the item type
+  "potion", or "Potion" in the name.
 

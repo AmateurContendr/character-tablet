@@ -185,14 +185,20 @@ export function TurnOrderList({ enc, renderRow }: { enc: Encounter; renderRow: (
     rest.splice(to, 0, id);
     return rest;
   };
-  const targetIndex = (y: number, id: number) => {
-    const others = ids.filter((x) => x !== id);
-    let to = 0;
-    for (const x of others) {
+  const list = useRef<HTMLOListElement>(null);
+  // Row midpoints are measured once when the drag starts, relative to the list, so the drop target depends neither
+  // on the rows moving in the drag preview nor on the page scrolling under the pointer.
+  const mids = useRef<Map<number, number>>(new Map());
+  const measure = () => {
+    const top = list.current?.getBoundingClientRect().top ?? 0;
+    mids.current = new Map(ids.map((x) => {
       const r = rows.current.get(x)?.getBoundingClientRect();
-      if (r && y > r.top + r.height / 2) to += 1;
-    }
-    return to;
+      return [x, r ? r.top - top + r.height / 2 : 0];
+    }));
+  };
+  const targetIndex = (y: number, id: number) => {
+    const at = y - (list.current?.getBoundingClientRect().top ?? 0);
+    return ids.filter((x) => x !== id && at > (mids.current.get(x) ?? 0)).length;
   };
   // Follow the pointer on the window, not by pointer capture: the browser can drop capture when the page scrolls
   // under a held pointer (long lists on phones).
@@ -200,6 +206,7 @@ export function TurnOrderList({ enc, renderRow }: { enc: Encounter; renderRow: (
     if (e.button !== 0 || dragging.current !== null) return;
     e.preventDefault();
     dragging.current = id;
+    measure();
     setDrag({ id, to: ids.indexOf(id) });
     const move = (ev: PointerEvent) => setDrag({ id, to: targetIndex(ev.clientY, id) });
     const stop = (ev: PointerEvent) => {
@@ -219,7 +226,7 @@ export function TurnOrderList({ enc, renderRow }: { enc: Encounter; renderRow: (
   const byId = new Map(enc.participants.map((p) => [p.id, p]));
   return (
     <>
-      <ol className="space-y-2" aria-label="Initiative order">
+      <ol ref={list} className="space-y-2" aria-label="Initiative order">
         {shown.map((id, i) => {
           const p = byId.get(id)!;
           const handle = (

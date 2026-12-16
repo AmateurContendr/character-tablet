@@ -423,4 +423,25 @@
   are written atomically (temporary file, fsync, rename, folder fsync); files a change stops using are deleted only
   after the commit (`app/storage.py`); `python -m app.backup` makes integrity-checked online backups. See
   `docs/self-hosting.md`.
+- **Combat moves and the action tracker** (owner's request): each combatant has, per turn, one action (two while
+  Hasted), one Bonus Action and one Reaction, drawn as a circle, a triangle and an exclamation point. All three
+  reset when that creature's turn starts (SRD Reactions: "you can't take another one until the start of your next
+  turn"); moving the turn back (◀ Prev) changes nothing, so an undo doesn't wipe what was spent. A player spends
+  their action and Bonus Action on their own turn and a Reaction at any time; the DM can record any combatant's move
+  at any time and tap a symbol to restore or remove it.
+- **Multiattack is counted in half actions** (owner's design): a creature whose stat block has a Multiattack action,
+  or a character with the Extra Attack feature, has its weapon attacks (and Unarmed Strike) tagged "Multiattack".
+  Each one spends half an action (a half-filled circle) and always finishes a half-spent action first; a half-spent
+  action can only be used for another Multiattack attack. For an NPC, the tagged actions are the ones named in its
+  Multiattack text. The Multiattack action itself and legendary actions are not on the turn's list.
+- **Haste** gives one extra action ("an additional action on each of its turns", read from the Haste spell) for a
+  number of the creature's turns the DM sets (default: the spell's 1 minute over a 6-second round = 10), counting
+  the turn it starts on, or until removed. Its "only the Attack (one attack only), Dash, Disengage, Hide, or
+  Utilize action" limit is shown, not enforced.
+- **Where the moves come from**: the main actions from the SRD 5.2.1 Actions table and Grapple/Shove from the Rules
+  Glossary's Unarmed Strike, both read from the official PDF into `srd521_toolbox.json` (Open5e's API lacks them),
+  as is Magic Items › Potions › "Using a Potion" (drinking takes a Bonus Action). Weapon attacks are the character's
+  Attacks list (the app has no "equipped" flag); the Light property adds a Bonus Action attack; spells go by their
+  casting time; class features by whether their text says Bonus Action, Reaction or Magic action. Drinking a potion
+  uses one up and writes a Transaction ("Used up").
 

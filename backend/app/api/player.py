@@ -13,9 +13,8 @@ from app.api import dm
 from app.api.deps import get_or_404
 from app.auth.deps import require_player_view
 from app.db import get_session
-from app.domain import combat
 from app.models import NPC, Campaign, Encounter, Item, Location, LoreDocument, Map, Participant, Player, PlayerNpcNote
-from app.services import encounter_log, notify, views
+from app.services import economy, encounter_log, moves, notify, views
 
 router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}", dependencies=[Depends(require_player_view)])
 DB = Depends(get_session)
@@ -95,9 +94,11 @@ def my_combat(cid: int, pid: int, db: Session = DB):
         .where(Encounter.campaign_id == cid, Encounter.status == "ended", Participant.creature_id == pid)
         .order_by(Encounter.ended_at.desc(), Encounter.id.desc())
     )
+    mine = next((x for x in enc.participants if x.creature_id == pid), None) if enc else None
     return {
         "me": views.own_character(db, p),
         "encounter": views.encounter_player(db, enc, pid) if enc else None,
+        "card": moves.card(db, enc, mine) if enc and mine else None,
         "history": [views.encounter_history_player(e) for e in history],
     }
 
@@ -324,8 +325,46 @@ def end_my_turn(cid: int, pid: int, eid: int, db: Session = DB):
         raise HTTPException(409, "It is not your turn")
     encounter_log.log(db, e, "turn_end", p)
     before = e.round
-    e.turn_index, e.round = combat.advance(e.turn_index, e.round, len(order), 1)
+    economy.advance(e, 1)
     if e.round > before:
         encounter_log.log(db, e, "round")
     db.commit()
     return views.encounter_player(db, e, pid)
+
+
+def _my_participant(db: Session, cid: int, pid: int, eid: int) -> Participant:
+    me(db, cid, pid)
+    e = db.get(Encounter, eid)
+    mine = next((x for x in e.participants if x.creature_id == pid), None) if e and e.campaign_id == cid else None
+    if mine is None:
+        raise HTTPException(404, "Not found")
+    return mine
+
+
+def _my_move(db: Session, mine: Participant, fn, arg):
+    try:
+        fn(db, mine.encounter, mine, arg, True)
+    except moves.MoveError as err:
+        db.rollback()
+        raise HTTPException(409, str(err)) from err
+    db.commit()
+    return moves.card(db, mine.encounter, mine)
+
+
+@router.get("/encounters/{eid}/card")
+def my_card(cid: int, pid: int, eid: int, db: Session = DB):
+    """Your own combat panel: your numbers, moves, and action / Bonus Action / Reaction."""
+    mine = _my_participant(db, cid, pid, eid)
+    return moves.card(db, mine.encounter, mine)
+
+
+@router.post("/encounters/{eid}/use")
+def use_move(cid: int, pid: int, eid: int, body: S.UseMove, db: Session = DB):
+    """Take a move: an action or Bonus Action on your turn, a Reaction any time while the encounter runs."""
+    return _my_move(db, _my_participant(db, cid, pid, eid), moves.take, body.move_id)
+
+
+@router.post("/encounters/{eid}/drink")
+def drink_potion(cid: int, pid: int, eid: int, body: S.DrinkPotion, db: Session = DB):
+    """Drink a potion from your inventory with your Bonus Action (on your turn); it is used up."""
+    return _my_move(db, _my_participant(db, cid, pid, eid), moves.drink, body.item_id)

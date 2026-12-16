@@ -37,7 +37,20 @@ from app.models import (
     Transaction,
     now,
 )
-from app.services import addons, encounter_log, encounters, importer, lootdrops, mappack, money, notify, npcgen, views
+from app.services import (
+    addons,
+    economy,
+    encounter_log,
+    encounters,
+    importer,
+    lootdrops,
+    mappack,
+    money,
+    moves,
+    notify,
+    npcgen,
+    views,
+)
 from app.srd import catalog
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_dm)])
@@ -1457,6 +1470,58 @@ def patch_participant(id: int, body: S.ParticipantPatch, db: Session = DB):
     return views.encounter_dm(db, e)
 
 
+# ---- The combat panel: one combatant's numbers, moves, and action / Bonus Action / Reaction ----
+
+
+@router.get("/participants/{id}/card")
+def participant_card(id: int, db: Session = DB):
+    p = get_or_404(db, Participant, id)
+    return moves.card(db, p.encounter, p)
+
+
+def _move_call(db: Session, p: Participant, fn, *args):
+    try:
+        fn(db, p.encounter, p, *args, False)
+    except moves.MoveError as err:
+        db.rollback()
+        raise HTTPException(409, str(err)) from err
+    commit(db)
+    return moves.card(db, p.encounter, p)
+
+
+@router.post("/participants/{id}/use")
+def participant_use(id: int, body: S.UseMove, db: Session = DB):
+    return _move_call(db, get_or_404(db, Participant, id), moves.take, body.move_id)
+
+
+@router.post("/participants/{id}/drink")
+def participant_drink(id: int, body: S.DrinkPotion, db: Session = DB):
+    return _move_call(db, get_or_404(db, Participant, id), moves.drink, body.item_id)
+
+
+@router.put("/participants/{id}/economy")
+def participant_economy(id: int, body: S.EconomyEdit, db: Session = DB):
+    """Restore or remove an action, the Bonus Action or the Reaction (the DM's correction)."""
+    p = get_or_404(db, Participant, id)
+    try:
+        economy.set_available(p, body.kind, body.available, body.slot)
+    except combat.EconomyError as err:
+        raise HTTPException(422, str(err)) from err
+    commit(db)
+    return moves.card(db, p.encounter, p)
+
+
+@router.put("/participants/{id}/haste")
+def participant_haste(id: int, body: S.HasteIn, db: Session = DB):
+    p = get_or_404(db, Participant, id)
+    was = bool(p.hasted)
+    economy.set_haste(p, body.on, body.turns)
+    if was != body.on and p.encounter.status == "active":
+        encounter_log.log(db, p.encounter, "haste_on" if body.on else "haste_off", p.creature)
+    commit(db)
+    return moves.card(db, p.encounter, p)
+
+
 def _unplace(e: Encounter, pid: int) -> None:
     if e.manual_order and pid in e.manual_order:
         e.manual_order = [i for i in e.manual_order if i != pid] or None
@@ -1582,6 +1647,7 @@ def start(id: int, db: Session = DB):
     if not e.participants:
         raise HTTPException(409, "Add participants first")
     e.status, e.round, e.turn_index = "active", 1, 0
+    economy.start_encounter(e)
     encounter_log.start(db, e)
     commit(db)
     return views.encounter_dm(db, e)
@@ -1602,7 +1668,7 @@ def _step(db: Session, id: int, step: int):
     if e.status != "active":
         raise HTTPException(409, "Encounter is not running")
     before = e.round
-    e.turn_index, e.round = combat.advance(e.turn_index, e.round, len(e.participants), step)
+    economy.advance(e, step)
     if e.round > before:
         encounter_log.log(db, e, "round")
     commit(db)

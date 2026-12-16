@@ -219,3 +219,48 @@ def advance(turn_index: int, round_no: int, count: int, step: int = 1) -> tuple[
     if t < 0:
         return (count - 1, max(1, round_no - 1)) if round_no > 1 else (0, 1)
     return t, round_no
+
+
+# ---- Action economy ------------------------------------------------------------------------------------------
+# Each action is counted in halves: FULL (unused), HALF (half spent on a Multiattack attack) or SPENT. The owner's
+# design: an attack tagged Multiattack spends half an action, and always uses up a half-spent action before starting
+# a full one; any other action needs a full action. A half-spent action can only be used for a Multiattack attack.
+
+FULL, HALF, SPENT = 2, 1, 0
+
+
+class EconomyError(ValueError):
+    pass
+
+
+def fresh_actions(slots: int) -> list[int]:
+    return [FULL] * max(1, slots)
+
+
+def resize_actions(actions: list[int], slots: int) -> list[int]:
+    """Gain or lose action slots (Haste on or off): a new slot starts unused; losing one drops the most-used."""
+    slots = max(1, slots)
+    out = list(actions)
+    while len(out) < slots:
+        out.append(FULL)
+    while len(out) > slots:
+        out.remove(min(out))
+    return out
+
+
+def spend_action(actions: list[int], multiattack: bool) -> list[int]:
+    """Spend an action (or half of one, for an attack tagged Multiattack). Raises EconomyError when none is left."""
+    out = list(actions)
+    if multiattack:
+        for want in (HALF, FULL):
+            if want in out:
+                i = out.index(want)
+                out[i] -= 1
+                return out
+        raise EconomyError("No action left")
+    if FULL not in out:
+        raise EconomyError(
+            "Only half an action is left: it can be used for a Multiattack attack" if HALF in out else "No action left"
+        )
+    out[out.index(FULL)] = SPENT
+    return out

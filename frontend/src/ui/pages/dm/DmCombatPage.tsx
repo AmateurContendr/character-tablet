@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { del, patch, post, useMutation, useQuery } from '@/api/client';
-import type { Creature, Encounter, EncounterLog, Npc, Player } from '@/api/types';
+import type { CombatCard, Creature, Encounter, EncounterLog, Npc, Player } from '@/api/types';
+import { CombatPanel, ResourcePips } from '@/ui/components/CombatPanel';
 import { ConcentrationControl, ConditionPicker, HpControls, StatblockView } from '@/ui/components/combat';
 import { ErrorText, HpBar, KeyStats, Loading, Section } from '@/ui/components/common';
 import { InitiativeSetup, OutOfPlaceMark, SidesSummary, TurnOrderList } from '@/ui/components/initiative';
@@ -150,10 +151,18 @@ function Tracker({ enc }: { enc: Encounter }) {
   const npcs = useQuery<Npc[]>(`/api/campaigns/${enc.campaign_id}/npcs`).data ?? [];
   const players = useQuery<Player[]>(`/api/campaigns/${enc.campaign_id}/players`).data ?? [];
   const [setup, setSetup] = useState(false);
+  // The combatant whose moves are shown: the one the DM picked, else whoever's turn it is. A new turn follows the
+  // turn again.
+  const [pick, setPick] = useState<{ id: number; turn: number | null } | null>(null);
+  const picked = pick && pick.turn === enc.current_participant_id ? pick.id : null;
+  const setPicked = (id: number) => setPick({ id, turn: enc.current_participant_id });
   const inIt = new Set(enc.participants.map((p) => p.creature_id));
   const addable: Creature[] = [...players, ...npcs].filter((c) => !inIt.has(c.id));
+  const shownId = enc.participants.some((p) => p.id === picked) ? picked : enc.current_participant_id ?? enc.participants[0]?.id ?? null;
   return (
-    <div className="space-y-2">
+    <div className="@container">
+    <div className="grid gap-3 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="chip font-semibold">{enc.status === 'active' ? `Round ${enc.round}` : enc.status === 'ended' ? 'Ended' : 'Not started'}</span>
         {enc.status !== 'active' && <button className="btn btn-primary" disabled={busy || !enc.participants.length} onClick={() => run(() => post(`/api/encounters/${enc.id}/start`))}>{enc.status === 'ended' ? 'Restart' : 'Start'}</button>}
@@ -174,7 +183,9 @@ function Tracker({ enc }: { enc: Encounter }) {
         <button className="btn btn-primary" disabled={!enc.participants.length} onClick={() => setSetup(true)}>Set Initiative…</button>
       </div>
       <InitiativeSetup key={enc.id} enc={enc} open={setup} onClose={() => setSetup(false)} />
-      <TurnOrderList enc={enc} renderRow={(p, handle) => <ParticipantRow key={`${p.id}-${p.initiative}`} p={p} handle={handle} />} />
+      <TurnOrderList enc={enc} renderRow={(p, handle) => (
+        <ParticipantRow key={`${p.id}-${p.initiative}`} p={p} handle={handle} shown={p.id === shownId} onShow={() => setPicked(p.id)} />
+      )} />
       {addable.length > 0 && (
         <div className="flex flex-wrap items-end gap-2">
           <div>
@@ -188,10 +199,32 @@ function Tracker({ enc }: { enc: Encounter }) {
       )}
       {enc.loot_container_id && <p className="text-sm text-ink-soft">Loot for this fight: open the encounter from the Encounters list to see it and hand it out.</p>}
     </div>
+    <div className="min-w-0 @4xl:sticky @4xl:top-2 @4xl:max-h-[calc(100vh-1rem)] @4xl:self-start @4xl:overflow-y-auto">
+      {shownId != null && <MovesPanel enc={enc} shownId={shownId} onPick={setPicked} />}
+    </div>
+    </div>
+    </div>
   );
 }
 
-function ParticipantRow({ p, handle }: { p: Encounter['participants'][number]; handle: ReactNode }) {
+/** The chosen combatant's numbers and moves, with a picker to switch to another one. */
+function MovesPanel({ enc, shownId, onPick }: { enc: Encounter; shownId: number; onPick: (id: number) => void }) {
+  const card = useQuery<CombatCard>(`/api/participants/${shownId}/card`, { pollMs: 4000 });
+  return (
+    <section className="rounded-lg border-2 border-accent/60 p-2" aria-label="Moves">
+      <label className="label" htmlFor={`moves-for-${enc.id}`}>Making the move</label>
+      <select id={`moves-for-${enc.id}`} className="field mt-1" value={shownId} onChange={(e) => onPick(Number(e.target.value))}>
+        {enc.participants.map((p) => <option key={p.id} value={p.id}>{p.is_current ? '▶ ' : ''}{p.creature.name}</option>)}
+      </select>
+      <div className="mt-2">
+        {card.data && card.data.participant_id === shownId ? <CombatPanel card={card.data} base={`/api/participants/${shownId}`} dm />
+          : card.error ? <ErrorText>{card.error}</ErrorText> : <Loading />}
+      </div>
+    </section>
+  );
+}
+
+function ParticipantRow({ p, handle, shown, onShow }: { p: Encounter['participants'][number]; handle: ReactNode; shown: boolean; onShow: () => void }) {
   const c = p.creature;
   const { run, error } = useMutation();
   const [init, setInit] = useState(p.initiative == null ? '' : String(p.initiative));
@@ -212,7 +245,9 @@ function ParticipantRow({ p, handle }: { p: Encounter['participants'][number]; h
             <span className="text-sm text-ink-soft">{c.kind === 'npc' ? `NPC · CR ${(c as Npc).challenge_rating}` : 'PC'} · AC {c.armor_class} · PP {c.derived.passive_perception}{c.derived.spell_save_dc ? ` · DC ${c.derived.spell_save_dc}` : ''}</span>
           </div>
           <HpBar c={c} compact />
+          {p.economy && <div className="mt-1"><ResourcePips economy={p.economy} name={c.name} size={18} /></div>}
         </div>
+        <button type="button" className={`btn ${shown ? 'btn-primary' : ''}`} aria-pressed={shown} aria-label={`Show moves for ${c.name}`} onClick={onShow}>Moves</button>
         <label className="sr-only" htmlFor={`side-${p.id}`}>Side for {c.name}</label>
         <select id={`side-${p.id}`} className="field w-auto" value={p.side} onChange={(e) => run(() => patch(`/api/participants/${p.id}`, { side: e.target.value }))}>
           <option value="friendly">Friendly</option>
