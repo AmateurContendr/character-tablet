@@ -8,14 +8,20 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.content import foods
 from app.domain import rules
 from app.srd import catalog
 
 SRD_SOURCE = "SRD 5.2.1"
+APP_SOURCE = foods.APP_SOURCE
 
 
 def _source(entry: dict[str, Any]) -> str:
-    return SRD_SOURCE if catalog.is_srd(entry) else entry.get("pack") or "User-created"
+    if catalog.is_srd(entry):
+        return SRD_SOURCE
+    if catalog.is_app_made(entry):
+        return APP_SOURCE
+    return entry.get("pack") or "User-created"
 
 
 def _name(v: Any) -> str:
@@ -43,7 +49,7 @@ def spell_summary(s: dict[str, Any]) -> dict[str, Any]:
         "concentration": bool(s.get("concentration")),
         "ritual": bool(s.get("ritual")),
         "source": _source(s),
-        "user_created": not catalog.is_srd(s),
+        "user_created": catalog.is_user_created(s),
         "homebrew_id": s.get("homebrew_id"),
     }
 
@@ -120,7 +126,7 @@ def weapon_summary(w: dict[str, Any]) -> dict[str, Any]:
         "cost_gp": float(cost) if cost not in (None, "") else None,
         "weight": float(w["weight"]) if w.get("weight") not in (None, "") else None,
         "source": _source(w),
-        "user_created": not catalog.is_srd(w),
+        "user_created": catalog.is_user_created(w),
         "homebrew_id": w.get("homebrew_id"),
     }
 
@@ -173,7 +179,7 @@ def potion_summary(i: dict[str, Any]) -> dict[str, Any]:
         "weight": _price(i.get("weight")),
         "requires_attunement": bool(i.get("requires_attunement")),
         "source": _source(i),
-        "user_created": not catalog.is_srd(i),
+        "user_created": catalog.is_user_created(i),
         "homebrew_id": i.get("homebrew_id"),
     }
 
@@ -192,8 +198,9 @@ def item_kind(i: dict[str, Any]) -> str:
 
 
 # Library › Food. The SRD 5.2.1 snapshot has one food item, Rations ("travel-ready food", SRD 5.2.1 › Equipment ›
-# Adventuring Gear, key srd-2024_rations); it has no food-and-drink price table (see KNOWN_LIMITATIONS.md).
-# Content-pack items count as food when their type is one of FOOD_TYPES.
+# Adventuring Gear, key srd-2024_rations). The app adds its own built-in food and drink (app/content/foods.py,
+# labelled App-made; some prices come from the SRD 5.2.1 Food, Drink, and Lodging table). Content-pack items count
+# as food when their type is one of FOOD_TYPES.
 FOOD_SRD_KEYS = frozenset({"srd-2024_rations"})
 FOOD_TYPES = frozenset({"food", "drink", "food and drink", "food & drink", "food/drink", "meal", "provisions"})
 
@@ -204,7 +211,20 @@ def is_food(i: dict[str, Any]) -> bool:
 
 def item_summary(i: dict[str, Any]) -> dict[str, Any]:
     kind = item_kind(i)
-    return {**potion_summary(i), "kind": kind, "kind_label": ITEM_KINDS[kind], "category": _name(i.get("category"))}
+    row = {**potion_summary(i), "kind": kind, "kind_label": ITEM_KINDS[kind], "category": _name(i.get("category"))}
+    row["app_made"] = catalog.is_app_made(i)
+    food = i.get("food")
+    row["food"] = (
+        {
+            "storage": food["storage"],
+            "storage_label": food["storage_label"],
+            "tags": list(food["tags"]),
+            "price": food["price"],
+        }
+        if isinstance(food, dict)
+        else None
+    )
+    return row
 
 
 def item_detail(i: dict[str, Any]) -> dict[str, Any]:
@@ -212,11 +232,20 @@ def item_detail(i: dict[str, Any]) -> dict[str, Any]:
         **item_summary(i),
         "attunement_detail": i.get("attunement_detail") or "",
         "description": i.get("desc") or "",
+        "storage_detail": (i.get("food") or {}).get("storage_detail", ""),
+        "price_basis": (i.get("food") or {}).get("price_basis", ""),
     }
 
 
 def search_items(
-    q: str = "", kind: str = "", category: str = "", rarity: str = "", source: str = "", food: bool = False
+    q: str = "",
+    kind: str = "",
+    category: str = "",
+    rarity: str = "",
+    source: str = "",
+    food: bool = False,
+    storage: str = "",
+    tag: str = "",
 ) -> list[dict[str, Any]]:
     ql = q.strip().lower()
     out = []
@@ -233,6 +262,10 @@ def search_items(
         if rarity and row["rarity"].lower() != rarity.lower():
             continue
         if source and row["source"] != source:
+            continue
+        if storage and (row["food"] or {}).get("storage") != storage:
+            continue
+        if tag and tag not in (row["food"] or {}).get("tags", []):
             continue
         out.append(row)
     return sorted(out, key=lambda r: (r["name"].lower(), r["key"]))
@@ -297,7 +330,7 @@ def creature_summary(c: dict[str, Any]) -> dict[str, Any]:
         "hit_points": c.get("hit_points"),
         "xp": catalog.creature_xp(c["key"]),
         "source": _source(c),
-        "user_created": not catalog.is_srd(c),
+        "user_created": catalog.is_user_created(c),
         "homebrew_id": c.get("homebrew_id"),
     }
 
@@ -444,4 +477,6 @@ def filters(extra_sources: list[str] | None = None) -> dict[str, Any]:
         "item_categories": sorted({_name(i.get("category")) for i in items if i.get("category")}),
         "item_rarities": sorted(item_ranks, key=lambda r: (item_ranks[r], r)),
         "sources": sources,
+        "food_storage": foods.attribute_options()["storage"],
+        "food_tags": foods.attribute_options()["tags"],
     }

@@ -1,0 +1,1157 @@
+{
+ "schema": "food-list/1",
+ "about": "Basic food and drink for the Library's Food tab, written for this app (not SRD text). Names, weights, storage, tags and descriptions are our own. Prices: items with srd_price take their price from the SRD 5.2.1 Food, Drink, and Lodging table (Equipment › Lifestyle Expenses, page 101, read from srd521_toolbox.json); every other price (cost_cp, in copper) is a house price set against that table and SRD Rations (5 SP for 2 lb of travel food).",
+ "storage": [
+  {
+   "id": "road-stable",
+   "name": "Road-stable",
+   "description": "Keeps for weeks or months without special care. Good for travel, like Rations."
+  },
+  {
+   "id": "keeps-a-week",
+   "name": "Keeps a week",
+   "description": "Lasts several days to a week before it goes stale or turns."
+  },
+  {
+   "id": "perishable",
+   "name": "Perishable",
+   "description": "Spoils in a day or two unless it is kept cold."
+  },
+  {
+   "id": "serve-now",
+   "name": "Served",
+   "description": "Eaten or drunk where it is bought; not carried away."
+  }
+ ],
+ "tags": [
+  {
+   "id": "ready-to-eat",
+   "name": "Ready to eat",
+   "description": "Can be eaten as it is, no cooking needed."
+  },
+  {
+   "id": "needs-cooking",
+   "name": "Needs cooking",
+   "description": "Must be cooked, soaked or boiled before it is eaten."
+  },
+  {
+   "id": "hot",
+   "name": "Hot",
+   "description": "Served hot."
+  },
+  {
+   "id": "alcoholic",
+   "name": "Alcoholic",
+   "description": "Contains alcohol."
+  },
+  {
+   "id": "luxury",
+   "name": "Luxury",
+   "description": "Costly or rare; found in wealthier shops and towns."
+  },
+  {
+   "id": "bulk",
+   "name": "Bulk",
+   "description": "Sold by the sack, wheel, keg or cask."
+  }
+ ],
+ "items": [
+  {
+   "name": "Ale (mug)",
+   "type": "Drink",
+   "weight": 1,
+   "srd_price": "Ale (mug)",
+   "storage": "serve-now",
+   "tags": [
+    "alcoholic"
+   ],
+   "description": "A mug of plain brown ale, poured from the cask."
+  },
+  {
+   "name": "Bread (loaf)",
+   "type": "Food",
+   "weight": 1,
+   "srd_price": "Bread (loaf)",
+   "storage": "keeps-a-week",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "An everyday loaf of brown bread. Goes stale after a few days but stays edible."
+  },
+  {
+   "name": "Cheese (wedge)",
+   "type": "Food",
+   "weight": 0.5,
+   "srd_price": "Cheese (wedge)",
+   "storage": "keeps-a-week",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A wedge cut from a firm farmhouse cheese, wrapped in cloth."
+  },
+  {
+   "name": "Wine, common (bottle)",
+   "type": "Drink",
+   "weight": 2,
+   "srd_price": "Wine (bottle): Common",
+   "storage": "road-stable",
+   "tags": [
+    "alcoholic"
+   ],
+   "description": "A stoppered bottle of ordinary table wine."
+  },
+  {
+   "name": "Wine, fine (bottle)",
+   "type": "Drink",
+   "weight": 2,
+   "srd_price": "Wine (bottle): Fine",
+   "storage": "road-stable",
+   "tags": [
+    "alcoholic",
+    "luxury"
+   ],
+   "description": "A sealed bottle from a celebrated vineyard, the kind poured for nobles."
+  },
+  {
+   "name": "Meal, squalid",
+   "type": "Food",
+   "weight": 1,
+   "srd_price": "Meal: Squalid",
+   "storage": "serve-now",
+   "tags": [
+    "hot"
+   ],
+   "description": "Thin gruel or scraps, served in the cheapest flophouse."
+  },
+  {
+   "name": "Meal, poor",
+   "type": "Food",
+   "weight": 1,
+   "srd_price": "Meal: Poor",
+   "storage": "serve-now",
+   "tags": [
+    "hot"
+   ],
+   "description": "Watery soup, a heel of bread and whatever is left in the pot."
+  },
+  {
+   "name": "Meal, modest",
+   "type": "Food",
+   "weight": 1,
+   "srd_price": "Meal: Modest",
+   "storage": "serve-now",
+   "tags": [
+    "hot"
+   ],
+   "description": "An honest plate of stew, bread and a little cheese at a common inn."
+  },
+  {
+   "name": "Meal, comfortable",
+   "type": "Food",
+   "weight": 1,
+   "srd_price": "Meal: Comfortable",
+   "storage": "serve-now",
+   "tags": [
+    "hot"
+   ],
+   "description": "A hot plate of roast meat, vegetables and fresh bread."
+  },
+  {
+   "name": "Meal, wealthy",
+   "type": "Food",
+   "weight": 1,
+   "srd_price": "Meal: Wealthy",
+   "storage": "serve-now",
+   "tags": [
+    "hot",
+    "luxury"
+   ],
+   "description": "Several courses with good wine, served at a respectable table."
+  },
+  {
+   "name": "Meal, aristocratic",
+   "type": "Food",
+   "weight": 1,
+   "srd_price": "Meal: Aristocratic",
+   "storage": "serve-now",
+   "tags": [
+    "hot",
+    "luxury"
+   ],
+   "description": "A many-course dinner of rare dishes, prepared by a skilled cook."
+  },
+  {
+   "name": "Hardtack (5 biscuits)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 3,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Hard, dry flour biscuits that last for months. Best softened in water or broth."
+  },
+  {
+   "name": "Jerky (bundle)",
+   "type": "Food",
+   "weight": 0.5,
+   "cost_cp": 10,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Strips of salted, air-dried meat tied with twine."
+  },
+  {
+   "name": "Dried fruit (pouch)",
+   "type": "Food",
+   "weight": 0.5,
+   "cost_cp": 8,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Dried apple rings, raisins and apricots in a cloth pouch."
+  },
+  {
+   "name": "Nuts (pouch)",
+   "type": "Food",
+   "weight": 0.5,
+   "cost_cp": 5,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Shelled hazelnuts, walnuts and almonds."
+  },
+  {
+   "name": "Pemmican (cake)",
+   "type": "Food",
+   "weight": 0.5,
+   "cost_cp": 12,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Pounded dried meat and berries bound with fat. Dense, filling and long-lasting."
+  },
+  {
+   "name": "Trail cake",
+   "type": "Food",
+   "weight": 0.25,
+   "cost_cp": 3,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A pressed bar of oats, honey and seeds."
+  },
+  {
+   "name": "Salt pork (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 6,
+   "storage": "road-stable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "Fatty pork packed in salt. Soak or boil it before eating."
+  },
+  {
+   "name": "Salted fish (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 4,
+   "storage": "road-stable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "Split, salted and dried fish, stiff as a board until soaked."
+  },
+  {
+   "name": "Smoked sausage",
+   "type": "Food",
+   "weight": 0.5,
+   "cost_cp": 8,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A hard, dry sausage smoked until it keeps for weeks."
+  },
+  {
+   "name": "Smoked fish (side)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 6,
+   "storage": "keeps-a-week",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A side of fish smoked over hardwood."
+  },
+  {
+   "name": "Dried beans (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 1,
+   "storage": "road-stable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "A sack of dried beans. Needs a long soak and a long boil."
+  },
+  {
+   "name": "Dried peas (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 1,
+   "storage": "road-stable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "Split dried peas, the base of many a thick pottage."
+  },
+  {
+   "name": "Lentils (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 1,
+   "storage": "road-stable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "Small dried lentils that cook quickly over a campfire."
+  },
+  {
+   "name": "Oats (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 1,
+   "storage": "road-stable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "Rolled oats for porridge or for thickening a stew."
+  },
+  {
+   "name": "Rice (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 2,
+   "storage": "road-stable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "Dry white rice, carried in a tight-woven bag."
+  },
+  {
+   "name": "Flour (5 lb sack)",
+   "type": "Food",
+   "weight": 5,
+   "cost_cp": 4,
+   "storage": "road-stable",
+   "tags": [
+    "needs-cooking",
+    "bulk"
+   ],
+   "description": "A sack of milled wheat flour. Keep it dry."
+  },
+  {
+   "name": "Potatoes (5 lb sack)",
+   "type": "Food",
+   "weight": 5,
+   "cost_cp": 2,
+   "storage": "road-stable",
+   "tags": [
+    "needs-cooking",
+    "bulk"
+   ],
+   "description": "A sack of earthy potatoes that keep for weeks in a cool place."
+  },
+  {
+   "name": "Honey (jar)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 20,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A clay jar of wildflower honey, sealed with wax. It never spoils."
+  },
+  {
+   "name": "Salt (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 5,
+   "storage": "road-stable",
+   "tags": [],
+   "description": "Coarse salt for seasoning and for preserving meat and fish."
+  },
+  {
+   "name": "Sugar (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 50,
+   "storage": "road-stable",
+   "tags": [
+    "luxury"
+   ],
+   "description": "A cone of refined sugar, wrapped in paper."
+  },
+  {
+   "name": "Spices, common (pouch)",
+   "type": "Food",
+   "weight": 0.1,
+   "cost_cp": 10,
+   "storage": "road-stable",
+   "tags": [],
+   "description": "A pinch-pouch of dried herbs, mustard seed and local spices."
+  },
+  {
+   "name": "Spices, rare (pouch)",
+   "type": "Food",
+   "weight": 0.1,
+   "cost_cp": 500,
+   "storage": "road-stable",
+   "tags": [
+    "luxury"
+   ],
+   "description": "Pepper, cinnamon or saffron brought from far away."
+  },
+  {
+   "name": "Tea leaves (pouch)",
+   "type": "Food",
+   "weight": 0.25,
+   "cost_cp": 5,
+   "storage": "road-stable",
+   "tags": [],
+   "description": "Dried tea leaves, enough for many pots."
+  },
+  {
+   "name": "Coffee beans (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 10,
+   "storage": "road-stable",
+   "tags": [
+    "luxury"
+   ],
+   "description": "Roasted beans, ground fresh and brewed into a bitter, rousing drink."
+  },
+  {
+   "name": "Dried mushrooms (pouch)",
+   "type": "Food",
+   "weight": 0.25,
+   "cost_cp": 4,
+   "storage": "road-stable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "Sliced, dried mushrooms that swell back up in a stew."
+  },
+  {
+   "name": "Pickled vegetables (jar)",
+   "type": "Food",
+   "weight": 2,
+   "cost_cp": 6,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Cabbage, cucumbers and onions in brine."
+  },
+  {
+   "name": "Pickled eggs (jar of 6)",
+   "type": "Food",
+   "weight": 2,
+   "cost_cp": 8,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Boiled eggs kept in spiced vinegar."
+  },
+  {
+   "name": "Fruit preserves (jar)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 10,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Fruit cooked down with honey or sugar and sealed in a jar."
+  },
+  {
+   "name": "Olives (jar)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 8,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Cured olives in oil or brine."
+  },
+  {
+   "name": "Olive oil (bottle)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 3,
+   "storage": "road-stable",
+   "tags": [],
+   "description": "Pressed olive oil for cooking and dressing food. Not lamp oil."
+  },
+  {
+   "name": "Hard cheese (wheel)",
+   "type": "Food",
+   "weight": 10,
+   "cost_cp": 150,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat",
+    "bulk"
+   ],
+   "description": "A whole wheel of aged hard cheese, rind waxed against the air."
+  },
+  {
+   "name": "Cured ham (whole)",
+   "type": "Food",
+   "weight": 12,
+   "cost_cp": 100,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat",
+    "bulk"
+   ],
+   "description": "A salted, smoked leg of pork that hangs for months."
+  },
+  {
+   "name": "Candied nuts (bag)",
+   "type": "Food",
+   "weight": 0.25,
+   "cost_cp": 10,
+   "storage": "road-stable",
+   "tags": [
+    "ready-to-eat",
+    "luxury"
+   ],
+   "description": "Nuts roasted in honey and sugar."
+  },
+  {
+   "name": "Apples (3)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 1,
+   "storage": "keeps-a-week",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Crisp apples from the autumn harvest."
+  },
+  {
+   "name": "Berries (basket)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 2,
+   "storage": "perishable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A small basket of freshly picked berries."
+  },
+  {
+   "name": "Grapes (bunch)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 3,
+   "storage": "perishable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A bunch of sweet table grapes."
+  },
+  {
+   "name": "Oranges (3)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 6,
+   "storage": "keeps-a-week",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Bright citrus fruit carried in from warmer lands."
+  },
+  {
+   "name": "Carrots (bunch)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 1,
+   "storage": "keeps-a-week",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A bunch of carrots with the greens still on."
+  },
+  {
+   "name": "Onions (3)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 1,
+   "storage": "road-stable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "Dry-skinned onions that keep for weeks."
+  },
+  {
+   "name": "Garlic (3 bulbs)",
+   "type": "Food",
+   "weight": 0.25,
+   "cost_cp": 1,
+   "storage": "road-stable",
+   "tags": [],
+   "description": "Strong-smelling bulbs for flavouring stews."
+  },
+  {
+   "name": "Turnips (3)",
+   "type": "Food",
+   "weight": 2,
+   "cost_cp": 1,
+   "storage": "keeps-a-week",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "Hardy root vegetables, a winter staple."
+  },
+  {
+   "name": "Cabbage (head)",
+   "type": "Food",
+   "weight": 2,
+   "cost_cp": 1,
+   "storage": "keeps-a-week",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A firm head of cabbage."
+  },
+  {
+   "name": "Fresh mushrooms (basket)",
+   "type": "Food",
+   "weight": 0.5,
+   "cost_cp": 2,
+   "storage": "perishable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "Mushrooms gathered this morning. Know your mushrooms."
+  },
+  {
+   "name": "Eggs (dozen)",
+   "type": "Food",
+   "weight": 1.5,
+   "cost_cp": 4,
+   "storage": "keeps-a-week",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "A dozen hen's eggs packed in straw."
+  },
+  {
+   "name": "Butter (crock)",
+   "type": "Food",
+   "weight": 1.5,
+   "cost_cp": 5,
+   "storage": "keeps-a-week",
+   "tags": [],
+   "description": "Salted butter in a small lidded crock."
+  },
+  {
+   "name": "Soft cheese (round)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 8,
+   "storage": "perishable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A fresh, creamy cheese that must be eaten soon."
+  },
+  {
+   "name": "Fresh fish (whole)",
+   "type": "Food",
+   "weight": 2,
+   "cost_cp": 3,
+   "storage": "perishable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "A whole fish caught today."
+  },
+  {
+   "name": "Oysters (dozen)",
+   "type": "Food",
+   "weight": 3,
+   "cost_cp": 10,
+   "storage": "perishable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Oysters in the shell, kept cool in wet seaweed."
+  },
+  {
+   "name": "Crab (live)",
+   "type": "Food",
+   "weight": 2,
+   "cost_cp": 6,
+   "storage": "perishable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "A live crab in a basket, claws tied."
+  },
+  {
+   "name": "Chicken (whole)",
+   "type": "Food",
+   "weight": 3,
+   "cost_cp": 6,
+   "storage": "perishable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "A plucked and cleaned chicken."
+  },
+  {
+   "name": "Rabbit (whole)",
+   "type": "Food",
+   "weight": 2,
+   "cost_cp": 3,
+   "storage": "perishable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "A skinned and cleaned rabbit."
+  },
+  {
+   "name": "Beef (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 6,
+   "storage": "perishable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "A cut of fresh beef from the butcher."
+  },
+  {
+   "name": "Pork (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 4,
+   "storage": "perishable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "A cut of fresh pork."
+  },
+  {
+   "name": "Venison (1 lb)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 8,
+   "storage": "perishable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "Lean deer meat from a hunter's kill."
+  },
+  {
+   "name": "Fresh sausages (4)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 4,
+   "storage": "perishable",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "Links of fresh pork sausage that must be cooked soon."
+  },
+  {
+   "name": "Bacon (slab)",
+   "type": "Food",
+   "weight": 2,
+   "cost_cp": 10,
+   "storage": "keeps-a-week",
+   "tags": [
+    "needs-cooking"
+   ],
+   "description": "A slab of salted, smoked pork belly."
+  },
+  {
+   "name": "Rye bread (loaf)",
+   "type": "Food",
+   "weight": 1.5,
+   "cost_cp": 3,
+   "storage": "keeps-a-week",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A dense, dark loaf that keeps better than white bread."
+  },
+  {
+   "name": "White bread (loaf)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 6,
+   "storage": "perishable",
+   "tags": [
+    "ready-to-eat",
+    "luxury"
+   ],
+   "description": "A soft loaf of fine white flour, best eaten the day it is baked."
+  },
+  {
+   "name": "Flatbread (6)",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 2,
+   "storage": "keeps-a-week",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "Thin rounds of griddle bread that stack and pack easily."
+  },
+  {
+   "name": "Meat pie",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 4,
+   "storage": "perishable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A hand pie of minced meat and gravy in a thick crust."
+  },
+  {
+   "name": "Fruit tart",
+   "type": "Food",
+   "weight": 0.5,
+   "cost_cp": 3,
+   "storage": "perishable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A small open tart of fruit baked in pastry."
+  },
+  {
+   "name": "Honey cake",
+   "type": "Food",
+   "weight": 0.25,
+   "cost_cp": 2,
+   "storage": "keeps-a-week",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A small, sticky cake sweetened with honey."
+  },
+  {
+   "name": "Marzipan (box)",
+   "type": "Food",
+   "weight": 0.25,
+   "cost_cp": 50,
+   "storage": "keeps-a-week",
+   "tags": [
+    "ready-to-eat",
+    "luxury"
+   ],
+   "description": "Sweet almond paste shaped into little fruits."
+  },
+  {
+   "name": "Roast chicken",
+   "type": "Food",
+   "weight": 3,
+   "cost_cp": 10,
+   "storage": "perishable",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A whole chicken roasted on a spit, ready to tear apart."
+  },
+  {
+   "name": "Bowl of stew",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 3,
+   "storage": "serve-now",
+   "tags": [
+    "hot"
+   ],
+   "description": "A bowl of thick stew from the pot by the fire."
+  },
+  {
+   "name": "Bowl of porridge",
+   "type": "Food",
+   "weight": 1,
+   "cost_cp": 1,
+   "storage": "serve-now",
+   "tags": [
+    "hot"
+   ],
+   "description": "Oat or barley porridge, with a spoon of honey if you are lucky."
+  },
+  {
+   "name": "Meat skewer",
+   "type": "Food",
+   "weight": 0.5,
+   "cost_cp": 2,
+   "storage": "serve-now",
+   "tags": [
+    "hot"
+   ],
+   "description": "Chunks of grilled meat on a stick, sold at a street stall."
+  },
+  {
+   "name": "Fried fish",
+   "type": "Food",
+   "weight": 0.5,
+   "cost_cp": 3,
+   "storage": "serve-now",
+   "tags": [
+    "hot"
+   ],
+   "description": "A piece of fish fried in batter, wrapped in a leaf."
+  },
+  {
+   "name": "Roasted nuts (paper cone)",
+   "type": "Food",
+   "weight": 0.25,
+   "cost_cp": 1,
+   "storage": "keeps-a-week",
+   "tags": [
+    "ready-to-eat"
+   ],
+   "description": "A paper cone of hot roasted chestnuts or nuts."
+  },
+  {
+   "name": "Feast platter (serves 4)",
+   "type": "Food",
+   "weight": 8,
+   "cost_cp": 200,
+   "storage": "serve-now",
+   "tags": [
+    "hot",
+    "luxury"
+   ],
+   "description": "A great platter of roast meats, breads, cheese and fruit for a table to share."
+  },
+  {
+   "name": "Fresh water (jug)",
+   "type": "Drink",
+   "weight": 8,
+   "cost_cp": 1,
+   "storage": "keeps-a-week",
+   "tags": [],
+   "description": "A gallon of clean well or spring water."
+  },
+  {
+   "name": "Small beer (mug)",
+   "type": "Drink",
+   "weight": 1,
+   "cost_cp": 1,
+   "storage": "serve-now",
+   "tags": [
+    "alcoholic"
+   ],
+   "description": "Weak, cheap beer, drunk where the water is not safe."
+  },
+  {
+   "name": "Stout (mug)",
+   "type": "Drink",
+   "weight": 1,
+   "cost_cp": 5,
+   "storage": "serve-now",
+   "tags": [
+    "alcoholic"
+   ],
+   "description": "A dark, heavy beer."
+  },
+  {
+   "name": "Ale (jug)",
+   "type": "Drink",
+   "weight": 8,
+   "cost_cp": 30,
+   "storage": "keeps-a-week",
+   "tags": [
+    "alcoholic"
+   ],
+   "description": "A gallon jug of ale, filled from the cask."
+  },
+  {
+   "name": "Ale (keg)",
+   "type": "Drink",
+   "weight": 45,
+   "cost_cp": 150,
+   "storage": "keeps-a-week",
+   "tags": [
+    "alcoholic",
+    "bulk"
+   ],
+   "description": "A five-gallon keg of ale."
+  },
+  {
+   "name": "Hard cider (mug)",
+   "type": "Drink",
+   "weight": 1,
+   "cost_cp": 3,
+   "storage": "serve-now",
+   "tags": [
+    "alcoholic"
+   ],
+   "description": "Fermented apple cider, dry and strong."
+  },
+  {
+   "name": "Cider (jug)",
+   "type": "Drink",
+   "weight": 8,
+   "cost_cp": 20,
+   "storage": "keeps-a-week",
+   "tags": [
+    "alcoholic"
+   ],
+   "description": "A gallon jug of farmhouse cider."
+  },
+  {
+   "name": "Mead (bottle)",
+   "type": "Drink",
+   "weight": 2,
+   "cost_cp": 50,
+   "storage": "road-stable",
+   "tags": [
+    "alcoholic"
+   ],
+   "description": "Honey wine, sweet and strong."
+  },
+  {
+   "name": "Wine, common (cask)",
+   "type": "Drink",
+   "weight": 50,
+   "cost_cp": 400,
+   "storage": "road-stable",
+   "tags": [
+    "alcoholic",
+    "bulk"
+   ],
+   "description": "A five-gallon cask of ordinary wine."
+  },
+  {
+   "name": "Spiced wine (mug)",
+   "type": "Drink",
+   "weight": 1,
+   "cost_cp": 6,
+   "storage": "serve-now",
+   "tags": [
+    "alcoholic",
+    "hot"
+   ],
+   "description": "Wine warmed with spices and honey."
+  },
+  {
+   "name": "Brandy (bottle)",
+   "type": "Drink",
+   "weight": 2,
+   "cost_cp": 200,
+   "storage": "road-stable",
+   "tags": [
+    "alcoholic",
+    "luxury"
+   ],
+   "description": "Distilled wine, aged in wood."
+  },
+  {
+   "name": "Whiskey (bottle)",
+   "type": "Drink",
+   "weight": 2,
+   "cost_cp": 100,
+   "storage": "road-stable",
+   "tags": [
+    "alcoholic"
+   ],
+   "description": "Grain spirit aged in barrels."
+  },
+  {
+   "name": "Rum (bottle)",
+   "type": "Drink",
+   "weight": 2,
+   "cost_cp": 80,
+   "storage": "road-stable",
+   "tags": [
+    "alcoholic"
+   ],
+   "description": "A sailor's spirit distilled from cane sugar."
+  },
+  {
+   "name": "Rotgut (bottle)",
+   "type": "Drink",
+   "weight": 2,
+   "cost_cp": 10,
+   "storage": "road-stable",
+   "tags": [
+    "alcoholic"
+   ],
+   "description": "Harsh, cheap spirit of uncertain origin."
+  },
+  {
+   "name": "Fermented milk (skin)",
+   "type": "Drink",
+   "weight": 4,
+   "cost_cp": 4,
+   "storage": "keeps-a-week",
+   "tags": [
+    "alcoholic"
+   ],
+   "description": "Sour, slightly fizzy fermented milk, a herders' drink."
+  },
+  {
+   "name": "Milk (jug)",
+   "type": "Drink",
+   "weight": 4,
+   "cost_cp": 2,
+   "storage": "perishable",
+   "tags": [],
+   "description": "Fresh cow's milk."
+  },
+  {
+   "name": "Fruit juice (jug)",
+   "type": "Drink",
+   "weight": 4,
+   "cost_cp": 3,
+   "storage": "perishable",
+   "tags": [],
+   "description": "Freshly pressed apple, grape or berry juice."
+  },
+  {
+   "name": "Herbal tea (cup)",
+   "type": "Drink",
+   "weight": 0.5,
+   "cost_cp": 1,
+   "storage": "serve-now",
+   "tags": [
+    "hot"
+   ],
+   "description": "A cup of hot mint, chamomile or nettle tea."
+  },
+  {
+   "name": "Coffee (cup)",
+   "type": "Drink",
+   "weight": 0.5,
+   "cost_cp": 2,
+   "storage": "serve-now",
+   "tags": [
+    "hot"
+   ],
+   "description": "A cup of strong black coffee."
+  }
+ ]
+}

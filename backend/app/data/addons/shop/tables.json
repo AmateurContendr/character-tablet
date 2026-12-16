@@ -1,6 +1,6 @@
 {
  "schema": "shop-tables/1",
- "about": "Built-in shop tables of the Shop add-on. Original writing for this app: which SRD 5.2.1 items each kind of shop sells, the location and wealth ranges and the rarity access are our own choices, not SRD text. Items are named by their SRD 5.2.1 Compendium keys; prices come from the Compendium and, for magic items, from the SRD 5.2.1 Magic Item Rarities and Values table (as in the Loot Drops add-on). rare_find: the chance that the shop has one magic item it couldn't otherwise afford (up to its rarity access), like the odd treasure a curio vendor turns up. Cultures (optional) change how likely items are to be stocked (stock: a weight multiplier; 0 = never) and their price (price: a multiplier on the Library price); extra entries add items a shop of that culture also carries (shop_types: which shop types, \"*\" = all).",
+ "about": "Built-in shop tables of the Shop add-on. Original writing for this app: which SRD 5.2.1 items each kind of shop sells, the location and wealth ranges and the rarity access are our own choices, not SRD text. Items are named by their SRD 5.2.1 Compendium keys or by the keys of the app's own built-in food and drink (Library › Food, labelled App-made); prices come from the Compendium and, for magic items, from the SRD 5.2.1 Magic Item Rarities and Values table (as in the Loot Drops add-on). rare_find: the chance that the shop has one magic item it couldn't otherwise afford (up to its rarity access), like the odd treasure a curio vendor turns up. Cultures (optional) change how likely items are to be stocked (stock: a weight multiplier; 0 = never) and their price (price: a multiplier on the Library price); extra entries add items a shop of that culture also carries (shop_types: which shop types, \"*\" = all).",
  "rarities": [
   "None",
   "Common",
@@ -458,6 +458,94 @@
       "category": "Potion"
      },
      "weight": 0.3
+    },
+    {
+     "item": "dungeon-tablet_food_hardtack-5-biscuits",
+     "weight": 2,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_jerky-bundle",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_dried-fruit-pouch",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_nuts-pouch",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_salt-1-lb",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_flour-5-lb-sack",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_dried-beans-1-lb",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_oats-1-lb",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_salt-pork-1-lb",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_tea-leaves-pouch",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_spices-common-pouch",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
     }
    ]
   },
@@ -585,7 +673,8 @@
    "name": "Bar or tavern",
    "rarity": "Common",
    "staples": [
-    "srd-2024_rations"
+    "srd-2024_rations",
+    "dungeon-tablet_food_ale-mug"
    ],
    "entries": [
     {
@@ -705,6 +794,126 @@
       "category": "Potion"
      },
      "weight": 0.15
+    },
+    {
+     "item": "dungeon-tablet_food_ale-mug",
+     "weight": 4,
+     "qty": [
+      10,
+      40
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_ale-jug",
+     "weight": 2,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_ale-keg",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_stout-mug",
+     "weight": 2,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_small-beer-mug",
+     "weight": 2,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_hard-cider-mug",
+     "weight": 2,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_wine-common-bottle",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_mead-bottle",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_whiskey-bottle",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_rum-bottle",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_rotgut-bottle",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_spiced-wine-mug",
+     "weight": 1,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_meat-skewer",
+     "weight": 2,
+     "qty": [
+      5,
+      15
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_bowl-of-stew",
+     "weight": 2,
+     "qty": [
+      5,
+      15
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_nuts-pouch",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
     }
    ]
   },
@@ -714,7 +923,9 @@
    "rarity": "Common",
    "staples": [
     "srd-2024_rations",
-    "srd-2024_candle"
+    "srd-2024_candle",
+    "dungeon-tablet_food_meal-modest",
+    "dungeon-tablet_food_ale-mug"
    ],
    "entries": [
     {
@@ -834,6 +1045,110 @@
       "category": "Potion"
      },
      "weight": 0.15
+    },
+    {
+     "item": "dungeon-tablet_food_ale-mug",
+     "weight": 3,
+     "qty": [
+      10,
+      30
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_meal-poor",
+     "weight": 2,
+     "qty": [
+      5,
+      15
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_meal-modest",
+     "weight": 3,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_meal-comfortable",
+     "weight": 2,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_meal-wealthy",
+     "weight": 1,
+     "qty": [
+      1,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_bowl-of-stew",
+     "weight": 2,
+     "qty": [
+      5,
+      15
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_bowl-of-porridge",
+     "weight": 2,
+     "qty": [
+      5,
+      15
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_bread-loaf",
+     "weight": 2,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_cheese-wedge",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_wine-common-bottle",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_herbal-tea-cup",
+     "weight": 1,
+     "qty": [
+      5,
+      15
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_hardtack-5-biscuits",
+     "weight": 1,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_jerky-bundle",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
     }
    ]
   },
@@ -2022,6 +2337,126 @@
       1,
       4
      ]
+    },
+    {
+     "item": "dungeon-tablet_food_apples-3",
+     "weight": 2,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_berries-basket",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_carrots-bunch",
+     "weight": 2,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_onions-3",
+     "weight": 2,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_cabbage-head",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_turnips-3",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_potatoes-5-lb-sack",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_eggs-dozen",
+     "weight": 2,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_milk-jug",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_butter-crock",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_soft-cheese-round",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_chicken-whole",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_honey-jar",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_cider-jug",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_fresh-water-jug",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
     }
    ]
   },
@@ -2850,6 +3285,612 @@
     }
    ],
    "rare_find": 0.1
+  },
+  {
+   "id": "provisioner",
+   "name": "Grocer or provisioner",
+   "rarity": "None",
+   "staples": [
+    "dungeon-tablet_food_bread-loaf",
+    "dungeon-tablet_food_hardtack-5-biscuits",
+    "srd-2024_rations"
+   ],
+   "entries": [
+    {
+     "item": "srd-2024_rations",
+     "weight": 4,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "srd-2024_waterskin",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "srd-2024_sack",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_bread-loaf",
+     "weight": 4,
+     "qty": [
+      4,
+      12
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_rye-bread-loaf",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_flatbread-6",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_cheese-wedge",
+     "weight": 3,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_hard-cheese-wheel",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_hardtack-5-biscuits",
+     "weight": 3,
+     "qty": [
+      5,
+      20
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_jerky-bundle",
+     "weight": 3,
+     "qty": [
+      3,
+      12
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_pemmican-cake",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_trail-cake",
+     "weight": 2,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_dried-fruit-pouch",
+     "weight": 2,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_nuts-pouch",
+     "weight": 2,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_smoked-sausage",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_salt-pork-1-lb",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_salted-fish-1-lb",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_cured-ham-whole",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_bacon-slab",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_dried-beans-1-lb",
+     "weight": 2,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_dried-peas-1-lb",
+     "weight": 1,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_lentils-1-lb",
+     "weight": 1,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_oats-1-lb",
+     "weight": 2,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_rice-1-lb",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_flour-5-lb-sack",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_potatoes-5-lb-sack",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_salt-1-lb",
+     "weight": 2,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_sugar-1-lb",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_honey-jar",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_spices-common-pouch",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_spices-rare-pouch",
+     "weight": 0.3,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_tea-leaves-pouch",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_coffee-beans-1-lb",
+     "weight": 0.5,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_dried-mushrooms-pouch",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_pickled-vegetables-jar",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_pickled-eggs-jar-of-6",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_fruit-preserves-jar",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_olives-jar",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_olive-oil-bottle",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_apples-3",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_eggs-dozen",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_butter-crock",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_wine-common-bottle",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_ale-jug",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bakery",
+   "name": "Bakery",
+   "rarity": "None",
+   "staples": [
+    "dungeon-tablet_food_bread-loaf"
+   ],
+   "entries": [
+    {
+     "item": "dungeon-tablet_food_bread-loaf",
+     "weight": 5,
+     "qty": [
+      6,
+      20
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_rye-bread-loaf",
+     "weight": 3,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_white-bread-loaf",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_flatbread-6",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_meat-pie",
+     "weight": 3,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_fruit-tart",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_honey-cake",
+     "weight": 3,
+     "qty": [
+      4,
+      12
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_marzipan-box",
+     "weight": 0.5,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_hardtack-5-biscuits",
+     "weight": 1,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_trail-cake",
+     "weight": 1,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_flour-5-lb-sack",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "butcher",
+   "name": "Butcher or fishmonger",
+   "rarity": "None",
+   "staples": [],
+   "entries": [
+    {
+     "item": "dungeon-tablet_food_beef-1-lb",
+     "weight": 3,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_pork-1-lb",
+     "weight": 3,
+     "qty": [
+      3,
+      10
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_venison-1-lb",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_chicken-whole",
+     "weight": 2,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_rabbit-whole",
+     "weight": 2,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_fresh-sausages-4",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_bacon-slab",
+     "weight": 2,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_cured-ham-whole",
+     "weight": 1,
+     "qty": [
+      1,
+      2
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_salt-pork-1-lb",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_smoked-sausage",
+     "weight": 2,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_jerky-bundle",
+     "weight": 1,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_fresh-fish-whole",
+     "weight": 3,
+     "qty": [
+      2,
+      8
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_smoked-fish-side",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_salted-fish-1-lb",
+     "weight": 1,
+     "qty": [
+      2,
+      6
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_oysters-dozen",
+     "weight": 1,
+     "qty": [
+      1,
+      3
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_crab-live",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    },
+    {
+     "item": "dungeon-tablet_food_salt-1-lb",
+     "weight": 1,
+     "qty": [
+      1,
+      4
+     ]
+    }
+   ]
   }
  ],
  "cultures": [
@@ -2964,7 +4005,7 @@
   {
    "id": "coastal",
    "name": "Coastal",
-   "description": "Boats, nets and sea gear are common; food is mostly fish (from your content packs).",
+   "description": "Boats, nets and sea gear are common; food is mostly fish and shellfish.",
    "rules": [
     {
      "stock": 3,

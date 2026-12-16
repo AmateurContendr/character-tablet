@@ -42,7 +42,7 @@ def test_tables_load_and_name_only_compendium_items():
         for e in t["entries"]:
             assert "item" in e or "magic" in e
             if "item" in e:
-                assert catalog.is_srd(items[e["item"]])
+                assert not catalog.is_user_created(items[e["item"]])
 
 
 def test_matching_tables_by_attributes():

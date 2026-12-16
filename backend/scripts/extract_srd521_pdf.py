@@ -3,7 +3,8 @@
 Open5e's API has no "Gameplay Toolbox" entries or magic item values, so the encounter-building table
 (SRD 5.2.1 › Gameplay Toolbox › Combat Encounters › Combat Encounter Difficulty › "XP Budget per Character",
 page 201) and the magic item values (SRD 5.2.1 › Magic Items › Magic Item Rarity › "Magic Item Rarities and
-Values", page 205) are read here from the
+Values", page 205) and the food prices (SRD 5.2.1 › Equipment › Lifestyle Expenses › "Food, Drink, and
+Lodging", pages 101-102) are read here from the
 official PDF ("SRD_CC_v5.2.1.pdf", Wizards of the Coast, CC-BY-4.0). Open5e keeps a copy of that exact PDF as the
 reference for its srd-2024 data: github.com/open5e/open5e-api, data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf.
 The script refuses any other file (SHA-256 check) and writes srd521_toolbox.json, one entry per rule, in the same
@@ -65,6 +66,56 @@ def rarity_values(text: str) -> tuple[list[tuple[str, str]], list[str]]:
     return [(r, found[r]) for r in RARITIES], notes
 
 
+FOOD_GROUPS = ("Inn Stay per Day", "Meal", "Wine (bottle)")
+FOOD_ROWS = (
+    "Ale (mug)", "Bread (loaf)", "Cheese (wedge)",
+    *(f"Inn Stay per Day: {x}" for x in ("Squalid", "Poor", "Modest", "Comfortable", "Wealthy", "Aristocratic")),
+    *(f"Meal: {x}" for x in ("Squalid", "Poor", "Modest", "Comfortable", "Wealthy", "Aristocratic")),
+    "Wine (bottle): Common", "Wine (bottle): Fine",
+)  # fmt: skip
+_FOOD_CELL = re.compile(r"^\s*([A-Z][A-Za-z ()]*?[A-Za-z)])(?:\s{2,}(\d+ (?:CP|SP|GP)))?\s*$")
+
+
+def _food_cells(page_text: str) -> list[tuple[str, str | None]]:
+    """Cells of one page's part of the Food, Drink, and Lodging table, read column by column. The table has two
+    "Item | Cost" column pairs side by side; a cell with no cost is a group heading (Inn Stay per Day, Meal, ...)."""
+    lines = page_text.splitlines()
+    found = [(n, h) for n, line in enumerate(lines) if len(h := list(re.finditer(r"Item\s+Cost", line))) == 2]
+    if not found:
+        raise ValueError("Could not find the Food, Drink, and Lodging table header")
+    i, (a, b) = found[0]
+    spans = ((a.start() - 1, b.start() - 1), (b.start() - 1, b.end() + 4))
+    cols: list[list[tuple[str, str | None]]] = [[], []]
+    for line in lines[i + 1 : i + 14]:
+        for c, (s, e) in enumerate(spans):
+            m = _FOOD_CELL.match(line[max(0, s) : e])
+            if m and (m[2] or m[1].strip() in FOOD_GROUPS):
+                cols[c].append((m[1].strip(), m[2]))
+    return cols[0] + cols[1]
+
+
+def food_table(pdf: Path) -> list[tuple[str, str]]:
+    """Rows (item, cost) of the Food, Drink, and Lodging table (SRD 5.2.1 › Equipment › Lifestyle Expenses, printed
+    pages 101-102 = PDF pages 101-102), with grouped rows named "Group: Row" (e.g. "Meal: Modest")."""
+    rows: list[tuple[str, str]] = []
+    group = ""
+    for page in (101, 102):
+        text = subprocess.run(
+            ["pdftotext", "-layout", "-f", str(page), "-l", str(page), str(pdf), "-"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        for name, cost in _food_cells(text):
+            if cost is None:
+                group = name
+            else:
+                rows.append((f"{group}: {name}" if group else name, cost))
+    if tuple(r for r, _ in rows) != FOOD_ROWS:
+        raise ValueError(f"Could not read the Food, Drink, and Lodging table: {rows}")
+    return rows
+
+
 def main(pdf: Path) -> None:
     digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
     if digest != PDF_SHA256:
@@ -76,6 +127,7 @@ def main(pdf: Path) -> None:
         ["| Party's Level | Low | Moderate | High |", "|---|---|---|---|"]
         + [f"| {lv} | {lo} | {mo} | {hi} |" for lv, lo, mo, hi in rows]
     )
+    food = food_table(pdf)
     entries = [
         {
             "key": "srd-2024_gameplay-toolbox_combat-encounter-difficulty",
@@ -99,6 +151,17 @@ def main(pdf: Path) -> None:
             + "\n".join(["| Rarity | Value* |", "|---|---|"] + [f"| {r} | {v} |" for r, v in values])
             + "\n\n"
             + "\n".join(value_notes),
+        },
+        {
+            "key": "srd-2024_equipment_food-drink-and-lodging",
+            "name": "Food, Drink, and Lodging",
+            "document": "srd-2024",
+            "ruleset": "Equipment › Lifestyle Expenses",
+            "page": 101,
+            "source_pdf": PDF_SOURCE,
+            "source_pdf_sha256": PDF_SHA256,
+            "desc": "Table: Food, Drink, and Lodging\n\n"
+            + "\n".join(["| Item | Cost |", "|---|---|"] + [f"| {n} | {c} |" for n, c in food]),
         },
     ]
     OUT.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

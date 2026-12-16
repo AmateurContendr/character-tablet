@@ -131,7 +131,7 @@ def stock_shop(
         else:
             by_key[key] = loot.Line(
                 key=key, name=loot._name(entry.get("name")), group=loot.group_of(entry), quantity=qty,
-                unit_value_cp=unit, rarity=loot._name(entry.get("rarity")), user_created=not catalog.is_srd(entry),
+                unit_value_cp=unit, rarity=loot._name(entry.get("rarity")), user_created=catalog.is_user_created(entry),
                 table=st["name"],
             )  # fmt: skip
         left -= qty * unit

@@ -14,7 +14,8 @@ done and what is next.
    Document 5.2", publisher Wizards of the Coast); the supplement comes from document `srd-2014`.
    `backend/scripts/snapshot_srd.py` fetches only those, filters every entry by its own `document.key`, and writes
    static JSON to `backend/app/srd/data/`. The one exception: SRD 5.2.1 tables that Open5e's API lacks (so far the
-   Gameplay Toolbox "XP Budget per Character" table and the Magic Items "Magic Item Rarities and Values" table) are
+   Gameplay Toolbox "XP Budget per Character" table, the Magic Items "Magic Item Rarities and Values" table and the
+   Equipment "Food, Drink, and Lodging" table) are
    read from the official SRD 5.2.1 PDF by
    `backend/scripts/extract_srd521_pdf.py` (SHA-256 checked) into `srd521_toolbox.json`.
    **The app never calls Open5e at runtime.**
@@ -25,6 +26,8 @@ done and what is next.
 4. Never scrape, call, or reference D&D Beyond (the only exception: the URL inside the verbatim SRD 5.2.1
    attribution). Never add non-SRD official content. Anything beyond the SRD is user-entered custom data, labeled
    "User-created". NPC generator tables are original writing, not SRD text, and must not copy published name lists.
+   The built-in food list (`backend/app/data/food/foods.json`) is also original writing, labelled "App-made" (never
+   SRD, never User-created); its prices come from the SRD Food, Drink, and Lodging table or are marked house prices.
 5. Attribution (verbatim, on the About & Legal page, which also holds Privacy and is linked as a small, quiet link at
    the very bottom of the vertical menu (side menu and phone Menu) and in the sign-in page's bottom-right corner (not in the profile menu, by the owner's
    choice). There is no other page footer, by the owner's choice:

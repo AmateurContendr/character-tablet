@@ -75,7 +75,7 @@ def statblocks(q: str = "", humanoid_only: bool = False, limit: int = 50):
                 "name": c["name"],
                 "cr": float(catalog.cr_value(c["challenge_rating"])),
                 "type": c["type"]["name"],
-                "user_created": not catalog.is_srd(c),
+                "user_created": catalog.is_user_created(c),
             }
         )
     return sorted(out, key=lambda x: x["name"])[:limit]

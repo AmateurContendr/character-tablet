@@ -70,7 +70,8 @@ export interface Item {
   id: number; campaign_id: number; name: string; type: string; quantity: number; weight: number; value_cp: number;
   rarity: string; description: string; magic_properties: string; requires_attunement: boolean;
   attuned_to_id: number | null; container_id: number | null; location_id: number | null;
-  source: 'srd' | 'custom'; srd_key: string | null;
+  /** srd = SRD 5.2.1, app = the app's built-in food (App-made), custom = user-created. */
+  source: 'srd' | 'app' | 'custom'; srd_key: string | null;
   /** Held by a character and visible to the whole party. */
   shared?: boolean;
 }
@@ -148,8 +149,11 @@ export interface PotionRow {
 }
 export interface PotionDetail extends PotionRow { attunement_detail: string; description: string }
 export type ItemKind = 'mundane' | 'wondrous' | 'magic';
-export interface ItemRow extends PotionRow { kind: ItemKind; kind_label: string; category: string }
-export interface ItemDetail extends ItemRow { attunement_detail: string; description: string }
+/** Built-in food's attributes (Library › Food). */
+export interface FoodInfo { storage: string; storage_label: string; tags: string[]; price: string }
+export interface ItemRow extends PotionRow { kind: ItemKind; kind_label: string; category: string; app_made?: boolean; food?: FoodInfo | null }
+export interface ItemDetail extends ItemRow { attunement_detail: string; description: string; storage_detail?: string; price_basis?: string }
+export interface FoodOption { id: string; name: string; description: string }
 export type BookmarkKind = 'spells' | 'weapons' | 'creatures' | 'items' | 'potions' | 'conditions';
 export interface Bookmark { kind: BookmarkKind; key: string; name: string; created_at: string }
 export interface ConditionRow { key: string; name: string; description: string; source: string }
@@ -157,7 +161,7 @@ export interface CompendiumFilters {
   spell_levels: number[]; schools: string[]; classes: string[]; weapon_properties: string[]; masteries: string[];
   creature_types: string[]; sizes: string[]; challenge_ratings: string[]; potion_rarities: string[];
   item_kinds: { value: ItemKind; label: string }[]; item_categories: string[]; item_rarities: string[];
-  sources: string[];
+  sources: string[]; food_storage: FoodOption[]; food_tags: FoodOption[];
 }
 export interface PacksStatus {
   packs: { key: string; name: string; description: string; file: string; counts: Record<string, number> }[];

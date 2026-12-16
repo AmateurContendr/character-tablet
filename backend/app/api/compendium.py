@@ -116,10 +116,13 @@ def list_items(
     rarity: str = "",
     source: str = "",
     food: bool = False,
+    storage: str = "",
+    tag: str = "",
     v: Viewer = Depends(),
 ):
-    """Every item: mundane equipment, wondrous items and other magic items (filter with kind; food=true for Food)."""
-    return v.rows(compendium.search_items(q, kind, category, rarity, source, food))
+    """Every item: mundane equipment, wondrous items and other magic items (filter with kind; food=true for Food,
+    with storage = a storage id and tag = a tag name of the built-in food list)."""
+    return v.rows(compendium.search_items(q, kind, category, rarity, source, food, storage, tag))
 
 
 @router.get("/items/{key}")

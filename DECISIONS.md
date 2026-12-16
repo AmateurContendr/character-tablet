@@ -391,3 +391,14 @@
   rename keeps campaign links. Loot Drops and shop generation leave homebrew out (they don't know whose it is). The
   catalog never reads the database: `app/content/homebrew.py` keeps the converted entries in memory and is refreshed
   at start-up and after every change.
+- **Built-in food and drink** (owner's request, 2026-12-16: "100 food items including food and drinks", each with
+  weight, gold value and attributes such as road-stable or perishable). 100 entries in
+  `backend/app/data/food/foods.json`, original writing, loaded by `app/content/foods.py` as Compendium items with
+  document `dungeon-tablet` and labelled "App-made" (source "app" on campaign items), so they're neither SRD nor
+  User-created and are never mixed in as content-pack items. Attributes: one storage class (Road-stable, Keeps a
+  week, Perishable, Served) plus tags (Ready to eat, Needs cooking, Hot, Alcoholic, Luxury, Bulk). The 11 entries the
+  SRD prices (ale, bread, cheese, six meals, common and fine wine) take their price from SRD 5.2.1 › Equipment ›
+  Lifestyle Expenses › "Food, Drink, and Lodging" (pages 101-102), read from the official PDF into
+  `srd521_toolbox.json` like the other PDF tables; the rest are house prices set against that table and Rations
+  (5 SP for 2 lb). Shop tables gained Grocer or provisioner, Bakery, and Butcher or fishmonger, and food in bar, inn,
+  farmer and general stock; loot tables gained fitting food. Coastal culture's fish words now match real items.

@@ -51,8 +51,8 @@ def tables() -> dict[str, Any]:
     items = catalog.items_catalog()
     for t in data["tables"]:
         for e in t["entries"]:
-            if "item" in e and e["item"] not in items:
-                raise ValueError(f"Loot table {t['id']!r} names an unknown Compendium item {e['item']!r}")
+            if "item" in e and (e["item"] not in items or catalog.is_user_created(items[e["item"]])):
+                raise ValueError(f"Loot table {t['id']!r} names an unknown SRD or built-in food item {e['item']!r}")
     return data
 
 
@@ -97,7 +97,7 @@ def pack_item_keys() -> list[str]:
     return [
         k
         for k, e in catalog.items_catalog().items()
-        if not catalog.is_srd(e) and "homebrew_id" not in e and rules.unit_value_cp(e)
+        if catalog.is_user_created(e) and "homebrew_id" not in e and rules.unit_value_cp(e)
     ]
 
 
@@ -220,7 +220,7 @@ def clean_lines(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "quantity": qty,
                     "unit_value_cp": rules.unit_value_cp(e, items) or 0,
                     "rarity": (e.get("rarity") or {}).get("name", "") if isinstance(e.get("rarity"), dict) else "",
-                    "user_created": not catalog.is_srd(e),
+                    "user_created": catalog.is_user_created(e),
                     "table": str(ln.get("table") or "")[:120],
                     "description": "",
                 }

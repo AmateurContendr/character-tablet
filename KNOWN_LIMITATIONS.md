@@ -70,8 +70,10 @@
 - Add-ons: one shard tracker and one commission menu per campaign. Campaign export and "Export my data" leave out
   add-on settings, tracker images and commissions. Deleting a campaign leaves its add-on image files on disk (as for
   map images).
-- Library › Food: the SRD 5.2.1 snapshot has only Rations as food (no food, drink and lodging price table). Add
-  more food in a content pack (item type "Food" or "Drink"); it is labelled User-created.
+- Library › Food: the SRD 5.2.1 has only Rations as a food item, plus the Food, Drink, and Lodging price table (ale,
+  bread, cheese, meals, wine). The other 100 foods and drinks are the app's own (labelled App-made): their weights,
+  storage and attributes, and the prices of anything not in that table, are house numbers. Spoilage isn't tracked;
+  "Perishable" and the rest are labels for the DM. Inn stays are in the table but not sold as items.
 - Player views don't show character pictures yet; only the DM views do.
 - The SRD 5.2.1 snapshot has no fixed Initiative score for creatures, so "Automatic" Initiative uses 10 + the
   Initiative modifier (the passive-check formula; see DECISIONS). Surprise (Disadvantage on the roll) is applied at
@@ -83,6 +85,5 @@
   suggestion are this app's own (labelled as such). Spell scrolls are not generated (their value depends on
   scribing costs the snapshot doesn't price per spell). Editing a Loot Drop after it was used in an encounter does
   not change that encounter's loot.
-- Shops: campaign export leaves out shop stock (like the other add-ons' data). The SRD 5.2.1 has no food or drink
-  beyond Rations, so bar, inn and tavern stock is mostly gear and games; add drinks as content-pack items (Food/Drink)
-  and tick "Mix in my content-pack items". The generator's ranges are house numbers, not SRD rules.
+- Shops: campaign export leaves out shop stock (like the other add-ons' data). Bars, inns, farmers, general stores and
+  the Grocer, Bakery and Butcher shop types stock the app's built-in food and drink (App-made). The generator's ranges are house numbers, not SRD rules.

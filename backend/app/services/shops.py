@@ -480,15 +480,15 @@ def delete_shop(db: Session, s: Shop) -> None:
 @functools.cache
 def tables() -> dict[str, Any]:
     """The built-in shop tables ("shop-tables/1", original writing). Every item they name must be an SRD 5.2.1
-    Compendium key; checked when they load."""
+    Compendium key or one of the app's built-in foods (app/content/foods.py); checked when they load."""
     data = json.loads(TABLES_FILE.read_text(encoding="utf-8"))
     if data.get("schema") != "shop-tables/1":
         raise ValueError(f"{TABLES_FILE} is not a shop-tables/1 file")
     items = catalog.items_catalog()
     for t in data["shop_types"]:
         for key in [e["item"] for e in t["entries"] if "item" in e] + list(t.get("staples") or []):
-            if key not in items or not catalog.is_srd(items[key]):
-                raise ValueError(f"Shop type {t['id']!r} names an unknown SRD item {key!r}")
+            if key not in items or catalog.is_user_created(items[key]):
+                raise ValueError(f"Shop type {t['id']!r} names an unknown SRD or built-in food item {key!r}")
     return data
 
 
@@ -603,7 +603,7 @@ def stock_from_keys(
                 description="" if magic else entry.get("desc", ""),
                 magic_properties=entry.get("desc", "") if magic else "",
                 requires_attunement=bool(entry.get("requires_attunement")),
-                source="srd" if catalog.is_srd(entry) else "custom",
+                source=catalog.item_source(entry),
                 srd_key=key,
             )
             db.add(it)

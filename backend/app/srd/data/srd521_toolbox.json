@@ -18,5 +18,15 @@
     "source_pdf": "github.com/open5e/open5e-api › data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf",
     "source_pdf_sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
     "desc": "Table: Magic Item Rarities and Values\n\n| Rarity | Value* |\n|---|---|\n| Common | 100 GP |\n| Uncommon | 400 GP |\n| Rare | 4,000 GP |\n| Very Rare | 40,000 GP |\n| Legendary | 200,000 GP |\n| Artifact | Priceless |\n\n*Halve the value for a consumable item other than a Spell Scroll.\nThe value of a Spell Scroll is double what it costs to scribe the scroll."
+  },
+  {
+    "key": "srd-2024_equipment_food-drink-and-lodging",
+    "name": "Food, Drink, and Lodging",
+    "document": "srd-2024",
+    "ruleset": "Equipment › Lifestyle Expenses",
+    "page": 101,
+    "source_pdf": "github.com/open5e/open5e-api › data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf",
+    "source_pdf_sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "desc": "Table: Food, Drink, and Lodging\n\n| Item | Cost |\n|---|---|\n| Ale (mug) | 4 CP |\n| Bread (loaf) | 2 CP |\n| Cheese (wedge) | 1 SP |\n| Inn Stay per Day: Squalid | 7 CP |\n| Inn Stay per Day: Poor | 1 SP |\n| Inn Stay per Day: Modest | 5 SP |\n| Inn Stay per Day: Comfortable | 8 SP |\n| Inn Stay per Day: Wealthy | 2 GP |\n| Inn Stay per Day: Aristocratic | 4 GP |\n| Meal: Squalid | 1 CP |\n| Meal: Poor | 2 CP |\n| Meal: Modest | 1 SP |\n| Meal: Comfortable | 2 SP |\n| Meal: Wealthy | 3 SP |\n| Meal: Aristocratic | 6 SP |\n| Wine (bottle): Common | 2 SP |\n| Wine (bottle): Fine | 10 GP |"
   }
 ]

@@ -1047,7 +1047,7 @@ def srd_item_fields(key: str) -> dict[str, Any]:
         "description": "" if is_magic else entry.get("desc", ""),
         "magic_properties": entry.get("desc", "") if is_magic else "",
         "requires_attunement": bool(entry.get("requires_attunement")),
-        "source": "srd" if catalog.is_srd(entry) else "custom",
+        "source": catalog.item_source(entry),
         "srd_key": key,
     }
 

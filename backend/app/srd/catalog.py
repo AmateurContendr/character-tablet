@@ -431,11 +431,37 @@ def is_srd(entry: dict[str, Any]) -> bool:
     return entry.get("document") in (DOC_KEY, SUPPLEMENT_DOC_KEY)
 
 
+def is_app_made(entry: dict[str, Any]) -> bool:
+    """Built-in data written for this app (the food list): neither SRD nor the user's own content."""
+    from app.content.foods import APP_DOC_KEY
+
+    return entry.get("document") == APP_DOC_KEY
+
+
+def is_user_created(entry: dict[str, Any]) -> bool:
+    """Content from the user's own packs (labelled "User-created")."""
+    return not is_srd(entry) and not is_app_made(entry)
+
+
+def item_source(entry: dict[str, Any]) -> str:
+    """Item.source for a campaign item copied from this Compendium entry: "srd", "app" (built-in food) or "custom"."""
+    return "srd" if is_srd(entry) else "app" if is_app_made(entry) else "custom"
+
+
+@cache
+def app_foods() -> list[dict[str, Any]]:
+    from app.content import foods
+
+    return foods.items()
+
+
 @cache
 def items_catalog() -> dict[str, dict[str, Any]]:
-    """SRD equipment and magic items keyed by Open5e key, plus content-pack items and weapons."""
+    """SRD equipment and magic items keyed by Open5e key, plus the app's built-in food (not SRD; see
+    app/content/foods.py) and content-pack items and weapons."""
     out = {i["key"]: i for i in raw("items")}
     out.update({i["key"]: i for i in raw("magicitems")})
+    out.update({i["key"]: i for i in app_foods()})
     out.update({i["key"]: i for i in packs().items})
     out.update({i["key"]: i for i in homebrew().items})
     return out
@@ -555,4 +581,23 @@ def magic_item_values_gp() -> dict[str, int | None]:
         out[r[0].strip()] = int(_num(cell.split()[0])) if cell[:1].isdigit() else None
     if "Common" not in out or "Legendary" not in out:
         raise ValueError("Could not parse the Magic Item Rarities and Values table from the SRD snapshot")
+    return out
+
+
+@cache
+def food_prices_cp() -> dict[str, int]:
+    """Row name -> price in copper, e.g. "Ale (mug)" -> 4, "Meal: Modest" -> 10, "Wine (bottle): Fine" -> 1000.
+
+    SRD 5.2.1 › Equipment › Lifestyle Expenses › "Food, Drink, and Lodging" table (pages 101-102;
+    srd521_toolbox.json, extracted from the official PDF by scripts/extract_srd521_pdf.py because Open5e's API
+    doesn't serve it). Coin values: SRD 5.1 Standard Exchange Rates (rules().coin_values_cp)."""
+    entries = {e["key"]: e for e in _load("srd521_toolbox")}
+    rows = _table_rows(entries["srd-2024_equipment_food-drink-and-lodging"]["desc"])
+    coins = rules().coin_values_cp
+    out: dict[str, int] = {}
+    for r in rows[1:]:
+        m = _must(re.fullmatch(r"([\d,]+) (CP|SP|EP|GP|PP)", r[1].strip()), "food price")
+        out[r[0].strip()] = int(_num(m[1])) * coins[m[2].lower()]
+    if "Ale (mug)" not in out or "Meal: Aristocratic" not in out:
+        raise ValueError("Could not parse the Food, Drink, and Lodging table from the SRD snapshot")
     return out

@@ -23,7 +23,7 @@ export default function AboutPage() {
         <p className="mt-1">{UNOFFICIAL_DISCLAIMER}</p>
         <p className="mt-2">
           The only game content built into this app is the System Reference Document 5.2.1, plus two rules (coin values and the concentration DC) from SRD 5.1, which the open data source doesn't carry for 2024. NPC names, traits and quirks
-          come from tables written for this app. Everything else is entered by you and labeled “User-created”.
+          come from tables written for this app, and so does the built-in food and drink in the Library (labelled “App-made”). Everything else is entered by you and labeled “User-created”.
         </p>
         <h3 className="mt-3 font-semibold">Licenses</h3>
         <ul className="mt-1 list-disc space-y-1 pl-5">

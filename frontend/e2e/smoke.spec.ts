@@ -78,6 +78,12 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await expect(page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab')).toHaveText(['Creatures', 'Spells', 'Weapons', 'Items', 'Potions', 'Food', 'My homebrew']);
   await page.getByRole('tab', { name: 'Food' }).click();
   await expect(page.getByRole('list', { name: 'Food' })).toContainText('Rations');
+  // The app's own food and drink (App-made): weight, price, how long it keeps and its attributes; filter by storage.
+  await expect(page.getByRole('list', { name: 'Food' })).toContainText('Jerky (bundle)');
+  await page.getByLabel('Keeps').selectOption('perishable');
+  await expect(page.getByRole('list', { name: 'Food' })).not.toContainText('Hardtack');
+  await expect(page.getByRole('list', { name: 'Food' })).toContainText('Perishable');
+  await page.getByLabel('Keeps').selectOption('');
   // The side menu (desktop): the campaign (to its Campaign page), Combat, Scrying, Add-ons, then Account settings,
   // About & Legal at the bottom; the DM's Add-ons page sits just above the Account settings divider. No "Campaign"
   // heading and no Campaign Library link. It collapses.

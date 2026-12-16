@@ -1,6 +1,6 @@
 {
   "schema": "loot-tables/1",
-  "about": "Built-in loot tables of the Loot Drops add-on. Original writing for this app: which SRD 5.2.1 items fit which kind of foe is our own choice, not SRD text. Items are named by their SRD 5.2.1 Compendium keys; prices come from the Compendium and, for magic items, from the SRD 5.2.1 Magic Item Rarities and Values table.",
+  "about": "Built-in loot tables of the Loot Drops add-on. Original writing for this app: which SRD 5.2.1 items fit which kind of foe is our own choice, not SRD text. Items are named by their SRD 5.2.1 Compendium keys or by the keys of the app's own built-in food and drink (Library › Food, labelled App-made); prices come from the Compendium and, for magic items, from the SRD 5.2.1 Magic Item Rarities and Values table.",
   "factions": ["Military", "Church", "Village", "Criminal", "Noble", "Arcane", "Wilderness"],
   "tables": [
     {
@@ -26,7 +26,12 @@
         { "item": "srd-2024_mirror", "weight": 1 },
         { "item": "srd-2024_perfume", "weight": 1 },
         { "item": "srd-2024_potion-of-healing", "weight": 2 },
-        { "magic": { "category": "Potion", "max_rarity": "Uncommon" }, "weight": 0.5 }
+        { "magic": { "category": "Potion", "max_rarity": "Uncommon" }, "weight": 0.5 },
+        { "item": "dungeon-tablet_food_hardtack-5-biscuits", "weight": 2, "qty": [1, 3] },
+        { "item": "dungeon-tablet_food_jerky-bundle", "weight": 2, "qty": [1, 2] },
+        { "item": "dungeon-tablet_food_dried-fruit-pouch", "weight": 1 },
+        { "item": "dungeon-tablet_food_nuts-pouch", "weight": 1 },
+        { "item": "dungeon-tablet_food_apples-3", "weight": 1 }
       ]
     },
     {
@@ -52,7 +57,11 @@
         { "item": "srd-2024_healers-kit", "weight": 1 },
         { "item": "srd-2024_rations", "weight": 2, "qty": [2, 5] },
         { "magic": { "category": "Weapon", "max_rarity": "Rare" }, "weight": 0.4 },
-        { "magic": { "category": "Armor", "max_rarity": "Rare" }, "weight": 0.25 }
+        { "magic": { "category": "Armor", "max_rarity": "Rare" }, "weight": 0.25 },
+        { "item": "dungeon-tablet_food_hardtack-5-biscuits", "weight": 2, "qty": [1, 4] },
+        { "item": "dungeon-tablet_food_salt-pork-1-lb", "weight": 1, "qty": [1, 3] },
+        { "item": "dungeon-tablet_food_ale-jug", "weight": 1 },
+        { "item": "dungeon-tablet_food_rotgut-bottle", "weight": 1 }
       ]
     },
     {
@@ -75,7 +84,10 @@
         { "item": "srd-2024_ink", "weight": 1 },
         { "item": "srd-2024_potion-of-healing", "weight": 2 },
         { "magic": { "category": "Potion", "max_rarity": "Rare" }, "weight": 0.4 },
-        { "magic": { "category": "Wondrous Item", "names": ["periapt", "prayer beads", "scarab", "amulet"], "max_rarity": "Rare" }, "weight": 0.2 }
+        { "magic": { "category": "Wondrous Item", "names": ["periapt", "prayer beads", "scarab", "amulet"], "max_rarity": "Rare" }, "weight": 0.2 },
+        { "item": "dungeon-tablet_food_bread-loaf", "weight": 2, "qty": [1, 3] },
+        { "item": "dungeon-tablet_food_wine-common-bottle", "weight": 1, "qty": [1, 2] },
+        { "item": "dungeon-tablet_food_honey-jar", "weight": 1 }
       ]
     },
     {
@@ -100,7 +112,13 @@
         { "item": "srd-2024_lamp", "weight": 1 },
         { "item": "srd-2024_oil", "weight": 1, "qty": [1, 3] },
         { "item": "srd-2024_club", "weight": 1 },
-        { "item": "srd-2024_potion-of-healing", "weight": 1 }
+        { "item": "srd-2024_potion-of-healing", "weight": 1 },
+        { "item": "dungeon-tablet_food_bread-loaf", "weight": 2, "qty": [1, 3] },
+        { "item": "dungeon-tablet_food_cheese-wedge", "weight": 2, "qty": [1, 2] },
+        { "item": "dungeon-tablet_food_apples-3", "weight": 1, "qty": [1, 3] },
+        { "item": "dungeon-tablet_food_eggs-dozen", "weight": 1 },
+        { "item": "dungeon-tablet_food_cider-jug", "weight": 1 },
+        { "item": "dungeon-tablet_food_smoked-sausage", "weight": 1, "qty": [1, 2] }
       ]
     },
     {
@@ -125,7 +143,10 @@
         { "item": "srd-2024_gaming-set-playing-cards", "weight": 2 },
         { "item": "srd-2024_clothes-fine", "weight": 1 },
         { "magic": { "category": "Potion", "max_rarity": "Rare" }, "weight": 0.4 },
-        { "magic": { "category": "Wondrous Item", "names": ["cloak", "boots", "gloves", "hat", "dust"], "max_rarity": "Rare" }, "weight": 0.2 }
+        { "magic": { "category": "Wondrous Item", "names": ["cloak", "boots", "gloves", "hat", "dust"], "max_rarity": "Rare" }, "weight": 0.2 },
+        { "item": "dungeon-tablet_food_rotgut-bottle", "weight": 2 },
+        { "item": "dungeon-tablet_food_whiskey-bottle", "weight": 1 },
+        { "item": "dungeon-tablet_food_jerky-bundle", "weight": 1, "qty": [1, 2] }
       ]
     },
     {
@@ -149,7 +170,12 @@
         { "item": "srd-2024_magnifying-glass", "weight": 0.5 },
         { "item": "srd-2024_spyglass", "weight": 0.2 },
         { "magic": { "category": "Ring", "max_rarity": "Rare" }, "weight": 0.2 },
-        { "magic": { "category": "Wondrous Item", "max_rarity": "Uncommon" }, "weight": 0.3 }
+        { "magic": { "category": "Wondrous Item", "max_rarity": "Uncommon" }, "weight": 0.3 },
+        { "item": "dungeon-tablet_food_wine-fine-bottle", "weight": 2 },
+        { "item": "dungeon-tablet_food_brandy-bottle", "weight": 1 },
+        { "item": "dungeon-tablet_food_marzipan-box", "weight": 1 },
+        { "item": "dungeon-tablet_food_candied-nuts-bag", "weight": 1 },
+        { "item": "dungeon-tablet_food_spices-rare-pouch", "weight": 1 }
       ]
     },
     {
@@ -174,7 +200,10 @@
         { "magic": { "category": "Potion", "max_rarity": "Rare" }, "weight": 0.5 },
         { "magic": { "category": "Wand", "max_rarity": "Rare" }, "weight": 0.3 },
         { "magic": { "category": "Ring", "max_rarity": "Rare" }, "weight": 0.15 },
-        { "magic": { "category": "Wondrous Item", "max_rarity": "Rare" }, "weight": 0.25 }
+        { "magic": { "category": "Wondrous Item", "max_rarity": "Rare" }, "weight": 0.25 },
+        { "item": "dungeon-tablet_food_tea-leaves-pouch", "weight": 2 },
+        { "item": "dungeon-tablet_food_coffee-beans-1-lb", "weight": 1 },
+        { "item": "dungeon-tablet_food_honey-cake", "weight": 1 }
       ]
     },
     {
@@ -199,7 +228,11 @@
         { "item": "srd-2024_druidic-focus-sprig-of-mistletoe", "weight": 1 },
         { "item": "srd-2024_rations", "weight": 3, "qty": [2, 6] },
         { "magic": { "category": "Potion", "names": ["animal", "climbing", "water breathing", "healing"], "max_rarity": "Rare" }, "weight": 0.4 },
-        { "magic": { "category": "Wondrous Item", "names": ["boots", "cloak", "bag", "quiver", "goggles"], "max_rarity": "Uncommon" }, "weight": 0.2 }
+        { "magic": { "category": "Wondrous Item", "names": ["boots", "cloak", "bag", "quiver", "goggles"], "max_rarity": "Uncommon" }, "weight": 0.2 },
+        { "item": "dungeon-tablet_food_jerky-bundle", "weight": 3, "qty": [1, 3] },
+        { "item": "dungeon-tablet_food_pemmican-cake", "weight": 2, "qty": [1, 3] },
+        { "item": "dungeon-tablet_food_trail-cake", "weight": 2, "qty": [1, 4] },
+        { "item": "dungeon-tablet_food_dried-mushrooms-pouch", "weight": 1 }
       ]
     },
     {
@@ -220,7 +253,10 @@
         { "item": "srd-2024_lantern-hooded", "weight": 2 },
         { "item": "srd-2024_brewers-supplies", "weight": 1 },
         { "magic": { "category": "Wondrous Item", "names": ["dwarvenkind", "gauntlets", "belt"], "max_rarity": "Rare" }, "weight": 0.2 },
-        { "magic": { "category": "Weapon", "names": ["hammer", "axe"], "max_rarity": "Rare" }, "weight": 0.3 }
+        { "magic": { "category": "Weapon", "names": ["hammer", "axe"], "max_rarity": "Rare" }, "weight": 0.3 },
+        { "item": "dungeon-tablet_food_hard-cheese-wheel", "weight": 1 },
+        { "item": "dungeon-tablet_food_whiskey-bottle", "weight": 1 },
+        { "item": "dungeon-tablet_food_salt-pork-1-lb", "weight": 1, "qty": [1, 3] }
       ]
     },
     {
@@ -239,7 +275,10 @@
         { "item": "srd-2024_book", "weight": 1 },
         { "item": "srd-2024_clothes-fine", "weight": 1 },
         { "magic": { "category": "Wondrous Item", "names": ["elvenkind", "cloak", "boots"], "max_rarity": "Rare" }, "weight": 0.25 },
-        { "magic": { "category": "Weapon", "names": ["bow", "arrow"], "max_rarity": "Rare" }, "weight": 0.25 }
+        { "magic": { "category": "Weapon", "names": ["bow", "arrow"], "max_rarity": "Rare" }, "weight": 0.25 },
+        { "item": "dungeon-tablet_food_dried-fruit-pouch", "weight": 2 },
+        { "item": "dungeon-tablet_food_honey-jar", "weight": 1 },
+        { "item": "dungeon-tablet_food_nuts-pouch", "weight": 1, "qty": [1, 2] }
       ]
     },
     {
@@ -257,7 +296,10 @@
         { "item": "srd-2024_magnifying-glass", "weight": 0.3 },
         { "item": "srd-2024_ball-bearings", "weight": 1 },
         { "item": "srd-2024_string", "weight": 1 },
-        { "magic": { "category": "Wondrous Item", "names": ["goggles", "eyes", "bag"], "max_rarity": "Uncommon" }, "weight": 0.2 }
+        { "magic": { "category": "Wondrous Item", "names": ["goggles", "eyes", "bag"], "max_rarity": "Uncommon" }, "weight": 0.2 },
+        { "item": "dungeon-tablet_food_honey-cake", "weight": 2, "qty": [1, 3] },
+        { "item": "dungeon-tablet_food_tea-leaves-pouch", "weight": 1 },
+        { "item": "dungeon-tablet_food_pickled-eggs-jar-of-6", "weight": 1 }
       ]
     },
     {
@@ -278,7 +320,10 @@
         { "item": "srd-2024_chain", "weight": 1 },
         { "item": "srd-2024_barrel", "weight": 1 },
         { "magic": { "category": "Weapon", "names": ["axe", "maul", "club"], "max_rarity": "Rare" }, "weight": 0.25 },
-        { "magic": { "category": "Wondrous Item", "names": ["belt", "gauntlets"], "max_rarity": "Rare" }, "weight": 0.15 }
+        { "magic": { "category": "Wondrous Item", "names": ["belt", "gauntlets"], "max_rarity": "Rare" }, "weight": 0.15 },
+        { "item": "dungeon-tablet_food_cured-ham-whole", "weight": 1 },
+        { "item": "dungeon-tablet_food_mead-bottle", "weight": 2, "qty": [1, 2] },
+        { "item": "dungeon-tablet_food_jerky-bundle", "weight": 1, "qty": [1, 3] }
       ]
     },
     {
@@ -356,7 +401,9 @@
         { "item": "srd-2024_lantern-hooded", "weight": 1 },
         { "item": "srd-2024_potion-of-healing", "weight": 1 },
         { "magic": { "category": "Potion", "max_rarity": "Uncommon" }, "weight": 0.3 },
-        { "magic": { "category": "Weapon", "max_rarity": "Uncommon" }, "weight": 0.15 }
+        { "magic": { "category": "Weapon", "max_rarity": "Uncommon" }, "weight": 0.15 },
+        { "item": "dungeon-tablet_food_hardtack-5-biscuits", "weight": 1, "qty": [1, 3] },
+        { "item": "dungeon-tablet_food_wine-common-bottle", "weight": 1 }
       ]
     },
     {

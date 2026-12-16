@@ -277,7 +277,7 @@ def generate(
                 quantity=qty,
                 unit_value_cp=unit,
                 rarity=_name(entry.get("rarity")),
-                user_created=not catalog.is_srd(entry),
+                user_created=catalog.is_user_created(entry),
                 table=tname,
             )
         left -= qty * unit

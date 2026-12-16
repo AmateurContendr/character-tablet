@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext, useDeferredValue, useId, useState } from 'react';
+import { createContext, Fragment, type ReactNode, useContext, useDeferredValue, useId, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { del, post, useMutation, useQuery } from '@/api/client';
 import type { Bookmark, BookmarkKind, CompendiumFilters, HomebrewEntry, ConditionRow, CreatureDetail, CreatureRow, ItemDetail, ItemRow, Npc, PacksStatus, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
@@ -29,7 +29,8 @@ function levelLabel(n: number) {
   return n === 0 ? 'Cantrip' : `Level ${n}`;
 }
 
-function SourceBadge({ source, user }: { source: string; user: boolean }) {
+function SourceBadge({ source, user, app }: { source: string; user: boolean; app?: boolean }) {
+  if (app) return <span className="chip text-xs" title="Written for this app, not SRD content">App-made</span>;
   if (!user) return null;
   return <span className="chip text-xs" title={source.startsWith('Homebrew') ? 'Made in the Library (My homebrew)' : `From your content pack “${source}”`}>User-created · {source}</span>;
 }
@@ -69,13 +70,13 @@ export default function CompendiumPage() {
   return (
     <Marks.Provider value={marks}>
     <div className="space-y-4">
-      <PageHeader title="Library" subtitle="Creatures, spells, weapons, items (mundane and wondrous), potions and food from the 2024 SRD (SRD 5.2.1), plus your own content packs and homebrew."
+      <PageHeader title="Library" subtitle="Creatures, spells, weapons, items (mundane and wondrous), potions and food from the 2024 SRD (SRD 5.2.1), the app’s own food and drink, plus your own content packs and homebrew."
         actions={<Link className="btn btn-primary" to={`/compendium/homebrew/new?kind=${newKind(current)}`}>New homebrew</Link>} />
       <Tabs label="Library sections" tabs={TABS} value={current} onChange={(t) => nav(`/compendium/${t}`)} />
       {!filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : current === 'weapons' ? <Weapons f={filters} />
         : current === 'creatures' ? <Creatures f={filters} />
         : current === 'items' ? <Items f={filters} />
-        : current === 'food' ? <Food />
+        : current === 'food' ? <Food f={filters} />
         : current === 'homebrew' ? <MyHomebrew />
         : current === 'potions' ? <Potions f={filters} /> : <Conditions />}
       <Packs />
@@ -337,7 +338,7 @@ function Items({ f }: { f: CompendiumFilters }) {
       {!shown ? <Loading /> : !shown.length ? <p className="text-ink-soft">No items match.</p> : (
         <>
           <ul className="divide-y divide-rule" aria-label="Items">
-            {shown.map((i) => <EntryRow key={i.key} kind="items" k={i.key} name={i.name} badge={<SourceBadge source={i.source} user={i.user_created} />}
+            {shown.map((i) => <EntryRow key={i.key} kind="items" k={i.key} name={i.name} badge={<SourceBadge source={i.source} user={i.user_created} app={i.app_made} />}
               summary={[i.kind_label, i.category !== 'Wondrous Item' && i.category, i.rarity, i.cost_gp != null && `${i.cost_gp} GP`, i.requires_attunement && 'Attunement'].filter(Boolean).join(' · ')} />)}
           </ul>
           {rows.data!.length > shown.length && <p className="mt-2 text-sm text-ink-soft">Showing the first {shown.length}. Search or filter to narrow the list.</p>}
@@ -347,22 +348,33 @@ function Items({ f }: { f: CompendiumFilters }) {
   );
 }
 
-/** Library › Food: SRD food (the SRD 5.2.1 data has only Rations) and food or drink from your content packs. */
-function Food() {
+/** Library › Food: SRD Rations, the app's own food and drink (App-made, not SRD) and food or drink from your content packs. */
+function Food({ f }: { f: CompendiumFilters }) {
   const [q, setQ] = useState('');
-  const query = useDeferredValue(qs({ q, food: true }));
+  const [category, setCategory] = useState('');
+  const [storage, setStorage] = useState('');
+  const [tag, setTag] = useState('');
+  const query = useDeferredValue(qs({ q, food: true, category, storage, tag }));
   const rows = useQuery<ItemRow[]>(`/api/compendium/items${query}`);
   return (
-    <Section title={`Food${rows.data ? ` (${rows.data.length})` : ''}`}>
-      <div className="mb-3 flex flex-wrap items-end gap-2"><Search label="Search food" value={q} onChange={setQ} /></div>
+    <Section title={`Food and drink${rows.data ? ` (${rows.data.length})` : ''}`}>
+      <div className="mb-3 flex flex-wrap items-end gap-2">
+        <Search label="Search food" value={q} onChange={setQ} />
+        <Pick label="Food or drink" value={category} onChange={setCategory} options={[{ value: 'Food', label: 'Food' }, { value: 'Drink', label: 'Drink' }]} />
+        <Pick label="Keeps" value={storage} onChange={setStorage} options={f.food_storage.map((s) => ({ value: s.id, label: s.name }))} />
+        <Pick label="Attribute" value={tag} onChange={setTag} options={f.food_tags.map((t) => ({ value: t.name, label: t.name }))} />
+      </div>
       {rows.error && <ErrorText>{rows.error}</ErrorText>}
       {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No food matches.</p> : (
         <ul className="divide-y divide-rule" aria-label="Food">
-          {rows.data.map((i) => <EntryRow key={i.key} kind="items" k={i.key} name={i.name} badge={<SourceBadge source={i.source} user={i.user_created} />}
-            summary={[i.category, i.cost_gp != null && `${i.cost_gp} GP`].filter(Boolean).join(' · ')} />)}
+          {rows.data.map((i) => <EntryRow key={i.key} kind="items" k={i.key} name={i.name} badge={<SourceBadge source={i.source} user={i.user_created} app={i.app_made} />}
+            summary={[i.category, i.food?.price ?? (i.cost_gp != null && `${i.cost_gp} GP`), i.weight != null && `${i.weight} lb.`, i.food?.storage_label, ...(i.food?.tags ?? [])].filter(Boolean).join(' · ')} />)}
         </ul>
       )}
-      <p className="mt-2 text-sm text-ink-soft">The SRD 5.2.1 lists Rations as its only food. Add more as homebrew (<Link className="underline" to="/compendium/homebrew/new?kind=items">New homebrew</Link>, type Food or Drink) or in a content pack; they show here, labelled User-created.</p>
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm text-ink-soft">
+        {f.food_storage.map((s) => <Fragment key={s.id}><dt className="font-semibold">{s.name}</dt><dd>{s.description}</dd></Fragment>)}
+      </dl>
+      <p className="mt-2 text-sm text-ink-soft">Rations are SRD 5.2.1. Items marked App-made were written for this app: the prices of ale, bread, cheese, meals and wine come from the SRD 5.2.1 Food, Drink, and Lodging table, the rest are house prices. Add more as homebrew (<Link className="underline" to="/compendium/homebrew/new?kind=items">New homebrew</Link>, type Food or Drink) or in a content pack; they show here, labelled User-created.</p>
     </Section>
   );
 }
@@ -526,6 +538,9 @@ function EntryText({ kind, k }: { kind: BookmarkKind; k: string }) {
         {d.requires_attunement && <><dt className="font-semibold">Attunement</dt><dd>Required{d.attunement_detail && ` (${d.attunement_detail})`}</dd></>}
         {d.cost_gp != null && <><dt className="font-semibold">Cost</dt><dd>{d.cost_gp} GP</dd></>}
         {d.weight != null && <><dt className="font-semibold">Weight</dt><dd>{d.weight} lb.</dd></>}
+        {d.food && <><dt className="font-semibold">Keeps</dt><dd>{d.food.storage_label}{d.storage_detail && `: ${d.storage_detail}`}</dd></>}
+        {d.food && d.food.tags.length > 0 && <><dt className="font-semibold">Attributes</dt><dd>{d.food.tags.join(', ')}</dd></>}
+        {d.price_basis && <><dt className="font-semibold">Price from</dt><dd>{d.price_basis}</dd></>}
         <Source d={d} />
       </dl>
       <Markdown className="mt-2" text={d.description} />
