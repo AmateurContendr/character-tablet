@@ -6,6 +6,9 @@ const PACK = { name: 'Lantern Lore', spells: [{ name: 'Moth Glow', level: 0 }] }
 
 test('Home: upload a content pack, create a campaign on it, make a character and bring it in', async ({ page }) => {
   const who = `home-${test.info().project.name}`;
+  // The sample campaign goes to the first account that signs in: let the DM have it, as the other tests expect.
+  await signIn(page);
+  await page.context().clearCookies();
   await signIn(page, `${who}@example.com`);
   const tiles = page.getByRole('list', { name: 'What would you like to do?' });
   for (const name of [/^Create campaign/, /^Characters/, /^Library/]) await expect(tiles.getByRole('link', { name })).toBeVisible();
