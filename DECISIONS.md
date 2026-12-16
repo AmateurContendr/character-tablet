@@ -582,3 +582,18 @@
 - 2026-12-16 (owner): Player view top menu order is Character · Notes · Location · Library ("Player" renamed
   "Character"; Combat stays in the vertical menu). NPC lists (player Character › NPCs and DM Location › NPCs) are
   tables, not tiles; a player opens an NPC's name for picture, appearance and their notes.
+
+## Scrying is an add-on; players scry teammates (2026-12-16)
+
+- Owner's request: Scrying becomes the add-on `scrying`. Off for new campaigns like every add-on; the first start of
+  this version switches it on (DM only) in every campaign that already exists, once (`switch_on_for_existing`).
+- Off means no Scrying page or menu entry, the DM can't open a player's view, and the server refuses the DM's
+  `/scrying/players/...` routes. The DM's own pages still read player data through the DM routes, which they always
+  could.
+- "Enable for Players" gives each player a read-only Teammates view (owner picked a single page over a full mirror
+  of the teammate's app). Built from a whitelist on the server (`teammate_view`). Hidden: notes, backstory, DM notes,
+  note sharing, coins and transactions, unshared items and anything in hidden containers, and faction standing
+  (owner: "Hide faction ranks"). Shown for now: HP, conditions, concentration, spell slots ("We will worry about
+  secret conditions later").
+- The Scrying icon is an original crystal orb drawing (owner asked for "a mystical orb" look).
+

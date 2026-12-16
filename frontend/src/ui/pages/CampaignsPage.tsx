@@ -9,6 +9,7 @@ import { ErrorText, FileButton, Loading } from '@/ui/components/common';
 import { FILE_TYPES, importFile } from '@/ui/components/tabletFiles';
 import { leaveCampaign } from '@/ui/layout/CampaignMenu';
 import { useAuth } from '@/ui/auth';
+import { useScryingOn } from '@/ui/pages/addons/api';
 
 function CampaignCard({ c }: { c: Campaign }) {
   const isDm = c.role === 'dm';
@@ -32,8 +33,17 @@ function PlayerViewPicker({ cid }: { cid: number }) {
   const [pick, setPick] = useState('');
   const nav = useNavigate();
   const players = useQuery<Player[]>(open ? `/api/campaigns/${cid}/players` : null).data;
+  const on = useScryingOn(open ? cid : null, true);
   const id = `pv-${cid}`;
   if (!open) return <button type="button" className="btn mt-2" onClick={() => setOpen(true)}>Scrying…</button>;
+  if (on === false) {
+    return (
+      <p className="mt-3 rounded-lg border border-rule p-3">
+        Scrying is an add-on. Switch it on in <Link className="underline" to={`/c/${cid}/dm/addons`}>Add-ons</Link> to use it.{' '}
+        <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Close</button>
+      </p>
+    );
+  }
   return (
     <form className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-rule p-3" onSubmit={(e) => { e.preventDefault(); if (pick) nav(`/c/${cid}/p/${pick}/sheet`); }}>
       <div className="min-w-[12rem] flex-1">

@@ -4,7 +4,7 @@ import { BottomSheet } from '@/ui/components/BottomSheet';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { useAuth } from '@/ui/auth';
 import { useCurrentCampaign } from './CampaignMenu';
-import { useMenuAddons } from '@/ui/pages/addons/api';
+import { SCRYING, useMenuAddons, useScryingOn } from '@/ui/pages/addons/api';
 
 type Tone = 'chrome' | 'card';
 
@@ -40,7 +40,9 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
   const isDmOf = mine?.role === 'dm';
   // A player's own add-ons; the DM gets theirs, or a player's while previewing that player's view.
   const viewPid = isPlayer && pid ? pid : mine?.role === 'player' ? mine.player_id : null;
-  const addons = useMenuAddons(mine?.id ?? null, viewPid, isDmOf);
+  // The DM's own Scrying link stands in the campaign section (also while scrying), so it isn't listed again below.
+  const addons = useMenuAddons(mine?.id ?? null, viewPid, isDmOf).filter((a) => viewPid || a.key !== SCRYING);
+  const scryingOn = useScryingOn(mine?.id ?? null, isDmOf);
   if (!me) return null;
   const soft = tone === 'chrome' ? 'text-chrome-soft' : 'text-ink-soft';
   // While scrying, the campaign link stays in the player's view (as the player's own menu would).
@@ -63,8 +65,8 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
           <MenuLink to={`/c/${mine.id}/dm/vault`} icon="vault" label="Vault" wide={wide} tone={tone} onGo={onGo}
             active={path.startsWith(`/c/${mine.id}/dm/vault`)} />
         )}
-        {mine && isDmOf && (
-          <MenuLink to={scrying && pid ? `/c/${mine.id}/dm/scrying/${pid}` : `/c/${mine.id}/dm/scrying`} icon="eye" label="Scrying" sub={scrying ? 'On: stop it here' : 'See what a player sees'} wide={wide} tone={tone} onGo={onGo}
+        {mine && isDmOf && (scryingOn || scrying) && (
+          <MenuLink to={scrying && pid ? `/c/${mine.id}/dm/scrying/${pid}` : `/c/${mine.id}/dm/scrying`} icon="orb" label="Scrying" sub={scrying ? 'On: stop it here' : 'See what a player sees'} wide={wide} tone={tone} onGo={onGo}
             active={path.startsWith(`/c/${mine.id}/dm/scrying`)} />
         )}
         {/* DMs reach View All Campaigns from the Campaign page; players have no Campaign page, so it's here for them. */}

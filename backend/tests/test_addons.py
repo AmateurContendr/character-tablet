@@ -148,6 +148,7 @@ def test_addons_page_and_player_menu(party):
         "relationships",
         "bastion",
         "battle-map",
+        "scrying",
     }
     assert not any(a["enabled"] for a in listed)
     assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []

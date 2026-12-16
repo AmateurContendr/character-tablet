@@ -13,8 +13,21 @@ from app.models import Campaign, Creature, Notification, Player, User, now
 from app.services import notify
 
 router = APIRouter(prefix="/api/notifications", tags=["notifications"], dependencies=[Depends(current_user)])
-# DM only: Scrying (the DM's look at what a player sees).
-scrying = APIRouter(prefix="/api/campaigns/{cid}/scrying", tags=["notifications"], dependencies=[Depends(require_dm)])
+
+
+def _scrying_on(cid: int, db: Session = Depends(get_session)) -> None:
+    from app.services import addons
+    from app.services import scrying as scrying_service
+
+    addons.enabled_addon(db, cid, scrying_service.KEY)
+
+
+# DM only: Scrying (the DM's look at what a player sees), while the Scrying add-on is on.
+scrying = APIRouter(
+    prefix="/api/campaigns/{cid}/scrying",
+    tags=["notifications"],
+    dependencies=[Depends(require_dm), Depends(_scrying_on)],
+)
 
 
 def _out(n: Notification, names: dict[int, str]) -> dict:

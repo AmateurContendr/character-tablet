@@ -11,7 +11,7 @@ import { playerPathFor, startScrying, stopScrying, useScrying } from '@/ui/scryi
 import { useCurrentCampaign, ViewBadge } from './CampaignMenu';
 import { PhoneMenu, SideMenu } from './SideMenu';
 import { ProfileMenu } from './ProfileMenu';
-import { useMenuAddons } from '@/ui/pages/addons/api';
+import { useMenuAddons, useScryingOn } from '@/ui/pages/addons/api';
 import { LOOT } from '@/ui/pages/addons/loot';
 
 const LoginPage = lazy(() => import('@/ui/pages/LoginPage'));
@@ -141,15 +141,21 @@ export function Shell() {
 
   // Scrying starts when a DM opens a player's view, and ends when they open another campaign (or stop it on the
   // Scrying page). Moving around the side menu, the Library or Account settings keeps it on.
+  // Scrying is an add-on: with it switched off, a DM can't open a player's view and any scrying in that campaign stops.
   const dmHere = mine?.role === 'dm';
+  const scryingOn = useScryingOn(cid ?? null, dmHere);
   useEffect(() => {
-    if (cid && dmHere && pid) startScrying(cid, pid);
+    if (cid && dmHere && scryingOn === false && scry?.cid === cid) stopScrying();
+    else if (cid && dmHere && pid && scryingOn) startScrying(cid, pid);
     else if (cid && scry && cid !== scry.cid) stopScrying();
-  }, [cid, pid, dmHere, scry]);
+  }, [cid, pid, dmHere, scry, scryingOn]);
+  if (me && cid && dmHere && pid && scryingOn === false) {
+    return <Navigate to={`/c/${cid}/dm/scrying`} replace />;
+  }
 
   // While scrying, a DM page of that campaign (a link, a notification) opens the player's matching page instead;
   // only the Scrying page stays reachable, because that's where scrying stops.
-  if (me && scry && dmHere && isDm && cid === scry.cid && !loc.pathname.startsWith(`/c/${cid}/dm/scrying`)) {
+  if (me && scry && dmHere && isDm && cid === scry.cid && scryingOn !== false && !loc.pathname.startsWith(`/c/${cid}/dm/scrying`)) {
     return <Navigate to={playerPathFor(loc.pathname, scry.cid, scry.pid)} replace />;
   }
 

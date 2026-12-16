@@ -41,6 +41,7 @@ const FactionsPage = lazy(() => import('./pages/addons/FactionsPage'));
 const RelationshipsPage = lazy(() => import('./pages/addons/RelationshipsPage'));
 const BastionPage = lazy(() => import('./pages/addons/BastionPage'));
 const BattleMapPage = lazy(() => import('./pages/addons/BattleMapPage'));
+const TeammatesPage = lazy(() => import('./pages/addons/TeammatesPage'));
 
 const router = createHashRouter([
   // A scene for a second screen or a stream: no menus (Combat › Tabletop › Present on another screen).
@@ -90,6 +91,9 @@ const router = createHashRouter([
       // Scrying: the DM's look at what a player sees (side menu).
       { path: 'c/:cid/dm/scrying', element: <ScryingPage /> },
       { path: 'c/:cid/dm/scrying/:pid', element: <ScryingPage /> },
+      { path: 'c/:cid/dm/addons/scrying', element: <Moved to="scrying" /> },
+      { path: 'c/:cid/p/:pid/addons/scrying', element: <TeammatesPage /> },
+      { path: 'c/:cid/p/:pid/addons/scrying/:tid', element: <TeammatesPage /> },
       // Addresses from before the DM menu changed (bookmarks, notifications).
       { path: 'c/:cid/dm/here', element: <Moved to="location" /> },
       { path: 'c/:cid/dm/places', element: <Moved to="location/places" /> },

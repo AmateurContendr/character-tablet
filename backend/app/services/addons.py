@@ -11,6 +11,7 @@ tracker images and the commission menu come from the DM.
 - loot-drops: generate Loot Drops (Compendium items and coins) from loot tables; DM only. See app.services.lootdrops.
 - shop: shops with stock, coins on hand, staff, a location and a buy list (app.services.shops, app.api.shops).
 - calendar, travel: the campaign's date and journey times (app.services.timekeeping, app.api.timekeeping).
+- scrying: the DM's look at what a player sees; for players, read-only Teammates pages (app.services.scrying).
 - battle-map: the virtual tabletop (scenes with a grid, tokens and fog of war) in Combat and on its own page
   (app.services.tabletop, app.api.tabletop).
 """
@@ -152,6 +153,21 @@ CATALOG: list[dict[str, Any]] = [
             "them, and owners can give their facilities orders."
         ),
         "icon": "castle",
+        "for_players": True,
+    },
+    {
+        "key": "scrying",
+        "name": "Scrying",
+        "summary": "See what a player sees; players can look at their teammates' characters to help them plan.",
+        "description": (
+            "Adds the Scrying page to your menu: open any player's view of the campaign and it stays on while you "
+            "move around, until you stop it. You can also read and delete the notifications that player has had "
+            "here. Tick Enable for Players and each player gets a Scrying page too: a read-only look at the other "
+            "characters (stats, HP, conditions, spells, features, attacks and the items they've shared) so they "
+            "can help each other strategize or troubleshoot. Teammates never see a player's notes, backstory, "
+            "coins, unshared items or faction standing."
+        ),
+        "icon": "orb",
         "for_players": True,
     },
     {

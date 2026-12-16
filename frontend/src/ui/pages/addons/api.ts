@@ -1,5 +1,6 @@
 import { useQuery } from '@/api/client';
 import type { IconName } from '@/ui/components/Icon';
+import type { Item, Player } from '@/api/types';
 
 /** An add-on as the DM's Add-ons page lists it. */
 export type Addon = {
@@ -45,6 +46,26 @@ export type Commission = {
 export type CommissionView = { title: string; menu: CommissionMenu | null; builtin_menu: boolean; commissions: Commission[] };
 
 export const TRACKER = 'shard-tracker';
+export const SCRYING = 'scrying';
+
+/** A teammate, as the Scrying add-on's Teammates list shows them. */
+export type TeammateRow = { id: number; name: string; race: string; class_name: string; level: number; has_portrait: boolean };
+/** Another player's character, read-only: no notes, backstory, coins, unshared items or faction standing. */
+export type Teammate = Pick<Player,
+  'id' | 'name' | 'race' | 'gender' | 'class_name' | 'subclass' | 'level' | 'background' | 'strength' | 'dexterity'
+  | 'constitution' | 'intelligence' | 'wisdom' | 'charisma' | 'max_hp' | 'current_hp' | 'temp_hp' | 'armor_class'
+  | 'speed' | 'conditions' | 'concentrating_on' | 'save_proficiencies' | 'skill_proficiencies' | 'skill_expertise'
+  | 'proficiencies' | 'spellcasting_ability' | 'spell_slots' | 'spells' | 'features' | 'class_features' | 'derived'
+  | 'hit_die'> & {
+  attacks: { name: string; ability: string; damage_dice: string; damage_type: string; to_hit: number; damage_bonus: number }[];
+  shared_items: Item[]; has_portrait: boolean; hidden: string[];
+};
+
+/** DM: whether Scrying is switched on in this campaign (undefined while loading). */
+export function useScryingOn(cid: number | null, isDmOf: boolean): boolean | undefined {
+  const dm = useQuery<Addon[]>(cid && isDmOf ? `/api/campaigns/${cid}/addons` : null).data;
+  return dm && dm.some((a) => a.key === SCRYING && a.enabled);
+}
 export const COMMISSION = 'item-commission';
 export const SHOP = 'shop';
 export const CALENDAR = 'calendar';

@@ -5,7 +5,7 @@ import { Icon } from '@/ui/components/Icon';
 import { PlayerLoreSection, ShareWith } from '@/ui/components/Lore';
 import { ImagePicker, LabelsToggle, MapCanvas, PIN_TYPE_LABELS, PinGlyph, useShowLabels } from '@/ui/components/MapCanvas';
 import { patch, post, put, useMutation, useQuery } from '@/api/client';
-import type { Currency, Here, Item, MapT, NpcPublic, PlayerSheet, SharedItem } from '@/api/types';
+import type { Ability, Currency, Here, Item, MapT, NpcPublic, PlayerSheet, SharedItem } from '@/api/types';
 import { ABILITIES } from '@/api/types';
 import { ContainerView, ErrorText, Loading, Section, Stat, Tabs, TextArea, TransactionList, formatCoins, signed } from '@/ui/components/common';
 import { BookmarksList } from '@/ui/pages/CompendiumPage';
@@ -254,7 +254,12 @@ function PlayerMap({ base }: { base: string }) {
   );
 }
 
-function SheetTab({ p }: { p: PlayerSheet }) {
+/** The parts of a character the Sheet tab shows (a teammate's read-only view shows the same tab). */
+export type SheetData = Pick<PlayerSheet,
+  Ability | 'derived' | 'class_features' | 'features' | 'armor_class' | 'current_hp' | 'max_hp' | 'speed'
+  | 'save_proficiencies' | 'skill_expertise' | 'skill_proficiencies' | 'spells' | 'proficiencies'>;
+
+export function SheetTab({ p, whose = 'your' }: { p: SheetData; whose?: string }) {
   const skills = useSkills();
   const d = p.derived;
   const features = [...(p.class_features ?? []), ...p.features];
@@ -280,7 +285,7 @@ function SheetTab({ p }: { p: PlayerSheet }) {
           <Stat label="Pass. Inv." value={d.passive_investigation} />
           <Stat label="Spell DC" value={d.spell_save_dc ?? '—'} />
         </div>
-        <p className="mt-2 text-xs text-ink-soft">All numbers are computed from your scores, level and proficiencies.</p>
+        <p className="mt-2 text-xs text-ink-soft">All numbers are computed from {whose} scores, level and proficiencies.</p>
       </Section>
       <Section title="Saving throws & skills">
         <ul className="grid grid-cols-2 gap-x-3 text-sm">

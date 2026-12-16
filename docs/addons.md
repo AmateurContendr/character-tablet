@@ -251,3 +251,19 @@ A pack carries rules like this (original placeholder content):
   }]
 }
 ```
+
+## Scrying
+
+The DM's look at what a player sees. While it is on, the side menu has **Scrying**: pick a character to open their
+player view, which stays on as you move around until **Stop scrying** (or you open another campaign), and read or
+delete the notifications that player has had in this campaign. With it off, the Scrying page and the DM's player views
+are gone (the server refuses a player's notifications too). Campaigns that existed before Scrying became an add-on
+keep it switched on, for the DM only.
+
+Tick **Enable for Players** and each player gets a **Scrying** page of their own: a read-only look at a teammate's
+character, so players can help each other strategize or troubleshoot. It shows stats, HP, conditions, concentration,
+spell slots left, attacks, spells, features, proficiencies and the items that teammate has shared. It never shows
+their notes, backstory, coins, items they haven't shared, or faction standing: the server builds the page from a
+list of allowed fields (`app/services/scrying.py`), so nothing else can reach the browser. Nothing on it can be
+changed.
+

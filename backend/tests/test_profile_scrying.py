@@ -73,6 +73,7 @@ def test_scrying_dm_deletes_player_notifications(client, seeded, db):
     )
     player = new_client()
     sign_in(player, "brisa@example.com")
+    client.patch(f"/api/campaigns/{seeded.id}/addons/scrying", json={"enabled": True})
     url = f"/api/campaigns/{seeded.id}/scrying/players/{brisa.id}/notifications"
     seen = client.get(url).json()
     assert seen["total"] == 1 and "as the player of Brisa" in seen["items"][0]["text"]
@@ -93,6 +94,7 @@ def test_demo_players(client, seeded, db):
     assert all(m["email"].endswith("@demo.invalid") for m in made)
     # Each demo player got notifications the DM can see by scrying.
     pid = made[0]["player_id"]
+    client.patch(f"/api/campaigns/{seeded.id}/addons/scrying", json={"enabled": True})
     assert client.get(f"/api/campaigns/{seeded.id}/scrying/players/{pid}/notifications").json()["total"] == 2
     assert client.post(f"/api/campaigns/{seeded.id}/members/demo").status_code == 409
     assert client.delete(f"/api/campaigns/{seeded.id}/members/demo").status_code == 204

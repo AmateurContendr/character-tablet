@@ -25,6 +25,7 @@ from app.api import (
     notifications,
     player,
     relationships,
+    scrying,
     shops,
     social,
     srd,
@@ -46,6 +47,7 @@ async def lifespan(_: FastAPI):
     init_db()
     _load_homebrew()
     _switch_on_battle_map()
+    _switch_on_scrying()
     _adopt_unowned_packs()
     _purge_deleted_accounts()
     task = asyncio.create_task(_purge_hourly())
@@ -67,6 +69,14 @@ def _switch_on_battle_map() -> None:
 
     with SessionLocal() as db:
         tabletop_service.switch_on_where_used(db)
+
+
+def _switch_on_scrying() -> None:
+    """Keep Scrying on (for the DM) in campaigns that existed before it became an add-on."""
+    from app.services import scrying as scrying_service
+
+    with SessionLocal() as db:
+        scrying_service.switch_on_for_existing(db)
 
 
 def _adopt_unowned_packs() -> None:
@@ -108,6 +118,7 @@ app.include_router(notifications.router)
 app.include_router(notifications.scrying)
 app.include_router(account.router)
 app.include_router(player.router)
+app.include_router(scrying.player_router)
 app.include_router(addons.player_router)
 app.include_router(addons.dm_router)
 app.include_router(shops.player_router)

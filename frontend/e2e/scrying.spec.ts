@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openSideMenu, signIn, stopScrying } from './helpers';
+import { apiCall, openSideMenu, previewPlayer, signIn, stopScrying } from './helpers';
 
 test('profile picture menu, demo players, and Scrying a player to delete a notification', async ({ page }) => {
   await signIn(page);
@@ -50,4 +50,38 @@ test('profile picture menu, demo players, and Scrying a player to delete a notif
   page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Remove demo players' }).click();
   await expect(page.getByRole('button', { name: 'Remove demo players' })).toHaveCount(0);
+});
+
+test('Scrying is an add-on, and players can scry teammates read-only', async ({ page }) => {
+  await signIn(page);
+  type P = { id: number; name: string; notes: string; backstory: string };
+  const players = await apiCall<P[]>(page, 'GET', '/api/campaigns/1/players');
+  const [me, mate] = [players[0]!, players[1]!];
+  await apiCall(page, 'PATCH', `/api/players/${mate.id}`, { notes: 'Secret plan in my notes', backstory: 'Hidden past' });
+  try {
+    // Switched off: no Scrying in the menu, and the Scrying page says how to switch it on.
+    await apiCall(page, 'PATCH', '/api/campaigns/1/addons/scrying', { enabled: false });
+    await page.goto('/#/c/1/dm');
+    const menu = await openSideMenu(page);
+    await expect(menu.getByRole('link', { name: /^Scrying/ })).toHaveCount(0);
+    await page.goto('/#/c/1/dm/scrying');
+    await expect(page.getByText('Scrying is an add-on.')).toBeVisible();
+
+    // On, with Enable for Players: the player's Scrying page shows a teammate without their private things.
+    await apiCall(page, 'PATCH', '/api/campaigns/1/addons/scrying', { enabled: true, visible_to_players: true });
+    await page.reload(); // the API call above bypassed the app, so load the add-on list again
+    await previewPlayer(page, me.name);
+    await page.goto(`/#/c/1/p/${me.id}/addons/scrying/${mate.id}`);
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 2, name: mate.name })).toBeVisible();
+    await expect(main.getByText('Read-only')).toBeVisible();
+    await expect(main.getByRole('heading', { name: 'Abilities' })).toBeVisible();
+    await expect(main).not.toContainText('Secret plan in my notes');
+    await expect(main).not.toContainText('Hidden past');
+    await expect(main.getByRole('link', { name: me.name, exact: true })).toHaveCount(0);
+    await stopScrying(page);
+  } finally {
+    await apiCall(page, 'PATCH', '/api/campaigns/1/addons/scrying', { enabled: true, visible_to_players: false });
+    await apiCall(page, 'PATCH', `/api/players/${mate.id}`, { notes: mate.notes, backstory: mate.backstory });
+  }
 });

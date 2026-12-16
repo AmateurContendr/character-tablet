@@ -6,6 +6,7 @@ import { Icon } from '@/ui/components/Icon';
 import { NotificationLog } from '@/ui/components/Notifications';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { stopScrying, useScrying } from '@/ui/scrying';
+import { useScryingOn } from '@/ui/pages/addons/api';
 import { Portrait, playedBy } from './DmCampaignPage';
 
 /**
@@ -20,7 +21,17 @@ export default function ScryingPage() {
   const scry = useScrying();
   const nav = useNavigate();
   const members = useQuery<Member[]>(`/api/campaigns/${cid}/members`).data ?? [];
-  if (!players) return <Loading what="Loading characters" />;
+  const on = useScryingOn(cid, true);
+  if (on === false) {
+    return (
+      <div className="space-y-3">
+        <PageHeader title="Scrying" subtitle="See what a player sees, and manage the notifications they get." />
+        <p>Scrying is an add-on. Switch it on in <Link className="underline" to={`/c/${cid}/dm/addons`}>Add-ons</Link> to use it.</p>
+        {scry?.cid === cid && <button type="button" className="btn btn-primary" onClick={() => { stopScrying(); nav(`/c/${cid}/dm`); }}>Stop scrying</button>}
+      </div>
+    );
+  }
+  if (!players || on === undefined) return <Loading what="Loading characters" />;
   const scried = scry?.cid === cid ? players.find((x) => x.id === scry.pid) : undefined;
   if (!p && players.length) return <Navigate to={`/c/${cid}/dm/scrying/${players[0]!.id}`} replace />;
   const pick = players.find((x) => x.id === Number(p));
@@ -51,7 +62,7 @@ export default function ScryingPage() {
               <h2 className="truncate font-display text-xl font-bold">{pick.name}</h2>
               <p className="text-sm text-ink-soft">{playedBy(pick, members)}{member?.demo ? ' · Demo player' : ''}</p>
             </div>
-            <Link to={`/c/${cid}/p/${pick.id}/sheet`} className="btn btn-primary"><Icon name="eye" size={18} /> Scry {pick.name.split(' ')[0]}'s view</Link>
+            <Link to={`/c/${cid}/p/${pick.id}/sheet`} className="btn btn-primary"><Icon name="orb" size={18} /> Scry {pick.name.split(' ')[0]}'s view</Link>
           </section>
           <Section title={`${pick.name.split(' ')[0]}'s notifications`}>
             {!member ? (
