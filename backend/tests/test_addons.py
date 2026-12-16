@@ -137,7 +137,7 @@ def enable(dm, cid, key, players=True):
 def test_addons_page_and_player_menu(party):
     dm, player, cid, pid = party
     listed = dm.get(f"/api/campaigns/{cid}/addons").json()
-    assert {a["key"] for a in listed} == {TRACKER, COMMISSION, "loot-drops", "shop"}
+    assert {a["key"] for a in listed} == {TRACKER, COMMISSION, "loot-drops", "shop", "calendar", "travel"}
     assert not any(a["enabled"] for a in listed)
     assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []
     # Players can't switch add-ons on.

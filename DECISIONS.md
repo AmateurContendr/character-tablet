@@ -445,3 +445,20 @@
   casting time; class features by whether their text says Bonus Action, Reaction or Magic action. Drinking a potion
   uses one up and writes a Transaction ("Used up").
 
+
+## Calendar and Travel add-ons (2026-12-16)
+
+- The owner asked for a Forgotten Realms calendar option (default year 1500). That calendar is Wizards content outside
+  the SRD, so the repository does not ship it (legal rules 1 and 4). Instead a content pack can hold `calendars`
+  (name, months with day counts, `default_year`, `year_label`); they appear as choices next to the real-world
+  calendar and "Custom calendar", marked as coming from that pack. A DM can also type any calendar in as a custom one.
+  The example pack's calendar is invented.
+- Real-world calendar: proleptic Gregorian months and leap years, weekdays shown; defaults to the server's current
+  year. Custom and pack calendars have no weekdays and no leap years. Every calendar starts on day 1 of month 1 of
+  the year the DM enters. Date arithmetic lives in `domain/calendar.py` (pure).
+- Travel times come from SRD 5.2.1 › Exploration › Travel Pace (rules `srd-2024_exploration_travel`, parsed in
+  `catalog.travel_paces()`): whole days at the pace's miles per day, then the rest in hours at its miles per hour,
+  rounded up. A journey with leftover hours moves the calendar on one more day. Setting out records the start and
+  arrival dates; moving the calendar is optional.
+- Both add-ons keep their data in the add-on's `settings` (no new tables). A player sees the journey dates only if
+  the Calendar add-on is shown to players too.

@@ -57,7 +57,13 @@ def test_content_pack_entries_are_merged_and_labelled(client, pack_dir):
     shutil.copy(EXAMPLE, pack_dir / "example.json")
     catalog.reload_packs()
     p = client.get("/api/compendium/packs").json()
-    assert p["errors"] == [] and p["packs"][0]["counts"] == {"spells": 1, "weapons": 1, "items": 2, "creatures": 1}
+    assert p["errors"] == [] and p["packs"][0]["counts"] == {
+        "spells": 1,
+        "weapons": 1,
+        "items": 2,
+        "creatures": 1,
+        "calendars": 1,
+    }
     spell = next(r for r in client.get("/api/compendium/spells", params={"q": "lantern"}).json())
     assert spell["source"] == "Example Pack" and spell["user_created"] and spell["ritual"]
     detail = client.get(f"/api/compendium/spells/{spell['key']}").json()

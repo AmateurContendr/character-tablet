@@ -101,3 +101,8 @@
   mentions a Bonus Action or Reaction can show up in that list. Potions are found by SRD key, the item type
   "potion", or "Potion" in the name.
 
+
+- Calendar and Travel: custom and content-pack calendars have no weekdays, leap years, holidays or intercalary
+  days beyond what the DM enters as months; there is no time of day. Travel uses the three SRD paces only: no
+  mounts, vehicles, terrain, forced march or a party's slower members; distances are typed in by the DM, not
+  measured on a map. Removing a journey from the log does not move the calendar back.

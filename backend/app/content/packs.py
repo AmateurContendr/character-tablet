@@ -162,6 +162,21 @@ class PackCreature(_Strict):
         return out
 
 
+class PackMonth(_Strict):
+    name: str = Field(min_length=1, max_length=60)
+    days: int = Field(ge=1, le=400)
+
+
+class PackCalendar(_Strict):
+    """A calendar for the Calendar add-on: its months (a one-day festival can be a month of 1 day), the year it
+    starts on when chosen, and an optional label after the year (an era)."""
+
+    name: str = Field(min_length=1, max_length=80)
+    months: list[PackMonth] = Field(min_length=1, max_length=40)
+    default_year: int = Field(default=1, ge=-99999, le=99999)
+    year_label: str = Field(default="", max_length=20)
+
+
 class PackFile(_Strict):
     name: str = Field(min_length=1, max_length=80)
     description: str = ""
@@ -169,6 +184,7 @@ class PackFile(_Strict):
     weapons: list[PackWeapon] = []
     items: list[PackItem] = []
     creatures: list[PackCreature] = []
+    calendars: list[PackCalendar] = []
 
 
 @dataclass
@@ -179,6 +195,7 @@ class Packs:
     weapons: list[dict[str, Any]] = field(default_factory=list)
     items: list[dict[str, Any]] = field(default_factory=list)
     creatures: list[dict[str, Any]] = field(default_factory=list)
+    calendars: list[dict[str, Any]] = field(default_factory=list)
 
 
 def slug(text: str) -> str:
@@ -369,6 +386,9 @@ def load(directory: Path | None = None) -> Packs:
         out.weapons += [w["weapon"] for w in weapons]
         out.items += [w["item"] for w in weapons] + items
         out.creatures += creatures
+        out.calendars += [
+            {"key": f"{doc}_{slug(c.name)}", "source": data.name, **c.model_dump()} for c in data.calendars
+        ]
         out.packs.append(
             {
                 "key": doc,
@@ -380,6 +400,7 @@ def load(directory: Path | None = None) -> Packs:
                     "weapons": len(weapons),
                     "items": len(items),
                     "creatures": len(creatures),
+                    "calendars": len(data.calendars),
                 },
             }
         )

@@ -47,6 +47,25 @@ export type CommissionView = { title: string; menu: CommissionMenu | null; built
 export const TRACKER = 'shard-tracker';
 export const COMMISSION = 'item-commission';
 export const SHOP = 'shop';
+export const CALENDAR = 'calendar';
+export const TRAVEL = 'travel';
+
+export type CalendarMonth = { name: string; days: number };
+export type CalendarPreset = {
+  key: string; kind: 'real' | 'pack'; name: string; source: string; default_year: number; year_label: string; months: CalendarMonth[];
+};
+export type CalendarDay = { year: number; month: number; day: number; month_name: string; weekday: string | null; label: string };
+export type CalendarView = {
+  title: string;
+  calendar: { kind: 'real' | 'custom' | 'pack'; name: string; source: string; year_label: string; months: CalendarMonth[]; days_in_year: number } | null;
+  today: CalendarDay | null;
+  /** DM only: the real calendar and the content-pack calendars to choose from. */
+  presets?: CalendarPreset[];
+};
+export type Pace = { name: string; feet_per_minute: number; miles_per_hour: number; miles_per_day: number; effect: string };
+export type Journey = { pace: string; miles: number; days: number; hours: number; calendar_days: number; miles_per_day: number; miles_per_hour: number; effect: string };
+export type Trip = Journey & { id: string; origin: string; destination: string; note: string; set_out: string | null; arrived: string | null };
+export type TravelView = { title: string; paces: Pace[]; trips: Trip[]; calendar: CalendarDay | null };
 
 /** Where an add-on's API lives for this view: the DM's routes, or the player's own. */
 export function addonBase(cid: number, pid: number | null) {

@@ -391,6 +391,39 @@ def action_rules() -> ActionRules:
     )
 
 
+@dataclass(frozen=True)
+class TravelPace:
+    """One row of the Travel Pace table and its game effect (SRD 5.2.1 › Exploration › Travel Pace,
+    rules srd-2024_exploration_travel)."""
+
+    name: str
+    feet_per_minute: int
+    miles_per_hour: int
+    miles_per_day: int
+    effect: str
+
+
+@cache
+def travel_paces() -> tuple[TravelPace, ...]:
+    text = _rule("srd-2024_exploration_travel")
+    rows = _table_rows(text)
+    if not rows or [c.strip() for c in rows[0][:4]] != ["Pace", "Minute", "Hour", "Day"]:
+        raise ValueError("Travel Pace table header changed")
+    out = []
+    for r in rows[1:]:
+        cells = [c.strip() for c in r]
+        if len(cells) < 4:
+            continue
+        ft = int(_must(re.fullmatch(r"(\d+) feet", cells[1]), "pace per minute").group(1))
+        mph = int(_must(re.fullmatch(r"(\d+) miles", cells[2]), "pace per hour").group(1))
+        mpd = int(_must(re.fullmatch(r"(\d+) miles", cells[3]), "pace per day").group(1))
+        effect = _must(re.search(rf"\*\*{cells[0]}\.\*\* ([^\n]+)", text), f"{cells[0]} pace effect").group(1)
+        out.append(TravelPace(cells[0], ft, mph, mpd, effect.strip()))
+    if [p.name for p in out] != ["Fast", "Normal", "Slow"]:
+        raise ValueError(f"Travel Pace table parse failed: {out}")
+    return tuple(out)
+
+
 _ORDINAL = {"1st": 1, "2nd": 2, "3rd": 3, **{f"{n}th": n for n in range(4, 10)}}
 
 

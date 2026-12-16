@@ -10,6 +10,7 @@ tracker images and the commission menu come from the DM.
   Player orders wait for the DM's approval; approved orders are named and become inventory items.
 - loot-drops: generate Loot Drops (Compendium items and coins) from loot tables; DM only. See app.services.lootdrops.
 - shop: shops with stock, coins on hand, staff, a location and a buy list (app.services.shops, app.api.shops).
+- calendar, travel: the campaign's date and journey times (app.services.timekeeping, app.api.timekeeping).
 """
 
 from __future__ import annotations
@@ -82,6 +83,31 @@ CATALOG: list[dict[str, Any]] = [
             "approve, and the items and coins move."
         ),
         "icon": "store",
+        "for_players": True,
+    },
+    {
+        "key": "calendar",
+        "name": "Calendar",
+        "summary": "Keep the campaign's date on a real-world, custom or content-pack calendar.",
+        "description": (
+            "Choose the real-world calendar, build your own (how many months, days per month, and a day count for "
+            "each month), or use a calendar from one of your content packs. Enter the current year and the date "
+            "starts on the first day of that year. Move the date on by days, or set it; the Travel add-on moves it "
+            "when the party sets out. Players see today's date."
+        ),
+        "icon": "calendar",
+        "for_players": True,
+    },
+    {
+        "key": "travel",
+        "name": "Travel",
+        "summary": "Journey times at a Fast, Normal or Slow pace, and a log of where the party has been.",
+        "description": (
+            "Enter a distance in miles and see how long it takes at each pace of the SRD Travel Pace table, with "
+            "each pace's effect. Setting out logs the journey and, with the Calendar add-on, moves the date on by "
+            "the days it takes. Players see the journey log."
+        ),
+        "icon": "compass",
         "for_players": True,
     },
 ]

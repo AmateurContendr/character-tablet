@@ -33,6 +33,8 @@ const ShardTrackerPage = lazy(() => import('./pages/addons/ShardTrackerPage'));
 const CommissionsPage = lazy(() => import('./pages/addons/CommissionsPage'));
 const LootDropsPage = lazy(() => import('./pages/addons/LootDropsPage'));
 const ShopsPage = lazy(() => import('./pages/addons/ShopsPage'));
+const CalendarPage = lazy(() => import('./pages/addons/CalendarPage'));
+const TravelPage = lazy(() => import('./pages/addons/TravelPage'));
 
 const router = createHashRouter([
   // A scene for a second screen or a stream: no menus (Combat › Tabletop › Present on another screen).
@@ -99,6 +101,10 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/addons/item-commission/edit', element: <CommissionsPage tab="edit" /> },
       { path: 'c/:cid/dm/addons/item-commission/order/:step', element: <CommissionsPage tab="order" /> },
       { path: 'c/:cid/dm/addons/shop', element: <ShopsPage /> },
+      { path: 'c/:cid/dm/addons/calendar', element: <CalendarPage /> },
+      { path: 'c/:cid/dm/addons/travel', element: <TravelPage /> },
+      { path: 'c/:cid/p/:pid/addons/calendar', element: <CalendarPage /> },
+      { path: 'c/:cid/p/:pid/addons/travel', element: <TravelPage /> },
       { path: 'c/:cid/dm/addons/shop/:sid', element: <ShopsPage /> },
       { path: 'c/:cid/p/:pid/addons/shop', element: <ShopsPage /> },
       { path: 'c/:cid/p/:pid/addons/shop/:sid', element: <ShopsPage /> },

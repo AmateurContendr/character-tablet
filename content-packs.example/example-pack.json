@@ -109,5 +109,42 @@
         }
       ]
     }
+  ],
+  "calendars": [
+    {
+      "name": "Reckoning of the Lantern Coast",
+      "year_label": "LC",
+      "default_year": 312,
+      "months": [
+        {
+          "name": "Thaw",
+          "days": 30
+        },
+        {
+          "name": "Bloom",
+          "days": 31
+        },
+        {
+          "name": "Highsun",
+          "days": 30
+        },
+        {
+          "name": "Harvest",
+          "days": 31
+        },
+        {
+          "name": "Embers",
+          "days": 30
+        },
+        {
+          "name": "Deepfrost",
+          "days": 28
+        },
+        {
+          "name": "Lanternfest",
+          "days": 5
+        }
+      ]
+    }
   ]
 }

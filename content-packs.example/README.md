@@ -44,6 +44,17 @@ Only `name` is required. Write the numbers as printed in the stat block you are 
 The app works out ability modifiers and passive Perception. A DM can add a pack creature to a campaign as an NPC
 from the Compendium, the same way as an SRD creature.
 
+### Calendars
+
+A calendar shows up as a choice in the **Calendar** add-on, next to the real-world calendar and "Custom calendar".
+
+- `name` (required), `months` (required): a list of `{name, days}` in order, 1-40 months of 1-400 days each
+- `default_year`: the year the Calendar add-on suggests when the DM picks this calendar (default 1)
+- `year_label`: text written after the year, e.g. `"LC"` gives "1 Thaw, 312 LC"
+
+A setting's calendar from a book you own belongs in a pack (or is typed in as a custom calendar), never in this
+repository. The example pack's calendar is invented.
+
 Unknown fields are rejected so typos get caught. If a pack has a mistake, the Compendium page lists the file
 and the error; the other packs still load.
 

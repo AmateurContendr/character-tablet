@@ -99,6 +99,12 @@
       and Reactions. Action (circle), Bonus Action (triangle) and Reaction (!) are tracked and reset when each
       creature's turn starts; Multiattack attacks spend half an action; Haste adds an action for a set number of
       turns. The DM picks any combatant and can restore or remove each resource.
+- [x] Calendar and Travel add-ons (owner, 2026-12-16): the Calendar add-on offers the real-world (Gregorian)
+  calendar (defaults to this year), calendars from the DM's private content packs (each with its own default year),
+  or a custom calendar (number of months, days per month, a day count per month); the DM enters the current year and
+  the date starts on the first day of that year. Next/previous day, move on N days, set a date, month grid.
+  The Travel add-on works out journey times at each SRD Travel Pace and keeps a journey log; setting out moves the
+  calendar on. Players see both read-only when the DM shows them.
 
 ## Next (suggested)
 
