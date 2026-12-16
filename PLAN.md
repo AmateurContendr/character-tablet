@@ -112,6 +112,11 @@
   characters and factions (ally, friend, family, romance, works for, member of, rival, enemy, other; one-way or both;
   player note, DM note, secret) on a board the DM arranges by dragging or with the arrow keys, with a list of every
   link. Players see their own standing and the links between people they've met.
+- [x] Bastion add-on (owner, 2026-12-16): bastions (owner, place, description, DM notes) with special and basic
+  facilities (size, what it does, current order, state, staff), hirelings (name, specialty, wage per day, where they
+  work; SRD Hirelings table wages offered as minimums), the wage bill per day and for N days (worked out by the
+  server), and a bastion event log dated by the Calendar add-on when it's on. Players see shown bastions without DM
+  notes or secret events.
 
 ## Next (suggested)
 

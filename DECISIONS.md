@@ -480,3 +480,15 @@
   settings; new people are placed on a spiral away from the others. Links are in their own table. Players see a link
   only when it isn't secret and they can see both ends (met NPCs, shown factions, player characters). The board is
   also a list, and the DM can move the selected person with the arrow keys, so nothing needs dragging.
+
+## Bastion add-on (2026-12-16)
+
+- The SRD 5.2.1 has no Bastion rules (the official PDF never mentions bastions), so the add-on ships no facility
+  list, orders, bastion turns, events table or costs: facilities, orders and events are the DM's own writing, labelled
+  User-created. "Special" and "basic" are just the two lists the owner asked for.
+- The one SRD rule used is the Equipment "Hirelings" table (page 102: skilled 2 GP per day, untrained 2 SP per day,
+  a minimum), read from the PDF into srd521_toolbox.json because Open5e's API lacks it, and parsed in
+  `catalog.hireling_rates()`. It fills in a wage; the DM can set any wage.
+- Wages are stored in copper and shown in the fewest coins; the server adds up the wage bill. Paying it is done in
+  the Vault (so it goes through a Transaction like every coin movement), not by the add-on.
+- An event logged without a date takes today's date from the Calendar add-on when it is on.

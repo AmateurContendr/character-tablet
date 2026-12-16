@@ -6,7 +6,8 @@ page 201) and the magic item values (SRD 5.2.1 › Magic Items › Magic Item Ra
 Values", page 205) and the food prices (SRD 5.2.1 › Equipment › Lifestyle Expenses › "Food, Drink, and
 Lodging", pages 101-102) and the main actions (SRD 5.2.1 › Playing the Game › Actions, "Actions" table,
 pages 9-10, and the Rules Glossary's "Unarmed Strike", page 190, and
-Magic Items › Potions › "Using a Potion", page 204) are read here from the
+Magic Items › Potions › "Using a Potion", page 204, and the hiring rules, SRD 5.2.1 › Equipment › Hirelings,
+"Hirelings" table, page 102) are read here from the
 official PDF ("SRD_CC_v5.2.1.pdf", Wizards of the Coast, CC-BY-4.0). Open5e keeps a copy of that exact PDF as the
 reference for its srd-2024 data: github.com/open5e/open5e-api, data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf.
 The script refuses any other file (SHA-256 check) and writes srd521_toolbox.json, one entry per rule, in the same
@@ -118,6 +119,27 @@ def food_table(pdf: Path) -> list[tuple[str, str]]:
     return rows
 
 
+HIRELING_ROWS = ("Skilled hireling", "Untrained hireling", "Messenger")
+
+
+def hirelings(pdf: Path) -> tuple[str, list[tuple[str, str]]]:
+    """The Hirelings text and table (SRD 5.2.1 › Equipment › Hirelings, page 102), from the left-hand column."""
+    lines = [line[:60].rstrip() for line in _page_text(pdf, 102).splitlines()]
+    heads = [i for i, line in enumerate(lines) if line.strip() == "Hirelings"]
+    if len(heads) < 2:
+        raise ValueError("Could not find the Hirelings section")
+    para = " ".join(line.strip() for line in lines[heads[0] + 1 : heads[1]] if line.strip())
+    para = re.sub(r"(\w)- (\w)", r"\1\2", para)
+    rows = []
+    for line in lines[heads[1] + 1 : heads[1] + 8]:
+        m = re.match(r"^\s*([A-Z][a-z ]+?)\s{2,}(\d+ (?:CP|SP|GP) per (?:day|mile))$", line)
+        if m:
+            rows.append((m[1], m[2]))
+    if tuple(r for r, _ in rows) != HIRELING_ROWS or not para.startswith("Skilled hirelings"):
+        raise ValueError(f"Could not read the Hirelings table: {rows}")
+    return para, rows
+
+
 def _page_text(pdf: Path, page: int) -> str:
     return subprocess.run(
         ["pdftotext", "-layout", "-f", str(page), "-l", str(page), str(pdf), "-"],
@@ -226,6 +248,7 @@ def main(pdf: Path) -> None:
     actions = actions_table(pdf)
     unarmed = unarmed_strike(pdf)
     potion = using_a_potion(pdf)
+    hire_text, hire_rows = hirelings(pdf)
     entries = [
         {
             "key": "srd-2024_gameplay-toolbox_combat-encounter-difficulty",
@@ -291,6 +314,18 @@ def main(pdf: Path) -> None:
             "source_pdf": PDF_SOURCE,
             "source_pdf_sha256": PDF_SHA256,
             "desc": potion,
+        },
+        {
+            "key": "srd-2024_equipment_hirelings",
+            "name": "Hirelings",
+            "document": "srd-2024",
+            "ruleset": "Equipment › Services",
+            "page": 102,
+            "source_pdf": PDF_SOURCE,
+            "source_pdf_sha256": PDF_SHA256,
+            "desc": hire_text
+            + "\n\nTable: Hirelings\n\n"
+            + "\n".join(["| Service | Cost |", "|---|---|"] + [f"| {n} | {c} |" for n, c in hire_rows]),
         },
     ]
     OUT.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

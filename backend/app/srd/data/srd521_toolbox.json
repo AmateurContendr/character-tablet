@@ -58,5 +58,15 @@
     "source_pdf": "github.com/open5e/open5e-api › data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf",
     "source_pdf_sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
     "desc": "Using a Potion. Potions are consumable items. Drinking a potion or administering it to another creature requires a Bonus Action. Applying an oil might take longer as specified in its description. Once used, a potion takes effect immediately, and it is used up."
+  },
+  {
+    "key": "srd-2024_equipment_hirelings",
+    "name": "Hirelings",
+    "document": "srd-2024",
+    "ruleset": "Equipment › Services",
+    "page": 102,
+    "source_pdf": "github.com/open5e/open5e-api › data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf",
+    "source_pdf_sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "desc": "Skilled hirelings include anyone hired to perform a service that involves a proficiency (including weapon, tool, or skill): a mercenary, an artisan, a scribe, or the like. The pay shown on the Hirelings table is a minimum; some expert hirelings require more pay. Untrained hirelings are hired for work that requires no particular proficiencies; they include laborers and porters.\n\nTable: Hirelings\n\n| Service | Cost |\n|---|---|\n| Skilled hireling | 2 GP per day |\n| Untrained hireling | 2 SP per day |\n| Messenger | 2 CP per mile |"
   }
 ]

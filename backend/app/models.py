@@ -810,3 +810,69 @@ class Relationship(Base):
     dm_note: Mapped[str] = mapped_column(Text, default="")
     secret: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+# --- Bastion add-on ----------------------------------------------------------------------------------------------
+
+
+class Bastion(Base):
+    """A bastion (the Bastion add-on): a stronghold a character or the party owns. All of it is the DM's (or
+    players') own writing: the SRD 5.2.1 has no Bastion rules. Players see it only once the DM shows it, and never
+    `dm_notes`."""
+
+    __tablename__ = "bastions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    # The owner (NULL: the party).
+    owner_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="SET NULL"), nullable=True)
+    location: Mapped[str] = mapped_column(String(200), default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    dm_notes: Mapped[str] = mapped_column(Text, default="")
+    visible_to_players: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class BastionFacility(Base):
+    """A facility in a bastion: "special" or "basic", with its size, what it does, its current order and state."""
+
+    __tablename__ = "bastion_facilities"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bastion_id: Mapped[int] = mapped_column(ForeignKey("bastions.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10), default="basic")
+    name: Mapped[str] = mapped_column(String(200))
+    size: Mapped[str] = mapped_column(String(80), default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    current_order: Mapped[str] = mapped_column(String(300), default="")
+    # ready, building, damaged, closed
+    state: Mapped[str] = mapped_column(String(10), default="ready")
+    position: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class BastionHireling(Base):
+    """Someone working at a bastion: name, specialty, wage per day (in copper), and the facility they staff."""
+
+    __tablename__ = "bastion_hirelings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bastion_id: Mapped[int] = mapped_column(ForeignKey("bastions.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    specialty: Mapped[str] = mapped_column(String(200), default="")
+    wage_cp: Mapped[int] = mapped_column(Integer, default=0)
+    facility_id: Mapped[int | None] = mapped_column(
+        ForeignKey("bastion_facilities.id", ondelete="SET NULL"), nullable=True
+    )
+    notes: Mapped[str] = mapped_column(Text, default="")
+
+
+class BastionEvent(Base):
+    """Something that happened at a bastion. `when` is the in-game date as written (the Calendar add-on's date when
+    it is on). A secret event is DM-only."""
+
+    __tablename__ = "bastion_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bastion_id: Mapped[int] = mapped_column(ForeignKey("bastions.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    text: Mapped[str] = mapped_column(Text, default="")
+    when: Mapped[str] = mapped_column(String(120), default="")
+    secret: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

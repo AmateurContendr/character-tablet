@@ -799,3 +799,27 @@ def food_prices_cp() -> dict[str, int]:
     if "Ale (mug)" not in out or "Meal: Aristocratic" not in out:
         raise ValueError("Could not parse the Food, Drink, and Lodging table from the SRD snapshot")
     return out
+
+
+@dataclass(frozen=True)
+class HirelingRate:
+    service: str
+    cost_cp: int
+    per: str  # "day" or "mile"
+
+
+@cache
+def hireling_rates() -> tuple[HirelingRate, ...]:
+    """SRD 5.2.1 › Equipment › Hirelings, "Hirelings" table (page 102; srd521_toolbox.json, key
+    srd-2024_equipment_hirelings, read from the official PDF by scripts/extract_srd521_pdf.py because Open5e's API
+    doesn't serve it): Skilled hireling 2 GP per day, Untrained hireling 2 SP per day, Messenger 2 CP per mile. The
+    pay shown is a minimum. Coin values: SRD 5.1 Standard Exchange Rates (rules().coin_values_cp)."""
+    rows = _table_rows(_toolbox("srd-2024_equipment_hirelings"))
+    coins = rules().coin_values_cp
+    out = []
+    for r in rows[1:]:
+        m = _must(re.fullmatch(r"([\d,]+) (CP|SP|EP|GP|PP) per (day|mile)", r[1].strip()), "hireling pay")
+        out.append(HirelingRate(r[0].strip(), int(_num(m[1])) * coins[m[2].lower()], m[3]))
+    if [h.service for h in out] != ["Skilled hireling", "Untrained hireling", "Messenger"]:
+        raise ValueError(f"Could not parse the Hirelings table: {out}")
+    return tuple(out)

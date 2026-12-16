@@ -137,6 +137,20 @@ CATALOG: list[dict[str, Any]] = [
         "icon": "network",
         "for_players": True,
     },
+    {
+        "key": "bastion",
+        "name": "Bastion",
+        "summary": "A stronghold's special and basic facilities, its hirelings and wages, and what happens there.",
+        "description": (
+            "Keep track of each bastion: its special and basic facilities (size, what they do, current order, "
+            "state), the hirelings who work there (name, specialty, wage per day, where they work) with the wage "
+            "bill per day, and a log of bastion events, dated by the Calendar add-on when it is on. The SRD has no "
+            "Bastion rules, so you write the facilities and events yourself; suggested wages come from the SRD "
+            "Hirelings table. Players see the bastions you show them, without your notes or secret events."
+        ),
+        "icon": "castle",
+        "for_players": True,
+    },
 ]
 KEYS = {a["key"] for a in CATALOG}
 

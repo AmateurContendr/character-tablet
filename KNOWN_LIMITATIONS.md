@@ -112,3 +112,6 @@
   export, like the other add-ons.
 - Relationship map: no automatic layout beyond placing new people apart; links are straight lines; NPCs' free-text
   faction field is not turned into map links.
+
+- Bastion: no bastion turns, orders or event tables (not in the SRD); the add-on doesn't pay wages itself (pay them
+  from the Vault) and isn't in the campaign export.

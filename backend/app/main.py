@@ -16,6 +16,7 @@ from app.api import (
     account,
     addons,
     auth,
+    bastions,
     compendium,
     dm,
     factions,
@@ -98,6 +99,8 @@ app.include_router(factions.player_router)
 app.include_router(factions.dm_router)
 app.include_router(relationships.player_router)
 app.include_router(relationships.dm_router)
+app.include_router(bastions.player_router)
+app.include_router(bastions.dm_router)
 app.include_router(tabletop.dm_router)
 app.include_router(dm.router)
 

@@ -37,6 +37,7 @@ const CalendarPage = lazy(() => import('./pages/addons/CalendarPage'));
 const TravelPage = lazy(() => import('./pages/addons/TravelPage'));
 const FactionsPage = lazy(() => import('./pages/addons/FactionsPage'));
 const RelationshipsPage = lazy(() => import('./pages/addons/RelationshipsPage'));
+const BastionPage = lazy(() => import('./pages/addons/BastionPage'));
 
 const router = createHashRouter([
   // A scene for a second screen or a stream: no menus (Combat › Tabletop › Present on another screen).
@@ -111,6 +112,8 @@ const router = createHashRouter([
       { path: 'c/:cid/p/:pid/addons/factions', element: <FactionsPage /> },
       { path: 'c/:cid/dm/addons/relationships', element: <RelationshipsPage /> },
       { path: 'c/:cid/p/:pid/addons/relationships', element: <RelationshipsPage /> },
+      { path: 'c/:cid/dm/addons/bastion', element: <BastionPage /> },
+      { path: 'c/:cid/p/:pid/addons/bastion', element: <BastionPage /> },
       { path: 'c/:cid/dm/addons/shop/:sid', element: <ShopsPage /> },
       { path: 'c/:cid/p/:pid/addons/shop', element: <ShopsPage /> },
       { path: 'c/:cid/p/:pid/addons/shop/:sid', element: <ShopsPage /> },

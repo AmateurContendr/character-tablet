@@ -102,6 +102,29 @@ export type RelationshipMap = {
   options?: { ref: string; name: string; type: MapNode['type'] }[];
 };
 
+export const BASTION = 'bastion';
+export type BastionFacility = {
+  id: number; kind: 'special' | 'basic'; name: string; size: string; description: string; current_order: string;
+  state: 'ready' | 'building' | 'damaged' | 'closed'; staff: string[];
+};
+export type BastionHireling = {
+  id: number; name: string; specialty: string; wage_cp: number; wage: Record<string, number>;
+  facility_id: number | null; facility_name: string; notes: string;
+};
+export type BastionEvent = { id: number; title: string; text: string; when: string; secret?: boolean };
+export type BastionInfo = {
+  id: number; name: string; owner_id: number | null; owner_name: string; location: string; description: string;
+  facilities: BastionFacility[]; hirelings: BastionHireling[]; wages_per_day: Record<string, number>; wages_per_day_cp: number;
+  events: BastionEvent[]; dm_notes?: string; visible_to_players?: boolean;
+};
+export type BastionView = {
+  title: string; bastions: BastionInfo[];
+  /** DM only. */
+  players?: { id: number; name: string }[];
+  suggested_wages?: { service: string; cost_cp: number; coins: Record<string, number> }[];
+  today?: string;
+};
+
 /** Where an add-on's API lives for this view: the DM's routes, or the player's own. */
 export function addonBase(cid: number, pid: number | null) {
   return pid ? `/api/campaigns/${cid}/as-player/${pid}` : `/api/campaigns/${cid}`;
