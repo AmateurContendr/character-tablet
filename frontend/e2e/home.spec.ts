@@ -12,7 +12,9 @@ test('Home: upload a content pack, create a campaign on it, make a character and
   await signIn(page, `${who}@example.com`);
   const tiles = page.getByRole('list', { name: 'What would you like to do?' });
   for (const name of [/^Create campaign/, /^Characters/, /^Library/]) await expect(tiles.getByRole('link', { name })).toBeVisible();
-  await expect(tiles.getByRole('button', { name: /^Sign out/ })).toBeVisible();
+  // Sign out sits at the top right of the Home title, not among the tiles (owner, 2026-12-16).
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out' }).or(page.locator('header').getByRole('button', { name: 'Sign out' }))).toBeVisible();
+  await expect(tiles.getByRole('button', { name: /Sign out/ })).toHaveCount(0);
 
   // Upload content pack (any account can).
   await page.getByLabel('Upload content pack').setInputFiles({

@@ -542,8 +542,8 @@
 
 ## Account Home, content packs per account and campaign, account characters (2026-12-16)
 
-- Outside a campaign, `/` is **Home** (owner's spec): Create campaign, Upload content pack, Characters, Library,
-  Sign out, then your campaigns. Opening Home leaves the campaign you were last in (menus stop showing it, except
+- Outside a campaign, `/` is **Home** (owner's spec): Create campaign, Upload content pack, Characters, Library tiles,
+  Sign out at the top right of the Home title (owner, 2026-12-16), then your campaigns. Opening Home leaves the campaign you were last in (menus stop showing it, except
   while scrying). The side menu starts with Home everywhere.
 - Content packs are **installed on an account** like a framework (owner's choice), and a campaign picks which of
   its DM's installed packs it runs on **when it is created** (all ticked by default; Campaign settings › Content

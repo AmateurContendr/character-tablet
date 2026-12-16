@@ -51,8 +51,8 @@ function PlayerViewPicker({ cid }: { cid: number }) {
 }
 
 /** One big, tappable action on the Home page. */
-function Tile({ icon, title, text, to, onClick, children }: {
-  icon: IconName; title: string; text: string; to?: string; onClick?: () => void; children?: ReactNode;
+function Tile({ icon, title, text, to, children }: {
+  icon: IconName; title: string; text: string; to?: string; children?: ReactNode;
 }) {
   const body = (
     <>
@@ -62,13 +62,12 @@ function Tile({ icon, title, text, to, onClick, children }: {
   );
   const cls = 'card flex min-h-[88px] flex-col items-start gap-1 p-4 text-left hover:border-accent focus-visible:outline-2';
   if (to) return <li><Link to={to} className={cls}>{body}</Link></li>;
-  if (onClick) return <li><button type="button" onClick={onClick} className={`${cls} w-full`}>{body}</button></li>;
   return <li className={cls}>{body}{children}</li>;
 }
 
 /**
  * Home: the page you land on when you aren't in a campaign. Your campaigns, Create campaign, Upload content pack,
- * Characters, Library and Sign out. Opening it leaves the campaign you were last in.
+ * Characters, Library, and Sign out at the top right. Opening it leaves the campaign you were last in.
  */
 export default function CampaignsPage() {
   const { data, error, loading } = useQuery<Campaign[]>('/api/campaigns');
@@ -90,6 +89,8 @@ export default function CampaignsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Home"
+        pinActions
+        actions={<button type="button" className="btn" onClick={() => void signOut()} title={me ? `Signed in as ${me.username ?? me.email}` : undefined}><Icon name="back" size={18} /> Sign out</button>}
         subtitle={`${me?.display_name || me?.username ? `Welcome, ${me.display_name || me.username}. ` : ''}${APP_NAME}: campaign manager for the DM and players. Works with the 2024 SRD rules.`}
       />
 
@@ -105,7 +106,6 @@ export default function CampaignsPage() {
         </Tile>
         <Tile icon="users" title="Characters" text="Create or manage your characters, and bring them into compatible campaigns." to="/characters" />
         <Tile icon="search" title="Library" text="Spells, creatures, weapons, items, food and your homebrew." to="/compendium/creatures" />
-        <Tile icon="back" title="Sign out" text={me ? `Signed in as ${me.username ?? me.email}.` : ''} onClick={() => void signOut()} />
       </ul>
       {added && <p role="status" className="text-sm font-semibold">{added}</p>}
       <ErrorText>{up.error}</ErrorText>
