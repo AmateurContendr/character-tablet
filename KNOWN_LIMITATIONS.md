@@ -28,6 +28,11 @@
 - **Creature stat blocks** in the Compendium show what Open5e's `srd-2024` copy has. It has no "Legendary Action
   Uses" count, lair notes or Gear line, so those are missing; legendary actions themselves are listed.
 - **Sign-in email** needs your own SMTP server; without one, links are printed in the back-end console.
+- **Homebrew** uses the content-pack fields: creature attacks are text (no structured to-hit or damage for combat
+  tools), and a homebrew entry copied from the SRD keeps only those fields. Deleting homebrew that a campaign uses
+  (an NPC's stat block, an item) leaves that link pointing nowhere, and so does moving a campaign to another
+  install. Export my data includes your homebrew as a content pack you can add there, but its entries get pack keys,
+  so links from imported campaigns are not reconnected.
 - **Content packs** cover spells, weapons, items and creatures (not classes, species or rules), and pack files
   are trusted: anyone who can write to `backend/var/packs/` controls what they contain.
 - No HTTPS of its own: put it behind a TLS proxy before exposing it to the internet. The cookie gets the Secure

@@ -44,6 +44,7 @@ def spell_summary(s: dict[str, Any]) -> dict[str, Any]:
         "ritual": bool(s.get("ritual")),
         "source": _source(s),
         "user_created": not catalog.is_srd(s),
+        "homebrew_id": s.get("homebrew_id"),
     }
 
 
@@ -120,6 +121,7 @@ def weapon_summary(w: dict[str, Any]) -> dict[str, Any]:
         "weight": float(w["weight"]) if w.get("weight") not in (None, "") else None,
         "source": _source(w),
         "user_created": not catalog.is_srd(w),
+        "homebrew_id": w.get("homebrew_id"),
     }
 
 
@@ -172,6 +174,7 @@ def potion_summary(i: dict[str, Any]) -> dict[str, Any]:
         "requires_attunement": bool(i.get("requires_attunement")),
         "source": _source(i),
         "user_created": not catalog.is_srd(i),
+        "homebrew_id": i.get("homebrew_id"),
     }
 
 
@@ -295,6 +298,7 @@ def creature_summary(c: dict[str, Any]) -> dict[str, Any]:
         "xp": catalog.creature_xp(c["key"]),
         "source": _source(c),
         "user_created": not catalog.is_srd(c),
+        "homebrew_id": c.get("homebrew_id"),
     }
 
 
@@ -413,12 +417,12 @@ def search_conditions(q: str = "") -> list[dict[str, Any]]:
     return sorted(out, key=lambda r: r["name"])
 
 
-def filters() -> dict[str, Any]:
+def filters(extra_sources: list[str] | None = None) -> dict[str, Any]:
     spells = [spell_summary(s) for s in catalog.spells().values()]
     weapons = list(catalog.weapons().values())
     props = sorted({p["name"] for w in weapons for p in _properties(w) if not p["mastery"] and p["name"]})
     masteries = sorted({p["name"] for w in weapons for p in _properties(w) if p["mastery"] and p["name"]})
-    sources = [SRD_SOURCE] + [p["name"] for p in catalog.packs().packs]
+    sources = [SRD_SOURCE] + [p["name"] for p in catalog.packs().packs] + sorted(set(extra_sources or []))
     creatures = list(catalog.creatures().values())
     sizes = {_name(c.get("size")) for c in creatures}
     crs = sorted({catalog.cr_value(c.get("challenge_rating")) for c in creatures})

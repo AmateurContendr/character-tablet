@@ -8,6 +8,8 @@ Layout (format "character-tablet-export/1"):
     campaigns/<nn>-<slug>/maps/<nn>-<slug>/manifest.json + images   each of its maps as a map pack
     characters/<nn>-<slug>/campaign.json your characters in other people's campaigns: your own view of the
                                          character (never the DM's notes), as a one-character campaign
+    homebrew/homebrew-pack.json          the creatures, spells, weapons and items you made in the Library, as a
+                                         content pack (only if you made any)
 
 Importing it creates every campaign again (you are DM of each), with its maps and pins. Everything is checked
 before anything is written, and it all lands in one transaction.
@@ -27,7 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import schemas as S
-from app.models import Campaign, Map, Membership, Player, User
+from app.models import Campaign, HomebrewEntry, Map, Membership, Player, User
 from app.services import importer, mappack, money, views
 from app.services.exporter import export_campaign, location_names
 from app.services.importer import EXPORT_FORMAT
@@ -40,6 +42,8 @@ README = f"""Dungeon Tablet export ({FORMAT}).
 
 Import this ZIP on the Campaign Library page of any Dungeon Tablet install to restore your campaigns,
 characters, notes and maps. Each folder under maps/ is a map pack (map-pack/1).
+homebrew/homebrew-pack.json (if present) holds the homebrew you made in the Library as a content pack: add it in
+Library › Your content packs › Add pack file.
 """
 
 
@@ -73,6 +77,17 @@ def _character_campaign(db: Session, p: Player, campaign: Campaign) -> dict[str,
         "players": [{**fields, "coins": {k: v for k, v in coins.items() if v}}],
         "items": items,
     }
+
+
+def _homebrew_pack(db: Session, user: User) -> dict[str, Any] | None:
+    """The user's Library homebrew as a content pack file (it can be added back with "Add pack file")."""
+    rows = list(db.scalars(select(HomebrewEntry).where(HomebrewEntry.owner_id == user.id).order_by(HomebrewEntry.id)))
+    if not rows:
+        return None
+    pack: dict[str, Any] = {"name": f"Homebrew of {user.username or 'my account'}", "description": "User-created"}
+    for kind in ("spells", "weapons", "items", "creatures"):
+        pack[kind] = [r.data for r in rows if r.kind == kind]
+    return pack
 
 
 def build_export(db: Session, user: User) -> bytes:
@@ -111,6 +126,10 @@ def build_export(db: Session, user: User) -> bytes:
                 data = _character_campaign(db, p, c)
                 zf.writestr(folder + "campaign.json", json.dumps(data, indent=2, ensure_ascii=False))
                 index["characters"].append({"folder": folder, "name": p.name, "campaign": c.name})
+        hb = _homebrew_pack(db, user)
+        if hb:
+            zf.writestr("homebrew/homebrew-pack.json", json.dumps(hb, indent=2, ensure_ascii=False))
+            index["homebrew"] = "homebrew/homebrew-pack.json"
         zf.writestr("export.json", json.dumps(index, indent=2, ensure_ascii=False))
         zf.writestr("README.txt", README)
     db.commit()  # money.balances / views may create default rows

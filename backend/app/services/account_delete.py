@@ -10,7 +10,7 @@ What happens to the account's things:
 - Campaigns that have another DM stay; this account just leaves them.
 - Its characters in other people's campaigns stay with that campaign's DM, without a player account, so the DM can
   give them to someone else. Nothing in another person's campaign is deleted.
-- Its sign-ins, sign-in links, bookmarks, notifications and profile picture go with it.
+- Its sign-ins, sign-in links, bookmarks, notifications, homebrew and profile picture go with it.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.content import homebrew
 from app.models import AuthSession, Campaign, Membership, Player, User
 from app.services import mappack
 
@@ -92,8 +93,9 @@ def delete_account(db: Session, user: User) -> dict:
         if campaign is not None:
             db.delete(campaign)
     avatar = mappack.image_path(user.avatar_file) if user.avatar_file else None
-    db.delete(user)  # memberships, sessions, links, bookmarks and notifications go with it (ON DELETE CASCADE)
+    db.delete(user)  # memberships, sessions, links, bookmarks, notifications, homebrew go with it (ON DELETE CASCADE)
     db.commit()
+    homebrew.refresh(db)
     root = mappack.UPLOAD_DIR.resolve()
     for c in done["campaigns_deleted"]:  # the campaign's maps, portraits and other pictures
         folder = (mappack.UPLOAD_DIR / f"campaign_{c['id']}").resolve()

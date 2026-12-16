@@ -402,6 +402,7 @@ def creatures() -> dict[str, dict[str, Any]]:
     """SRD stat blocks plus content-pack creatures (same Open5e shape; pack entries carry a `pack` name)."""
     out = {c["key"]: c for c in raw("creatures")}
     out.update({c["key"]: c for c in packs().creatures})
+    out.update({c["key"]: c for c in homebrew().creatures})
     return out
 
 
@@ -411,6 +412,13 @@ def packs():  # -> app.content.packs.Packs
     from app.content import packs as content_packs
 
     return content_packs.load()
+
+
+def homebrew():  # -> app.content.homebrew.Homebrew
+    """Homebrew made in the Library (app/content/homebrew.py keeps it in memory; this module never reads the DB)."""
+    from app.content import homebrew as content_homebrew
+
+    return content_homebrew.current()
 
 
 def reload_packs() -> None:
@@ -429,6 +437,7 @@ def items_catalog() -> dict[str, dict[str, Any]]:
     out = {i["key"]: i for i in raw("items")}
     out.update({i["key"]: i for i in raw("magicitems")})
     out.update({i["key"]: i for i in packs().items})
+    out.update({i["key"]: i for i in homebrew().items})
     return out
 
 
@@ -444,6 +453,7 @@ def spells() -> dict[str, dict[str, Any]]:
     """SRD spells plus content-pack spells."""
     out = {s["key"]: s for s in raw("spells")}
     out.update({s["key"]: s for s in packs().spells})
+    out.update({s["key"]: s for s in homebrew().spells})
     return out
 
 
@@ -457,6 +467,10 @@ def weapons() -> dict[str, dict[str, Any]]:
         out[w["key"]] = {**w, "cost": item.get("cost"), "weight": item.get("weight"), "desc": item.get("desc", "")}
     for w in packs().weapons:
         item = next(i for i in packs().items if i["key"] == w["key"])
+        out[w["key"]] = {**w, "cost": item["cost"], "weight": item["weight"]}
+    hb_items = {i["key"]: i for i in homebrew().items}
+    for w in homebrew().weapons:
+        item = hb_items[w["key"]]
         out[w["key"]] = {**w, "cost": item["cost"], "weight": item["weight"]}
     return out
 

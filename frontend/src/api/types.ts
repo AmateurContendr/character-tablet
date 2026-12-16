@@ -116,7 +116,7 @@ export interface Member {
 // --- Compendium -------------------------------------------------------------------------------------------------
 export interface SpellRow {
   key: string; name: string; level: number; school: string; classes: string[]; casting_time: string; range: string;
-  duration: string; concentration: boolean; ritual: boolean; source: string; user_created: boolean;
+  duration: string; concentration: boolean; ritual: boolean; source: string; user_created: boolean; homebrew_id?: number | null; mine?: boolean;
 }
 export interface SpellDetail extends SpellRow {
   components: string; description: string; higher_levels: string; damage: string; damage_types: string[];
@@ -124,14 +124,14 @@ export interface SpellDetail extends SpellRow {
 }
 export interface WeaponRow {
   key: string; name: string; category: string; damage: string; damage_type: string; properties: string[];
-  mastery: string; range: string; cost_gp: number | null; weight: number | null; source: string; user_created: boolean;
+  mastery: string; range: string; cost_gp: number | null; weight: number | null; source: string; user_created: boolean; homebrew_id?: number | null; mine?: boolean;
 }
 export interface WeaponDetail extends WeaponRow {
   property_details: { name: string; detail: string; mastery: boolean; desc: string }[]; description: string;
 }
 export interface CreatureRow {
   key: string; name: string; cr: string; cr_value: number; type: string; size: string; alignment: string;
-  armor_class: number; hit_points: number; xp: number | null; source: string; user_created: boolean;
+  armor_class: number; hit_points: number; xp: number | null; source: string; user_created: boolean; homebrew_id?: number | null; mine?: boolean;
 }
 export interface StatblockEntry { name: string; usage?: string; desc: string }
 export interface CreatureDetail extends CreatureRow {
@@ -144,7 +144,7 @@ export interface CreatureDetail extends CreatureRow {
 }
 export interface PotionRow {
   key: string; name: string; rarity: string; cost_gp: number | null; weight: number | null;
-  requires_attunement: boolean; source: string; user_created: boolean;
+  requires_attunement: boolean; source: string; user_created: boolean; homebrew_id?: number | null; mine?: boolean;
 }
 export interface PotionDetail extends PotionRow { attunement_detail: string; description: string }
 export type ItemKind = 'mundane' | 'wondrous' | 'magic';
@@ -314,3 +314,11 @@ export interface InvitePreview {
   choose_character: boolean; free_characters: { id: number; name: string }[];
   created_at: string; expires_at: string;
 }
+
+/** Homebrew made in the Library (app/api/homebrew.py). `data` is the content-pack shape for its kind. */
+export type HomebrewKind = 'creatures' | 'spells' | 'weapons' | 'items';
+export interface HomebrewEntry {
+  id: number; key: string; kind: HomebrewKind; name: string; based_on: string | null;
+  data: Record<string, unknown>; created_at: string; updated_at: string;
+}
+export interface HomebrewTemplate { kind: HomebrewKind; based_on: string | null; based_on_name?: string; data: Record<string, unknown> }

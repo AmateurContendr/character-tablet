@@ -92,7 +92,13 @@ def gp_per_xp(settings: dict[str, Any]) -> float:
 
 
 def pack_item_keys() -> list[str]:
-    return [k for k, e in catalog.items_catalog().items() if not catalog.is_srd(e) and rules.unit_value_cp(e)]
+    """Content-pack items with a price. Homebrew is left out: it belongs to one account, and loot and shops are
+    generated without knowing whose homebrew the campaign may use."""
+    return [
+        k
+        for k, e in catalog.items_catalog().items()
+        if not catalog.is_srd(e) and "homebrew_id" not in e and rules.unit_value_cp(e)
+    ]
 
 
 def _type_of(statblock_key: str | None) -> str:

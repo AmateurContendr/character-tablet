@@ -1,17 +1,19 @@
 import { createContext, type ReactNode, useContext, useDeferredValue, useId, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { del, post, useMutation, useQuery } from '@/api/client';
-import type { Bookmark, BookmarkKind, CompendiumFilters, ConditionRow, CreatureDetail, CreatureRow, ItemDetail, ItemRow, Npc, PacksStatus, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
+import type { Bookmark, BookmarkKind, CompendiumFilters, HomebrewEntry, ConditionRow, CreatureDetail, CreatureRow, ItemDetail, ItemRow, Npc, PacksStatus, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { cap, ErrorText, JsonFileButton, Loading, Section, Tabs } from '@/ui/components/common';
 import { Icon } from '@/ui/components/Icon';
 import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader } from '@/ui/components/PageHeader';
+import { HOMEBREW_KINDS } from './HomebrewEditorPage';
 
-type Tab = 'creatures' | 'spells' | 'weapons' | 'items' | 'potions' | 'food' | 'conditions';
+type Tab = 'creatures' | 'spells' | 'weapons' | 'items' | 'potions' | 'food' | 'homebrew' | 'conditions';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'creatures', label: 'Creatures' }, { id: 'spells', label: 'Spells' }, { id: 'weapons', label: 'Weapons' },
   { id: 'items', label: 'Items' }, { id: 'potions', label: 'Potions' }, { id: 'food', label: 'Food' },
+  { id: 'homebrew', label: 'My homebrew' },
 ];
 /** Not a tab any more, but bookmarks and old links still open it. */
 const HIDDEN_TABS: Tab[] = ['conditions'];
@@ -29,7 +31,7 @@ function levelLabel(n: number) {
 
 function SourceBadge({ source, user }: { source: string; user: boolean }) {
   if (!user) return null;
-  return <span className="chip text-xs" title={`From your content pack “${source}”`}>User-created · {source}</span>;
+  return <span className="chip text-xs" title={source.startsWith('Homebrew') ? 'Made in the Library (My homebrew)' : `From your content pack “${source}”`}>User-created · {source}</span>;
 }
 
 /** A labelled select whose first option means "any". */
@@ -67,16 +69,53 @@ export default function CompendiumPage() {
   return (
     <Marks.Provider value={marks}>
     <div className="space-y-4">
-      <PageHeader title="Library" subtitle="Creatures, spells, weapons, items (mundane and wondrous), potions and food from the 2024 SRD (SRD 5.2.1), plus your own content packs." />
+      <PageHeader title="Library" subtitle="Creatures, spells, weapons, items (mundane and wondrous), potions and food from the 2024 SRD (SRD 5.2.1), plus your own content packs and homebrew."
+        actions={<Link className="btn btn-primary" to={`/compendium/homebrew/new?kind=${newKind(current)}`}>New homebrew</Link>} />
       <Tabs label="Library sections" tabs={TABS} value={current} onChange={(t) => nav(`/compendium/${t}`)} />
       {!filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : current === 'weapons' ? <Weapons f={filters} />
         : current === 'creatures' ? <Creatures f={filters} />
         : current === 'items' ? <Items f={filters} />
         : current === 'food' ? <Food />
+        : current === 'homebrew' ? <MyHomebrew />
         : current === 'potions' ? <Potions f={filters} /> : <Conditions />}
       <Packs />
     </div>
     </Marks.Provider>
+  );
+}
+
+/** Which homebrew kind a Library tab makes: potions and food are items. */
+function newKind(tab: Tab) {
+  return tab === 'creatures' || tab === 'spells' || tab === 'weapons' ? tab : 'items';
+}
+
+/** Library › My homebrew: everything this account made, with links to edit, and buttons to start a new one. */
+function MyHomebrew() {
+  const q = useQuery<HomebrewEntry[]>('/api/homebrew');
+  return (
+    <Section title={`My homebrew${q.data ? ` (${q.data.length})` : ''}`} actions={HOMEBREW_KINDS.map((k) => (
+      <Link key={k.id} className="btn" to={`/compendium/homebrew/new?kind=${k.id}`}>New {k.one}</Link>
+    ))}>
+      <p className="mb-3 text-sm text-ink-soft">
+        Make your own creatures, spells, weapons and items, blank or by copying any Library entry (open an entry and press “Copy as homebrew”).
+        Homebrew is labelled User-created. You and the people in your campaigns see it in the Library; only you can change it.
+        It stays in this app’s database on the computer running it.
+      </p>
+      {q.error && <ErrorText>{q.error}</ErrorText>}
+      {!q.data ? <Loading /> : !q.data.length ? <p className="text-ink-soft">You haven’t made any homebrew yet.</p> : (
+        <ul className="divide-y divide-rule" aria-label="My homebrew">
+          {q.data.map((e) => (
+            <li key={e.id} className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 py-2">
+              <span><strong>{e.name}</strong> <span className="text-sm text-ink-soft">{HOMEBREW_KINDS.find((k) => k.id === e.kind)?.one}</span></span>
+              <span className="flex gap-2">
+                <Link className="btn" to={`/compendium/${e.kind}`}>View in Library</Link>
+                <Link className="btn btn-primary" to={`/compendium/homebrew/${e.id}`} aria-label={`Edit ${e.name}`}>Edit</Link>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   );
 }
 
@@ -323,7 +362,7 @@ function Food() {
             summary={[i.category, i.cost_gp != null && `${i.cost_gp} GP`].filter(Boolean).join(' · ')} />)}
         </ul>
       )}
-      <p className="mt-2 text-sm text-ink-soft">The SRD 5.2.1 lists Rations as its only food. Add more in a content pack: an item whose type is “Food” or “Drink” shows here, labelled User-created.</p>
+      <p className="mt-2 text-sm text-ink-soft">The SRD 5.2.1 lists Rations as its only food. Add more as homebrew (<Link className="underline" to="/compendium/homebrew/new?kind=items">New homebrew</Link>, type Food or Drink) or in a content pack; they show here, labelled User-created.</p>
     </Section>
   );
 }
@@ -417,8 +456,26 @@ function Source({ d }: { d: { source: string; user_created?: boolean } }) {
   return <><dt className="font-semibold">Source</dt><dd>{d.user_created ? `User-created (${d.source})` : d.source}</dd></>;
 }
 
-/** The full text of one entry, fetched when opened. */
+/** "Copy as homebrew" on every entry (but conditions), and "Edit" on your own homebrew. */
+function HomebrewActions({ kind, k, d }: { kind: BookmarkKind; k: string; d: { mine?: boolean; homebrew_id?: number | null } }) {
+  if (kind === 'conditions') return null;
+  const target = kind === 'potions' ? 'items' : kind;
+  const src = kind === 'potions' ? '&src=potions' : '';
+  return (
+    <div className="mt-3 flex flex-wrap gap-2 border-t border-rule pt-3">
+      <Link className="btn" to={`/compendium/homebrew/new?kind=${target}&from=${encodeURIComponent(k)}${src}`}>Copy as homebrew</Link>
+      {d.mine && d.homebrew_id != null && <Link className="btn btn-primary" to={`/compendium/homebrew/${d.homebrew_id}`}>Edit</Link>}
+    </div>
+  );
+}
+
+/** The full text of one entry, fetched when opened, with the homebrew buttons under it. */
 function EntryDetail({ kind, k }: { kind: BookmarkKind; k: string }) {
+  const q = useQuery<{ mine?: boolean; homebrew_id?: number | null }>(`/api/compendium/${kind}/${encodeURIComponent(k)}`);
+  return <><EntryText kind={kind} k={k} />{q.data && <HomebrewActions kind={kind} k={k} d={q.data} />}</>;
+}
+
+function EntryText({ kind, k }: { kind: BookmarkKind; k: string }) {
   const q = useQuery<SpellDetail & WeaponDetail & CreatureDetail & ItemDetail & ConditionRow>(`/api/compendium/${kind}/${encodeURIComponent(k)}`);
   const d = q.data;
   if (q.error) return <ErrorText>{q.error}</ErrorText>;

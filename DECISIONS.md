@@ -383,3 +383,11 @@
   stored, so the link is shown once). A player invite can name a character or let them pick a free one. A valid
   invite link lets a new account be created even when ALLOW_SIGNUPS is off. The `POST /members` endpoint stays for
   tests and scripts, with no button in the app; demo players are still added at once.
+- **Homebrew (2026-12-16)**: the Library's "New homebrew" and "Copy as homebrew" make creatures, spells, weapons and
+  items from blank or from any Library entry (SRD, pack or someone's homebrew the user can see). Homebrew belongs to
+  the account (database table `homebrew_entries`, so it is never in the repository and goes with a deleted account),
+  is checked with the content-pack models and shown labelled "User-created · Homebrew (<user name>)". The maker and
+  everyone who shares a campaign with them see it; only the maker edits or deletes it. Keys are `homebrew_<id>`, so a
+  rename keeps campaign links. Loot Drops and shop generation leave homebrew out (they don't know whose it is). The
+  catalog never reads the database: `app/content/homebrew.py` keeps the converted entries in memory and is refreshed
+  at start-up and after every change.

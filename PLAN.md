@@ -20,6 +20,10 @@
 - [x] Compendium potions: SRD 5.2.1 potions, oils and philters (Open5e category "Potion"), rarity filter; pack
       items with `"type": "Potion"` show up there too.
 - [x] Compendium conditions: the 15 SRD 5.2.1 conditions with full text, searchable by name or text.
+- [x] Homebrew (Library › My homebrew): make creatures, spells, weapons and items (incl. potions and food) blank or by
+      copying any Library entry ("Copy as homebrew"), edit every field, delete. Stored per account in the database
+      (`homebrew_entries`, content-pack shapes), merged into the Library as "User-created · Homebrew (user)", keys
+      `homebrew_<id>`; seen by the maker and people who share a campaign with them; in "Export my data" as a pack.
 - [x] Campaign import from one JSON file; campaign menu (top right) and an always-visible DM / Player view badge.
 - [x] Seed campaign: 3 players, 5 NPCs, 3 mapped locations (+ an inn), containers, items, an encounter.
 - [x] Tests: 103 back-end tests (derived stats, currency, combat, NPC generator, API, secret filtering, sign-in,

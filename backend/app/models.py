@@ -488,6 +488,22 @@ class CampaignInvite(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class HomebrewEntry(Base):
+    """A creature, spell, weapon or item the user made in the Library (blank or copied from an entry as a template).
+    It belongs to the account; app/content/homebrew.py merges it into the Library labelled "User-created". `data`
+    holds the content-pack shape (app/content/packs.py: PackCreature, PackSpell, PackWeapon or PackItem)."""
+
+    __tablename__ = "homebrew_entries"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # creatures | spells | weapons | items
+    name: Mapped[str] = mapped_column(String(200))
+    data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    based_on: Mapped[str | None] = mapped_column(String(200), nullable=True)  # Library key of the template, if any
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
 class CompendiumBookmark(Base):
     """A compendium entry (spell, weapon, creature, potion or condition) a user bookmarked. Bookmarks belong to the
     account, not a campaign, and show in the Bookmarks tab of Notes. The name is copied so the list still reads if a

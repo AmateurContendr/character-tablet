@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import account, addons, auth, compendium, dm, notifications, player, shops, social, srd
+from app.api import account, addons, auth, compendium, dm, homebrew, notifications, player, shops, social, srd
 from app.config import APP_NAME
 from app.db import SessionLocal, init_db
 from app.services import (
@@ -26,10 +26,19 @@ FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", Path(__file__).resolve().pa
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    _load_homebrew()
     _purge_deleted_accounts()
     task = asyncio.create_task(_purge_hourly())
     yield
     task.cancel()
+
+
+def _load_homebrew() -> None:
+    """Merge the homebrew saved in the database into the Library."""
+    from app.content import homebrew as content_homebrew
+
+    with SessionLocal() as db:
+        content_homebrew.refresh(db)
 
 
 def _purge_deleted_accounts() -> None:
@@ -57,6 +66,7 @@ app.include_router(social.campaign_invites)
 app.include_router(srd.public)
 app.include_router(srd.router)
 app.include_router(compendium.router)
+app.include_router(homebrew.router)
 app.include_router(notifications.router)
 app.include_router(notifications.scrying)
 app.include_router(account.router)

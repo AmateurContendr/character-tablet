@@ -75,7 +75,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await sections.getByRole('link', { name: 'Notes', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Notes pages' }).getByRole('link')).toHaveText(['DM notes', 'Player notes', 'Library bookmarks']);
   await sections.getByRole('link', { name: 'Library', exact: true }).click();
-  await expect(page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab')).toHaveText(['Creatures', 'Spells', 'Weapons', 'Items', 'Potions', 'Food']);
+  await expect(page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab')).toHaveText(['Creatures', 'Spells', 'Weapons', 'Items', 'Potions', 'Food', 'My homebrew']);
   await page.getByRole('tab', { name: 'Food' }).click();
   await expect(page.getByRole('list', { name: 'Food' })).toContainText('Rations');
   // The side menu (desktop): the campaign (to its Campaign page), Combat, Scrying, Add-ons, then Account settings,

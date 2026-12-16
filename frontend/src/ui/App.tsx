@@ -23,6 +23,7 @@ const PlayerCombatPage = lazy(() => import('./pages/player/PlayerCombatPage'));
 const PlayerSheetPage = lazy(() => import('./pages/player/PlayerSheetPage'));
 const VerifyPage = lazy(() => import('./pages/VerifyPage'));
 const CompendiumPage = lazy(() => import('./pages/CompendiumPage'));
+const HomebrewEditorPage = lazy(() => import('./pages/HomebrewEditorPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const NotificationHistoryPage = lazy(() => import('./pages/NotificationHistoryPage'));
 const ScryingPage = lazy(() => import('./pages/dm/ScryingPage'));
@@ -51,6 +52,8 @@ const router = createHashRouter([
       { path: 'notifications', element: <NotificationHistoryPage /> },
       { path: 'compendium', element: <CompendiumPage /> },
       { path: 'compendium/:tab', element: <CompendiumPage /> },
+      { path: 'compendium/homebrew/new', element: <HomebrewEditorPage /> },
+      { path: 'compendium/homebrew/:id', element: <HomebrewEditorPage /> },
       // DM view top menu: [campaign title] (Home) · Vault · Notes · Party · Location · Library · Combat · Map.
       { path: 'c/:cid/dm', element: <DmHomePage /> },
       { path: 'c/:cid/dm/vault', element: <DmVaultPage /> },

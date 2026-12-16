@@ -9,8 +9,9 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.homebrew import can_see, visible_owners
 from app.auth.deps import current_user
-from app.content import packs
+from app.content import homebrew, packs
 from app.db import get_session
 from app.models import CompendiumBookmark, Membership, User
 from app.services import compendium
@@ -19,9 +20,30 @@ from app.srd import catalog
 router = APIRouter(prefix="/api/compendium", tags=["compendium"], dependencies=[Depends(current_user)])
 
 
+class Viewer:
+    """Who is asking: homebrew shows only to its maker and to people who share a campaign with them."""
+
+    def __init__(self, user: User = Depends(current_user), db: Session = Depends(get_session)):
+        self.user = user
+        self.owners = visible_owners(db, user)
+
+    def rows(self, rows: list[dict]) -> list[dict]:
+        return [self.mark(r) for r in rows if can_see(r["key"], self.owners)]
+
+    def mark(self, row: dict) -> dict:
+        return {**row, "mine": homebrew.owner_of(row["key"]) == self.user.id}
+
+    def one(self, key: str, found: dict | None, what: str) -> dict:
+        if not found or not can_see(key, self.owners):
+            raise HTTPException(404, f"Unknown {what}")
+        return found
+
+
 @router.get("/filters")
-def get_filters():
-    return compendium.filters()
+def get_filters(v: Viewer = Depends()):
+    hb = catalog.homebrew()
+    sources = [e["pack"] for e in (*hb.creatures, *hb.spells, *hb.items) if can_see(e["key"], v.owners)]
+    return compendium.filters(sources)
 
 
 @router.get("/spells")
@@ -33,72 +55,76 @@ def list_spells(
     concentration: bool | None = None,
     ritual: bool | None = None,
     source: str = "",
+    v: Viewer = Depends(),
 ):
-    return compendium.search_spells(q, level, school, cls, concentration, ritual, source)
+    return v.rows(compendium.search_spells(q, level, school, cls, concentration, ritual, source))
 
 
 @router.get("/spells/{key}")
-def get_spell(key: str):
-    s = catalog.spells().get(key)
-    if not s:
-        raise HTTPException(404, "Unknown spell")
-    return compendium.spell_detail(s)
+def get_spell(key: str, v: Viewer = Depends()):
+    return v.mark(compendium.spell_detail(v.one(key, catalog.spells().get(key), "spell")))
 
 
 @router.get("/weapons")
-def list_weapons(q: str = "", category: str = "", prop: str = "", mastery: str = "", source: str = ""):
-    return compendium.search_weapons(q, category, prop, mastery, source)
+def list_weapons(
+    q: str = "", category: str = "", prop: str = "", mastery: str = "", source: str = "", v: Viewer = Depends()
+):
+    return v.rows(compendium.search_weapons(q, category, prop, mastery, source))
 
 
 @router.get("/weapons/{key}")
-def get_weapon(key: str):
-    w = catalog.weapons().get(key)
-    if not w:
-        raise HTTPException(404, "Unknown weapon")
-    return compendium.weapon_detail(w)
+def get_weapon(key: str, v: Viewer = Depends()):
+    return v.mark(compendium.weapon_detail(v.one(key, catalog.weapons().get(key), "weapon")))
 
 
 @router.get("/creatures")
-def list_creatures(q: str = "", cr_min: str = "", cr_max: str = "", type: str = "", size: str = "", source: str = ""):
+def list_creatures(
+    q: str = "",
+    cr_min: str = "",
+    cr_max: str = "",
+    type: str = "",
+    size: str = "",
+    source: str = "",
+    v: Viewer = Depends(),
+):
     try:
-        return compendium.search_creatures(q, cr_min, cr_max, type, size, source)
+        return v.rows(compendium.search_creatures(q, cr_min, cr_max, type, size, source))
     except (ValueError, ZeroDivisionError):
         raise HTTPException(422, "Challenge rating must be a number such as 2 or 1/4") from None
 
 
 @router.get("/creatures/{key}")
-def get_creature(key: str):
-    c = catalog.creatures().get(key)
-    if not c:
-        raise HTTPException(404, "Unknown creature")
-    return compendium.creature_detail(c)
+def get_creature(key: str, v: Viewer = Depends()):
+    return v.mark(compendium.creature_detail(v.one(key, catalog.creatures().get(key), "creature")))
 
 
 @router.get("/potions")
-def list_potions(q: str = "", rarity: str = "", source: str = ""):
-    return compendium.search_potions(q, rarity, source)
+def list_potions(q: str = "", rarity: str = "", source: str = "", v: Viewer = Depends()):
+    return v.rows(compendium.search_potions(q, rarity, source))
 
 
 @router.get("/potions/{key}")
-def get_potion(key: str):
-    i = compendium.potions().get(key)
-    if not i:
-        raise HTTPException(404, "Unknown potion")
-    return compendium.potion_detail(i)
+def get_potion(key: str, v: Viewer = Depends()):
+    return v.mark(compendium.potion_detail(v.one(key, compendium.potions().get(key), "potion")))
 
 
 @router.get("/items")
-def list_items(q: str = "", kind: str = "", category: str = "", rarity: str = "", source: str = "", food: bool = False):
+def list_items(
+    q: str = "",
+    kind: str = "",
+    category: str = "",
+    rarity: str = "",
+    source: str = "",
+    food: bool = False,
+    v: Viewer = Depends(),
+):
     """Every item: mundane equipment, wondrous items and other magic items (filter with kind; food=true for Food)."""
-    return compendium.search_items(q, kind, category, rarity, source, food)
+    return v.rows(compendium.search_items(q, kind, category, rarity, source, food))
 
 
 @router.get("/items/{key}")
-def get_item(key: str):
-    i = catalog.items_catalog().get(key)
-    if not i:
-        raise HTTPException(404, "Unknown item")
-    return compendium.item_detail(i)
+def get_item(key: str, v: Viewer = Depends()):
+    return v.mark(compendium.item_detail(v.one(key, catalog.items_catalog().get(key), "item")))
 
 
 @router.get("/conditions")
