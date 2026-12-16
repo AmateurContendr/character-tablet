@@ -1,7 +1,8 @@
 """Homebrew in the Library: make a creature, spell, weapon or item, blank or from any Library entry; edit; delete.
 
-Homebrew belongs to the account that made it. It shows in the Library (labelled "User-created") for its maker and
-for everyone who shares a campaign with them; only the maker can change or delete it.
+Homebrew belongs to the account that made it, DM or player. It shows in the Library (labelled "User-created") for
+its maker, everyone who shares a campaign with them (their DM, fellow players) and their friends (owner's choice,
+2026-12-16); only the maker can change or delete it.
 """
 
 from __future__ import annotations
@@ -26,10 +27,12 @@ Kind = Literal["creatures", "spells", "weapons", "items"]
 
 
 def visible_owners(db: Session, user: User) -> set[int]:
-    """Accounts whose homebrew this user sees: their own, and everyone in a campaign with them."""
+    """Accounts whose homebrew this user sees: their own, everyone in a campaign with them, and their friends."""
+    from app.api.social import friend_ids
+
     mine = select(Membership.campaign_id).where(Membership.user_id == user.id)
     others = db.scalars(select(Membership.user_id).where(Membership.campaign_id.in_(mine))).all()
-    return {user.id, *others}
+    return {user.id, *others, *friend_ids(db, user.id)}
 
 
 def can_see(key: str, owners: set[int]) -> bool:

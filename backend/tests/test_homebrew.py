@@ -104,3 +104,17 @@ def test_homebrew_creature_becomes_an_npc_and_is_exported(seeded, client):
     z = zipfile.ZipFile(io.BytesIO(client.get("/api/account/export").content))
     pack = json.loads(z.read("homebrew/homebrew-pack.json"))
     assert [c["name"] for c in pack["creatures"]] == ["Bog Wight"]
+
+
+def test_a_players_homebrew_shows_to_friends(client):
+    with new_client() as player:
+        sign_in(player, "maker@example.com", "maker")
+        d = player.get("/api/homebrew/template", params={"kind": "spells"}).json()["data"]
+        key = player.post("/api/homebrew", json={"kind": "spells", "data": {**d, "name": "Hearth Glow"}}).json()["key"]
+        assert client.get(f"/api/compendium/spells/{key}").status_code == 404  # not friends yet
+        r = client.post("/api/friends", json={"who": "maker"})
+        assert r.status_code in (200, 201), r.text
+        pending = player.get("/api/friends").json()
+        fid = next(f["id"] for f in pending["incoming"])
+        assert player.post(f"/api/friends/{fid}/accept").status_code in (200, 204)
+        assert client.get(f"/api/compendium/spells/{key}").json()["name"] == "Hearth Glow"

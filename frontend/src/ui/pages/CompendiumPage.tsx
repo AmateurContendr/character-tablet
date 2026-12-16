@@ -99,7 +99,7 @@ function MyHomebrew() {
     ))}>
       <p className="mb-3 text-sm text-ink-soft">
         Make your own creatures, spells, weapons and items, blank or by copying any Library entry (open an entry and press “Copy as homebrew”).
-        Homebrew is labelled User-created. You and the people in your campaigns see it in the Library; only you can change it.
+        Homebrew is labelled User-created. You, the people in your campaigns (your DM and fellow players) and your friends see it in the Library; only you can change it.
         It stays in this app’s database on the computer running it.
       </p>
       {q.error && <ErrorText>{q.error}</ErrorText>}
