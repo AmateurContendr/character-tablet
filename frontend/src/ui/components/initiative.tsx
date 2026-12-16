@@ -226,10 +226,10 @@ export function TurnOrderList({ enc, renderRow }: { enc: Encounter; renderRow: (
             <div className="flex items-center gap-1">
               <button type="button" className="btn btn-ghost cursor-grab touch-none px-2 text-lg" aria-label={`Drag ${p.creature.name} to a new place in the turn order`}
                 onPointerDown={onDown(id)}>⠿</button>
-              <div className="flex flex-col">
-                <button type="button" className="btn btn-ghost min-h-[22px] px-1 py-0 text-xs" disabled={i === 0} aria-label={`Move ${p.creature.name} up`}
+              <div className="flex">
+                <button type="button" className="btn btn-ghost px-2 text-sm" disabled={i === 0} aria-label={`Move ${p.creature.name} up`}
                   onClick={() => save(moveTo(id, i - 1), id)}>▲</button>
-                <button type="button" className="btn btn-ghost min-h-[22px] px-1 py-0 text-xs" disabled={i === shown.length - 1} aria-label={`Move ${p.creature.name} down`}
+                <button type="button" className="btn btn-ghost px-2 text-sm" disabled={i === shown.length - 1} aria-label={`Move ${p.creature.name} down`}
                   onClick={() => save(moveTo(id, i + 1), id)}>▼</button>
               </div>
             </div>

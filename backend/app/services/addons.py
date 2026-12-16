@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 from app.db import UPLOAD_DIR
 from app.models import CampaignAddon
 from app.services import mappack
+from app.storage import write_atomic
 
 CATALOG: list[dict[str, Any]] = [
     {
@@ -145,7 +146,7 @@ def store_image(cid: int, key: str, img: mappack.Image) -> str:
     folder = _folder(cid, key)
     (UPLOAD_DIR / folder).mkdir(parents=True, exist_ok=True)
     name = f"{folder}/{uuid.uuid4().hex[:12]}.{img.kind}"
-    (UPLOAD_DIR / name).write_bytes(img.data)
+    write_atomic(UPLOAD_DIR / name, img.data)
     return name
 
 

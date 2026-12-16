@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
 import { createHashRouter, Navigate, RouterProvider, useParams } from 'react-router-dom';
 import { Shell } from './layout/Shell';
 import CampaignsPage from './pages/CampaignsPage';
@@ -19,6 +19,7 @@ const DmVaultEncountersPage = lazy(() => import('./pages/dm/DmVaultEncountersPag
 const DmVaultLootDropsPage = lazy(() => import('./pages/dm/DmVaultLootDropsPage'));
 const DmRoleplayPage = lazy(() => import('./pages/dm/DmRoleplayPage'));
 const DmMapPage = lazy(() => import('./pages/dm/DmMapPage'));
+const PresentScenePage = lazy(() => import('./pages/PresentScenePage'));
 const PlayerCombatPage = lazy(() => import('./pages/player/PlayerCombatPage'));
 const PlayerSheetPage = lazy(() => import('./pages/player/PlayerSheetPage'));
 const VerifyPage = lazy(() => import('./pages/VerifyPage'));
@@ -34,6 +35,8 @@ const LootDropsPage = lazy(() => import('./pages/addons/LootDropsPage'));
 const ShopsPage = lazy(() => import('./pages/addons/ShopsPage'));
 
 const router = createHashRouter([
+  // A scene for a second screen or a stream: no menus (Combat › Tabletop › Present on another screen).
+  { path: '/present/c/:cid/scene/:sid', element: <Suspense fallback={null}><PresentScenePage /></Suspense> },
   {
     path: '/',
     element: <Shell />,

@@ -27,11 +27,12 @@ from urllib.parse import urljoin, urlsplit
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.db import UPLOAD_DIR
 from app.models import Location, Map, Pin
 from app.schemas import PinType
+from app.storage import delete_after_commit, write_atomic
 
 SCHEMA = "map-pack/1"
 MAX_ZIP_BYTES = 80 * 1024 * 1024  # the uploaded file
@@ -136,7 +137,7 @@ def store_upload(cid: int, stem: str, img: Image) -> str:
     folder = f"campaign_{cid}"
     (UPLOAD_DIR / folder).mkdir(parents=True, exist_ok=True)
     name = f"{folder}/{stem}_{uuid.uuid4().hex[:8]}.{img.kind}"
-    (UPLOAD_DIR / name).write_bytes(img.data)
+    write_atomic(UPLOAD_DIR / name, img.data)
     return name
 
 
@@ -144,7 +145,7 @@ def store_user_upload(uid: int, stem: str, img: Image) -> str:
     """Save an image that belongs to an account (its profile picture), not to a campaign."""
     (UPLOAD_DIR / "users").mkdir(parents=True, exist_ok=True)
     name = f"users/{stem}_{uid}_{uuid.uuid4().hex[:8]}.{img.kind}"
-    (UPLOAD_DIR / name).write_bytes(img.data)
+    write_atomic(UPLOAD_DIR / name, img.data)
     return name
 
 
@@ -152,7 +153,7 @@ def _store(cid: int, map_id: int, key: str, img: Image) -> str:
     folder = f"campaign_{cid}"
     (UPLOAD_DIR / folder).mkdir(parents=True, exist_ok=True)
     name = f"{folder}/map_{map_id}_{key}_{uuid.uuid4().hex[:8]}.{img.kind}"
-    (UPLOAD_DIR / name).write_bytes(img.data)
+    write_atomic(UPLOAD_DIR / name, img.data)
     return name
 
 
@@ -167,10 +168,7 @@ def map_images(m: Map) -> dict[str, dict[str, Any]]:
 
 def delete_files(m: Map) -> None:
     files = {v["file"] for v in map_images(m).values()} | ({m.image_filename} if m.image_filename else set())
-    for f in files:
-        p = image_path(f)
-        if p:
-            p.unlink(missing_ok=True)
+    delete_after_commit(object_session(m), [image_path(f) for f in files])
 
 
 def set_image(m: Map, key: str, img: Image, role: str = "") -> None:
@@ -180,9 +178,7 @@ def set_image(m: Map, key: str, img: Image, role: str = "") -> None:
     images[key] = {"file": _store(m.campaign_id, m.id, key, img), "width": img.width, "height": img.height}
     images[key]["role"] = role or (old or {}).get("role", "")
     if old and not any(v["file"] == old["file"] for k, v in images.items() if k != key):
-        p = image_path(old["file"])
-        if p:
-            p.unlink(missing_ok=True)
+        delete_after_commit(object_session(m), [image_path(old["file"])])
     m.images = images
     base = images.get("base")
     m.image_filename = base["file"] if base else None
@@ -197,9 +193,7 @@ def remove_image(m: Map, key: str) -> None:
     old = images.pop(key, None)
     if old is None:
         raise bad("No such image", 404)
-    p = image_path(old["file"])
-    if p:
-        p.unlink(missing_ok=True)
+    delete_after_commit(object_session(m), [image_path(old["file"])])
     m.images = images
     if key == "base":
         m.image_filename, m.image_width, m.image_height = None, None, None

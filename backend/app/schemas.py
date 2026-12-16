@@ -508,3 +508,73 @@ class ShareWithIn(Model):
     """The player ids to share with (replaces the current list)."""
 
     player_ids: list[int] = []
+
+
+# ---- Virtual tabletop ----------------------------------------------------------------------------------------
+
+
+class SceneIn(Model):
+    name: str = Field(min_length=1, max_length=200)
+    map_id: int | None = None
+    image_key: str = Field(default="base", pattern=r"^[A-Za-z0-9_-]{1,40}$")
+    grid_px: float = Field(default=70, ge=8, le=2000)
+    grid_x: float = Field(default=0, ge=-2000, le=2000)
+    grid_y: float = Field(default=0, ge=-2000, le=2000)
+    show_grid: bool = True
+    encounter_id: int | None = None
+    fog_on: bool = True
+    player_ids: list[int] = []
+
+
+class ScenePatch(Model):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    map_id: int | None = None
+    image_key: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,40}$")
+    grid_px: float | None = Field(default=None, ge=8, le=2000)
+    grid_x: float | None = Field(default=None, ge=-2000, le=2000)
+    grid_y: float | None = Field(default=None, ge=-2000, le=2000)
+    show_grid: bool | None = None
+    encounter_id: int | None = None
+    fog_on: bool | None = None
+    player_ids: list[int] | None = None
+
+
+Cell = tuple[int, int]
+
+
+class FogEdit(Model):
+    """Reveal or hide squares, or the whole map ("all")."""
+
+    reveal: list[Cell] = Field(default=[], max_length=20000)
+    hide: list[Cell] = Field(default=[], max_length=20000)
+    all: Literal["reveal", "hide"] | None = None
+
+
+class TokenIn(Model):
+    creature_id: int | None = None
+    name: str = Field(default="", max_length=200)
+    x: float = Field(default=0, ge=-500, le=5000)
+    y: float = Field(default=0, ge=-500, le=5000)
+    size: float | None = Field(default=None, gt=0, le=10)
+    hidden: bool = False
+
+
+class TokenPatch(Model):
+    name: str | None = Field(default=None, max_length=200)
+    x: float | None = Field(default=None, ge=-500, le=5000)
+    y: float | None = Field(default=None, ge=-500, le=5000)
+    size: float | None = Field(default=None, gt=0, le=10)
+    hidden: bool | None = None
+    dead: bool | None = None
+
+
+class TokenMove(Model):
+    x: float = Field(ge=-500, le=5000)
+    y: float = Field(ge=-500, le=5000)
+
+
+class Measure(Model):
+    x0: float
+    y0: float
+    x1: float
+    y1: float

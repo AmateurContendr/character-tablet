@@ -47,12 +47,14 @@ done and what is next.
 - All game objects and rules live in the back end. The front end displays and calls endpoints; it computes no
   game numbers.
 - `backend/app/srd/catalog.py` is the only code that reads snapshot JSON.
-- `backend/app/domain/` is pure (no DB, no web, no clock): `rules.py`, `currency.py`, `combat.py`.
+- `backend/app/domain/` is pure (no DB, no web, no clock): `rules.py`, `currency.py`, `combat.py`, `grid.py`.
 - Derived stats (modifiers, proficiency bonus, saves, skills, passive scores, spell save DC, attack bonuses, spell
   slots) are computed in `rules.py`, never stored or accepted from clients.
 - Player-view endpoints (`app/api/player.py`) build responses from whitelisted fields only. DM secrets must never
   be sent to them; `tests/test_api.py::test_player_views_never_leak_dm_secrets` guards this.
 - Every coin or item movement writes a `Transaction`.
+- Files are written with `app.storage.write_atomic` and removed with `delete_after_commit` (never before the
+  database commit), so a power cut can't leave the database pointing at a missing or half-written file.
 - Sign-in is magic links only (`app/auth/`): hashed single-use tokens, HttpOnly session cookie, and the
   `X-Character-Tablet` header on unsafe requests. Every campaign route checks membership through the router-level
   dependencies `require_dm` / `require_player_view`; never add a campaign route without one.

@@ -32,11 +32,19 @@ def make_engine(url: str = DATABASE_URL):
         kwargs["poolclass"] = StaticPool
     engine = create_engine(url, **kwargs)
     if url.startswith("sqlite"):
+        file_db = ":memory:" not in url and url != "sqlite://"
 
         @event.listens_for(engine, "connect")
-        def _fk_on(dbapi_conn, _):  # pragma: no cover - driver hook
+        def _pragmas(dbapi_conn, _):  # pragma: no cover - driver hook
             cur = dbapi_conn.cursor()
             cur.execute("PRAGMA foreign_keys=ON")
+            # Wait for a busy database instead of failing at once (several workers or a backup running).
+            cur.execute("PRAGMA busy_timeout=10000")
+            if file_db:
+                # Crash safety (see docs/self-hosting.md): write-ahead log, and every commit is flushed to the
+                # disk before it returns, so a power cut never corrupts the database or loses a committed change.
+                cur.execute("PRAGMA journal_mode=WAL")
+                cur.execute("PRAGMA synchronous=FULL")
             cur.close()
 
     return engine
@@ -57,7 +65,9 @@ def get_session() -> Iterator[Session]:
 def init_db(bind=None) -> None:
     from app import models  # noqa: F401  (register tables)
     from app.migrate import add_missing_columns, upgrade_srd_keys
+    from app.storage import clean_temp_files
 
+    clean_temp_files(UPLOAD_DIR)  # half-written uploads from a crash
     Base.metadata.create_all(bind=bind or engine)
     add_missing_columns(bind or engine)
 

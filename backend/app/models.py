@@ -353,6 +353,52 @@ class Participant(Base):
     creature: Mapped[Creature] = relationship()
 
 
+class Scene(Base):
+    """A tabletop scene: one map with a square grid, tokens, fog of war, and the players who may view it."""
+
+    __tablename__ = "scenes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(200))
+    map_id: Mapped[int | None] = mapped_column(ForeignKey("maps.id", ondelete="SET NULL"), nullable=True)
+    image_key: Mapped[str] = mapped_column(String(40), default="base")
+    # Grid: the width of one square in image pixels, and where the first square starts.
+    grid_px: Mapped[float] = mapped_column(Float, default=70)
+    grid_x: Mapped[float] = mapped_column(Float, default=0)
+    grid_y: Mapped[float] = mapped_column(Float, default=0)
+    show_grid: Mapped[bool] = mapped_column(Boolean, default=True)
+    # The encounter whose turn order runs along the bottom; NULL = the campaign's running encounter.
+    encounter_id: Mapped[int | None] = mapped_column(ForeignKey("encounters.id", ondelete="SET NULL"), nullable=True)
+    # Fog of war: when on, players see only the revealed squares ([[column, row], ...]).
+    fog_on: Mapped[bool] = mapped_column(Boolean, default=True)
+    revealed: Mapped[list[list[int]]] = mapped_column(JSON, default=list)
+    # Player character ids who can open this scene.
+    player_ids: Mapped[list[int]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    tokens: Mapped[list[Token]] = relationship(
+        back_populates="scene", cascade="all, delete-orphan", order_by="Token.id"
+    )
+
+
+class Token(Base):
+    """A creature (or a plain marker) on a scene. Position is the top-left square of its space, in squares."""
+
+    __tablename__ = "tokens"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    scene_id: Mapped[int] = mapped_column(ForeignKey("scenes.id", ondelete="CASCADE"))
+    creature_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"), nullable=True)
+    name: Mapped[str] = mapped_column(String(200), default="")
+    x: Mapped[float] = mapped_column(Float, default=0)
+    y: Mapped[float] = mapped_column(Float, default=0)
+    # Width in squares; NULL = from the creature's size.
+    size: Mapped[float | None] = mapped_column(Float, nullable=True)
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+    # The DM's call on death: NULL = by the rules (grid.is_dead), True/False to override.
+    dead: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    scene: Mapped[Scene] = relationship(back_populates="tokens")
+    creature: Mapped[Creature | None] = relationship()
+
+
 class PlayerNpcNote(Base):
     __tablename__ = "player_npc_notes"
     __table_args__ = (UniqueConstraint("player_id", "npc_id"),)

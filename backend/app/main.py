@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import account, addons, auth, compendium, dm, homebrew, notifications, player, shops, social, srd
+from app.api import account, addons, auth, compendium, dm, homebrew, notifications, player, shops, social, srd, tabletop
 from app.config import APP_NAME
 from app.db import SessionLocal, init_db
 from app.services import (
@@ -75,6 +75,8 @@ app.include_router(addons.player_router)
 app.include_router(addons.dm_router)
 app.include_router(shops.player_router)
 app.include_router(shops.dm_router)
+app.include_router(tabletop.player_router)
+app.include_router(tabletop.dm_router)
 app.include_router(dm.router)
 
 

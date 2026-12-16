@@ -403,3 +403,24 @@
   `srd521_toolbox.json` like the other PDF tables; the rest are house prices set against that table and Rations
   (5 SP for 2 lb). Shop tables gained Grocer or provisioner, Bakery, and Butcher or fishmonger, and food in bar, inn,
   farmer and general stock; loot tables gained fitting food. Coastal culture's fish words now match real items.
+- **Virtual tabletop** (owner's request; "virtual tabletop" was removed from the never-build list): Combat has
+  Tracker, Tabletop and Split view layouts. The tabletop is made of **scenes**: each has one map (an existing
+  campaign map or a new upload), a square grid the DM lines up with the map, tokens, fog of war, and a list of
+  players who can view it, so a player may see one scene or several. "Present on another screen" opens a
+  menu-free page showing exactly what players see, with the turn order, for a TV or a stream; the board also has a
+  Full screen button.
+- **Tabletop rules come from the SRD snapshot** (`catalog.grid_rules()`): 5 feet per square, a diagonal step costs
+  one square, range counting from Playing on a Grid › Ranges, creature space from the Creature Size and Space
+  table, 5-foot base reach plus the Reach property, Bloodied at "half your Hit Points or fewer", Monster Death at
+  0 HP (the DM can override "dead" either way; characters are marked dead by the DM, since death saving throws are
+  rolled at the table). The ruler and the range overlay ask the server (`/measure`, `/reach`); the browser only
+  draws. Player attacks are matched to SRD weapons by name; NPC stat-block attacks use their printed reach and
+  range; other NPC actions are read from "reach N ft." / "range N/M ft." in their text.
+- **What players see on the tabletop**: their own token always; other tokens only if not hidden and not under fog;
+  no hit points or AC except their own; NPCs they haven't met show as "Unknown creature". They can move their own
+  token, measure, see their own ranges and end their own turn.
+- **Crash safety for self-hosting**: SQLite runs in WAL mode with `synchronous=FULL` and a busy timeout; uploads
+  are written atomically (temporary file, fsync, rename, folder fsync); files a change stops using are deleted only
+  after the commit (`app/storage.py`); `python -m app.backup` makes integrity-checked online backups. See
+  `docs/self-hosting.md`.
+

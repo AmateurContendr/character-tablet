@@ -226,6 +226,74 @@ def rules() -> Rules:
     return _parse_rules()
 
 
+@dataclass(frozen=True)
+class GridRules:
+    """Map and tabletop rules, each parsed from the snapshot."""
+
+    # SRD 5.2.1 › Combat › Playing on a Grid (rules srd-2024_combat_playing-on-a-grid): "Each square represents
+    # 5 feet."
+    feet_per_square: int
+    # Same entry: "It costs 1 square of movement to enter an unoccupied square that's adjacent to your space
+    # (orthogonally or diagonally adjacent)", and Ranges: "count squares from a square adjacent to one of them and
+    # stop counting in the space of the other one. Count by the shortest route." So a diagonal step counts 1.
+    diagonal_squares: int
+    # SRD 5.2.1 › Combat › Movement and Position › Creature Size and Space table
+    # (rules srd-2024_combat_movement-and-position): width of a creature's space, in squares.
+    space_squares: dict[str, Fraction]
+    # SRD 5.2.1 › Combat › Melee Attacks › Reach (rules srd-2024_combat_melee-attacks): "A creature has a 5-foot
+    # reach".
+    base_reach_feet: int
+    # SRD 5.2.1 › Weapon properties › Reach (weaponproperties srd-2024_reach-wp): "adds 5 feet to your reach".
+    reach_property_feet: int
+    # SRD 5.2.1 › Damage and Healing › Hit Points (rules srd-2024_damage-and-healing_hit-points): "If you have half
+    # your Hit Points or fewer, you're Bloodied" (the fraction, as numerator/denominator).
+    bloodied_fraction: Fraction
+
+
+_FRACTION_WORDS = {"half": Fraction(1, 2)}
+
+
+@cache
+def grid_rules() -> GridRules:
+    grid = _rule("srd-2024_combat_playing-on-a-grid")
+    feet = int(_must(re.search(r"Each square represents (\d+) feet", grid), "grid square size").group(1))
+    diag = int(
+        _must(
+            re.search(
+                r"It costs (\d+) square of movement to enter an unoccupied square that.s adjacent to your space "
+                r"\(orthogonally or diagonally adjacent\)",
+                grid,
+            ),
+            "diagonal movement cost",
+        ).group(1)
+    )
+    _must(re.search(r"count squares from a square adjacent to one of them", grid), "grid range counting")
+
+    rows = _table_rows(_rule("srd-2024_combat_movement-and-position"))
+    if not any(r[:3] == ["Size", "Space (Feet)", "Space (Squares)"] for r in rows):
+        raise ValueError("Creature Size and Space table header changed")
+    space: dict[str, Fraction] = {}
+    for r in rows:
+        if len(r) < 2 or r[0] == "Size":
+            continue
+        m = re.match(r"(\d+)(½)? by", r[1])
+        if m is None:
+            continue
+        ft = Fraction(int(m.group(1))) + (Fraction(1, 2) if m.group(2) else 0)
+        space[r[0].lower()] = ft / feet
+    if not {"tiny", "small", "medium", "large", "huge", "gargantuan"} <= set(space):
+        raise ValueError("Creature Size and Space table parse failed")
+
+    melee = _rule("srd-2024_combat_melee-attacks")
+    base_reach = int(_must(re.search(r"A creature has a (\d+)-foot reach", melee), "base reach").group(1))
+    prop = next(p for p in raw("weaponproperties") if p["key"] == f"{DOC_KEY}_reach-wp")
+    reach_add = int(_must(re.search(r"adds (\d+) feet to your reach", prop["desc"]), "Reach property").group(1))
+
+    hp = _rule("srd-2024_damage-and-healing_hit-points")
+    word = _must(re.search(r"If you have (\w+) your Hit Points or fewer, you.re Bloodied", hp), "Bloodied").group(1)
+    return GridRules(feet, diag, space, base_reach, reach_add, _FRACTION_WORDS[word])
+
+
 _ORDINAL = {"1st": 1, "2nd": 2, "3rd": 3, **{f"{n}th": n for n in range(4, 10)}}
 
 

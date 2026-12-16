@@ -7,6 +7,7 @@ import { ErrorText, HpBar, KeyStats, Loading, Section } from '@/ui/components/co
 import { InitiativeSetup, OutOfPlaceMark, SidesSummary, TurnOrderList } from '@/ui/components/initiative';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { EncounterList } from '@/ui/pages/dm/EncounterList';
+import { DmTabletop } from '@/ui/pages/dm/DmTabletop';
 import { useRole } from '@/ui/role';
 
 export default function DmCombatPage() {
@@ -15,6 +16,7 @@ export default function DmCombatPage() {
   const encounters = useQuery<Encounter[]>(`/api/campaigns/${cid}/encounters`);
   const [params, setParams] = useSearchParams();
   const top = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useCombatLayout();
   if (!cid) return null;
   const list = encounters.data ?? [];
   const open = list.filter((e) => e.status !== 'ended');
@@ -24,19 +26,36 @@ export default function DmCombatPage() {
   const runId = Number(params.get('run')) || null;
   const current = list.find((e) => e.id === runId && e.status !== 'ended') ?? open.find((e) => e.status === 'active');
   const runIt = (id: number) => { setParams({ run: String(id) }); top.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }); };
+  const tracker = (
+    <Section title="Current encounter">
+      {!encounters.data ? <Loading /> : current ? (
+        <>
+          <h3 className="mb-2 font-display text-xl font-semibold">{current.name}</h3>
+          <Tracker enc={current} />
+          {current.status === 'active' && <EncounterLogView path={`/api/encounters/${current.id}/events`} live />}
+        </>
+      ) : <p className="text-ink-soft">No encounter running. Press ▶ on an encounter below to run it.</p>}
+    </Section>
+  );
+  const board = <Section title="Tabletop"><DmTabletop cid={cid} /></Section>;
   return (
     <div className="space-y-3" ref={top}>
       <PageHeader title="Combat" subtitle="DM · Run an encounter, build new ones, and see the party at a glance"
         actions={<Link className="btn btn-primary" to={`/c/${cid}/dm/combat/new`}>+ Create Encounter</Link>} />
-      <Section title="Current encounter">
-        {!encounters.data ? <Loading /> : current ? (
-          <>
-            <h3 className="mb-2 font-display text-xl font-semibold">{current.name}</h3>
-            <Tracker enc={current} />
-            {current.status === 'active' && <EncounterLogView path={`/api/encounters/${current.id}/events`} live />}
-          </>
-        ) : <p className="text-ink-soft">No encounter running. Press ▶ on an encounter below to run it.</p>}
-      </Section>
+      <div role="radiogroup" aria-label="Combat layout" className="flex flex-wrap gap-1">
+        {([['tracker', 'Tracker'], ['tabletop', 'Tabletop'], ['split', 'Split view']] as const).map(([k, label]) => (
+          <button key={k} type="button" role="radio" aria-checked={layout === k} className={`btn ${layout === k ? 'btn-primary' : ''}`}
+            onClick={() => setLayout(k)}>{label}</button>
+        ))}
+      </div>
+      {layout === 'tracker' && tracker}
+      {layout === 'tabletop' && board}
+      {layout === 'split' && (
+        <div className="grid gap-3 xl:grid-cols-[minmax(22rem,2fr)_3fr]">
+          <div className="min-w-0 xl:max-h-[85vh] xl:overflow-y-auto">{tracker}</div>
+          <div className="min-w-0">{board}</div>
+        </div>
+      )}
       <EncounterList cid={cid} encounters={open} currentId={current?.id ?? null} loading={!encounters.data} onPlay={runIt} />
       <Section title="Party">
         {!players.data && <Loading />}
@@ -219,4 +238,15 @@ function ParticipantRow({ p, handle }: { p: Encounter['participants'][number]; h
       <ErrorText>{error}</ErrorText>
     </div>
   );
+}
+
+type Layout = 'tracker' | 'tabletop' | 'split';
+
+/** The DM's last chosen Combat layout, remembered on this device. */
+function useCombatLayout(): [Layout, (l: Layout) => void] {
+  const [l, setL] = useState<Layout>(() => {
+    const v = localStorage.getItem('ct-combat-layout');
+    return v === 'tabletop' || v === 'split' ? v : 'tracker';
+  });
+  return [l, (v) => { localStorage.setItem('ct-combat-layout', v); setL(v); }];
 }

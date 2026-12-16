@@ -89,6 +89,10 @@
       email or user ID, accept or decline, friends list; campaign invites from friends). The Campaign page has no
       direct "Give access" any more, only Add a player / Add a DM, sent from the friends list or as an invite link
       (copied, or emailed) that signs the person in or up and joins them once accepted.
+- [x] Virtual tabletop in Combat (Tracker / Tabletop / Split view, Full screen, Present on another screen): scenes
+      with one map each, shared with chosen players; grid, tokens, ruler, attack and spell ranges, Bloodied tint,
+      skull for the dead, fog of war, turn order along the bottom (DM or player ends a turn).
+- [x] Self-hosting: crash-safe SQLite settings, atomic uploads, deletes after commit, `app.backup`, storage guide.
 
 ## Next (suggested)
 

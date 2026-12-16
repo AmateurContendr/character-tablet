@@ -20,6 +20,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.db import DATA_DIR
+from app.storage import write_atomic
 
 PACKS_DIR = Path(os.environ.get("CONTENT_PACKS_DIR", DATA_DIR / "packs"))
 ABILITY_NAMES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
@@ -392,9 +393,8 @@ def save(pack: PackFile, directory: Path | None = None) -> Path:
     doc = f"pack-{slug(pack.name)}"
     existing = next((p["file"] for p in load(d).packs if p["key"] == doc), None)
     path = d / (existing or f"{slug(pack.name)}.json")
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(pack.model_dump(exclude_defaults=True), indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
+    data = json.dumps(pack.model_dump(exclude_defaults=True), indent=2, ensure_ascii=False).encode("utf-8")
+    write_atomic(path, data)
     return path
 
 

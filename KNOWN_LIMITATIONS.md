@@ -87,3 +87,11 @@
   not change that encounter's loot.
 - Shops: campaign export leaves out shop stock (like the other add-ons' data). Bars, inns, farmers, general stores and
   the Grocer, Bakery and Butcher shop types stock the app's built-in food and drink (App-made). The generator's ranges are house numbers, not SRD rules.
+- Tabletop fog of war is drawn in the browser: a player's browser downloads the whole map image, so someone who
+  opens the image file directly can see under the fog. Tokens under fog are never sent to players.
+- Tabletop: no walls or line of sight, no area-of-effect templates (only the range of a spell), no difficult
+  terrain cost in the ruler. Player character spaces are one square (SRD species are Small or Medium). Spells with
+  a range of Self or Touch show their range text but no overlay.
+- Scenes and their tokens are not part of "Export my data" or campaign export yet.
+- The tabletop updates by polling every 2–3 seconds, not instantly.
+

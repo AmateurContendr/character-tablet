@@ -50,6 +50,9 @@ cd backend && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 Open `http://<server>:8000` on any phone or computer on the same network. Everyone signs in with a magic link
 (see below). Set `PUBLIC_URL` and SMTP before exposing it beyond your own network.
 
+Hosting it on your own server: see [docs/self-hosting.md](docs/self-hosting.md) for how data is protected against
+power loss, nightly backups (`uv run python -m app.backup <folder>`), and how much disk it needs.
+
 ### Windows: one-click start
 
 Double-click `start-app.bat` in the repo root. It starts the back end and front end as two tabs in one Windows

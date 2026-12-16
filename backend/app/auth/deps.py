@@ -31,6 +31,8 @@ from app.models import (
     Membership,
     Participant,
     Pin,
+    Scene,
+    Token,
     Transaction,
     User,
 )
@@ -78,6 +80,8 @@ _OWNER: dict[str, Any] = {
     "maps": Map,
     "transactions": Transaction,
     "pins": lambda db, i: (lambda p: p and db.get(Map, p.map_id))(db.get(Pin, i)),
+    "scenes": Scene,
+    "tokens": lambda db, i: (lambda t: t and db.get(Scene, t.scene_id))(db.get(Token, i)),
     "participants": lambda db, i: (lambda p: p and db.get(Encounter, p.encounter_id))(db.get(Participant, i)),
 }
 

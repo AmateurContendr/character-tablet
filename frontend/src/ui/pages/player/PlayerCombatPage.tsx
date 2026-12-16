@@ -6,6 +6,7 @@ import { ConcentrationControl, ConditionPicker, HpControls } from '@/ui/componen
 import { ErrorText, HpBar, KeyStats, Loading, Section, signed } from '@/ui/components/common';
 import { OutOfPlaceMark } from '@/ui/components/initiative';
 import { PageHeader } from '@/ui/components/PageHeader';
+import { PlayerTabletop } from '@/ui/pages/player/PlayerTabletop';
 import { useRole } from '@/ui/role';
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
@@ -93,6 +94,7 @@ export default function PlayerCombatPage() {
             </ol>
           ) : <p className="text-ink-soft">You’re not in a fight right now.</p>}
         </Section>
+        <Section title="Tabletop" className="lg:col-span-2"><PlayerTabletop base={base} /></Section>
         <Section title="Attacks">
           {me.attacks.length ? (
             <ul className="divide-y divide-rule">

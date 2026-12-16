@@ -326,3 +326,43 @@ export interface HomebrewEntry {
   data: Record<string, unknown>; created_at: string; updated_at: string;
 }
 export interface HomebrewTemplate { kind: HomebrewKind; based_on: string | null; based_on_name?: string; data: Record<string, unknown> }
+
+// ---- Virtual tabletop -----------------------------------------------------------------------------------------
+
+export interface SceneToken {
+  id: number; creature_id: number | null; name: string; kind: 'player' | 'npc' | 'marker';
+  /** Top-left square of the creature's space, and its width in squares. */
+  x: number; y: number; size: number;
+  side: Side | 'neutral'; bloodied: boolean; dead: boolean; is_current: boolean; is_me: boolean;
+  /** DM (and your own token): */
+  current_hp?: number; max_hp?: number; temp_hp?: number; armor_class?: number; conditions?: string[];
+  /** DM only: */
+  hidden?: boolean; dead_override?: boolean | null; size_override?: number | null;
+}
+
+export interface TurnOrderRow {
+  participant_id: number; creature_id: number; name: string; kind: string; initiative: number | null;
+  side: Side; out_of_place: boolean; is_current: boolean; is_me: boolean; visible_to_players?: boolean;
+}
+
+export interface SceneTurn {
+  encounter_id: number; name: string; status: 'planned' | 'active' | 'ended'; round: number;
+  order: TurnOrderRow[]; current_hidden: boolean;
+}
+
+export interface SceneView {
+  id: number; campaign_id: number; name: string;
+  image: { url: string; width: number; height: number; map_id: number; map_name: string } | null;
+  grid: { px: number; x: number; y: number; show: boolean; feet: number };
+  fog_on: boolean; revealed: [number, number][]; tokens: SceneToken[]; turn: SceneTurn | null;
+  /** DM only: */
+  map_id?: number | null; image_key?: string; encounter_id?: number | null; player_ids?: number[];
+}
+
+export interface SceneSummary { id: number; name: string; map_id?: number | null; player_ids?: number[]; tokens?: number }
+
+export interface ReachOption {
+  name: string; kind: 'weapon' | 'spell' | 'action'; normal_ft: number | null; long_ft: number | null; text: string;
+  normal_squares: number | null; long_squares: number | null; in_normal: number[]; in_long: number[];
+}
+export interface Reach { options: ReachOption[]; distances: Record<string, number> }
