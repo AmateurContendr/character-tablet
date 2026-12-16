@@ -869,8 +869,15 @@ class Bastion(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(200))
-    # The owner (NULL: the party).
+    # The first owner (NULL: the party). Kept for older data; `owner_ids` is the full list of owners.
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="SET NULL"), nullable=True)
+    # Player character ids that own the bastion (one or more; empty: the party). The highest level among them sets
+    # the special facility slots.
+    owner_ids: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
+    # Bastion turns taken, and the Calendar add-on's date of the last one ({"year", "month", "day"}) when it is on.
+    turn: Mapped[int] = mapped_column(Integer, default=0)
+    last_turn_date: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    defenders: Mapped[int] = mapped_column(Integer, default=0)
     location: Mapped[str] = mapped_column(String(200), default="")
     description: Mapped[str] = mapped_column(Text, default="")
     dm_notes: Mapped[str] = mapped_column(Text, default="")
@@ -892,6 +899,19 @@ class BastionFacility(Base):
     # ready, building, damaged, closed
     state: Mapped[str] = mapped_column(String(10), default="ready")
     position: Mapped[int] = mapped_column(Integer, default=0)
+    # The bastion rules this facility follows: its size key, and for a special facility the rules' facility name
+    # ("" for one the DM wrote).
+    size_key: Mapped[str] = mapped_column(String(40), default="")
+    catalog: Mapped[str] = mapped_column(String(120), default="")
+    # The order it is carrying out (an order key from the rules), the chosen option, and the days left on it.
+    order_key: Mapped[str] = mapped_column(String(40), default="")
+    order_option: Mapped[str] = mapped_column(String(120), default="")
+    order_days_left: Mapped[int] = mapped_column(Integer, default=0)
+    # Days of building or enlarging left (state "building"); `enlarging_to` is the size it grows to.
+    build_days_left: Mapped[int] = mapped_column(Integer, default=0)
+    enlarging_to: Mapped[str] = mapped_column(String(40), default="")
+    # One of the free basic facilities a new bastion starts with.
+    free: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class BastionHireling(Base):

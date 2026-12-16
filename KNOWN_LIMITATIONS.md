@@ -113,8 +113,9 @@
 - Relationship map: no automatic layout beyond placing new people apart; links are straight lines; NPCs' free-text
   faction field is not turned into map links.
 
-- Bastion: no bastion turns, orders or event tables (not in the SRD); the add-on doesn't pay wages itself (pay them
-  from the Vault) and isn't in the campaign export.
+- Bastion: the SRD has no Bastion rules, so the built-in rules are App-made (original names and numbers); book rules
+  only arrive through a private content pack. The add-on doesn't pay wages itself (pay them from the Vault), doesn't
+  apply event effects (lost defenders, gold, damaged facilities: the DM edits those) and isn't in the campaign export.
 
 - Import & export: a `.tablet` doesn't include the add-ons' data (factions, bastions, calendar, trackers and so on),
   the ledger, encounters or people's access. Content packs are shared by everyone on the server; there are no

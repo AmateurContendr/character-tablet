@@ -755,7 +755,7 @@ export function BookmarksList() {
 
 function packSummary(c: Record<string, number>) {
   const labels: [string, string][] = [['spells', 'spells'], ['weapons', 'weapons'], ['items', 'items'], ['creatures', 'creatures'],
-    ['calendars', 'calendars'], ['maps', 'maps'], ['trackers', 'trackers'], ['factions', 'factions'], ['commission_menus', 'commission menus']];
+    ['calendars', 'calendars'], ['maps', 'maps'], ['trackers', 'trackers'], ['factions', 'factions'], ['commission_menus', 'commission menus'], ['bastion_rules', 'bastion rules']];
   return labels.filter(([k]) => c[k]).map(([k, l]) => `${c[k]} ${l}`).join(', ') || 'empty';
 }
 

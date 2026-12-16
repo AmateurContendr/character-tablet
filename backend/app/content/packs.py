@@ -237,6 +237,13 @@ class PackMenu(_Strict):
     menu: dict[str, Any]
 
 
+class PackBastionRules(_Strict):
+    """Bastion rules (the Bastion add-on's `bastion-rules/1` format)."""
+
+    name: str = Field(min_length=1, max_length=120)
+    rules: dict[str, Any]
+
+
 class PackFile(_Strict):
     name: str = Field(min_length=1, max_length=80)
     description: str = ""
@@ -249,6 +256,7 @@ class PackFile(_Strict):
     trackers: list[PackFolder] = Field(default=[], max_length=20)
     factions: list[dict[str, Any]] = Field(default=[], max_length=200)  # the Faction reputation add-on's format
     commission_menus: list[PackMenu] = Field(default=[], max_length=20)
+    bastion_rules: list[PackBastionRules] = Field(default=[], max_length=10)
 
     @model_validator(mode="after")
     def _addon_parts(self) -> PackFile:
@@ -268,6 +276,13 @@ class PackFile(_Strict):
                 m.menu = addons.check_menu(m.menu)
             except HTTPException as e:
                 raise ValueError(f"commission menu {m.name!r}: {e.detail}") from None
+        from app.services import bastion_rules
+
+        for r in self.bastion_rules:
+            try:
+                r.rules = bastion_rules.check(r.rules)
+            except bastion_rules.RulesError as e:
+                raise ValueError(f"bastion rules {r.name!r}: {e}") from None
         for kind, rows in (("map", self.maps), ("tracker", self.trackers)):
             names = [r.folder for r in rows]
             if len(names) != len(set(names)):
@@ -508,12 +523,14 @@ def load(directory: Path | None = None) -> Packs:
                     "trackers": len(data.trackers),
                     "factions": len(data.factions),
                     "commission_menus": len(data.commission_menus),
+                    "bastion_rules": len(data.bastion_rules),
                 },
                 # What a DM can add to a campaign from this pack (by index).
                 "maps": [{"index": i, "name": m.name} for i, m in enumerate(data.maps)],
                 "trackers": [{"index": i, "name": t.name} for i, t in enumerate(data.trackers)],
                 "factions": [f["name"] for f in data.factions],
                 "commission_menus": [{"index": i, "name": m.name} for i, m in enumerate(data.commission_menus)],
+                "bastion_rules": [{"index": i, "name": r.name} for i, r in enumerate(data.bastion_rules)],
             }
         )
     return out

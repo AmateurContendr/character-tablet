@@ -177,7 +177,7 @@ export interface PacksStatus {
   packs: {
     key: string; name: string; description: string; file: string; counts: Record<string, number>;
     /** What a DM can add to a campaign from the pack (pictures, maps, trackers, factions, menus come from .tabletpack files). */
-    maps: PackEntry[]; trackers: PackEntry[]; commission_menus: PackEntry[]; factions: string[];
+    maps: PackEntry[]; trackers: PackEntry[]; commission_menus: PackEntry[]; bastion_rules?: PackEntry[]; factions: string[];
     /** On your account (true), or seen only because a campaign you're in runs on it (false). */
     installed: boolean;
   }[];

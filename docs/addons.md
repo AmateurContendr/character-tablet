@@ -199,3 +199,55 @@ another screen** opens a page with no menus that shows exactly what players see,
 Players see their own token, other tokens that aren't hidden or under fog, and no numbers but their own; NPCs they
 haven't met show as "Unknown creature". They can move their own token, measure, check their ranges and end their
 turn.
+
+## Bastion
+
+Strongholds the characters own. A bastion has **one or more owners** (or none: the party); the **highest-level owner**
+sets how many special facilities it can have. The page shows, per bastion, the slots used, the turn count and length,
+defenders, and (with the Calendar add-on on) how many turns are due since the last one.
+
+- **Special facilities**: "Add a special facility" lists the facilities in the rules, with the level each needs; adding
+  one also adds its hirelings as unnamed staff. "Write your own" adds one you describe; it still takes a slot.
+- **Basic facilities**: "Buy a basic facility" shows the purchase menu (size, squares, cost, build days). Pick who pays
+  (a character or the party fund; it is logged as a transaction) or take one of the free starting facilities. Ready
+  facilities can be **enlarged** for the rules' price.
+- **Orders**: a special facility takes one of its orders, with an option and a note; it runs for the option's days.
+  Owners can give orders from their own view.
+- **Take a turn**: building and orders move on by the turn length and what finished goes in the event log. Tick the
+  whole-bastion order to keep things running instead (orders pause). Roll the events die at the table and type the
+  number; the app looks the row up (it never rolls).
+
+### Bastion rules
+
+The numbers and lists come from a rules file (`bastion-rules/1`). The add-on ships **App-made** rules written for this
+app (not SRD content). If your campaign uses a content pack with `bastion_rules`, its rules are the campaign's
+defaults. **Set your limits** lets the DM change the turn length, sizes, prices and build days, the free starting
+facilities and the slots by level; **Reset to defaults** goes back to the pack's (or the App-made) rules.
+
+A pack carries rules like this (original placeholder content):
+
+```json
+{
+  "name": "My pack",
+  "bastion_rules": [{
+    "name": "Lantern rules",
+    "rules": {
+      "schema": "bastion-rules/1", "name": "Lantern rules", "currency": "gp", "turn_days": 7,
+      "sizes": [{ "key": "small", "name": "Small", "squares": 8 }],
+      "build": [{ "size": "small", "cost": 300, "days": 10 }],
+      "enlarge": [], "starting_basic": ["small"],
+      "special_slots": [{ "level": 3, "slots": 1 }],
+      "basic_facilities": [{ "name": "Hall", "description": "" }],
+      "orders": [
+        { "key": "make", "name": "Make", "description": "Make goods." },
+        { "key": "rest", "name": "Rest", "description": "Keep things running.", "whole_bastion": true }
+      ],
+      "special_facilities": [{
+        "name": "Candle works", "level": 3, "size": "small", "hirelings": 1, "orders": ["make"],
+        "description": "Vats of wax.", "options": [{ "order": "make", "name": "Candles", "days": 7, "cost": 0, "text": "Twenty candles." }]
+      }],
+      "events": { "die": "d6", "rows": [{ "min": 1, "max": 6, "name": "Quiet week", "text": "" }] }
+    }
+  }]
+}
+```

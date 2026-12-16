@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@/api/client';
 import type { PacksStatus } from '@/api/types';
 
-type Kind = 'maps' | 'trackers' | 'commission_menus' | 'factions';
+type Kind = 'maps' | 'trackers' | 'commission_menus' | 'bastion_rules' | 'factions';
 
 const WHAT: Record<Kind, string> = {
-  maps: 'maps', trackers: 'shard trackers', commission_menus: 'commission menus', factions: 'factions',
+  maps: 'maps', trackers: 'shard trackers', commission_menus: 'commission menus', bastion_rules: 'bastion rules', factions: 'factions',
 };
 
 /**

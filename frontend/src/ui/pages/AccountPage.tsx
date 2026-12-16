@@ -288,7 +288,7 @@ function ImportExportSection({ me, onDone }: { me: Me; onDone: () => Promise<voi
 function ImportDone({ result }: { result: ImportResult }) {
   if (result.kind === 'pack' && result.pack) {
     const c = result.pack.counts;
-    const parts = (['spells', 'weapons', 'items', 'creatures', 'calendars', 'maps', 'trackers', 'factions', 'commission_menus'] as const)
+    const parts = (['spells', 'weapons', 'items', 'creatures', 'calendars', 'maps', 'trackers', 'factions', 'commission_menus', 'bastion_rules'] as const)
       .filter((k) => c[k]).map((k) => `${c[k]} ${k.replace('_', ' ')}`);
     return (
       <p role="status" className="text-sm text-good">

@@ -7,7 +7,7 @@ no hireling notes, no secret events).
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -15,7 +15,8 @@ from app.api.deps import campaign_or_404
 from app.auth.deps import require_dm, require_player_view
 from app.db import get_session
 from app.models import Bastion, BastionEvent, BastionFacility, BastionHireling
-from app.services import addons
+from app.services import addons, tabletfiles
+from app.services import bastion_rules as R
 from app.services import bastions as B
 from app.services import shops as money_fmt
 
@@ -72,11 +73,13 @@ def create(cid: int, body: B.BastionIn, db: Session = DB):
     _settings(db, cid)
     if len(B.bastions(db, cid)) >= B.MAX:
         raise HTTPException(409, f"A campaign can have up to {B.MAX} bastions")
+    ids = body.owners()
     try:
-        B.check_owner(db, cid, body.owner_id)
+        B.check_owners(db, cid, ids)
     except B.BastionError as e:
         raise _fail(e) from e
-    b = Bastion(campaign_id=cid, **body.model_dump())
+    b = Bastion(campaign_id=cid, **body.model_dump(exclude={"owner_ids", "owner_id"}))
+    B.set_owners(b, ids)
     db.add(b)
     _commit(db)
     return {"id": b.id}
@@ -85,12 +88,14 @@ def create(cid: int, body: B.BastionIn, db: Session = DB):
 @dm_router.put(BASE)
 def update(cid: int, bid: int, body: B.BastionIn, db: Session = DB):
     b = _bastion(db, cid, bid)
+    ids = body.owners()
     try:
-        B.check_owner(db, cid, body.owner_id)
+        B.check_owners(db, cid, ids)
     except B.BastionError as e:
         raise _fail(e) from e
-    for k, v in body.model_dump().items():
+    for k, v in body.model_dump(exclude={"owner_ids", "owner_id"}).items():
         setattr(b, k, v)
+    B.set_owners(b, ids)
     _commit(db)
     return {"ok": True}
 
@@ -112,8 +117,14 @@ def wages(cid: int, bid: int, days: int = Query(ge=1, le=3650), db: Session = DB
 
 @dm_router.post(f"{BASE}/facilities", status_code=201)
 def add_facility(cid: int, bid: int, body: B.FacilityIn, db: Session = DB):
+    """A facility the DM writes (not from the rules' lists). A special one still takes a slot."""
     b = _bastion(db, cid, bid)
     _count(db, BastionFacility, b)
+    if body.kind == "special":
+        try:
+            B.check_new_special(db, b, B.rules_of(db, cid))
+        except B.BastionError as e:
+            raise HTTPException(409, str(e)) from e
     f = BastionFacility(bastion_id=b.id, **body.model_dump())
     db.add(f)
     _commit(db)
@@ -122,7 +133,13 @@ def add_facility(cid: int, bid: int, body: B.FacilityIn, db: Session = DB):
 
 @dm_router.put(f"{BASE}/facilities/{{oid}}")
 def edit_facility(cid: int, bid: int, oid: int, body: B.FacilityIn, db: Session = DB):
-    f = _child(db, BastionFacility, _bastion(db, cid, bid), oid)
+    b = _bastion(db, cid, bid)
+    f = _child(db, BastionFacility, b, oid)
+    if body.kind == "special" and f.kind != "special":
+        try:
+            B.check_new_special(db, b, B.rules_of(db, cid))
+        except B.BastionError as e:
+            raise HTTPException(409, str(e)) from e
     for k, v in body.model_dump().items():
         setattr(f, k, v)
     _commit(db)
@@ -138,6 +155,127 @@ def delete_facility(cid: int, bid: int, oid: int, db: Session = DB):
     db.delete(f)
     _commit(db)
     return {"ok": True}
+
+
+@dm_router.post(f"{BASE}/specials", status_code=201)
+def add_special(cid: int, bid: int, body: B.SpecialIn, db: Session = DB):
+    """A special facility from the rules' list: checks the owners' slots and level, and adds its staff."""
+    b = _bastion(db, cid, bid)
+    _count(db, BastionFacility, b)
+    try:
+        f = B.add_special(db, b, B.rules_of(db, cid), body)
+    except B.BastionError as e:
+        db.rollback()
+        raise HTTPException(409, str(e)) from e
+    _commit(db)
+    return {"id": f.id}
+
+
+@dm_router.post(f"{BASE}/buy", status_code=201)
+def buy(cid: int, bid: int, body: B.BuyIn, db: Session = DB):
+    """A basic facility from the purchase menu, paid by a character or the party fund (or free at the start)."""
+    b = _bastion(db, cid, bid)
+    _count(db, BastionFacility, b)
+    try:
+        f = B.buy_basic(db, b, B.rules_of(db, cid), body)
+    except B.BastionError as e:
+        db.rollback()
+        raise _fail(e) from e
+    _commit(db)
+    return {"id": f.id, "state": f.state, "build_days_left": f.build_days_left}
+
+
+@dm_router.post(f"{BASE}/facilities/{{oid}}/enlarge")
+def enlarge(cid: int, bid: int, oid: int, body: B.EnlargeIn, db: Session = DB):
+    b = _bastion(db, cid, bid)
+    f = _child(db, BastionFacility, b, oid)
+    try:
+        B.enlarge(db, b, B.rules_of(db, cid), f, body)
+    except B.BastionError as e:
+        db.rollback()
+        raise _fail(e) from e
+    _commit(db)
+    return {"ok": True, "state": f.state}
+
+
+@dm_router.put(f"{BASE}/facilities/{{oid}}/order")
+def set_order(cid: int, bid: int, oid: int, body: B.OrderIn, db: Session = DB):
+    b = _bastion(db, cid, bid)
+    f = _child(db, BastionFacility, b, oid)
+    try:
+        B.set_order(db, b, B.rules_of(db, cid), f, body)
+    except B.BastionError as e:
+        raise _fail(e) from e
+    _commit(db)
+    return {"ok": True, "days": f.order_days_left}
+
+
+@dm_router.post(f"{BASE}/turn")
+def take_turn(cid: int, bid: int, body: B.TurnIn, db: Session = DB):
+    b = _bastion(db, cid, bid)
+    try:
+        out = B.take_turn(db, b, B.rules_of(db, cid), body)
+    except B.BastionError as e:
+        db.rollback()
+        raise _fail(e) from e
+    _commit(db)
+    return out
+
+
+# --- Rules ----------------------------------------------------------------------------------------------------------
+
+
+@dm_router.put("/addons/bastion/rules/from-pack")
+def rules_from_pack(cid: int, body: tabletfiles.FromPackIn, db: Session = DB):
+    """Use bastion rules from a loaded content pack."""
+    a = addons.enabled_addon(db, cid, B.KEY)
+    _, pack = tabletfiles.pack_source(body.pack)
+    if not 0 <= body.index < len(pack.bastion_rules):
+        raise HTTPException(404, "That pack has no such bastion rules")
+    entry = pack.bastion_rules[body.index]
+    _use_rules(db, cid, a, R.check(entry.rules), f"{entry.name} (from {pack.name})")
+    return {"name": entry.name}
+
+
+def _use_rules(db: Session, cid: int, a, rules: dict, source: str) -> None:
+    if rules["currency"] not in money_fmt.values(db, cid):
+        raise HTTPException(422, f"These rules price things in {rules['currency']!r}, which this campaign doesn't have")
+    addons.set_settings(a, rules=rules, rules_source=source)
+    _commit(db)
+
+
+@dm_router.patch("/addons/bastion/rules")
+def edit_limits(cid: int, body: B.LimitsIn, db: Session = DB):
+    """The DM sets their own limits (turn length, sizes, prices, build days, starting facilities, slots by level)."""
+    a = addons.enabled_addon(db, cid, B.KEY)
+    try:
+        rules, source = B.edit_limits(db, cid, a.settings or {}, body)
+    except R.RulesError as e:
+        raise HTTPException(422, str(e)) from e
+    _use_rules(db, cid, a, rules, source)
+    return {"ok": True}
+
+
+@dm_router.delete("/addons/bastion/rules")
+def builtin_rules(cid: int, db: Session = DB):
+    """Drop the DM's own rules: back to a content pack's defaults if the campaign uses one, else the App-made rules.
+    Bastions and facilities are kept."""
+    a = addons.enabled_addon(db, cid, B.KEY)
+    addons.set_settings(a, rules=None, rules_source=None)
+    _commit(db)
+    return {"ok": True}
+
+
+@dm_router.get("/addons/bastion/rules/download")
+def download_rules(cid: int, db: Session = DB):
+    import json
+
+    rules = B.effective(db, cid, _settings(db, cid))[0]
+    return Response(
+        json.dumps(rules, indent=2, ensure_ascii=False),
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="bastion-rules.json"'},
+    )
 
 
 # --- Hirelings ------------------------------------------------------------------------------------------------------
@@ -215,4 +353,22 @@ def delete_event(cid: int, bid: int, oid: int, db: Session = DB):
 
 @player_router.get("/addons/bastion")
 def player_view(cid: int, pid: int, db: Session = DB):
-    return B.player_view(db, cid, _settings(db, cid, for_player=True))
+    return B.player_view(db, cid, _settings(db, cid, for_player=True), pid)
+
+
+@player_router.put("/bastions/{bid}/facilities/{oid}/order")
+def player_order(cid: int, pid: int, bid: int, oid: int, body: B.OrderIn, db: Session = DB):
+    """An owner gives one of their (shown) bastion's special facilities an order."""
+    _settings(db, cid, for_player=True)
+    b = db.get(Bastion, bid)
+    if b is None or b.campaign_id != cid or not b.visible_to_players:
+        raise HTTPException(404, "Bastion not found")
+    if pid not in B.owner_ids(b):
+        raise HTTPException(403, "Only an owner of this bastion can give it orders")
+    f = _child(db, BastionFacility, b, oid)
+    try:
+        B.set_order(db, b, B.rules_of(db, cid), f, body)
+    except B.BastionError as e:
+        raise _fail(e) from e
+    _commit(db)
+    return {"ok": True, "days": f.order_days_left}

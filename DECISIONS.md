@@ -502,6 +502,23 @@
   in the top menu; its pages (Items, Lore documents, NPCs, Encounters, Loot Drops) are still tabs under it. DM Home
   shows Notifications full width, then Current location, then Players.
 
+- **Bastion rules (owner, 2026-12-16)**: the owner wanted the general mechanics in the add-on and book content in their
+  private Forgotten Realms pack. The add-on reads a `bastion-rules/1` file (sizes, build and enlarge costs and days,
+  free starting basic facilities, special facility slots by level, basic facility list, orders with one whole-bastion
+  order, special facilities with options, an events table). It ships **App-made** rules (original names and values,
+  `backend/app/data/addons/bastion/rules.json`). Owner's choice: the DM can set their own limits in the app, and when
+  a campaign uses a content pack with `bastion_rules`, those are the campaign's defaults. Precedence: DM's own rules >
+  the first used pack's rules > App-made. "Reset to defaults" drops the DM's own.
+- A bastion has one or more owners (`owner_ids`; `owner_id` kept as the first for older data). Special facility slots
+  come from the highest-level owner (owner's rule); a party bastion with no owner has none. DM-written special
+  facilities still take a slot. Rules facilities check their level against the highest owner and add their
+  hirelings as unnamed, unpaid staff.
+- Basic facilities are bought from a purchase menu (cost and days per size), paid by a character or the party fund
+  through `money.transfer_coins` (a Transaction), or taken as one of the free starting facilities.
+- A bastion turn moves building and orders on by the rules' turn length and logs what finished. The whole-bastion
+  order pauses facility orders. Dice stay at the table: the DM types the event roll and the server looks up the row.
+  With the Calendar add-on on, the page shows how many turns are due since the last one.
+
 
 ## One Import & export, and Dungeon Tablet file types (2026-12-16)
 

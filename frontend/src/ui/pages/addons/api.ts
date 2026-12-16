@@ -104,24 +104,52 @@ export type RelationshipMap = {
 
 export const BASTION = 'bastion';
 export const BATTLE_MAP = 'battle-map';
+export type BastionOption = { order: string; name: string; text: string; days: number; cost: number; min_level: number };
+export type BastionOrder = { key: string; name: string; description: string; options: BastionOption[] };
 export type BastionFacility = {
-  id: number; kind: 'special' | 'basic'; name: string; size: string; description: string; current_order: string;
-  state: 'ready' | 'building' | 'damaged' | 'closed'; staff: string[];
+  id: number; kind: 'special' | 'basic'; name: string; catalog: string; size: string; size_key: string; description: string;
+  current_order: string; order_key: string; order_option: string; order_days_left: number; build_days_left: number;
+  enlarging_to: string; state: 'ready' | 'building' | 'damaged' | 'closed'; free: boolean; staff: string[];
+  orders: BastionOrder[];
+  enlarge: { to: string; to_name: string; cost: number; days: number; text: string; price: string } | null;
 };
 export type BastionHireling = {
   id: number; name: string; specialty: string; wage_cp: number; wage: Record<string, number>;
   facility_id: number | null; facility_name: string; notes: string;
 };
 export type BastionEvent = { id: number; title: string; text: string; when: string; secret?: boolean };
+export type BastionSlots = { top_level: number; slots: number; used: number; next: { level: number; slots: number } | null };
+export type BastionSchedule = { turn: number; turn_days: number; days_since: number | null; due: number | null; last_turn?: string };
 export type BastionInfo = {
-  id: number; name: string; owner_id: number | null; owner_name: string; location: string; description: string;
+  id: number; name: string; owner_ids: number[]; owner_id: number | null; owners: { id: number; name: string; level: number }[];
+  owner_name: string; location: string; description: string; defenders: number;
+  slots: BastionSlots; schedule: BastionSchedule; free_left: { key: string; name: string }[];
   facilities: BastionFacility[]; hirelings: BastionHireling[]; wages_per_day: Record<string, number>; wages_per_day_cp: number;
-  events: BastionEvent[]; dm_notes?: string; visible_to_players?: boolean;
+  events: BastionEvent[]; dm_notes?: string; visible_to_players?: boolean; mine?: boolean;
+};
+export type BastionSize = { key: string; name: string; squares: number };
+export type BastionSpecial = {
+  name: string; level: number; prerequisite: string; size: string; size_name: string; hirelings: number; orders: string[];
+  description: string; options: BastionOption[]; repeatable: boolean;
+  enlarge: { to: string; cost: number; days: number; text: string } | null;
+};
+export type BastionRules = {
+  name: string; description: string; source: string; kind: 'builtin' | 'pack' | 'custom'; builtin: boolean;
+  currency: string; turn_days: number; sizes: BastionSize[];
+  menu: (BastionSize & { cost: number; days: number; price: string })[];
+  enlarge: { from: string; to: string; from_name: string; to_name: string; cost: number; days: number; price: string }[];
+  starting_basic: string[]; special_slots: { level: number; slots: number }[];
+  basic_facilities: { name: string; description: string }[];
+  orders: { key: string; name: string; description: string; whole_bastion: boolean }[];
+  hold_order: string | null; special_facilities: BastionSpecial[];
+  events: { die: string; rows: { min: number; max: number; name: string; text: string }[] };
 };
 export type BastionView = {
   title: string; bastions: BastionInfo[];
+  /** DM view: the whole rules in use. Player view: only name, source and turn length. */
+  rules: BastionRules | { name: string; source: string; turn_days: number };
   /** DM only. */
-  players?: { id: number; name: string }[];
+  players?: { id: number; name: string; level: number }[];
   suggested_wages?: { service: string; cost_cp: number; coins: Record<string, number> }[];
   today?: string;
 };

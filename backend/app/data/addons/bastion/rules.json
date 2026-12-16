@@ -1,0 +1,122 @@
+{
+  "schema": "bastion-rules/1",
+  "name": "Dungeon Tablet house rules",
+  "description": "App-made bastion rules, written for this app. Not SRD content and not from any published book. A content pack can replace them with your own.",
+  "currency": "gp",
+  "turn_days": 10,
+  "sizes": [
+    { "key": "snug", "name": "Snug", "squares": 6 },
+    { "key": "spacious", "name": "Spacious", "squares": 20 },
+    { "key": "grand", "name": "Grand", "squares": 42 }
+  ],
+  "build": [
+    { "size": "snug", "cost": 400, "days": 15 },
+    { "size": "spacious", "cost": 1200, "days": 40 },
+    { "size": "grand", "cost": 3500, "days": 110 }
+  ],
+  "enlarge": [
+    { "from": "snug", "to": "spacious", "cost": 900, "days": 30 },
+    { "from": "spacious", "to": "grand", "cost": 2500, "days": 90 }
+  ],
+  "starting_basic": ["spacious"],
+  "special_slots": [
+    { "level": 4, "slots": 1 },
+    { "level": 8, "slots": 2 },
+    { "level": 12, "slots": 3 },
+    { "level": 16, "slots": 4 },
+    { "level": 20, "slots": 5 }
+  ],
+  "basic_facilities": [
+    { "name": "Sleeping quarters", "description": "Beds, chests and a washstand for the household." },
+    { "name": "Great hall", "description": "A long room with a hearth, for meals, meetings and feasts." },
+    { "name": "Cellar", "description": "Cool, dark storage under the floor." },
+    { "name": "Larder", "description": "Shelves of food and drink for the household." },
+    { "name": "Bathhouse", "description": "Tubs, a boiler and somewhere warm to dry off." },
+    { "name": "Guest rooms", "description": "Spare rooms for visitors." },
+    { "name": "Gatehouse", "description": "A guarded way in, with a room above the gate." },
+    { "name": "Lookout", "description": "A high perch with a view of the roads." },
+    { "name": "Stores yard", "description": "A walled yard for carts, firewood and crates." }
+  ],
+  "orders": [
+    { "key": "produce", "name": "Produce", "description": "Staff make goods that the facility is set up to make." },
+    { "key": "gather", "name": "Gather", "description": "Staff collect something the facility grows, breeds or draws in." },
+    { "key": "study", "name": "Study", "description": "Staff look into a question and report back." },
+    { "key": "bolster", "name": "Bolster", "description": "The facility gives someone a short-lived boon." },
+    { "key": "muster", "name": "Muster", "description": "Staff bring in people: defenders, allies or helpers." },
+    { "key": "barter", "name": "Barter", "description": "Staff buy or sell goods for the bastion." },
+    { "key": "hold", "name": "Hold steady", "description": "The whole bastion keeps things running instead of taking orders. The DM checks the events table.", "whole_bastion": true }
+  ],
+  "special_facilities": [
+    {
+      "name": "Herb beds", "level": 4, "size": "spacious", "hirelings": 1, "orders": ["gather"],
+      "description": "Raised beds of useful plants and a drying shed.",
+      "options": [
+        { "order": "gather", "name": "Healing herbs", "days": 10, "cost": 0, "text": "The gardener dries enough herbs for 5 uses of a healer's kit." }
+      ]
+    },
+    {
+      "name": "Tinker's bench", "level": 4, "size": "snug", "hirelings": 1, "orders": ["produce"],
+      "description": "A cluttered bench of springs, gears and small tools.",
+      "options": [
+        { "order": "produce", "name": "Simple gadget", "days": 10, "cost": 15, "text": "A nonmagical gadget worth up to 30 gp, made to the owner's design." }
+      ]
+    },
+    {
+      "name": "Drill yard", "level": 4, "size": "grand", "hirelings": 2, "orders": ["muster"],
+      "description": "A packed-earth yard with straw targets and a weapons rack.",
+      "options": [
+        { "order": "muster", "name": "Defenders", "days": 10, "cost": 0, "text": "Up to 3 new defenders join the bastion." }
+      ]
+    },
+    {
+      "name": "Map room", "level": 4, "size": "spacious", "hirelings": 1, "orders": ["study"],
+      "description": "A big table under a lamp, and drawers of charts.",
+      "options": [
+        { "order": "study", "name": "Chart a route", "days": 10, "cost": 0, "text": "The cartographer learns 2 useful facts about a place within a few days' travel." }
+      ]
+    },
+    {
+      "name": "Counting house", "level": 8, "size": "spacious", "hirelings": 2, "orders": ["barter"],
+      "description": "Ledgers, scales and a strongbox.",
+      "options": [
+        { "order": "barter", "name": "Trade run", "days": 10, "cost": 0, "text": "Buy or sell ordinary goods worth up to 600 gp in total; sales fetch 10% over the usual price." }
+      ]
+    },
+    {
+      "name": "Quiet shrine", "level": 8, "size": "snug", "hirelings": 1, "orders": ["bolster"],
+      "description": "Candles, a carved altar and a bench for kneeling.",
+      "options": [
+        { "order": "bolster", "name": "Blessing", "days": 10, "cost": 0, "text": "One named character gains temporary hit points equal to twice their proficiency bonus after each long rest, until the next turn." }
+      ]
+    },
+    {
+      "name": "Scrying pool", "level": 12, "size": "snug", "hirelings": 1, "orders": ["study"],
+      "description": "A still, dark basin in a windowless room.",
+      "options": [
+        { "order": "study", "name": "Watch", "days": 10, "cost": 50, "text": "The keeper glimpses one place the owner has visited; the DM describes what is happening there." }
+      ]
+    },
+    {
+      "name": "Envoys' hall", "level": 16, "size": "grand", "hirelings": 2, "orders": ["muster", "study"],
+      "description": "A formal hall for receiving guests from far away.",
+      "options": [
+        { "order": "muster", "name": "Call an ally", "days": 20, "cost": 200, "text": "A friendly NPC of the DM's choosing comes to help with one task." },
+        { "order": "study", "name": "Hear the news", "days": 10, "cost": 0, "text": "Envoys bring word of 3 notable events within a hundred miles." }
+      ]
+    }
+  ],
+  "events": {
+    "die": "d20",
+    "rows": [
+      { "min": 1, "max": 8, "name": "A quiet stretch", "text": "Nothing much happens. Pick a small detail of daily life to share." },
+      { "min": 9, "max": 10, "name": "Supplies run short", "text": "A delivery is late. The next order costs 10% more, or waits a turn." },
+      { "min": 11, "max": 12, "name": "A visitor asks a favor", "text": "Someone arrives asking for help. Helping may earn a reward or a friend." },
+      { "min": 13, "max": 13, "name": "Raiders at the gate", "text": "The bastion is attacked and holds. The DM decides whether any defenders are lost; with no defenders, one special facility is damaged until the next turn." },
+      { "min": 14, "max": 15, "name": "Gossip spreads", "text": "Rumours about the bastion travel. The DM decides who hears them." },
+      { "min": 16, "max": 17, "name": "A windfall", "text": "A gift, a lucky sale or a forgotten debt repaid. The DM sets the amount." },
+      { "min": 18, "max": 18, "name": "Trouble among the staff", "text": "Two hirelings fall out. One facility can't take an order next turn unless the owner settles it." },
+      { "min": 19, "max": 19, "name": "Something in the cellar", "text": "Staff find an old object. The DM decides what it is." },
+      { "min": 20, "max": 20, "name": "An envoy arrives", "text": "A notable person visits with news, an offer or a warning." }
+    ]
+  }
+}

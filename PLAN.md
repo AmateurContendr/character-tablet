@@ -120,6 +120,10 @@
   work; SRD Hirelings table wages offered as minimums), the wage bill per day and for N days (worked out by the
   server), and a bastion event log dated by the Calendar add-on when it's on. Players see shown bastions without DM
   notes or secret events.
+- [x] Bastion rules (owner, 2026-12-16): one or more owners (slots from the highest-level owner), App-made
+  `bastion-rules/1` rules the DM can change (or a content pack's rules as the campaign default), special facilities
+  from the rules, a basic facility purchase menu (cost, build days, free starting facilities), enlarging, orders with
+  options (owners can give them too), bastion turns with the whole-bastion order and an event lookup by the DM's roll.
 - [x] One Import & export and Dungeon Tablet file types (owner, 2026-12-16): `.tablet` (a campaign with its maps),
   `.tabletbackup` (Export my data) and `.tabletpack` (a private content pack). Account settings › Import & export
   has the one Import (it works out the kind from the contents; older `.json`/`.zip` files still work) and every

@@ -142,13 +142,14 @@ CATALOG: list[dict[str, Any]] = [
     {
         "key": "bastion",
         "name": "Bastion",
-        "summary": "A stronghold's special and basic facilities, its hirelings and wages, and what happens there.",
+        "summary": "Strongholds with owners, facilities to buy or earn, orders, turns, hirelings and events.",
         "description": (
-            "Keep track of each bastion: its special and basic facilities (size, what they do, current order, "
-            "state), the hirelings who work there (name, specialty, wage per day, where they work) with the wage "
-            "bill per day, and a log of bastion events, dated by the Calendar add-on when it is on. The SRD has no "
-            "Bastion rules, so you write the facilities and events yourself; suggested wages come from the SRD "
-            "Hirelings table. Players see the bastions you show them, without your notes or secret events."
+            "Bastions owned by one or more characters: special facilities (slots set by the highest-level owner), "
+            "basic facilities from a purchase menu with costs and build time, orders, bastion turns on a schedule "
+            "(dated by the Calendar add-on when it is on), hirelings and their wages, and an event log. It comes with "
+            "App-made rules (not SRD content); a content pack your campaign uses can supply its own, and you can set "
+            "your own limits. You roll events at the table and type the number. Players see the bastions you show "
+            "them, and owners can give their facilities orders."
         ),
         "icon": "castle",
         "for_players": True,
