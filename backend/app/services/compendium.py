@@ -50,6 +50,7 @@ def spell_summary(s: dict[str, Any]) -> dict[str, Any]:
         "ritual": bool(s.get("ritual")),
         "source": _source(s),
         "user_created": catalog.is_user_created(s),
+        "origin": catalog.item_source(s),
         "homebrew_id": s.get("homebrew_id"),
     }
 
@@ -127,6 +128,7 @@ def weapon_summary(w: dict[str, Any]) -> dict[str, Any]:
         "weight": float(w["weight"]) if w.get("weight") not in (None, "") else None,
         "source": _source(w),
         "user_created": catalog.is_user_created(w),
+        "origin": catalog.item_source(w),
         "homebrew_id": w.get("homebrew_id"),
     }
 
@@ -180,6 +182,7 @@ def potion_summary(i: dict[str, Any]) -> dict[str, Any]:
         "requires_attunement": bool(i.get("requires_attunement")),
         "source": _source(i),
         "user_created": catalog.is_user_created(i),
+        "origin": catalog.item_source(i),
         "homebrew_id": i.get("homebrew_id"),
     }
 
@@ -332,6 +335,7 @@ def creature_summary(c: dict[str, Any]) -> dict[str, Any]:
         "xp": catalog.creature_xp(c["key"]),
         "source": _source(c),
         "user_created": catalog.is_user_created(c),
+        "origin": catalog.item_source(c),
         "homebrew_id": c.get("homebrew_id"),
     }
 
@@ -439,6 +443,56 @@ def search_creatures(
             continue
         out.append(row)
     return sorted(out, key=lambda r: r["name"])
+
+
+# --- Library tables: the Source filter (origin) and column sorting, shared by every list. ---------------------------
+
+# origin: "srd" (SRD 5.2.1), "app" (App-made, the built-in food) or "custom" (User-created: packs and homebrew).
+ORIGINS = ("srd", "app", "custom")
+# Sortable columns: sort=<column> sorts low to high (A to Z), sort=-<column> high to low. Entries with no value for the
+# column (an item with no listed price, say) always come last.
+SORT_FIELDS = {
+    "name": "name",
+    "value": "cost_gp",
+    "weight": "weight",
+    "level": "level",
+    "cr": "cr_value",
+    "ac": "armor_class",
+    "hp": "hit_points",
+    "keeps": "food",
+}
+
+
+def _keeps_order() -> dict[str, int]:
+    # The built-in food list gives its storage kinds from longest-lasting to shortest (foods.json "storage").
+    return {s["id"]: n for n, s in enumerate(foods.attribute_options()["storage"])}
+
+
+def _sort_value(row: dict[str, Any], column: str) -> Any:
+    if column == "name":
+        return row["name"].lower()
+    if column == "keeps":
+        return _keeps_order().get((row.get("food") or {}).get("storage", ""))
+    return row.get(SORT_FIELDS[column])
+
+
+def arrange(rows: list[dict[str, Any]], origin: str = "", sort: str = "") -> list[dict[str, Any]]:
+    """Keep only rows from one origin and sort them by a column (each if given). ValueError on a bad one."""
+    if origin and origin not in ORIGINS:
+        raise ValueError(f"Unknown source {origin!r}")
+    if origin:
+        rows = [r for r in rows if r.get("origin") == origin]
+    if not sort:
+        return rows
+    desc = sort.startswith("-")
+    column = sort.lstrip("-")
+    if column not in SORT_FIELDS:
+        raise ValueError(f"Can't sort by {column!r}")
+    by_name = sorted(rows, key=lambda r: (r["name"].lower(), r["key"]))
+    have = [r for r in by_name if _sort_value(r, column) is not None]
+    missing = [r for r in by_name if _sort_value(r, column) is None]
+    # Stable sort: rows with equal values stay A to Z by name, in either direction.
+    return sorted(have, key=lambda r: _sort_value(r, column), reverse=desc) + missing
 
 
 def search_conditions(q: str = "") -> list[dict[str, Any]]:

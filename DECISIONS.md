@@ -525,3 +525,17 @@
   is written; the files are written to a new folder that then replaces the old one.
 - Picture uploads stay where they are pictures, not data files: profile picture, a character's portrait, a map
   from a single image, a scene's map image.
+
+## Library tables, sorting and the App-made filter (2026-12-16, owner's choices)
+
+- Every Library tab (but My homebrew) is a table: one column per attribute, the name opens the entry in place.
+  Owner chose "fewer columns on phone": phones show the name plus two or three columns per tab (for food: value,
+  weight, keeps); desktop shows them all.
+- Sorting happens in the back end (`sort=<column>` / `sort=-<column>` on every list, `compendium.arrange`), so the
+  Items tab's 300-row cap applies after sorting. Name, value and weight everywhere they exist, plus level (spells),
+  CR/AC/HP (creatures) and keeps (food, in foods.json's storage order). Entries with no value come last.
+  A "Sort by" menu (works on phones) and sortable column headers do the same thing.
+- App-made is no longer a badge on the name (owner chose "hidden tag, filter only"). Every row has `origin`
+  (srd / app / custom) and every list takes `origin=`; the Source filter offers SRD 5.2.1, App-made, User-created
+  (all) and each pack or homebrew source. The entry's details still say Source: App-made. User-created keeps its badge.
+- Spells: concentration is a circled C after the name (owner's request), not a column.

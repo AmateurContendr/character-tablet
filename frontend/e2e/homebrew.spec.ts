@@ -19,7 +19,7 @@ test('homebrew: copy an SRD creature as a template, edit it, find it in the Libr
   // Open an SRD creature and copy it.
   await page.goto('/#/compendium/creatures');
   await page.getByLabel('Search creatures').fill('goblin warrior');
-  await page.getByRole('button', { name: /^Goblin Warrior CR/ }).click();
+  await page.getByRole('button', { name: /^Goblin Warrior/ }).click();
   await page.getByRole('link', { name: 'Copy as homebrew' }).click();
   await expect(page.getByRole('heading', { name: 'New homebrew creature' })).toBeVisible();
   await expect(page.getByText('Based on Goblin Warrior.')).toBeVisible();

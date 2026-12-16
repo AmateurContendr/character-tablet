@@ -151,7 +151,7 @@ test('compendium: search spells and weapons and read the details', async ({ page
   await page.getByLabel('Mastery').selectOption('Sap');
   await page.getByRole('button', { name: /^Longsword/ }).click();
   await expect(page.getByText('Mastery: Sap.')).toBeVisible();
-  await expect(page.getByText(/Versatile \(1d10\)/).first()).toBeVisible();
+  await expect(page.getByText(/Versatile \(1d10\)\./).first()).toBeVisible();
 });
 
 test('compendium: filter creatures, read a stat block and add it to a campaign', async ({ page }) => {
@@ -191,7 +191,7 @@ test('compendium items: mundane, wondrous and other magic items', async ({ page 
   await signIn(page);
   await page.goto('/#/compendium/items');
   const kinds = page.getByRole('group', { name: 'Kind of item' });
-  const list = page.getByRole('list', { name: 'Items' });
+  const list = page.getByRole('table', { name: 'Items' });
   await kinds.getByRole('button', { name: 'Wondrous' }).click();
   await page.getByLabel('Search items').fill('amulet of health');
   await list.getByRole('button', { name: /^Amulet of Health/ }).click();

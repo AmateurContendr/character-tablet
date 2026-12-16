@@ -27,7 +27,7 @@ done and what is next.
 4. Never scrape, call, or reference D&D Beyond (the only exception: the URL inside the verbatim SRD 5.2.1
    attribution). Never add non-SRD official content. Anything beyond the SRD is user-entered custom data, labeled
    "User-created". NPC generator tables are original writing, not SRD text, and must not copy published name lists.
-   The built-in food list (`backend/app/data/food/foods.json`) is also original writing, labelled "App-made" (never
+   The built-in food list (`backend/app/data/food/foods.json`) is also original writing, tagged "App-made" (a Source filter and the entry's details; never
    SRD, never User-created); its prices come from the SRD Food, Drink, and Lodging table or are marked house prices.
 5. Attribution (verbatim, on the About & Legal page, which also holds Privacy and is linked as a small, quiet link at
    the very bottom of the vertical menu (side menu and phone Menu) and in the sign-in page's bottom-right corner (not in the profile menu, by the owner's

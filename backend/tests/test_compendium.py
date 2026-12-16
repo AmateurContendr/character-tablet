@@ -186,3 +186,37 @@ def test_items_split_mundane_wondrous_and_other_magic(client):
     assert client.get("/api/compendium/items/nope").status_code == 404
     b = client.post("/api/compendium/bookmarks", json={"kind": "items", "key": wondrous[0]["key"]})
     assert b.status_code in (200, 201) and b.json()["name"] == wondrous[0]["name"]
+
+
+def test_library_source_filter_finds_app_made_entries(client):
+    """App-made (the built-in food) is a tag you filter by: origin=app / srd / custom on every list."""
+    app = client.get("/api/compendium/items", params={"food": True, "origin": "app"}).json()
+    assert len(app) == 100 and all(r["origin"] == "app" and r["app_made"] for r in app)
+    srd = client.get("/api/compendium/items", params={"food": True, "origin": "srd"}).json()
+    assert [r["key"] for r in srd] == ["srd-2024_rations"]
+    spells = client.get("/api/compendium/spells", params={"origin": "srd"}).json()
+    assert spells and all(r["origin"] == "srd" for r in spells)
+    assert client.get("/api/compendium/spells", params={"origin": "app"}).json() == []
+    assert client.get("/api/compendium/items", params={"origin": "nope"}).status_code == 422
+
+
+def test_library_sorts_by_name_weight_and_value(client):
+    def rows(path, **params):
+        return client.get(f"/api/compendium/{path}", params=params).json()
+
+    names = [r["name"].lower() for r in rows("weapons", sort="name")]
+    assert names == sorted(names)
+    assert [r["name"].lower() for r in rows("weapons", sort="-name")] == sorted(names, reverse=True)
+    for column, field in (("value", "cost_gp"), ("weight", "weight")):
+        up = rows("items", food=True, sort=column)
+        vals = [r[field] for r in up if r[field] is not None]
+        assert vals == sorted(vals) and len(vals) > 50
+        # Entries with no value come last in both directions.
+        assert all(r[field] is None for r in up[len(vals) :])
+        down = [r[field] for r in rows("items", food=True, sort=f"-{column}") if r[field] is not None]
+        assert down == sorted(vals, reverse=True)
+    keeps = [r["food"]["storage"] for r in rows("items", food=True, origin="app", sort="keeps")]
+    assert keeps[0] == "road-stable" and keeps[-1] == "serve-now"
+    crs = [r["cr_value"] for r in rows("creatures", sort="-cr")]
+    assert crs == sorted(crs, reverse=True)
+    assert client.get("/api/compendium/items", params={"sort": "colour"}).status_code == 422

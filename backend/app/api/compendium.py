@@ -39,6 +39,17 @@ class Viewer:
         return found
 
 
+Origin = Literal["", "srd", "app", "custom"]
+
+
+def _arrange(rows: list[dict], origin: str, sort: str) -> list[dict]:
+    """The Library's Source filter (SRD / App-made / User-created) and column sort, shared by every list."""
+    try:
+        return compendium.arrange(rows, origin, sort)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+
+
 @router.get("/filters")
 def get_filters(v: Viewer = Depends()):
     hb = catalog.homebrew()
@@ -55,9 +66,12 @@ def list_spells(
     concentration: bool | None = None,
     ritual: bool | None = None,
     source: str = "",
+    origin: Origin = "",
+    sort: str = "",
     v: Viewer = Depends(),
 ):
-    return v.rows(compendium.search_spells(q, level, school, cls, concentration, ritual, source))
+    rows = v.rows(compendium.search_spells(q, level, school, cls, concentration, ritual, source))
+    return _arrange(rows, origin, sort)
 
 
 @router.get("/spells/{key}")
@@ -67,9 +81,16 @@ def get_spell(key: str, v: Viewer = Depends()):
 
 @router.get("/weapons")
 def list_weapons(
-    q: str = "", category: str = "", prop: str = "", mastery: str = "", source: str = "", v: Viewer = Depends()
+    q: str = "",
+    category: str = "",
+    prop: str = "",
+    mastery: str = "",
+    source: str = "",
+    origin: Origin = "",
+    sort: str = "",
+    v: Viewer = Depends(),
 ):
-    return v.rows(compendium.search_weapons(q, category, prop, mastery, source))
+    return _arrange(v.rows(compendium.search_weapons(q, category, prop, mastery, source)), origin, sort)
 
 
 @router.get("/weapons/{key}")
@@ -85,12 +106,15 @@ def list_creatures(
     type: str = "",
     size: str = "",
     source: str = "",
+    origin: Origin = "",
+    sort: str = "",
     v: Viewer = Depends(),
 ):
     try:
-        return v.rows(compendium.search_creatures(q, cr_min, cr_max, type, size, source))
+        rows = v.rows(compendium.search_creatures(q, cr_min, cr_max, type, size, source))
     except (ValueError, ZeroDivisionError):
         raise HTTPException(422, "Challenge rating must be a number such as 2 or 1/4") from None
+    return _arrange(rows, origin, sort)
 
 
 @router.get("/creatures/{key}")
@@ -99,8 +123,10 @@ def get_creature(key: str, v: Viewer = Depends()):
 
 
 @router.get("/potions")
-def list_potions(q: str = "", rarity: str = "", source: str = "", v: Viewer = Depends()):
-    return v.rows(compendium.search_potions(q, rarity, source))
+def list_potions(
+    q: str = "", rarity: str = "", source: str = "", origin: Origin = "", sort: str = "", v: Viewer = Depends()
+):
+    return _arrange(v.rows(compendium.search_potions(q, rarity, source)), origin, sort)
 
 
 @router.get("/potions/{key}")
@@ -118,11 +144,14 @@ def list_items(
     food: bool = False,
     storage: str = "",
     tag: str = "",
+    origin: Origin = "",
+    sort: str = "",
     v: Viewer = Depends(),
 ):
     """Every item: mundane equipment, wondrous items and other magic items (filter with kind; food=true for Food,
-    with storage = a storage id and tag = a tag name of the built-in food list)."""
-    return v.rows(compendium.search_items(q, kind, category, rarity, source, food, storage, tag))
+    with storage = a storage id and tag = a tag name of the built-in food list). origin and sort as for every list."""
+    rows = v.rows(compendium.search_items(q, kind, category, rarity, source, food, storage, tag))
+    return _arrange(rows, origin, sort)
 
 
 @router.get("/items/{key}")

@@ -1,7 +1,7 @@
 import { createContext, Fragment, type ReactNode, useContext, useDeferredValue, useId, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { del, post, useMutation, useQuery } from '@/api/client';
-import type { Bookmark, BookmarkKind, CompendiumFilters, HomebrewEntry, ConditionRow, CreatureDetail, CreatureRow, ItemDetail, ItemRow, Npc, PacksStatus, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
+import type { Bookmark, BookmarkKind, CompendiumFilters, HomebrewEntry, ConditionRow, CreatureDetail, CreatureRow, ItemDetail, ItemKind, ItemRow, Npc, PacksStatus, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { cap, ErrorText, Loading, Section, Tabs } from '@/ui/components/common';
 import { API_BASE } from '@/config';
@@ -30,8 +30,9 @@ function levelLabel(n: number) {
   return n === 0 ? 'Cantrip' : `Level ${n}`;
 }
 
-function SourceBadge({ source, user, app }: { source: string; user: boolean; app?: boolean }) {
-  if (app) return <span className="chip text-xs" title="Written for this app, not SRD content">App-made</span>;
+/** Packs and homebrew are labelled User-created next to the name. App-made (the built-in food) has no badge, by the
+ * owner's choice: it is a tag you filter by (Source › App-made), and the entry's details still say where it came from. */
+function SourceBadge({ source, user }: { source: string; user: boolean }) {
   if (!user) return null;
   return <span className="chip text-xs" title={source.startsWith('Homebrew') ? 'Made in the Library (My homebrew)' : `From your content pack “${source}”`}>User-created · {source}</span>;
 }
@@ -121,6 +122,142 @@ function MyHomebrew() {
   );
 }
 
+// --- Library tables: one column per attribute, a Sort by menu and sortable column headers, and a Source filter. ---
+
+/** Fields every Library row has. */
+interface LibRow { key: string; name: string; source: string; user_created: boolean }
+
+/** One column. `sort` names the back end's sort key (sort=<key> is low to high, sort=-<key> high to low) and `order`
+ * says how the two directions read in the Sort by menu. Columns without `phone` are hidden on phones. */
+interface Col<R> { id: string; label: string; cell: (r: R) => ReactNode; sort?: string; order?: [string, string]; phone?: boolean; num?: boolean }
+
+const AZ: [string, string] = ['A to Z', 'Z to A'];
+const LOW: [string, string] = ['low to high', 'high to low'];
+const LIGHT: [string, string] = ['lightest first', 'heaviest first'];
+const gp = (v: number | null | undefined) => (v != null ? `${v} GP` : '—');
+const lb = (v: number | null | undefined) => (v != null ? `${v} lb.` : '—');
+const dash = (v: ReactNode) => (v === '' || v == null || v === false ? '—' : v);
+const valueCol = <R extends { cost_gp: number | null }>(phone = true): Col<R> => ({ id: 'value', label: 'Value', sort: 'value', order: LOW, phone, num: true, cell: (r) => gp(r.cost_gp) });
+const weightCol = <R extends { weight: number | null }>(phone = true): Col<R> => ({ id: 'weight', label: 'Weight', sort: 'weight', order: LIGHT, phone, num: true, cell: (r) => lb(r.weight) });
+
+/** The Sort by menu: every sortable column, both ways. Always shown, so phones (where some columns are hidden) can
+ * sort by them too. */
+function SortBy<R>({ cols, value, onChange }: { cols: Col<R>[]; value: string; onChange: (v: string) => void }) {
+  const id = useId();
+  const all: Col<R>[] = [{ id: 'name', label: 'Name', sort: 'name', order: AZ, cell: () => null }, ...cols];
+  return (
+    <div className="min-w-[11rem]">
+      <label className="label" htmlFor={id}>Sort by</label>
+      <select id={id} className="field mt-1" value={value} onChange={(e) => onChange(e.target.value)}>
+        {all.filter((c) => c.sort).flatMap((c) => [
+          <option key={c.sort} value={c.sort}>{c.label} ({c.order![0]})</option>,
+          <option key={`-${c.sort}`} value={`-${c.sort}`}>{c.label} ({c.order![1]})</option>,
+        ])}
+      </select>
+    </div>
+  );
+}
+
+/** Source filter: SRD 5.2.1, App-made (only where there is any), User-created (all of it) or one pack or homebrew
+ * source. Values starting "o:" are an origin; the rest are a source name. */
+function SourcePick({ f, value, onChange, app }: { f: CompendiumFilters; value: string; onChange: (v: string) => void; app?: boolean }) {
+  const own = f.sources.filter((s) => s !== 'SRD 5.2.1');
+  return <Pick label="Source" value={value} onChange={onChange} options={[
+    { value: 'o:srd', label: 'SRD 5.2.1' },
+    ...(app ? [{ value: 'o:app', label: 'App-made' }] : []),
+    { value: 'o:custom', label: 'User-created (all)' },
+    ...own.map((s) => ({ value: s, label: `User-created: ${s}` })),
+  ]} />;
+}
+
+/** The query parameters for a Source filter value. */
+function sourceParams(v: string) {
+  return v.startsWith('o:') ? { origin: v.slice(2) } : { source: v };
+}
+
+function SortHeader<R>({ c, sort, onSort, className }: { c: Col<R>; sort: string; onSort: (v: string) => void; className: string }) {
+  const on = sort === c.sort ? 'ascending' : sort === `-${c.sort}` ? 'descending' : undefined;
+  if (!c.sort) return <th scope="col" className={`${className} px-2 py-2`}>{c.label}</th>;
+  return (
+    <th scope="col" className={className} aria-sort={on ?? 'none'}>
+      <button type="button" className={`flex min-h-[44px] w-full items-center gap-1 px-2 ${c.num ? 'justify-end' : ''} ${on ? 'text-ink' : ''}`}
+        onClick={() => onSort(on === 'ascending' ? `-${c.sort}` : c.sort!)}
+        title={`Sort by ${c.label.toLowerCase()} (${(on === 'ascending' ? c.order![1] : c.order![0])})`}>
+        {c.label}<span aria-hidden="true" className="w-3 text-xs">{on === 'ascending' ? '▲' : on === 'descending' ? '▼' : ''}</span>
+      </button>
+    </th>
+  );
+}
+
+/** A Library list as a table: the name (opens the full entry in place), one column per attribute, and a bookmark star. */
+function LibraryTable<R extends LibRow>({ label, kind, rows, cols, sort, onSort, mark }: {
+  label: string; kind: BookmarkKind; rows: R[]; cols: Col<R>[]; sort: string; onSort: (v: string) => void;
+  /** Something to show right after the name, such as the spell concentration mark. */
+  mark?: (r: R) => ReactNode;
+}) {
+  const nameCol: Col<R> = { id: 'name', label: 'Name', sort: 'name', order: AZ, phone: true, cell: () => null };
+  const hide = (c: Col<R>) => (c.phone ? '' : 'hidden md:table-cell');
+  return (
+    <div className="-mx-3 overflow-x-auto px-3 md:mx-0 md:px-0">
+      <table className="w-full border-collapse text-sm" aria-label={label}>
+        <thead className="text-left text-xs font-semibold text-ink-soft">
+          <tr className="border-b border-rule">
+            <SortHeader c={nameCol} sort={sort} onSort={onSort} className="" />
+            {cols.map((c) => <SortHeader key={c.id} c={c} sort={sort} onSort={onSort} className={`${hide(c)} ${c.num ? 'text-right' : ''}`} />)}
+            <th scope="col" className="w-11"><span className="sr-only">Bookmark</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => <TableRow key={r.key} kind={kind} r={r} cols={cols} hide={hide} mark={mark} />)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function TableRow<R extends LibRow>({ kind, r, cols, hide, mark }: { kind: BookmarkKind; r: R; cols: Col<R>[]; hide: (c: Col<R>) => string; mark?: (r: R) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const marks = useContext(Marks);
+  return (
+    <>
+      <tr className={`align-middle ${open ? '' : 'border-b border-rule'}`}>
+        <th scope="row" className="py-0 pr-2 text-left font-normal">
+          <button className="min-h-[44px] w-full py-2 text-left font-semibold" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {r.name}{mark?.(r)} <SourceBadge source={r.source} user={r.user_created} />
+          </button>
+        </th>
+        {cols.map((c) => <td key={c.id} className={`px-2 py-2 ${hide(c)} ${c.num ? 'whitespace-nowrap text-right tabular-nums' : ''}`}>{dash(c.cell(r))}</td>)}
+        <td className="w-11 p-0"><BookmarkButton kind={kind} k={r.key} name={r.name} marks={marks} /></td>
+      </tr>
+      {open && (
+        <tr className="border-b border-rule">
+          <td colSpan={cols.length + 2} className="pb-3">
+            <div className="rounded-lg border border-rule bg-paper-2/40 p-3 text-sm"><EntryDetail kind={kind} k={r.key} /></div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+const SPELL_COLS: Col<SpellRow>[] = [
+  { id: 'level', label: 'Level', sort: 'level', order: LOW, phone: true, cell: (s) => levelLabel(s.level) },
+  { id: 'school', label: 'School', phone: true, cell: (s) => s.school },
+  { id: 'time', label: 'Casting time', cell: (s) => s.casting_time },
+  { id: 'range', label: 'Range', cell: (s) => s.range },
+  { id: 'duration', label: 'Duration', cell: (s) => s.duration },
+  { id: 'ritual', label: 'Ritual', cell: (s) => (s.ritual ? 'Ritual' : '') },
+];
+
+/** The concentration mark after a spell's name (the owner's choice, in place of a Concentration column). */
+function ConcentrationMark() {
+  return (
+    <span className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full border border-current align-middle text-[0.7rem] font-bold leading-none text-accent" title="Concentration">
+      <span aria-hidden="true">C</span><span className="sr-only">(Concentration)</span>
+    </span>
+  );
+}
+
 function Spells({ f }: { f: CompendiumFilters }) {
   const [q, setQ] = useState('');
   const [level, setLevel] = useState('');
@@ -129,7 +266,8 @@ function Spells({ f }: { f: CompendiumFilters }) {
   const [conc, setConc] = useState('');
   const [ritual, setRitual] = useState('');
   const [source, setSource] = useState('');
-  const query = useDeferredValue(qs({ q, level, school, cls, concentration: conc, ritual, source }));
+  const [sort, setSort] = useState('name');
+  const query = useDeferredValue(qs({ q, level, school, cls, concentration: conc, ritual, ...sourceParams(source), sort }));
   const rows = useQuery<SpellRow[]>(`/api/compendium/spells${query}`);
   return (
     <Section title={`Spells${rows.data ? ` (${rows.data.length})` : ''}`}>
@@ -140,18 +278,26 @@ function Spells({ f }: { f: CompendiumFilters }) {
         <Pick label="Class" value={cls} onChange={setCls} options={f.classes.map((s) => ({ value: s, label: s }))} />
         <Pick label="Concentration" value={conc} onChange={setConc} options={yesNo} />
         <Pick label="Ritual" value={ritual} onChange={setRitual} options={yesNo} />
-        {f.sources.length > 1 && <Pick label="Source" value={source} onChange={setSource} options={f.sources.map((s) => ({ value: s, label: s }))} />}
+        <SourcePick f={f} value={source} onChange={setSource} />
+        <SortBy cols={SPELL_COLS} value={sort} onChange={setSort} />
       </div>
       {rows.error && <ErrorText>{rows.error}</ErrorText>}
-      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No spells match.</p> : (
-        <ul className="divide-y divide-rule" aria-label="Spells">
-          {rows.data.map((s) => <EntryRow key={s.key} kind="spells" k={s.key} name={s.name} badge={<SourceBadge source={s.source} user={s.user_created} />}
-            summary={[levelLabel(s.level), s.school, s.concentration && 'Concentration', s.ritual && 'Ritual'].filter(Boolean).join(' · ')} />)}
-        </ul>
-      )}
+      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No spells match.</p>
+        : <>
+          <p className="mb-1 text-xs text-ink-soft"><ConcentrationMark /> after a name means the spell needs Concentration.</p>
+          <LibraryTable label="Spells" kind="spells" rows={rows.data} cols={SPELL_COLS} sort={sort} onSort={setSort} mark={(r) => r.concentration && <ConcentrationMark />} />
+        </>}
     </Section>
   );
 }
+
+const WEAPON_COLS: Col<WeaponRow>[] = [
+  { id: 'damage', label: 'Damage', phone: true, cell: (w) => `${w.damage} ${w.damage_type}`.trim() },
+  { id: 'category', label: 'Category', cell: (w) => w.category },
+  { id: 'mastery', label: 'Mastery', cell: (w) => w.mastery },
+  { id: 'properties', label: 'Properties', cell: (w) => w.properties.join(', ') },
+  valueCol<WeaponRow>(), weightCol<WeaponRow>(false),
+];
 
 function Weapons({ f }: { f: CompendiumFilters }) {
   const [q, setQ] = useState('');
@@ -159,7 +305,8 @@ function Weapons({ f }: { f: CompendiumFilters }) {
   const [prop, setProp] = useState('');
   const [mastery, setMastery] = useState('');
   const [source, setSource] = useState('');
-  const query = useDeferredValue(qs({ q, category, prop, mastery, source }));
+  const [sort, setSort] = useState('name');
+  const query = useDeferredValue(qs({ q, category, prop, mastery, ...sourceParams(source), sort }));
   const rows = useQuery<WeaponRow[]>(`/api/compendium/weapons${query}`);
   return (
     <Section title={`Weapons${rows.data ? ` (${rows.data.length})` : ''}`}>
@@ -168,18 +315,23 @@ function Weapons({ f }: { f: CompendiumFilters }) {
         <Pick label="Category" value={category} onChange={setCategory} options={[{ value: 'Simple', label: 'Simple' }, { value: 'Martial', label: 'Martial' }]} />
         <Pick label="Property" value={prop} onChange={setProp} options={f.weapon_properties.map((p) => ({ value: p, label: p }))} />
         <Pick label="Mastery" value={mastery} onChange={setMastery} options={f.masteries.map((p) => ({ value: p, label: p }))} />
-        {f.sources.length > 1 && <Pick label="Source" value={source} onChange={setSource} options={f.sources.map((s) => ({ value: s, label: s }))} />}
+        <SourcePick f={f} value={source} onChange={setSource} />
+        <SortBy cols={WEAPON_COLS} value={sort} onChange={setSort} />
       </div>
       {rows.error && <ErrorText>{rows.error}</ErrorText>}
-      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No weapons match.</p> : (
-        <ul className="divide-y divide-rule" aria-label="Weapons">
-          {rows.data.map((w) => <EntryRow key={w.key} kind="weapons" k={w.key} name={w.name} badge={<SourceBadge source={w.source} user={w.user_created} />}
-            summary={[w.category, `${w.damage} ${w.damage_type}`.trim(), w.mastery && `Mastery: ${w.mastery}`].filter(Boolean).join(' · ')} />)}
-        </ul>
-      )}
+      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No weapons match.</p>
+        : <LibraryTable label="Weapons" kind="weapons" rows={rows.data} cols={WEAPON_COLS} sort={sort} onSort={setSort} />}
     </Section>
   );
 }
+
+const CREATURE_COLS: Col<CreatureRow>[] = [
+  { id: 'cr', label: 'CR', sort: 'cr', order: LOW, phone: true, num: true, cell: (c) => c.cr },
+  { id: 'type', label: 'Type', cell: (c) => c.type },
+  { id: 'size', label: 'Size', cell: (c) => c.size },
+  { id: 'ac', label: 'AC', sort: 'ac', order: LOW, phone: true, num: true, cell: (c) => c.armor_class },
+  { id: 'hp', label: 'HP', sort: 'hp', order: LOW, phone: true, num: true, cell: (c) => c.hit_points },
+];
 
 function Creatures({ f }: { f: CompendiumFilters }) {
   const [q, setQ] = useState('');
@@ -188,7 +340,8 @@ function Creatures({ f }: { f: CompendiumFilters }) {
   const [type, setType] = useState('');
   const [size, setSize] = useState('');
   const [source, setSource] = useState('');
-  const query = useDeferredValue(qs({ q, cr_min: crMin, cr_max: crMax, type, size, source }));
+  const [sort, setSort] = useState('name');
+  const query = useDeferredValue(qs({ q, cr_min: crMin, cr_max: crMax, type, size, ...sourceParams(source), sort }));
   const rows = useQuery<CreatureRow[]>(`/api/compendium/creatures${query}`);
   const crs = f.challenge_ratings.map((c) => ({ value: c, label: c }));
   return (
@@ -199,15 +352,12 @@ function Creatures({ f }: { f: CompendiumFilters }) {
         <Pick label="CR to" value={crMax} onChange={setCrMax} options={crs} />
         <Pick label="Type" value={type} onChange={setType} options={f.creature_types.map((t) => ({ value: t, label: t }))} />
         <Pick label="Size" value={size} onChange={setSize} options={f.sizes.map((t) => ({ value: t, label: t }))} />
-        {f.sources.length > 1 && <Pick label="Source" value={source} onChange={setSource} options={f.sources.map((s) => ({ value: s, label: s }))} />}
+        <SourcePick f={f} value={source} onChange={setSource} />
+        <SortBy cols={CREATURE_COLS} value={sort} onChange={setSort} />
       </div>
       {rows.error && <ErrorText>{rows.error}</ErrorText>}
-      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No creatures match.</p> : (
-        <ul className="divide-y divide-rule" aria-label="Creatures">
-          {rows.data.map((c) => <EntryRow key={c.key} kind="creatures" k={c.key} name={c.name} badge={<SourceBadge source={c.source} user={c.user_created} />}
-            summary={[`CR ${c.cr}`, `${c.size} ${c.type}`, `AC ${c.armor_class}`, `HP ${c.hit_points}`].join(' · ')} />)}
-        </ul>
-      )}
+      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No creatures match.</p>
+        : <LibraryTable label="Creatures" kind="creatures" rows={rows.data} cols={CREATURE_COLS} sort={sort} onSort={setSort} />}
     </Section>
   );
 }
@@ -317,6 +467,15 @@ function AddToCampaign({ c }: { c: CreatureDetail }) {
   );
 }
 
+const KIND_SHORT: Record<ItemKind, string> = { mundane: 'Mundane', wondrous: 'Wondrous', magic: 'Magic' };
+const ITEM_COLS: Col<ItemRow>[] = [
+  { id: 'kind', label: 'Kind', cell: (i) => KIND_SHORT[i.kind] },
+  { id: 'category', label: 'Category', cell: (i) => (i.category !== 'Wondrous Item' ? i.category : '') },
+  { id: 'rarity', label: 'Rarity', cell: (i) => i.rarity },
+  valueCol<ItemRow>(), weightCol<ItemRow>(),
+  { id: 'attune', label: 'Attunement', cell: (i) => (i.requires_attunement ? 'Required' : '') },
+];
+
 /** Items: mundane equipment, wondrous items and other magic items, with quick buttons for the kind. */
 function Items({ f }: { f: CompendiumFilters }) {
   const [q, setQ] = useState('');
@@ -324,7 +483,8 @@ function Items({ f }: { f: CompendiumFilters }) {
   const [category, setCategory] = useState('');
   const [rarity, setRarity] = useState('');
   const [source, setSource] = useState('');
-  const query = useDeferredValue(qs({ q, kind, category, rarity: kind === 'mundane' ? '' : rarity, source }));
+  const [sort, setSort] = useState('name');
+  const query = useDeferredValue(qs({ q, kind, category, rarity: kind === 'mundane' ? '' : rarity, ...sourceParams(source), sort }));
   const rows = useQuery<ItemRow[]>(`/api/compendium/items${query}`);
   const shown = rows.data?.slice(0, 300);
   return (
@@ -339,15 +499,13 @@ function Items({ f }: { f: CompendiumFilters }) {
         <Search label="Search items" value={q} onChange={setQ} />
         <Pick label="Category" value={category} onChange={setCategory} options={f.item_categories.map((c) => ({ value: c, label: c }))} />
         {kind !== 'mundane' && <Pick label="Rarity" value={rarity} onChange={setRarity} options={f.item_rarities.map((r) => ({ value: r, label: r }))} />}
-        {f.sources.length > 1 && <Pick label="Source" value={source} onChange={setSource} options={f.sources.map((s) => ({ value: s, label: s }))} />}
+        <SourcePick f={f} value={source} onChange={setSource} app />
+        <SortBy cols={ITEM_COLS} value={sort} onChange={setSort} />
       </div>
       {rows.error && <ErrorText>{rows.error}</ErrorText>}
       {!shown ? <Loading /> : !shown.length ? <p className="text-ink-soft">No items match.</p> : (
         <>
-          <ul className="divide-y divide-rule" aria-label="Items">
-            {shown.map((i) => <EntryRow key={i.key} kind="items" k={i.key} name={i.name} badge={<SourceBadge source={i.source} user={i.user_created} app={i.app_made} />}
-              summary={[i.kind_label, i.category !== 'Wondrous Item' && i.category, i.rarity, i.cost_gp != null && `${i.cost_gp} GP`, i.requires_attunement && 'Attunement'].filter(Boolean).join(' · ')} />)}
-          </ul>
+          <LibraryTable label="Items" kind="items" rows={shown} cols={ITEM_COLS} sort={sort} onSort={setSort} />
           {rows.data!.length > shown.length && <p className="mt-2 text-sm text-ink-soft">Showing the first {shown.length}. Search or filter to narrow the list.</p>}
         </>
       )}
@@ -355,13 +513,23 @@ function Items({ f }: { f: CompendiumFilters }) {
   );
 }
 
+const FOOD_COLS: Col<ItemRow>[] = [
+  { id: 'type', label: 'Food or drink', cell: (i) => i.category },
+  { id: 'value', label: 'Value', sort: 'value', order: LOW, phone: true, num: true, cell: (i) => i.food?.price ?? gp(i.cost_gp) },
+  weightCol<ItemRow>(),
+  { id: 'keeps', label: 'Keeps', sort: 'keeps', order: ['longest first', 'shortest first'], phone: true, cell: (i) => i.food?.storage_label },
+  { id: 'tags', label: 'Attributes', cell: (i) => i.food?.tags.join(', ') },
+];
+
 /** Library › Food: SRD Rations, the app's own food and drink (App-made, not SRD) and food or drink from your content packs. */
 function Food({ f }: { f: CompendiumFilters }) {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [storage, setStorage] = useState('');
   const [tag, setTag] = useState('');
-  const query = useDeferredValue(qs({ q, food: true, category, storage, tag }));
+  const [source, setSource] = useState('');
+  const [sort, setSort] = useState('name');
+  const query = useDeferredValue(qs({ q, food: true, category, storage, tag, ...sourceParams(source), sort }));
   const rows = useQuery<ItemRow[]>(`/api/compendium/items${query}`);
   return (
     <Section title={`Food and drink${rows.data ? ` (${rows.data.length})` : ''}`}>
@@ -370,42 +538,44 @@ function Food({ f }: { f: CompendiumFilters }) {
         <Pick label="Food or drink" value={category} onChange={setCategory} options={[{ value: 'Food', label: 'Food' }, { value: 'Drink', label: 'Drink' }]} />
         <Pick label="Keeps" value={storage} onChange={setStorage} options={f.food_storage.map((s) => ({ value: s.id, label: s.name }))} />
         <Pick label="Attribute" value={tag} onChange={setTag} options={f.food_tags.map((t) => ({ value: t.name, label: t.name }))} />
+        <SourcePick f={f} value={source} onChange={setSource} app />
+        <SortBy cols={FOOD_COLS} value={sort} onChange={setSort} />
       </div>
       {rows.error && <ErrorText>{rows.error}</ErrorText>}
-      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No food matches.</p> : (
-        <ul className="divide-y divide-rule" aria-label="Food">
-          {rows.data.map((i) => <EntryRow key={i.key} kind="items" k={i.key} name={i.name} badge={<SourceBadge source={i.source} user={i.user_created} app={i.app_made} />}
-            summary={[i.category, i.food?.price ?? (i.cost_gp != null && `${i.cost_gp} GP`), i.weight != null && `${i.weight} lb.`, i.food?.storage_label, ...(i.food?.tags ?? [])].filter(Boolean).join(' · ')} />)}
-        </ul>
-      )}
+      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No food matches.</p>
+        : <LibraryTable label="Food" kind="items" rows={rows.data} cols={FOOD_COLS} sort={sort} onSort={setSort} />}
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm text-ink-soft">
         {f.food_storage.map((s) => <Fragment key={s.id}><dt className="font-semibold">{s.name}</dt><dd>{s.description}</dd></Fragment>)}
       </dl>
-      <p className="mt-2 text-sm text-ink-soft">Rations are SRD 5.2.1. Items marked App-made were written for this app: the prices of ale, bread, cheese, meals and wine come from the SRD 5.2.1 Food, Drink, and Lodging table, the rest are house prices. Add more as homebrew (<Link className="underline" to="/compendium/homebrew/new?kind=items">New homebrew</Link>, type Food or Drink) or in a content pack; they show here, labelled User-created.</p>
+      <p className="mt-2 text-sm text-ink-soft">Rations are SRD 5.2.1. The rest of the built-in food and drink was written for this app (Source › App-made finds it): the prices of ale, bread, cheese, meals and wine come from the SRD 5.2.1 Food, Drink, and Lodging table, the rest are house prices. Add more as homebrew (<Link className="underline" to="/compendium/homebrew/new?kind=items">New homebrew</Link>, type Food or Drink) or in a content pack; they show here, labelled User-created.</p>
     </Section>
   );
 }
+
+const POTION_COLS: Col<PotionRow>[] = [
+  { id: 'rarity', label: 'Rarity', phone: true, cell: (p) => p.rarity },
+  valueCol<PotionRow>(), weightCol<PotionRow>(false),
+  { id: 'attune', label: 'Attunement', cell: (p) => (p.requires_attunement ? 'Required' : '') },
+];
 
 function Potions({ f }: { f: CompendiumFilters }) {
   const [q, setQ] = useState('');
   const [rarity, setRarity] = useState('');
   const [source, setSource] = useState('');
-  const query = useDeferredValue(qs({ q, rarity, source }));
+  const [sort, setSort] = useState('name');
+  const query = useDeferredValue(qs({ q, rarity, ...sourceParams(source), sort }));
   const rows = useQuery<PotionRow[]>(`/api/compendium/potions${query}`);
   return (
     <Section title={`Potions${rows.data ? ` (${rows.data.length})` : ''}`}>
       <div className="mb-3 flex flex-wrap items-end gap-2">
         <Search label="Search potions" value={q} onChange={setQ} />
         <Pick label="Rarity" value={rarity} onChange={setRarity} options={f.potion_rarities.map((r) => ({ value: r, label: r }))} />
-        {f.sources.length > 1 && <Pick label="Source" value={source} onChange={setSource} options={f.sources.map((s) => ({ value: s, label: s }))} />}
+        <SourcePick f={f} value={source} onChange={setSource} />
+        <SortBy cols={POTION_COLS} value={sort} onChange={setSort} />
       </div>
       {rows.error && <ErrorText>{rows.error}</ErrorText>}
-      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No potions match.</p> : (
-        <ul className="divide-y divide-rule" aria-label="Potions">
-          {rows.data.map((p) => <EntryRow key={p.key} kind="potions" k={p.key} name={p.name} badge={<SourceBadge source={p.source} user={p.user_created} />}
-            summary={[p.rarity, p.cost_gp != null && `${p.cost_gp} GP`, p.requires_attunement && 'Attunement'].filter(Boolean).join(' · ')} />)}
-        </ul>
-      )}
+      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No potions match.</p>
+        : <LibraryTable label="Potions" kind="potions" rows={rows.data} cols={POTION_COLS} sort={sort} onSort={setSort} />}
     </Section>
   );
 }
