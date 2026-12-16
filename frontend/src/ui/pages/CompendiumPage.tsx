@@ -180,7 +180,7 @@ function SortHeader<R>({ c, sort, onSort, className }: { c: Col<R>; sort: string
   if (!c.sort) return <th scope="col" className={`${className} px-2 py-2`}>{c.label}</th>;
   return (
     <th scope="col" className={className} aria-sort={on ?? 'none'}>
-      <button type="button" className={`flex min-h-[44px] w-full items-center gap-1 px-2 ${c.num ? 'justify-end' : ''} ${on ? 'text-ink' : ''}`}
+      <button type="button" className={`flex min-h-[44px] w-full items-center gap-1 ${c.id === 'name' ? 'pr-2' : 'justify-center px-2'} ${on ? 'text-ink' : ''}`}
         onClick={() => onSort(on === 'ascending' ? `-${c.sort}` : c.sort!)}
         title={`Sort by ${c.label.toLowerCase()} (${(on === 'ascending' ? c.order![1] : c.order![0])})`}>
         {c.label}<span aria-hidden="true" className="w-3 text-xs">{on === 'ascending' ? '▲' : on === 'descending' ? '▼' : ''}</span>
@@ -203,7 +203,7 @@ function LibraryTable<R extends LibRow>({ label, kind, rows, cols, sort, onSort,
         <thead className="text-left text-xs font-semibold text-ink-soft">
           <tr className="border-b border-rule">
             <SortHeader c={nameCol} sort={sort} onSort={onSort} className="" />
-            {cols.map((c) => <SortHeader key={c.id} c={c} sort={sort} onSort={onSort} className={`${hide(c)} ${c.num ? 'text-right' : ''}`} />)}
+            {cols.map((c) => <SortHeader key={c.id} c={c} sort={sort} onSort={onSort} className={`${hide(c)} text-center`} />)}
             <th scope="col" className="w-11"><span className="sr-only">Bookmark</span></th>
           </tr>
         </thead>
@@ -226,7 +226,7 @@ function TableRow<R extends LibRow>({ kind, r, cols, hide, mark }: { kind: Bookm
             {r.name}{mark?.(r)} <SourceBadge source={r.source} user={r.user_created} />
           </button>
         </th>
-        {cols.map((c) => <td key={c.id} className={`px-2 py-2 ${hide(c)} ${c.num ? 'whitespace-nowrap text-right tabular-nums' : ''}`}>{dash(c.cell(r))}</td>)}
+        {cols.map((c) => <td key={c.id} className={`px-2 py-2 text-center ${hide(c)} ${c.num ? 'whitespace-nowrap tabular-nums' : ''}`}>{dash(c.cell(r))}</td>)}
         <td className="w-11 p-0"><BookmarkButton kind={kind} k={r.key} name={r.name} marks={marks} /></td>
       </tr>
       {open && (
