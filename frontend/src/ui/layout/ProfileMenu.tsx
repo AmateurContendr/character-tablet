@@ -62,17 +62,17 @@ export function ProfileMenu() {
         <div id={panelId} role="region" aria-label="Profile and notifications"
           className="card fixed inset-x-2 top-14 z-40 p-2 text-ink shadow-lg md:absolute md:inset-x-auto md:top-auto md:right-0 md:mt-1 md:w-80">
           <div className="flex items-center gap-3 border-b border-rule px-2 pt-1 pb-3">
-            {/* Account settings is just a gear in the top-left corner of this menu. */}
-            <Link to="/account" onClick={() => setOpen(false)} aria-label="Account settings" title="Account settings"
-              className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center self-start rounded-lg text-ink-soft hover:bg-paper-2 hover:text-ink">
-              <Icon name="cog" size={20} />
-            </Link>
             <Avatar me={me} size={48} />
             <div className="min-w-0">
               <p className="truncate font-bold">{name}</p>
               {me.display_name && me.display_name !== me.username && <p className="truncate text-sm">{me.display_name}</p>}
               <p className="text-xs text-ink-soft">User ID #{me.id}</p>
             </div>
+            {/* Account settings is just a gear in the top-right corner of this menu. */}
+            <Link to="/account" onClick={() => setOpen(false)} aria-label="Account settings" title="Account settings"
+              className="-mr-2 ml-auto flex h-11 w-11 shrink-0 items-center justify-center self-start rounded-lg text-ink-soft hover:bg-paper-2 hover:text-ink">
+              <Icon name="cog" size={20} />
+            </Link>
           </div>
           <div className="flex items-center justify-between px-2 pt-2">
             <p className="label">Unread notifications</p>
