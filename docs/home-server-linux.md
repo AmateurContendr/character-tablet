@@ -109,6 +109,10 @@ Sign-in links point there.
 
 To stop strangers from creating accounts, set `ALLOW_SIGNUPS=false`; then only people you invite can join.
 
+
+Optional: **Sign in with Google** needs an `https://` domain address, not a plain-HTTP IP address. Options and
+setup are in [google-sign-in.md](google-sign-in.md).
+
 ## 4. Phones and tablets
 
 1. Connect the phone to your home Wi-Fi.

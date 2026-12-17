@@ -446,7 +446,10 @@ class User(Base):
     """A person who signs in. The account counts as created once they have chosen a user name."""
 
     __tablename__ = "users"
-    __table_args__ = (Index("ix_users_username_key", "username_key", unique=True),)
+    __table_args__ = (
+        Index("ix_users_username_key", "username_key", unique=True),
+        Index("ix_users_google_sub", "google_sub", unique=True),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(320), unique=True)  # stored lower-cased
     username: Mapped[str | None] = mapped_column(String(24), nullable=True)  # as typed
@@ -458,6 +461,9 @@ class User(Base):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # "Delete my account" sets this (10 days ahead); signing in before then clears it, after it the account is deleted.
     delete_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # "Sign in with Google": the Google account's permanent ID ("sub"), set the first time it is used. Later Google
+    # sign-ins find the account by this even if either email changes. None = never signed in with Google.
+    google_sub: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
 
 class LoginToken(Base):

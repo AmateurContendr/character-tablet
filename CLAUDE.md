@@ -57,8 +57,10 @@ done and what is next.
 - Every coin or item movement writes a `Transaction`.
 - Files are written with `app.storage.write_atomic` and removed with `delete_after_commit` (never before the
   database commit), so a power cut can't leave the database pointing at a missing or half-written file.
-- Sign-in is magic links only (`app/auth/`): hashed single-use tokens, HttpOnly session cookie, and the
-  `X-Character-Tablet` header on unsafe requests. Every campaign route checks membership through the router-level
+- Sign-in is magic links (`app/auth/`): hashed single-use tokens, HttpOnly session cookie, and the
+  `X-Character-Tablet` header on unsafe requests. Optional "Sign in with Google" (`app/auth/google.py`, owner's
+  request 2026-12-17) is a server-side OpenID Connect code flow (state + PKCE + nonce); no Google script in the
+  front end, the client secret stays in the server's env. Every campaign route checks membership through the router-level
   dependencies `require_dm` / `require_player_view`; never add a campaign route without one.
 - Never build: dice rolling (dice are rolled at the table; the only randomness allowed is shuffling NPCs whose
   Initiative ties, the owner's decision), roleplay/AI chat.

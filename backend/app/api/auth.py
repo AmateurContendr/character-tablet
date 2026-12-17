@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
+import secrets
 import smtplib
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, EmailStr, Field, TypeAdapter, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.auth import service
+from app.auth import google, service
 from app.auth import settings as cfg
 from app.auth.deps import check_csrf, current_user, require_dm, signed_in_user
 from app.config import APP_NAME
@@ -60,8 +61,80 @@ class MemberIn(BaseModel):
 
 
 @router.get("/config")
-def auth_config():
-    return {"delivery": "email" if service.smtp_configured() else "console", "signups": cfg.flag("ALLOW_SIGNUPS", True)}
+def auth_config(request: Request):
+    return {
+        "delivery": "email" if service.smtp_configured() else "console",
+        "signups": cfg.flag("ALLOW_SIGNUPS", True),
+        "google": google.available(str(request.url)),
+    }
+
+
+# --- Sign in with Google (app/auth/google.py) -------------------------------------------------------------------
+
+
+def _google_done(base: str, error: str | None = None) -> RedirectResponse:
+    """Back to the app: its #/auth/google page finishes up (or shows why it didn't work)."""
+    target = f"{base}/#/auth/google" + (f"?error={error}" if error else "")
+    r = RedirectResponse(target, status_code=303)
+    r.delete_cookie(google.STATE_COOKIE, path="/api/auth/google")
+    return r
+
+
+@router.get("/google/start")
+def google_start(request: Request, invite: str | None = None):
+    """The "Sign in with Google" button opens this. It sends the browser on to Google's account picker."""
+    base = google.app_base(str(request.url))
+    if base is None or not google.available(str(request.url)):
+        raise HTTPException(404, "Google sign-in isn't set up on this server")
+    url, pending = google.begin(base, invite)
+    r = RedirectResponse(url, status_code=303)
+    r.set_cookie(
+        google.STATE_COOKIE,
+        pending.dump(),
+        max_age=google.STATE_MINUTES * 60,
+        httponly=True,
+        samesite="lax",  # Google's return trip is a top-level navigation, which still carries a Lax cookie
+        secure=base.startswith("https://"),
+        path="/api/auth/google",
+    )
+    return r
+
+
+@router.get("/google/callback")
+def google_callback(
+    request: Request,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+    db: Session = DB,
+):
+    """Google sends the browser back here. Check it is the same browser that started, then sign in."""
+    base = google.app_base(str(request.url))
+    if base is None or not google.configured():
+        raise HTTPException(404, "Google sign-in isn't set up on this server")
+    pending = google.Pending.load(request.cookies.get(google.STATE_COOKIE))
+    if error:
+        return _google_done(base, "cancelled" if error == "access_denied" else "failed")
+    if pending is None or not state or not code or not secrets.compare_digest(state, pending.state):
+        return _google_done(base, "expired")
+    from app.api.social import valid_link_token  # social imports this module
+
+    try:
+        tokens = google.exchange_code(base, code, pending.verifier)
+        claims = google.read_id_token(tokens.get("id_token", ""), pending.nonce)
+        account_delete.purge_due(db)
+        user = google.find_or_create_user(db, claims, invited=valid_link_token(db, pending.invite or None))
+    except google.GoogleRefused as e:
+        db.rollback()
+        return _google_done(base, e.code)
+    reactivated = account_delete.cancel(user)
+    session_token = service.start_session(db, user)
+    db.commit()
+    r = _google_done(base)
+    if reactivated:
+        r.headers["location"] += "?reactivated=1"
+    _set_cookie(r, request, session_token)
+    return r
 
 
 @router.post("/request-link", status_code=202)

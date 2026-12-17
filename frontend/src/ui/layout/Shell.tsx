@@ -19,7 +19,7 @@ const ChooseUsername = lazy(() => import('@/ui/pages/ChooseUsername'));
 
 /** Pages anyone can open without signing in. */
 // An invite link shows what it's for and its own sign-in form when signed out.
-const PUBLIC = ['/about', '/legal', '/privacy', '/auth/verify', '/invite'];
+const PUBLIC = ['/about', '/legal', '/privacy', '/auth/verify', '/auth/google', '/invite'];
 
 type NavItem = { to: string; label: string; icon?: IconName; active: boolean };
 /** A top-menu section with the pages inside it (shown as tabs under the menu when the section is open). */

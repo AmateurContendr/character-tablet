@@ -130,3 +130,10 @@
   then use Characters › Play this character. A campaign imported from a `.tablet` starts on no content packs; tick
   them in Campaign settings. Generators (Loot Drops, shop stock, encounter search) still read every pack on the
   server, not only the campaign's.
+
+## Sign in with Google
+
+- Needs an `https://` domain address (or `localhost`); a plain-HTTP IP address can't use it. See `docs/google-sign-in.md`.
+- There is no "unlink Google" button yet; a server owner can clear `users.google_sub`.
+- On some phones an installed (home-screen) app opens Google in a separate browser, and the sign-in then fails with
+  "started in another browser". Email sign-in links still work there.

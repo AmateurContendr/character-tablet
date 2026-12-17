@@ -110,7 +110,8 @@ export interface Me {
   /** Profile picture version (changes with the picture), or null for initials. */
   avatar: string | null;
 }
-export interface AuthConfig { delivery: 'email' | 'console'; signups: boolean }
+/** `google`: the server has Google sign-in set up on an address Google accepts, so the button is shown. */
+export interface AuthConfig { delivery: 'email' | 'console'; signups: boolean; google?: boolean }
 export interface Member {
   id: number; email: string; username: string | null; display_name: string; role: 'dm' | 'player';
   player_id: number | null; player_name: string | null; signed_in_before: boolean;

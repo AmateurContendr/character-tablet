@@ -21,14 +21,19 @@ export default function LoginPage({ invite }: { invite?: string } = {}) {
   const [deletedOn] = useState(() => { try { return sessionStorage.getItem(DELETED_NOTE_KEY); } catch { return null; } });
   useEffect(() => { try { sessionStorage.removeItem(DELETED_NOTE_KEY); } catch { /* storage may be unavailable */ } }, []);
 
+  /** After sign-in, go back to the invite page this was opened from (or home). */
+  function rememberInvite() {
+    try {
+      if (invite) localStorage.setItem(AFTER_SIGN_IN_KEY, `/invite/${invite}`); else localStorage.removeItem(AFTER_SIGN_IN_KEY);
+    } catch { /* storage may be unavailable */ }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setError('');
     try {
       const r = await post<{ delivery: 'email' | 'console'; new_account: boolean }>('/api/auth/request-link', { identifier: email, invite });
-      try {
-        if (invite) localStorage.setItem(AFTER_SIGN_IN_KEY, `/invite/${invite}`); else localStorage.removeItem(AFTER_SIGN_IN_KEY);
-      } catch { /* storage may be unavailable */ }
+      rememberInvite();
       setSent({ email: email.trim(), delivery: r.delivery, newAccount: r.new_account });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not reach the back end. Is it running?');
@@ -40,7 +45,7 @@ export default function LoginPage({ invite }: { invite?: string } = {}) {
   return (
     <div className="mx-auto max-w-md space-y-4">
       <PageHeader title={sent?.newAccount ? 'Create your account' : `Sign in to ${APP_NAME}`}
-        subtitle={sent?.newAccount ? 'Almost there: open the link, then choose a user name.' : 'No password: we send you a one-time sign-in link.'} />
+        subtitle={sent?.newAccount ? 'Almost there: open the link, then choose a user name.' : config?.google ? 'No password: we send you a one-time sign-in link, or use your Google account.' : 'No password: we send you a one-time sign-in link.'} />
       {deletedOn && (
         <p className="card p-3 text-sm" role="status">
           Your account is signed out and will be deleted on <strong>{new Date(deletedOn).toLocaleDateString()}</strong>.
@@ -59,6 +64,16 @@ export default function LoginPage({ invite }: { invite?: string } = {}) {
             {busy ? 'Sending…' : 'Send me a sign-in link'}
           </button>
           <ErrorText>{error}</ErrorText>
+          {config?.google && (
+            <>
+              <p className="text-center text-sm text-ink-soft" aria-hidden="true">or</p>
+              {/* A plain link: the server sends the browser to Google and back. No Google script runs in the app. */}
+              <a className="btn w-full" href={`api/auth/google/start${invite ? `?invite=${encodeURIComponent(invite)}` : ''}`}
+                onClick={rememberInvite}>
+                Sign in with Google
+              </a>
+            </>
+          )}
           {config?.delivery === 'console' && (
             <p className="text-sm text-ink-soft">
               This server has no email set up, so the link will appear in the <strong>Back end</strong> window on the

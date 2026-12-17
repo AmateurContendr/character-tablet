@@ -208,6 +208,11 @@ def redeem_login_token(db: Session, token: str) -> tuple[User, str, str | None]:
     if lt.new_email:
         old_email = user.email
         move_email(db, user, lt.new_email)
+    return user, start_session(db, user), old_email
+
+
+def start_session(db: Session, user: User) -> str:
+    """Sign the user in: a new session (its token goes in the cookie). Used by sign-in links and Google sign-in."""
     user.last_login_at = now()
     session_token = secrets.token_urlsafe(32)
     db.add(
@@ -219,7 +224,7 @@ def redeem_login_token(db: Session, token: str) -> tuple[User, str, str | None]:
     )
     claim_unowned_campaigns(db, user)
     db.flush()
-    return user, session_token, old_email
+    return session_token
 
 
 def claim_unowned_campaigns(db: Session, user: User) -> list[int]:

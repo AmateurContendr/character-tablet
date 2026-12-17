@@ -25,6 +25,7 @@ const PresentScenePage = lazy(() => import('./pages/PresentScenePage'));
 const PlayerCombatPage = lazy(() => import('./pages/player/PlayerCombatPage'));
 const PlayerSheetPage = lazy(() => import('./pages/player/PlayerSheetPage'));
 const VerifyPage = lazy(() => import('./pages/VerifyPage'));
+const GoogleDonePage = lazy(() => import('./pages/VerifyPage').then((m) => ({ default: m.GoogleDonePage })));
 const CompendiumPage = lazy(() => import('./pages/CompendiumPage'));
 const HomebrewEditorPage = lazy(() => import('./pages/HomebrewEditorPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
@@ -62,6 +63,7 @@ const router = createHashRouter([
       { path: 'legal', element: <AboutPage /> },
       { path: 'privacy', element: <Navigate to="/about" replace /> }, // Privacy is part of About & Legal now
       { path: 'auth/verify', element: <VerifyPage /> },
+      { path: 'auth/google', element: <GoogleDonePage /> },
       { path: 'account', element: <AccountPage /> },
       { path: 'account/friends', element: <AccountPage tab="friends" /> },
       { path: 'friends', element: <Navigate to="/account/friends" replace /> },

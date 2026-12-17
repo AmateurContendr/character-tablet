@@ -45,3 +45,41 @@ export default function VerifyPage() {
     </div>
   );
 }
+
+/** Why Google sign-in didn't work, by the short reason the server sends back. */
+const GOOGLE_ERRORS: Record<string, string> = {
+  cancelled: 'Google sign-in was cancelled.',
+  expired: 'That Google sign-in took too long or was started in another browser. Try again.',
+  unverified: 'Google didn’t confirm that email address for us. Use “Send me a sign-in link” for it instead.',
+  closed: 'New accounts are closed on this server. Ask a DM for an invite link.',
+  linked_other: 'That email’s account is already linked to a different Google account. Sign in with that one, or use a sign-in link.',
+  unreachable: 'The server couldn’t reach Google. Try again, or use a sign-in link.',
+};
+
+/** Where "Sign in with Google" lands once Google sends the browser back (the server has already signed in). */
+export function GoogleDonePage() {
+  const [params] = useSearchParams();
+  const { refresh } = useAuth();
+  const nav = useNavigate();
+  const error = params.get('error');
+  const once = useRef(false);
+  useEffect(() => {
+    if (error || once.current) return;
+    once.current = true;
+    void (async () => {
+      await refresh(); invalidate();
+      nav(takeNext() ?? (params.get('reactivated') ? '/account?reactivated=1' : '/'), { replace: true });
+    })();
+  }, [error, params, refresh, nav]);
+  return (
+    <div className="mx-auto max-w-md space-y-4">
+      <PageHeader title="Signing you in" />
+      {!error ? <p role="status" className="card p-4">Finishing Google sign-in…</p> : (
+        <div className="card space-y-3 p-4" role="alert">
+          <p className="font-semibold text-bad">{GOOGLE_ERRORS[error] ?? 'Google sign-in didn’t work. Try again, or use a sign-in link.'}</p>
+          <Link className="btn btn-primary" to="/">Back to sign in</Link>
+        </div>
+      )}
+    </div>
+  );
+}

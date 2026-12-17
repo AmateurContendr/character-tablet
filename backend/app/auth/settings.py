@@ -7,6 +7,9 @@ Email delivery
 PUBLIC_URL
     The address people open the app at, e.g. "http://192.168.1.20:8000". Sign-in links point there. When unset,
     links use the address the request came from, if it is this computer or a private home-network address.
+GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+    Turn on "Sign in with Google" (app/auth/google.py, docs/google-sign-in.md). Server-side only. The button shows
+    only when the app's address is https on a domain name, or localhost.
 ALLOW_SIGNUPS
     "true" (default): any email address can sign in and create campaigns. "false": only addresses that were
     invited to a campaign (or already have an account) can sign in.
