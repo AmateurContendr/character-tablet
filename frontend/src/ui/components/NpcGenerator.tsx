@@ -58,7 +58,7 @@ export function NpcGenerator({ cid, compact = false, onSaved }: { cid: number; c
           </div>
           {npc.statblock_key
             ? <p className="text-sm text-ink-soft">Stats from the stat block <strong>{npc.statblock_key.replace(/^[a-z0-9-]+_/, '').replace(/-/g, ' ')}</strong> (CR {npc.cr}).</p>
-            : <p className="text-sm text-ink-soft">No stat block: no creature pack is installed, so this NPC gets plain numbers for you to fill in. Upload a creature pack from Home › Content Packs to give generated NPCs full stats.</p>}
+            : <p className="text-sm text-ink-soft">No stat block for this role, so this NPC gets plain numbers for you to fill in.</p>}
           <dl className="space-y-1">
             {DETAIL.map((d) => (
               <div key={d.key} className="flex items-start gap-2">

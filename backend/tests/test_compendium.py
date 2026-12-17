@@ -5,7 +5,6 @@ import shutil
 from pathlib import Path
 
 import pytest
-from creature_fixtures import statblocks
 
 from app.content import packs as content_packs
 from app.srd import catalog
@@ -32,7 +31,7 @@ def test_spell_search_and_filters(client):
     conc = client.get("/api/compendium/spells", params={"concentration": True}).json()
     assert conc and all(r["concentration"] for r in conc)
     f = client.get("/api/compendium/filters").json()
-    assert "Evocation" in f["schools"] and "Wizard" in f["classes"] and f["sources"][0] == "SRD 5.2.1"
+    assert "Evocation" in f["schools"] and "Wizard" in f["classes"] and f["sources"] == ["SRD 5.2.1"]
 
 
 def test_spell_detail(client):
@@ -64,6 +63,7 @@ def test_content_pack_entries_are_merged_and_labelled(client, pack_dir):
         "items": 2,
         "creatures": 1,
         "statblocks": 0,
+        "statblocks_built_in": 0,
         "calendars": 1,
         "maps": 0,
         "trackers": 0,
@@ -98,17 +98,16 @@ def test_broken_pack_is_reported_not_fatal(client, pack_dir):
 
 
 def test_creature_search_filters_and_detail(client):
-    # Creatures come from content packs; the tests' pack (creature_fixtures.py) stands in for a creature pack.
     rows = client.get("/api/compendium/creatures").json()
-    assert len(rows) == len(statblocks())
-    assert all(r["source"] == "Test creatures" and r["user_created"] for r in rows)
+    assert len(rows) == len(catalog.raw("creatures"))
+    assert all(r["source"] == "SRD 5.2.1" and not r["user_created"] for r in rows)
     low = client.get("/api/compendium/creatures", params={"cr_min": "1/4", "cr_max": "1/2", "type": "Humanoid"}).json()
     assert low and all(0.25 <= r["cr_value"] <= 0.5 and r["type"] == "Humanoid" for r in low)
     huge = client.get("/api/compendium/creatures", params={"size": "Huge", "q": "dragon"}).json()
     assert "Adult Red Dragon" in [r["name"] for r in huge] and all(r["size"] == "Huge" for r in huge)
     assert client.get("/api/compendium/creatures", params={"cr_min": "x"}).status_code == 422
     f = client.get("/api/compendium/filters").json()
-    assert "Dragon" in f["creature_types"] and f["sizes"][0] == "Tiny" and f["challenge_ratings"][:2] == ["0", "1/8"]
+    assert "Dragon" in f["creature_types"] and f["sizes"][0] == "Small" and f["challenge_ratings"][:2] == ["0", "1/8"]
 
     d = client.get("/api/compendium/creatures/srd-2024_adult-red-dragon").json()
     raw = catalog.creatures()["srd-2024_adult-red-dragon"]
@@ -124,30 +123,13 @@ def test_creature_search_filters_and_detail(client):
 def test_sort_creatures_by_type(client):
     rows = client.get("/api/compendium/creatures", params={"sort": "type"}).json()
     types = [r["type"].lower() for r in rows]
-    assert types == sorted(types) and types[0] == "aberration"
+    assert types == sorted(types) and types[0] == "aberration" and types[-1] == "undead"
     # Within a type, A to Z by name, in either direction.
-    humanoids = [r["name"] for r in rows if r["type"] == "Humanoid"]
-    assert humanoids == sorted(humanoids, key=str.lower)
+    beasts = [r["name"] for r in rows if r["type"] == "Beast"]
+    assert beasts == sorted(beasts, key=str.lower)
     back = client.get("/api/compendium/creatures", params={"sort": "-type"}).json()
     assert [r["type"].lower() for r in back] == sorted(types, reverse=True)
-    assert [r["name"] for r in back if r["type"] == "Humanoid"] == humanoids
-
-
-def test_no_creatures_installed(client, monkeypatch):
-    """A new install with no creature pack: an empty creature list, and the rest of the Library still works."""
-    from app.content import packs
-
-    monkeypatch.setattr(packs, "load", lambda directory=None: packs.Packs())
-    catalog.reload_packs()
-    try:
-        assert client.get("/api/compendium/creatures").json() == []
-        f = client.get("/api/compendium/filters").json()
-        assert f["creature_types"] == [] and f["challenge_ratings"] == []
-        assert client.get("/api/compendium/spells", params={"q": "fireball"}).json()
-        assert catalog.creature_xp(None, "1/4") == 50  # the CR tables stay (srd521_cr_tables.json)
-    finally:
-        monkeypatch.undo()
-        catalog.reload_packs()
+    assert [r["name"] for r in back if r["type"] == "Beast"] == beasts
 
 
 def test_pack_creatures_are_merged_and_can_become_npcs(client, pack_dir):

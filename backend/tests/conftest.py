@@ -10,35 +10,11 @@ os.environ["CHARACTER_TABLET_SKIP_DOTENV"] = "1"
 for _k in ("SMTP_HOST", "PUBLIC_URL", "ALLOW_SIGNUPS"):
     os.environ.pop(_k, None)
 
-import creature_fixtures  # noqa: E402
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.content import packs as _content_packs  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
-from app.services import packaccess as _packaccess  # noqa: E402
-from app.srd import catalog as _catalog  # noqa: E402
-
-# The app has no built-in creatures: the tests use an invented creature pack (creature_fixtures.py). Its stat
-# blocks are merged into whatever packs folder a test uses and seen by every account, the way the old built-in
-# stat blocks were; the pack itself isn't listed, so tests of the packs feature see only their own packs.
-TEST_CREATURES = f"pack-{_content_packs.slug(creature_fixtures.PACK_NAME)}"
-_TEST_PACK = _content_packs.PackFile.model_validate(creature_fixtures.pack())
-_load = _content_packs.load
-REAL_LOAD = _load  # the plain loader, for tests of a server with no creature pack
-
-
-def _load_with_test_creatures(directory=None):
-    out = _load(directory)
-    out.creatures += [_content_packs._statblock(_TEST_PACK.name, TEST_CREATURES, s) for s in _TEST_PACK.statblocks]
-    return out
-
-
-_content_packs.load = _load_with_test_creatures
-_catalog.reload_packs()
-_visible = _packaccess.visible
-_packaccess.visible = lambda db, user_id: _visible(db, user_id) | {TEST_CREATURES}
 
 
 @pytest.fixture()

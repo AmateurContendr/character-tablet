@@ -478,7 +478,7 @@ function CreateNpcSection({ cid }: { cid: number }) {
             <li key={s.key}><button className="chip min-h-[44px]" onClick={() => m.run(() => post<Npc>(`/api/campaigns/${cid}/npcs/from-statblock`, { statblock_key: s.key })).then((n) => n && done())}>+ {s.name} (CR {s.cr})</button></li>
           ))}
         </ul>
-        {sbQuery.length > 1 && statblocks.length === 0 && <p className="mt-1 text-sm text-ink-soft">No creatures match. Creatures come from content packs (Home › Content Packs) and your homebrew.</p>}
+        {sbQuery.length > 1 && statblocks.length === 0 && <p className="mt-1 text-sm text-ink-soft">No creatures match.</p>}
       </Section>
       <Section title="Blank NPC">
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void m.run(() => post<Npc>(`/api/campaigns/${cid}/npcs`, { name: blank.trim() })).then((n) => n && done()); }}>

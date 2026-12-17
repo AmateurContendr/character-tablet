@@ -4,14 +4,11 @@
 - **Open5e's SRD 5.2.1 copy has no Rules Glossary and no coin table.** Coin exchange rates and the concentration
   save rule come from the SRD 5.1 instead (`srd51_supplement.json`); the 2024 maximum concentration DC isn't
   sourced, so none is applied.
-- **Proficiency bonus and XP by CR** aren't tables in the snapshot; `scripts/snapshot_srd.py` reads them back
-  from the SRD 5.2.1 stat blocks (save minus modifier; each stat block's XP) into `srd521_cr_tables.json`. A CR
-  with no stat block (18, 25-29) uses the nearest lower CR for the proficiency bonus and has no XP.
-- **No built-in creatures.** Stat blocks come from content packs (`scripts/creature_pack.py` makes one from the
-  SRD 5.2.1). With none installed, the Library's creature list is empty, the NPC generator makes NPCs with plain
-  numbers (no stat block) for the DM to fill in, "Add as NPC" and planned encounters can't use pack creatures, and
-  the sample campaign's NPCs have no stat block. NPCs keep the numbers they were made with if a pack is removed;
-  only their full stat block (size, attacks, ranges, printed Initiative) goes until it is installed again.
+- **Proficiency bonus by CR** isn't a table in the snapshot; it's read back from the stat blocks (save minus
+  modifier). A CR with no stat block uses the nearest lower CR.
+- **Creatures beyond the SRD** come from content packs. NPCs made from a pack creature keep their numbers if the
+  pack is removed; only the full stat block (size, attacks, ranges, printed Initiative) goes until it's back, and a
+  planned encounter using it can't be played until then.
 - **Passive Insight and Investigation** use the Passive Perception formula from Character Creation.
 - **A few SRD stat blocks** list a passive Perception or spell save DC that doesn't follow from their own scores
   (e.g. the adult bronze dragon's spell DC). The app always recomputes, so those NPCs can differ from print.
@@ -31,7 +28,7 @@
 - **Potion prices**: Open5e's `srd-2024` copy lists no price for most magic potions (stored as 0), so the
   Compendium shows none; Potion of Giant Strength and Potions of Healing have no rarity there (it varies by type
   and is given in their tables).
-- **Creature stat blocks** from a pack made by `scripts/creature_pack.py` show what Open5e's `srd-2024` copy has. It has no "Legendary Action
+- **Creature stat blocks** in the Compendium show what Open5e's `srd-2024` copy has. It has no "Legendary Action
   Uses" count, lair notes or Gear line, so those are missing; legendary actions themselves are listed.
 - **Sign-in email** needs your own SMTP server; without one, links are printed in the back-end console.
 - **Homebrew** uses the content-pack fields: creature attacks are text (no structured to-hit or damage for combat

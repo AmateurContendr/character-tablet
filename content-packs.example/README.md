@@ -58,8 +58,8 @@ A creature pack can instead carry complete stat blocks in the shape the app uses
 each needs a `key` (lower case, like `srd-2024_goblin-warrior`; kept as written, so NPCs and encounters that used
 that key find it), `name`, `challenge_rating`, `type` and `size` (`{"name": ..., "key": ...}`), `hit_points`,
 `armor_class` and all six `ability_scores`; `actions` (with structured `attacks` for reach and range), `traits`,
-`initiative_bonus`, senses and the rest are used when present. `backend/scripts/creature_pack.py` writes such a pack
-from the SRD 5.2.1 stat blocks.
+`initiative_bonus`, senses and the rest are used when present. One with the key of a built-in SRD 5.2.1 creature is
+skipped (the built-in one shows). `backend/scripts/creature_pack.py` writes such a pack from a JSON list.
 
 ### Calendars
 

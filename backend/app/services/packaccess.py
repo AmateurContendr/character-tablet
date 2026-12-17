@@ -134,15 +134,15 @@ def adopt_unowned(db: Session) -> int:
     return len(keys)
 
 
-# Creature keys the app had built in before its stat blocks moved into content packs (2026-12-17).
+# Creature keys of the kind the app has built in (SRD 5.2.1). Campaigns may name one that this install doesn't have
+# (an older or newer snapshot, or one moved into a pack); a pack that provides it is then linked to them.
 BUILT_IN_CREATURE_PREFIX = "srd-2024_"
 
 
 def link_creature_packs(db: Session) -> int:
-    """Campaigns whose NPCs or planned encounters use a creature the app used to have built in (an SRD 5.2.1 key
-    such as "srd-2024_goblin-warrior") start running on a loaded pack that now provides it, so their stat blocks
-    show again once a creature pack is on the server. Runs at startup and after a pack is uploaded. Returns how many
-    campaign-pack links it added."""
+    """Campaigns whose NPCs or planned encounters use a creature key of the built-in kind ("srd-2024_...") that the
+    built-in stat blocks lack start running on a loaded pack that provides it, so the stat block shows. Runs at
+    startup, after a pack upload and after a campaign import. Returns how many campaign-pack links it added."""
     from app.models import NPC, Encounter
     from app.srd import catalog
 

@@ -673,25 +673,22 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - The Content Packs tile is one button that opens a sheet (`BottomSheet`) with "Choose a file to upload" and "Manage packs"
   (Account settings). Upload errors show inside the sheet; a finished upload closes it.
 
-## Creatures live in content packs (2026-12-17)
+## Creatures: SRD built in, the rest in private packs (2026-12-17)
 
-- **Owner's choice**: no monster stat blocks in the public repository, and a creature pack that is easy to drop into
-  a new install. The SRD 5.2.1 stat blocks (`creatures.json`) were removed from the snapshot; creatures now come
-  from content packs and homebrew only.
+- **Owner's choice**: creatures in the public SRD 5.2.1 show up by default (built in, `creatures.json`); only
+  creatures beyond the SRD are add-on content, kept in private content packs. (For a few hours the same day the SRD
+  stat blocks were moved out into a pack too; the owner reversed that.)
 - **Full stat blocks in packs**: `PackFile.statblocks` takes stat blocks in the snapshot's (Open5e) shape with their
-  own keys, so attacks, ranges, initiative and senses keep working. `scripts/creature_pack.py` builds such a pack
-  from Open5e `srd-2024` (filtered entry by entry like the snapshot). Its entries keep the old keys
-  (`srd-2024_goblin-warrior`), so NPCs, encounters and campaign files from before still point at them.
-- **Old campaigns reconnect by themselves**: `packaccess.link_creature_packs` (at startup, after a pack upload and
-  after a campaign import) adds a loaded pack to every campaign whose NPCs or planned encounters use one of the old
-  built-in keys that the pack provides. Old built-in keys stay valid on NPCs even with no pack installed.
-- **The two CR tables the rules need** (proficiency bonus and XP by CR) are derived numbers, kept in
-  `srd521_cr_tables.json`, so rules and encounter difficulty work with no creature installed.
-- **Tests** use invented stat blocks under a few of the old keys (`tests/creature_fixtures.py`); the checks against
-  every real SRD stat block run when `CREATURE_PACK` points at a pack made by the script.
+  own keys, so attacks, ranges, initiative and senses work for pack creatures too. `scripts/creature_pack.py` builds
+  such a pack from a JSON list. A pack stat block with the key of a built-in creature is skipped (counted as
+  `statblocks_built_in`), so a pack that still carries SRD creatures never shows them twice.
+- **Campaigns naming a missing creature key** of the built-in kind (`srd-2024_...`, e.g. from an older or newer
+  snapshot) keep it, and `packaccess.link_creature_packs` (startup, pack upload, campaign import) links a pack that
+  provides it to that campaign.
+- **No creatures at all** still works: the NPC generator gives NPCs without a stat block, playing an encounter with
+  a missing creature says which one.
 - **Library**: creatures can be sorted by type (A to Z or Z to A, then by name); while sorted by type the table shows
   a heading row per type with its count (owner's request).
-
 
 ## History rewrite (2026-12-17)
 

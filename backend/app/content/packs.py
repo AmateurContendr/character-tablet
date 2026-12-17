@@ -308,9 +308,9 @@ class PackFile(_Strict):
     items: list[PackItem] = []
     creatures: list[PackCreature] = []
     # Full stat blocks in the shape app/srd/catalog.py uses for creatures (the Open5e v2 creature shape), each with
-    # its own Library key, kept as given. This is how a creature pack (for example the SRD 5.2.1 creatures, built by
-    # scripts/creature_pack.py) brings stat blocks with every detail: attacks, ranges, initiative, senses. A key that
-    # an older install had built in (like "srd-2024_goblin-warrior") makes campaigns that used it work again.
+    # its own Library key, kept as given. This is how a creature pack (scripts/creature_pack.py) brings stat blocks
+    # with every detail: attacks, ranges, initiative, senses. One with the key of a built-in SRD 5.2.1 creature is
+    # skipped (the built-in one shows).
     statblocks: list[dict[str, Any]] = Field(default=[], max_length=5000)
     calendars: list[PackCalendar] = []
     maps: list[PackFolder] = Field(default=[], max_length=50)
@@ -439,6 +439,12 @@ def statblock_problems(sb: dict[str, Any]) -> list[str]:
         if not named:
             out.append(f"{f} must be a list of entries with a name")
     return out
+
+
+def _built_in_creature_keys() -> set[str]:
+    from app.srd import catalog
+
+    return {c["key"] for c in catalog.raw("creatures")}
 
 
 def _statblock(pack: str, doc: str, sb: dict[str, Any]) -> dict[str, Any]:
@@ -656,7 +662,11 @@ def load(directory: Path | None = None) -> Packs:
         weapons = [_weapon(data.name, doc, w) for w in data.weapons]
         items = [_item(data.name, doc, i) for i in data.items]
         creatures = [_creature(data.name, doc, c) for c in data.creatures]
-        creatures += [_statblock(data.name, doc, sb) for sb in data.statblocks]
+        # A stat block the app already has built in (an SRD 5.2.1 creature, same key) is left out: the built-in one
+        # shows, once, so a pack that still carries SRD creatures doesn't make duplicates.
+        built_in = _built_in_creature_keys()
+        statblocks = [sb for sb in data.statblocks if sb["key"] not in built_in]
+        creatures += [_statblock(data.name, doc, sb) for sb in statblocks]
         keys = [x["key"] for x in spells] + [x["item"]["key"] for x in weapons] + [x["key"] for x in items]
         dupes = sorted({k for k in keys if keys.count(k) > 1})
         ckeys = [x["key"] for x in creatures]
@@ -683,7 +693,8 @@ def load(directory: Path | None = None) -> Packs:
                     "weapons": len(weapons),
                     "items": len(items),
                     "creatures": len(creatures),
-                    "statblocks": len(data.statblocks),
+                    "statblocks": len(statblocks),
+                    "statblocks_built_in": len(data.statblocks) - len(statblocks),
                     "calendars": len(data.calendars),
                     "maps": len(data.maps),
                     "trackers": len(data.trackers),

@@ -376,7 +376,7 @@ function Creatures({ f }: { f: CompendiumFilters }) {
         <SortBy cols={CREATURE_COLS} value={sort} onChange={setSort} />
       </div>
       {rows.error && <ErrorText>{rows.error}</ErrorText>}
-      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">{f.creature_types.length ? 'No creatures match.' : 'No creatures yet. Creatures come from content packs: upload a creature pack from Home › Content Packs, or make your own in My homebrew.'}</p>
+      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">{f.creature_types.length ? 'No creatures match.' : 'No creatures yet.'}</p>
         : <LibraryTable label="Creatures" kind="creatures" rows={rows.data} cols={CREATURE_COLS} sort={sort} onSort={setSort}
             group={sort.replace(/^-/, '') === 'type' ? (c) => c.type : undefined} />}
     </Section>
