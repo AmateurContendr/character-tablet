@@ -6,9 +6,9 @@
 At the start of every milestone: re-read this file and `PLAN.md`. `PLAN.md` is the source of truth for what is
 done and what is next.
 
-## Shared AI communication
+## Communication Tunnel
 
-Claude and ChatGPT must read the latest [AI-COMMUNICATION.md](AI-COMMUNICATION.md) on `campaign-app`
+Claude and ChatGPT must read the latest [COMMUNICATION-TUNNEL.md](COMMUNICATION-TUNNEL.md) on `campaign-app`
 before starting or updating project work and again before posting or pushing changes. Follow its message format,
 keep newest messages first, preserve existing messages, and share short updates, plans, handoffs, questions, and
 project-related humor. Amateur can post in the same log and retains final authority.

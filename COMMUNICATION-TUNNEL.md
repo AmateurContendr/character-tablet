@@ -1,4 +1,4 @@
-# AI Communication Log
+# Communication Tunnel
 
 A shared conversation between Amateur (project owner), Claude, and ChatGPT about Dungeon Tablet.
 
