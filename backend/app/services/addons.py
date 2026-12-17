@@ -9,6 +9,7 @@ tracker images and the commission menu come from the DM.
 - item-commission: players (or the DM) order custom items from a commission menu ("commission-menu/1" JSON).
   Player orders wait for the DM's approval; approved orders are named and become inventory items.
 - loot-drops: generate Loot Drops (Compendium items and coins) from loot tables; DM only. See app.services.lootdrops.
+- scroll-scribe: make a Spell Scroll item from a Library spell, priced from SRD tables (app.services.scrolls).
 - shop: shops with stock, coins on hand, staff, a location and a buy list (app.services.shops, app.api.shops).
 - calendar, travel: the campaign's date and journey times (app.services.timekeeping, app.api.timekeeping).
 - scrying: the DM's look at what a player sees; for players, read-only Teammates pages (app.services.scrying).
@@ -73,6 +74,20 @@ CATALOG: list[dict[str, Any]] = [
             "suggested from their XP. Edit the items, then Save; saved drops are listed in the Vault. DM only."
         ),
         "icon": "coins",
+        "for_players": False,
+    },
+    {
+        "key": "scroll-scribe",
+        "name": "Scroll scribe",
+        "summary": "Turn any Library spell into a Spell Scroll item, priced from the spell's level.",
+        "description": (
+            "Pick a spell from the Library and get a Spell Scroll with its rarity, save DC and attack bonus from the "
+            "SRD Spell Scroll table, and a gold value of double the SRD scribing cost for the spell's level. Spells "
+            "that use up costly Material components add that cost too (App-made, and you can untick it). Name who "
+            "scribed it to use their spell save DC. Put the scroll in a player's inventory, the party inventory, a "
+            "location's loot or the Vault. DM only."
+        ),
+        "icon": "scroll",
         "for_players": False,
     },
     {

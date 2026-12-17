@@ -70,6 +70,7 @@ export const COMMISSION = 'item-commission';
 export const SHOP = 'shop';
 export const CALENDAR = 'calendar';
 export const TRAVEL = 'travel';
+export const SCROLL_SCRIBE = 'scroll-scribe';
 
 export type CalendarMonth = { name: string; days: number };
 export type CalendarPreset = {

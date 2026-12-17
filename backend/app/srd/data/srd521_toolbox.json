@@ -68,5 +68,25 @@
     "source_pdf": "github.com/open5e/open5e-api › data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf",
     "source_pdf_sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
     "desc": "Skilled hirelings include anyone hired to perform a service that involves a proficiency (including weapon, tool, or skill): a mercenary, an artisan, a scribe, or the like. The pay shown on the Hirelings table is a minimum; some expert hirelings require more pay. Untrained hirelings are hired for work that requires no particular proficiencies; they include laborers and porters.\n\nTable: Hirelings\n\n| Service | Cost |\n|---|---|\n| Skilled hireling | 2 GP per day |\n| Untrained hireling | 2 SP per day |\n| Messenger | 2 CP per mile |"
+  },
+  {
+    "key": "srd-2024_equipment_scribing-spell-scrolls",
+    "name": "Scribing Spell Scrolls",
+    "document": "srd-2024",
+    "ruleset": "Equipment › Crafting Nonmagical Items",
+    "page": 103,
+    "source_pdf": "github.com/open5e/open5e-api › data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf",
+    "source_pdf_sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "desc": "A spellcaster can transfer a spell to a scroll and create a Spell Scroll, using the rules below.\n\n**Time and Cost.** Scribing a scroll takes an amount of time and money based on the level of the spell, as shown in the Spell Scroll Costs table. For each day of inscription, you must work for 8 hours. If a scroll requires multiple days, those days needn’t be consecutive.\n\n**Prerequisites for the Scribe.** To scribe a scroll, you must have proficiency in the Arcana skill or with Calligrapher’s Supplies and have the spell prepared on each day of the inscription. You must also have at hand any Material components required by the spell; if the spell consumes its Material components, they are consumed only when you complete the scroll. The scroll’s spell uses your spell save DC and spell attack bonus.\n\n**Cantrips.** If the scribed spell is a cantrip, the version on the scroll works as if the caster were your level.\n\nTable: Spell Scroll Costs\n\n| Spell Level | Time | Cost |\n|---|---|---|\n| Cantrip | 1 day | 15 GP |\n| 1 | 1 day | 25 GP |\n| 2 | 3 days | 100 GP |\n| 3 | 5 days | 150 GP |\n| 4 | 10 days | 1,000 GP |\n| 5 | 25 days | 1,500 GP |\n| 6 | 40 days | 10,000 GP |\n| 7 | 50 days | 12,500 GP |\n| 8 | 60 days | 15,000 GP |\n| 9 | 120 days | 50,000 GP |"
+  },
+  {
+    "key": "srd-2024_magic-items_spell-scroll",
+    "name": "Spell Scroll",
+    "document": "srd-2024",
+    "ruleset": "Magic Items › Magic Items A-Z",
+    "page": 244,
+    "source_pdf": "github.com/open5e/open5e-api › data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf",
+    "source_pdf_sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "desc": "A Spell Scroll bears the words of a single spell, written in a mystical cipher. If the spell is on your spell list, you can read the scroll and cast its spell without Material components. Otherwise, the scroll is unintelligible. Casting the spell by reading the scroll requires the spell’s normal casting time. Once the spell is cast, the scroll crumbles to dust. If the casting is interrupted, the scroll isn’t lost.\n\nIf the spell is on your spell list but of a higher level than you can normally cast, you make an ability check using your spellcasting ability to determine whether you cast the spell. The DC equals 10 plus the spell’s level. On a failed check, the spell disappears from the scroll with no other effect.\n\nThe level of the spell on the scroll determines the spell’s saving throw DC and attack bonus, as well as the scroll’s rarity, as shown in the following table.\n\nCopying a Scroll into a Spellbook. A Wizard spell on a Spell Scroll can be copied into a spellbook. When a spell is copied in this way, the copier must succeed on an Intelligence (Arcana) check with a DC equal to 10 plus the spell’s level. On a successful check, the spell is copied. Whether the check succeeds or fails, the Spell Scroll is destroyed.\n\nTable: Spell Scroll\n\n| Spell Level | Rarity | Save DC | Attack Bonus |\n|---|---|---|---|\n| Cantrip | Common | 13 | +5 |\n| 1 | Common | 13 | +5 |\n| 2 | Uncommon | 13 | +5 |\n| 3 | Uncommon | 15 | +7 |\n| 4 | Rare | 15 | +7 |\n| 5 | Rare | 17 | +9 |\n| 6 | Very Rare | 17 | +9 |\n| 7 | Very Rare | 18 | +10 |\n| 8 | Very Rare | 18 | +10 |\n| 9 | Legendary | 19 | +11 |"
   }
 ]

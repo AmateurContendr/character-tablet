@@ -82,9 +82,12 @@
   character's own budget is added), or the SRD's troubleshooting advice (many creatures, CR 0, powerful creatures).
   Player characters placed on the enemy side have no XP value and are not counted.
 - Loot Drops: the SRD 5.2.1 has no treasure tables or treasure-by-XP guidance, so the loot tables and the gold
-  suggestion are this app's own (labelled as such). Spell scrolls are not generated (their value depends on
-  scribing costs the snapshot doesn't price per spell). Editing a Loot Drop after it was used in an encounter does
+  suggestion are this app's own (labelled as such). Loot Drops don't generate spell scrolls; make them with the
+  Scroll scribe add-on, which prices them from the SRD scribing costs. Editing a Loot Drop after it was used in an encounter does
   not change that encounter's loot.
+- Scroll scribe: the consumed-materials price is read from each spell's Material text; a price per target or per
+  use is counted once, and the DM can type another amount. Scribing time is shown, not tracked (no coins are taken
+  and the calendar doesn't move).
 - Shops: campaign export leaves out shop stock (like the other add-ons' data). Bars, inns, farmers, general stores and
   the Grocer, Bakery and Butcher shop types stock the app's built-in food and drink (App-made). The generator's ranges are house numbers, not SRD rules.
 - Tabletop fog of war is drawn in the browser: a player's browser downloads the whole map image, so someone who

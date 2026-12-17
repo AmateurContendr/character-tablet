@@ -37,6 +37,7 @@ const LootDropsPage = lazy(() => import('./pages/addons/LootDropsPage'));
 const ShopsPage = lazy(() => import('./pages/addons/ShopsPage'));
 const CalendarPage = lazy(() => import('./pages/addons/CalendarPage'));
 const TravelPage = lazy(() => import('./pages/addons/TravelPage'));
+const ScrollScribePage = lazy(() => import('./pages/addons/ScrollScribePage'));
 const FactionsPage = lazy(() => import('./pages/addons/FactionsPage'));
 const RelationshipsPage = lazy(() => import('./pages/addons/RelationshipsPage'));
 const BastionPage = lazy(() => import('./pages/addons/BastionPage'));
@@ -116,6 +117,7 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/addons/shop', element: <ShopsPage /> },
       { path: 'c/:cid/dm/addons/calendar', element: <CalendarPage /> },
       { path: 'c/:cid/dm/addons/travel', element: <TravelPage /> },
+      { path: 'c/:cid/dm/addons/scroll-scribe', element: <ScrollScribePage /> },
       { path: 'c/:cid/p/:pid/addons/calendar', element: <CalendarPage /> },
       { path: 'c/:cid/p/:pid/addons/travel', element: <TravelPage /> },
       { path: 'c/:cid/dm/addons/factions', element: <FactionsPage /> },

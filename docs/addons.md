@@ -135,6 +135,35 @@ them is an SRD 5.2.1 Compendium item. Prices come from the Compendium; magic ite
 "Magic Item Rarities and Values" table (halved for consumables, plus the base armor or weapon's cost). Items from
 your content packs can be mixed in ("Mix in my content-pack items"); they are labelled User-created.
 
+## Scroll scribe
+
+For the DM only (players never see it). Pick any spell the Library shows you (SRD 5.2.1, your homebrew or your
+content packs, which are labelled User-created) and the page shows the **Spell Scroll** it makes:
+
+- **Rarity, save DC and attack bonus** come from the SRD 5.2.1 Spell Scroll table (Magic Items A-Z › Spell Scroll,
+  page 244). Pick **Scribed by** (a character or NPC with a spellcasting ability) to use their spell save DC and
+  spell attack bonus instead, as the SRD's Scribing Spell Scrolls rules say.
+- **Value.** The SRD line is double the scribing cost for the spell's level: SRD 5.2.1 › Equipment › Scribing Spell
+  Scrolls, "Spell Scroll Costs" table (page 103: cantrip 15 GP up to level 9 50,000 GP), and the footnote of
+  "Magic Item Rarities and Values" (page 205: "The value of a Spell Scroll is double what it costs to scribe the
+  scroll"). So a cantrip scroll is worth 30 GP and a level 9 scroll 100,000 GP; the SRD's Equipment list agrees
+  (Spell Scroll (Cantrip) 30 GP, (Level 1) 50 GP).
+- **Consumed materials (App-made).** If the spell's Material component has a price and the spell consumes it (e.g.
+  Revivify's diamond worth 300+ GP), that price is added once. The SRD makes the scribe supply those materials but
+  doesn't add them to the scroll's value, so this line is the owner's choice (2026-12-16) and labelled App-made.
+  Untick it, or type a different amount. Parts the spell doesn't consume (Clone's vessel, Identify's pearl) aren't
+  counted; a price "for each of the spell's targets" is counted once.
+
+Then name the scroll (default "Spell Scroll (spell name)"), choose how many, and put it in **a player's inventory**,
+the **party inventory**, **a location** (lying there as an item of interest, or in one of its containers) or the
+**Vault**. The item gets type Scroll, the rarity and value above, a description with the save DC, attack bonus and
+the price breakdown, and the SRD Spell Scroll rules plus the spell's own text as its magic properties. Its move is
+logged like any other item ("Scribed spell scroll"). The scribing time from the same SRD table is shown for
+reference; the app doesn't charge anyone's coins or move the calendar.
+
+The two SRD tables are read from the official SRD 5.2.1 PDF by `backend/scripts/extract_srd521_pdf.py` into
+`srd521_toolbox.json` (Open5e's API doesn't serve them).
+
 ## Shops
 
 Shop inventories that players can trade with. A **shop** has a name, a description (players see it), DM notes, an

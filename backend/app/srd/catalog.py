@@ -830,3 +830,62 @@ def hireling_rates() -> tuple[HirelingRate, ...]:
     if [h.service for h in out] != ["Skilled hireling", "Untrained hireling", "Messenger"]:
         raise ValueError(f"Could not parse the Hirelings table: {out}")
     return tuple(out)
+
+
+@dataclass(frozen=True)
+class ScrollLevel:
+    level: int  # 0 = cantrip
+    rarity: str
+    save_dc: int
+    attack_bonus: int
+    scribe_days: int
+    scribe_cost_cp: int
+
+
+@cache
+def spell_scroll_levels() -> dict[int, ScrollLevel]:
+    """Spell level (0 = cantrip) -> the scroll's rarity, save DC, attack bonus, scribing time and scribing cost.
+
+    Rarity, save DC and attack bonus: SRD 5.2.1 › Magic Items › Magic Items A-Z › Spell Scroll, its table (page 244;
+    srd521_toolbox.json key srd-2024_magic-items_spell-scroll). Time and cost: SRD 5.2.1 › Equipment › Scribing Spell
+    Scrolls, "Spell Scroll Costs" table (page 103; key srd-2024_equipment_scribing-spell-scrolls). Both are read from
+    the official PDF by scripts/extract_srd521_pdf.py because Open5e's API doesn't serve them."""
+    coins = rules().coin_values_cp
+
+    def level_of(cell: str) -> int:
+        return 0 if cell.strip() == "Cantrip" else int(cell)
+
+    costs: dict[int, tuple[int, int]] = {}
+    for r in _table_rows(_toolbox("srd-2024_equipment_scribing-spell-scrolls"))[1:]:
+        days = _must(re.fullmatch(r"(\d+) days?", r[1].strip()), "scribing time")
+        cost = _must(re.fullmatch(r"([\d,]+) (CP|SP|EP|GP|PP)", r[2].strip()), "scribing cost")
+        costs[level_of(r[0])] = (int(days[1]), int(_num(cost[1])) * coins[cost[2].lower()])
+    out: dict[int, ScrollLevel] = {}
+    for r in _table_rows(_toolbox("srd-2024_magic-items_spell-scroll"))[1:]:
+        lv = level_of(r[0])
+        days, cost_cp = costs[lv]
+        out[lv] = ScrollLevel(lv, r[1].strip(), int(r[2]), int(r[3].replace("+", "")), days, cost_cp)
+    if sorted(out) != list(range(10)):
+        raise ValueError("Could not parse the Spell Scroll tables from the SRD snapshot")
+    return out
+
+
+@cache
+def spell_scroll_value_multiplier() -> int:
+    """How many times its scribing cost a Spell Scroll is worth. SRD 5.2.1 › Magic Items › Magic Item Rarity, footnote
+    of the "Magic Item Rarities and Values" table (page 205; srd521_toolbox.json key
+    srd-2024_magic-items_magic-item-rarity): "The value of a Spell Scroll is double what it costs to scribe the
+    scroll"."""
+    text = _toolbox("srd-2024_magic-items_magic-item-rarity")
+    word = _must(re.search(r"The value of a Spell Scroll is (\w+) what it costs to scribe", text), "scroll value")[1]
+    return {"double": 2, "triple": 3}[word]
+
+
+def spell_scroll_rules_text() -> str:
+    """The Spell Scroll entry's text, without its table (SRD 5.2.1 › Magic Items A-Z › Spell Scroll, page 244)."""
+    return _toolbox("srd-2024_magic-items_spell-scroll").split("\n\nTable:")[0]
+
+
+def scribing_rules_text() -> str:
+    """SRD 5.2.1 › Equipment › Scribing Spell Scrolls (page 103), without its table."""
+    return _toolbox("srd-2024_equipment_scribing-spell-scrolls").split("\n\nTable:")[0]

@@ -80,6 +80,9 @@
 - [x] Loot Drops add-on (DM only): Loot Drop object generated from original loot tables by race, class, faction type
       and value in gold (suggested from encounter XP by a labelled house formula); editable table, Save, Vault ›
       Loot Drops; use a drop in Create Encounter. Magic item prices from the SRD 5.2.1 rarity value table.
+- [x] Scroll scribe add-on (DM only, 2026-12-16): Spell Scroll item from any Library spell; rarity/DC/attack from the
+      SRD 5.2.1 Spell Scroll table, value = 2 × SRD scribing cost + consumed materials (App-made); goes to a player's
+      inventory, the party inventory, a location (or its container) or the Vault.
 - [x] Shop add-on (owner's spec, 2026-12-15): Shop object (stock, coins on hand, staff from NPCs, location, buy list);
       barter screen (Merchant's goods · Buy · Sell · Your items, running total, confirm step) for the DM (trades at
       once) and players (orders the DM approves; unaffordable ones flagged; accept what the merchant has); inventory

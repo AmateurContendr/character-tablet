@@ -16,7 +16,8 @@ done and what is next.
    static JSON to `backend/app/srd/data/`. The one exception: SRD 5.2.1 tables that Open5e's API lacks (so far the
    Gameplay Toolbox "XP Budget per Character" table, the Magic Items "Magic Item Rarities and Values" table, the
    Equipment "Food, Drink, and Lodging" table, the Playing the Game "Actions" table, the Rules Glossary's "Unarmed
-   Strike", Magic Items › Potions › "Using a Potion" and the Equipment "Hirelings" table) are
+   Strike", Magic Items › Potions › "Using a Potion", the Equipment "Hirelings" table, the Equipment "Scribing Spell Scrolls"
+   rules with their "Spell Scroll Costs" table and the Magic Items "Spell Scroll" entry with its table) are
    read from the official SRD 5.2.1 PDF by
    `backend/scripts/extract_srd521_pdf.py` (SHA-256 checked) into `srd521_toolbox.json`.
    **The app never calls Open5e at runtime.**

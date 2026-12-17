@@ -141,6 +141,7 @@ def test_addons_page_and_player_menu(party):
         TRACKER,
         COMMISSION,
         "loot-drops",
+        "scroll-scribe",
         "shop",
         "calendar",
         "travel",

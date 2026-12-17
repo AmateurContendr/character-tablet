@@ -7,7 +7,9 @@ Values", page 205) and the food prices (SRD 5.2.1 › Equipment › Lifestyle Ex
 Lodging", pages 101-102) and the main actions (SRD 5.2.1 › Playing the Game › Actions, "Actions" table,
 pages 9-10, and the Rules Glossary's "Unarmed Strike", page 190, and
 Magic Items › Potions › "Using a Potion", page 204, and the hiring rules, SRD 5.2.1 › Equipment › Hirelings,
-"Hirelings" table, page 102) are read here from the
+"Hirelings" table, page 102, and the scroll rules, SRD 5.2.1 › Equipment › Scribing Spell Scrolls, "Spell
+Scroll Costs" table, page 103, and Magic Items A-Z › Spell Scroll, with its rarity/save DC/attack bonus table,
+page 244) are read here from the
 official PDF ("SRD_CC_v5.2.1.pdf", Wizards of the Coast, CC-BY-4.0). Open5e keeps a copy of that exact PDF as the
 reference for its srd-2024 data: github.com/open5e/open5e-api, data/raw_sources/srd_5_2/SRD_CC_v5.2.1.pdf.
 The script refuses any other file (SHA-256 check) and writes srd521_toolbox.json, one entry per rule, in the same
@@ -233,6 +235,80 @@ def using_a_potion(pdf: Path) -> str:
     return text
 
 
+SCROLL_LEVELS = ("Cantrip", "1", "2", "3", "4", "5", "6", "7", "8", "9")
+
+
+def _right_column(lines: list[str], heading: str) -> int:
+    """Where the right-hand text column starts on a page: the column of `heading`, a line of that column."""
+    return next(line.index(heading) for line in lines if line.rstrip().endswith(heading))
+
+
+def scribing_spell_scrolls(pdf: Path) -> tuple[str, list[tuple[str, str, str]]]:
+    """The "Scribing Spell Scrolls" rules and "Spell Scroll Costs" table (SRD 5.2.1 › Equipment › Crafting
+    Nonmagical Items › Scribing Spell Scrolls, printed page 103 = PDF page 103), from the right-hand column."""
+    lines = _page_text(pdf, 103).splitlines()
+    col = _right_column(lines, "Scribing Spell Scrolls")
+    cells = [line[col:].strip() for line in lines]
+    start = cells.index("Scribing Spell Scrolls")
+    stop = cells.index("Spell Scroll Costs")
+    text = ""
+    for cell in cells[start + 1 : stop]:
+        if not cell:
+            continue
+        if cell in ("Time and Cost", "Prerequisites for the Scribe", "Cantrips"):
+            text += f"\n\n**{cell}.** "
+        elif text.endswith("-") and cell[:1].islower():
+            text = text[:-1] + cell
+        else:
+            text = f"{text} {cell}" if text and not text.endswith(" ") else text + cell
+    rows: dict[str, tuple[str, str, str]] = {}
+    for line in lines:
+        m = re.search(r"(Cantrip|\b[1-9])\s{3,}(\d+ days?)\s{3,}([\d,]+ GP)\s*$", line)
+        if m and m[1] not in rows:
+            rows[m[1]] = (m[1], m[2], m[3])
+    if sorted(rows) != sorted(SCROLL_LEVELS) or "spell save DC" not in text:
+        raise ValueError(f"Could not read the Spell Scroll Costs table: {sorted(rows)}")
+    return text.strip(), [rows[lv] for lv in SCROLL_LEVELS]
+
+
+def spell_scroll(pdf: Path) -> tuple[str, list[tuple[str, str, str, str]]]:
+    """The Spell Scroll entry (SRD 5.2.1 › Magic Items › Magic Items A-Z › Spell Scroll, printed page 244 = PDF page
+    244): its text and its rows (spell level, rarity, save DC, attack bonus). The entry starts low in the left-hand
+    column, whose foot holds the table's first rows; the table and "Copying a Scroll into a Spellbook" continue at
+    the top of the right-hand column, up to "Sphere of Annihilation"."""
+    lines = _page_text(pdf, 244).splitlines()
+    col = _right_column(lines, "Sphere of Annihilation")
+
+    def join(cells: list[str]) -> str:
+        text = ""
+        for cell in cells:
+            if text.endswith("-") and cell[:1].islower():
+                text = text[:-1] + cell
+            elif cell.startswith("If the spell is on your spell list but") or cell.startswith("The level of the spell"):
+                text += "\n\n" + cell
+            else:
+                text = f"{text} {cell}".strip()
+        return text
+
+    left = [line[:col].strip() for line in lines]
+    right = [line[col:].strip() for line in lines]
+    a = left.index("Spell Scroll")
+    b = next(i for i, c in enumerate(left) if c.startswith("Spell Level Rarity"))
+    body = [c for c in left[a + 2 : b] if c]  # after the heading and "Scroll, Rarity Varies"
+    c0 = next(i for i, c in enumerate(right) if c.startswith("Copying a Scroll into a Spellbook."))
+    c1 = right.index("Sphere of Annihilation")
+    copying = [c for c in right[c0:c1] if c]
+    rows: dict[str, tuple[str, str, str, str]] = {}
+    for line in lines:
+        m = re.search(r"(Cantrip|\b[1-9])\s+(Common|Uncommon|Very Rare|Rare|Legendary)\s+(\d{2})\s+(\+\d{1,2})", line)
+        if m and m[1] not in rows:
+            rows[m[1]] = (m[1], m[2], m[3], m[4])
+    text = join(body) + "\n\n" + join(copying)
+    if sorted(rows) != sorted(SCROLL_LEVELS) or "crumbles to dust" not in text or "is destroyed." not in text:
+        raise ValueError(f"Could not read the Spell Scroll entry: {sorted(rows)} {text!r}")
+    return text, [rows[lv] for lv in SCROLL_LEVELS]
+
+
 def main(pdf: Path) -> None:
     digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
     if digest != PDF_SHA256:
@@ -249,6 +325,8 @@ def main(pdf: Path) -> None:
     unarmed = unarmed_strike(pdf)
     potion = using_a_potion(pdf)
     hire_text, hire_rows = hirelings(pdf)
+    scribe_text, scribe_rows = scribing_spell_scrolls(pdf)
+    scroll_text, scroll_rows = spell_scroll(pdf)
     entries = [
         {
             "key": "srd-2024_gameplay-toolbox_combat-encounter-difficulty",
@@ -326,6 +404,35 @@ def main(pdf: Path) -> None:
             "desc": hire_text
             + "\n\nTable: Hirelings\n\n"
             + "\n".join(["| Service | Cost |", "|---|---|"] + [f"| {n} | {c} |" for n, c in hire_rows]),
+        },
+        {
+            "key": "srd-2024_equipment_scribing-spell-scrolls",
+            "name": "Scribing Spell Scrolls",
+            "document": "srd-2024",
+            "ruleset": "Equipment › Crafting Nonmagical Items",
+            "page": 103,
+            "source_pdf": PDF_SOURCE,
+            "source_pdf_sha256": PDF_SHA256,
+            "desc": scribe_text
+            + "\n\nTable: Spell Scroll Costs\n\n"
+            + "\n".join(
+                ["| Spell Level | Time | Cost |", "|---|---|---|"] + [f"| {a} | {b} | {c} |" for a, b, c in scribe_rows]
+            ),
+        },
+        {
+            "key": "srd-2024_magic-items_spell-scroll",
+            "name": "Spell Scroll",
+            "document": "srd-2024",
+            "ruleset": "Magic Items › Magic Items A-Z",
+            "page": 244,
+            "source_pdf": PDF_SOURCE,
+            "source_pdf_sha256": PDF_SHA256,
+            "desc": scroll_text
+            + "\n\nTable: Spell Scroll\n\n"
+            + "\n".join(
+                ["| Spell Level | Rarity | Save DC | Attack Bonus |", "|---|---|---|---|"]
+                + [f"| {a} | {b} | {c} | {d} |" for a, b, c, d in scroll_rows]
+            ),
         },
     ]
     OUT.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

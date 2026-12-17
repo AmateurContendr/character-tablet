@@ -26,6 +26,7 @@ from app.api import (
     player,
     relationships,
     scrying,
+    scrolls,
     shops,
     social,
     srd,
@@ -121,6 +122,7 @@ app.include_router(player.router)
 app.include_router(scrying.player_router)
 app.include_router(addons.player_router)
 app.include_router(addons.dm_router)
+app.include_router(scrolls.dm_router)
 app.include_router(shops.player_router)
 app.include_router(shops.dm_router)
 app.include_router(tabletop.player_router)

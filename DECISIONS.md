@@ -605,3 +605,11 @@
   not counted for XP; Play makes planned ones campaign NPCs (neutral) without adding them to initiative. My call:
   the fourth option "Move to noncombatants" was added so creatures can be put there.
 
+- **Scroll scribe add-on** (key `scroll-scribe`, DM only, 2026-12-16). The owner picked the price rule from three
+  options: "SRD price + consumed materials" (rejected: SRD level price only; SRD price + App-made modifiers for
+  concentration, ritual, damage, area and duration). Value = 2 × the SRD Spell Scroll Costs entry for the spell's
+  level, plus (App-made, optional, editable) the gp of Material components the spell's text says it consumes, added
+  once. Consumed parts are read from the spell's Material text, split at ", and ", because Open5e's
+  `material_consumed` flag is set on spells that don't consume anything (e.g. Bless). Items made from an SRD spell
+  with the materials line included get `source = "app"`; from a User-created spell, `"custom"`. The add-on doesn't
+  charge coins or advance the calendar for the scribing time (my call: the ask was to generate the item).
