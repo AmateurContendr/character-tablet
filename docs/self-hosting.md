@@ -1,4 +1,7 @@
-# Running Character Tablet on your own server
+# Running Dungeon Tablet on your own server
+
+For step-by-step setup on a Linux home server or Proxmox container, see [home-server-linux.md](home-server-linux.md).
+This page explains how your data is protected and how backups work.
 
 ## How your data is kept safe when power fails
 

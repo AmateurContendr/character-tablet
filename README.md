@@ -50,7 +50,9 @@ cd backend && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 Open `http://<server>:8000` on any phone or computer on the same network. Everyone signs in with a magic link
 (see below). Set `PUBLIC_URL` and SMTP before exposing it beyond your own network.
 
-Hosting it on your own server: see [docs/self-hosting.md](docs/self-hosting.md) for how data is protected against
+Hosting it on a home server (a Linux box or a Proxmox container): [docs/home-server-linux.md](docs/home-server-linux.md)
+walks through it step by step, and `deploy/linux/install.sh` sets it up as a service with nightly backups. See also
+[docs/self-hosting.md](docs/self-hosting.md) for how data is protected against
 power loss, nightly backups (`uv run python -m app.backup <folder>`), and how much disk it needs.
 
 ### Windows: one-click start

@@ -1,0 +1,14 @@
+# One backup run: a consistent copy of the database plus uploads and packs.
+# Started every night by dungeon-tablet-backup.timer. Run it by hand with:
+#   systemctl start dungeon-tablet-backup
+[Unit]
+Description=Dungeon Tablet nightly backup
+
+[Service]
+Type=oneshot
+User=dungeon
+Group=dungeon
+WorkingDirectory=/opt/dungeon-tablet/backend
+EnvironmentFile=/etc/dungeon-tablet/env
+Environment=CHARACTER_TABLET_SKIP_DOTENV=1
+ExecStart=/opt/dungeon-tablet/backend/.venv/bin/python -m app.backup ${BACKUP_DIR} --keep ${BACKUP_KEEP}

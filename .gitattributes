@@ -1,3 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 *.bat text eol=crlf
+*.sh text eol=lf
+*.service text eol=lf
+*.timer text eol=lf

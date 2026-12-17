@@ -640,3 +640,13 @@
   creatures it doesn't define (SRD stat blocks included), keyed by Library key. Shown in the Library to anyone who
   sees the pack and copied to NPCs made in a campaign that runs on it (Library or played encounter). The pictures are
   the user's files in their private pack; none ship with the app. Code: services/creature_art.py.
+
+
+## Home server hosting (2026-12-17)
+
+`deploy/linux/` installs the app on Ubuntu 24.04 / Debian 12 (written for a Proxmox LXC) as a systemd service:
+code in `/opt/dungeon-tablet`, settings and the SMTP password in `/etc/dungeon-tablet/env` (mode 640, never sent to a
+browser), data and nightly backups in `/var/lib/dungeon-tablet`. The app serves its own built pages (one process, one
+address, same-origin cookies). It runs as an unprivileged `dungeon` user that can write only to its data folder.
+Node.js is used only to build the pages, and `node_modules` is deleted after the build to save disk. Guide:
+`docs/home-server-linux.md`.
