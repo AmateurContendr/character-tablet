@@ -1,7 +1,7 @@
 """Make a creature content pack (.tabletpack) from a JSON list of full stat blocks.
 
 The SRD 5.2.1 creatures are built into the app. A creature pack is for creatures beyond them: the user's own, kept
-private (CLAUDE.md legal rule 10: never commit a pack). Each stat block is in the shape the app uses for creatures
+private (AGENTS.md legal rule 10: never commit a pack). Each stat block is in the shape the app uses for creatures
 (the Open5e v2 creature shape: key, name, challenge_rating, type, size, hit_points, armor_class, ability_scores,
 actions, traits, ...). A stat block with the key of a built-in SRD creature is left out, since the app already has it.
 

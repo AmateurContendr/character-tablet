@@ -655,7 +655,7 @@ Node.js is used only to build the pages, and `node_modules` is deleted after the
 
 Owner asked for a Google sign-in option next to magic links. Built as a server-side OpenID Connect authorization-code
 flow (state cookie + PKCE + nonce, `openid email` scopes only) in `backend/app/auth/google.py`: the button is a plain
-link, so no Google script runs in the app (CLAUDE.md rule 9). Accounts are matched by the Google account ID
+link, so no Google script runs in the app (AGENTS.md rule 9). Accounts are matched by the Google account ID
 (`users.google_sub`), then by email, which is trusted only for Gmail and Google Workspace addresses (Google's advice).
 Google refuses plain-HTTP and raw-IP return addresses, so on `http://192.168.x.x` the button stays hidden; hosting
 options are laid out in `docs/google-sign-in.md` for the owner to choose.

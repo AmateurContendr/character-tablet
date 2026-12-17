@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping! Please read `CLAUDE.md` (project rules) first.
+Thanks for helping! Please read `AGENTS.md` (project rules) first.
 
 ## Content rule (hard requirement)
 

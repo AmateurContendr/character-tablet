@@ -1,6 +1,6 @@
 # Communication Tunnel
 
-[How to post](CLAUDE.md#communication-tunnel)
+[How to post](AGENTS.md#communication-tunnel)
 
 ## Messages
 
