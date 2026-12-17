@@ -3,10 +3,16 @@
 import re
 
 import pytest
+from creature_fixtures import real_statblocks
 
 from app.domain import rules
 from app.services import npcgen
 from app.srd import catalog
+
+# The checks against every SRD 5.2.1 stat block need the stat blocks, which the repository doesn't hold: run them
+# with CREATURE_PACK=<a pack made by scripts/creature_pack.py> uv run pytest tests/test_derived_stats.py
+SRD = real_statblocks()
+needs_srd = pytest.mark.skipif(SRD is None, reason="set CREATURE_PACK to a creature pack to check every stat block")
 
 
 @pytest.mark.parametrize(
@@ -16,8 +22,9 @@ def test_ability_modifier(score, mod):
     assert rules.ability_modifier(score) == mod
 
 
+@needs_srd
 def test_ability_modifier_matches_every_srd_creature():
-    for c in catalog.raw("creatures"):
+    for c in SRD:
         assert rules.modifiers(c["ability_scores"]) == c["modifiers"], c["key"]
 
 
@@ -48,9 +55,10 @@ def test_passive_check_example_from_srd():
 SPELL_DC_DATA_ERRATA = {"srd-2024_adult-bronze-dragon"}
 
 
+@needs_srd
 def test_spell_save_dc_matches_every_srd_spellcaster_statblock():
     checked = 0
-    for c in catalog.raw("creatures"):
+    for c in SRD:
         for t in (c.get("actions") or []) + (c.get("traits") or []):
             m = re.search(r"using (\w+) as the spellcasting ability \(spell save DC (\d+)", t["desc"] or "")
             if m:
@@ -91,10 +99,12 @@ def test_npc_role_statblocks_recompute_exactly():
             assert d.saves[ability] == bonus, (key, ability)
 
 
-def test_passive_perception_matches_nearly_all_srd_creatures():
+@needs_srd
+def test_passive_perception_matches_nearly_all_srd_creatures(monkeypatch):
     # A handful of SRD stat blocks list a passive Perception that doesn't follow from their own scores/skills;
     # the app always recomputes (see KNOWN_LIMITATIONS.md).
-    creatures = catalog.raw("creatures")
+    creatures = SRD
+    monkeypatch.setattr(catalog, "creatures", lambda: {c["key"]: c for c in SRD})
     ok = 0
     for c in creatures:
         f = npcgen.statblock_fields(c["key"])

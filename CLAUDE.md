@@ -40,6 +40,13 @@ done and what is next.
 7. Code is **AGPL-3.0**; SRD data stays CC-BY-4.0. About & Legal links to the source
    (`SOURCE_CODE_URL`, "Source code (AGPL-3.0)") and includes the Privacy section (`/privacy` redirects there). Keep About & Legal reachable from the vertical menu and the sign-in page.
 8. `backend/tests/test_srd_snapshot.py` fails if the snapshot contains any entry from another document.
+11. **No creature stat blocks in the repo** (owner's decision, 2026-12-17). Creatures reach the app only through
+    content packs (their `statblocks` or `creatures`) and homebrew. `scripts/snapshot_srd.py` reads the SRD 5.2.1
+    stat blocks only to write the derived CR tables (`srd521_cr_tables.json`: proficiency bonus and XP by CR);
+    `scripts/creature_pack.py` turns the same stat blocks into a private `.tabletpack` the owner installs. Tests use
+    the invented stat blocks in `backend/tests/creature_fixtures.py`. The app must keep working with no creature
+    pack installed. Don't name a book (e.g. a trademarked monster book title) for that pack in code or docs; call
+    it a creature pack.
 9. No analytics, trackers, third-party scripts or CDN assets.
 10. Content packs (`backend/var/packs/`, `CONTENT_PACKS_DIR`, `.tabletpack` files) are the user's private data: never commit them, never
     ship non-SRD content in `content-packs.example/` (its entries are original placeholders).

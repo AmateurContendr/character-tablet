@@ -95,6 +95,7 @@ def _adopt_unowned_packs() -> None:
 
     with SessionLocal() as db:
         packaccess.adopt_unowned(db)
+        packaccess.link_creature_packs(db)
 
 
 def _purge_deleted_accounts() -> None:

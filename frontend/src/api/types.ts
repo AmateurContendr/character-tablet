@@ -315,7 +315,7 @@ export interface NpcPublic {
 
 export interface GeneratedNpc {
   race: string; gender: string; role: string; class: string; alignment: string; disposition: Disposition;
-  statblock_key: string; cr: string; name: string; appearance: string; trait: string; quirk: string; voice: string;
+  statblock_key: string | null; cr: string; name: string; appearance: string; trait: string; quirk: string; voice: string;
   mannerism: string; goal: string; secret: string;
 }
 

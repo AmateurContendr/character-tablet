@@ -190,13 +190,18 @@ function SortHeader<R>({ c, sort, onSort, className }: { c: Col<R>; sort: string
 }
 
 /** A Library list as a table: the name (opens the full entry in place), one column per attribute, and a bookmark star. */
-function LibraryTable<R extends LibRow>({ label, kind, rows, cols, sort, onSort, mark }: {
+function LibraryTable<R extends LibRow>({ label, kind, rows, cols, sort, onSort, mark, group }: {
   label: string; kind: BookmarkKind; rows: R[]; cols: Col<R>[]; sort: string; onSort: (v: string) => void;
   /** Something to show right after the name, such as the spell concentration mark. */
   mark?: (r: R) => ReactNode;
+  /** When given, a heading row starts each run of rows with the same group (the rows come sorted by it). */
+  group?: (r: R) => string;
 }) {
   const nameCol: Col<R> = { id: 'name', label: 'Name', sort: 'name', order: AZ, phone: true, cell: () => null };
   const hide = (c: Col<R>) => (c.phone ? '' : 'hidden md:table-cell');
+  // Headings only once the rows really come in group order (not while the previous sort's rows still show).
+  const runs = group ? rows.filter((r, i) => i === 0 || group(rows[i - 1]!) !== group(r)).length : 0;
+  const grouped = group && runs === new Set(rows.map(group)).size ? group : undefined;
   return (
     <div className="-mx-3 overflow-x-auto px-3 md:mx-0 md:px-0">
       <table className="w-full border-collapse text-sm" aria-label={label}>
@@ -208,7 +213,22 @@ function LibraryTable<R extends LibRow>({ label, kind, rows, cols, sort, onSort,
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => <TableRow key={r.key} kind={kind} r={r} cols={cols} hide={hide} mark={mark} />)}
+          {rows.map((r, i) => {
+            const g = grouped?.(r);
+            const head = grouped && (i === 0 || grouped(rows[i - 1]!) !== g);
+            return (
+              <Fragment key={r.key}>
+                {head && (
+                  <tr className="border-b border-rule bg-paper-2/60">
+                    <th scope="rowgroup" colSpan={cols.length + 2} className="px-2 py-2 text-left text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                      {g || 'No type'} <span className="font-normal normal-case">({rows.filter((x) => grouped!(x) === g).length})</span>
+                    </th>
+                  </tr>
+                )}
+                <TableRow kind={kind} r={r} cols={cols} hide={hide} mark={mark} />
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -327,7 +347,7 @@ function Weapons({ f }: { f: CompendiumFilters }) {
 
 const CREATURE_COLS: Col<CreatureRow>[] = [
   { id: 'cr', label: 'CR', sort: 'cr', order: LOW, phone: true, num: true, cell: (c) => c.cr },
-  { id: 'type', label: 'Type', cell: (c) => c.type },
+  { id: 'type', label: 'Type', sort: 'type', order: AZ, cell: (c) => c.type },
   { id: 'size', label: 'Size', cell: (c) => c.size },
   { id: 'ac', label: 'AC', sort: 'ac', order: LOW, phone: true, num: true, cell: (c) => c.armor_class },
   { id: 'hp', label: 'HP', sort: 'hp', order: LOW, phone: true, num: true, cell: (c) => c.hit_points },
@@ -356,8 +376,9 @@ function Creatures({ f }: { f: CompendiumFilters }) {
         <SortBy cols={CREATURE_COLS} value={sort} onChange={setSort} />
       </div>
       {rows.error && <ErrorText>{rows.error}</ErrorText>}
-      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">No creatures match.</p>
-        : <LibraryTable label="Creatures" kind="creatures" rows={rows.data} cols={CREATURE_COLS} sort={sort} onSort={setSort} />}
+      {!rows.data ? <Loading /> : !rows.data.length ? <p className="text-ink-soft">{f.creature_types.length ? 'No creatures match.' : 'No creatures yet. Creatures come from content packs: upload a creature pack from Home › Content Packs, or make your own in My homebrew.'}</p>
+        : <LibraryTable label="Creatures" kind="creatures" rows={rows.data} cols={CREATURE_COLS} sort={sort} onSort={setSort}
+            group={sort.replace(/^-/, '') === 'type' ? (c) => c.type : undefined} />}
     </Section>
   );
 }

@@ -3,7 +3,7 @@
 ## Done: campaign manager first draft (branch `campaign-app`)
 
 - [x] Monorepo: `backend/` (FastAPI, SQLAlchemy/SQLite, uv) and `frontend/` (React + TS + Vite PWA).
-- [x] SRD 5.2.1 snapshot from Open5e `srd-2024` (9 species, 12 classes + subclasses, 331 creatures, 203 items,
+- [x] SRD 5.2.1 snapshot from Open5e `srd-2024` (9 species, 12 classes + subclasses, 203 items,
       760 magic items, 38 weapons, 339 spells, 15 conditions, rules) plus two SRD 5.1 rules, with a
       no-other-document test.
 - [x] Rules parsed from the snapshot: ability modifiers, proficiency bonus by level and CR, passive checks,
@@ -15,8 +15,10 @@
 - [x] Magic-link sign-in, per-campaign roles (DM / player of a character / co-DM), invites by email.
 - [x] Compendium: spell and weapon browser with filters; private content packs labelled "User-created"; upload
       and remove packs from the app.
-- [x] Compendium creatures: SRD 5.2.1 stat blocks (search, CR range, type, size, source), full stat block view,
-      pack creatures, and "Add to campaign as NPC" for DMs (reuses `npcs/from-statblock`).
+- [x] Compendium creatures: stat blocks from creature packs and homebrew (search, CR range, type, size, source;
+      sort by type with a heading per type), full stat block view, and "Add to campaign as NPC" for DMs (reuses
+      `npcs/from-statblock`). No stat blocks are bundled (2026-12-17): `scripts/creature_pack.py` makes a private
+      creature pack from the SRD 5.2.1 stat blocks.
 - [x] Compendium potions: SRD 5.2.1 potions, oils and philters (Open5e category "Potion"), rarity filter; pack
       items with `"type": "Potion"` show up there too.
 - [x] Compendium conditions: the 15 SRD 5.2.1 conditions with full text, searchable by name or text.

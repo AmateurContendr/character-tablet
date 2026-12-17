@@ -103,7 +103,7 @@ class Rules:
     # SRD 5.2.1 › Classes › every class table "Proficiency Bonus" column (identical across classes).
     pb_by_level: dict[int, int]
     # SRD 5.2.1 › Monsters: the snapshot has no "Proficiency Bonus by CR" table, so it is read back from the stat
-    # blocks themselves (saving throw bonus minus ability modifier, which must agree for every creature of a CR).
+    # blocks (saving throw bonus minus ability modifier) by scripts/snapshot_srd.py (srd521_cr_tables.json).
     pb_by_cr: dict[Fraction, int]
     # SRD 5.2.1 › Character Creation › Step 5 (rules srd-2024_create-your-character_character-creation-details):
     # "Passive Perception = 10 + Wisdom (Perception) check modifier".
@@ -127,19 +127,24 @@ def _range(cell: str) -> range:
     return range(int(a), int(b or a) + 1)
 
 
-def _pb_by_cr() -> dict[Fraction, int]:
-    seen: dict[Fraction, set[int]] = {}
-    for c in raw("creatures"):
-        saves, mods = c.get("saving_throws") or {}, c.get("modifiers") or {}
-        diffs = {saves[a] - mods[a] for a in ABILITIES if a in saves and a in mods} - {0}
-        if diffs:
-            seen.setdefault(cr_value(c["challenge_rating"]), set()).update(diffs)
-    out: dict[Fraction, int] = {}
-    for cr, vals in seen.items():
-        if len(vals) != 1:
-            raise ValueError(f"Stat blocks of CR {cr} disagree on the proficiency bonus: {vals}")
-        out[cr] = vals.pop()
+@cache
+def _cr_tables() -> dict[Fraction, dict[str, Any]]:
+    """Challenge rating -> {"proficiency_bonus", "experience_points"}.
+
+    SRD 5.2.1 › Monsters: the snapshot has no "Proficiency Bonus by CR" or "Experience Points by CR" table, so
+    scripts/snapshot_srd.py reads both back from the SRD 5.2.1 stat blocks when it fetches them (saving throw bonus
+    minus ability modifier, and each stat block's XP; they must agree for every creature of a CR, except CR 0, where
+    some stat blocks are worth 0 XP and others 10: the smaller is kept) and writes srd521_cr_tables.json. The stat
+    blocks themselves are not part of the app: creatures come from content packs (scripts/creature_pack.py)."""
+    entry = next(e for e in _load("srd521_cr_tables") if e["key"] == f"{DOC_KEY}_monsters_challenge-rating-tables")
+    out = {cr_value(r["challenge_rating"]): r for r in entry["rows"]}
+    if Fraction(0) not in out or Fraction(30) not in out:
+        raise ValueError("Could not read the challenge rating tables from the SRD snapshot")
     return out
+
+
+def _pb_by_cr() -> dict[Fraction, int]:
+    return {cr: int(r["proficiency_bonus"]) for cr, r in _cr_tables().items() if r.get("proficiency_bonus")}
 
 
 def _parse_rules() -> Rules:
@@ -597,9 +602,9 @@ def condition_names() -> list[str]:
 
 @cache
 def creatures() -> dict[str, dict[str, Any]]:
-    """SRD stat blocks plus content-pack creatures (same Open5e shape; pack entries carry a `pack` name)."""
-    out = {c["key"]: c for c in raw("creatures")}
-    out.update({c["key"]: c for c in packs().creatures})
+    """Content-pack creatures and homebrew (Open5e creature shape; pack entries carry a `pack` name). The app has no
+    built-in stat blocks: an install with no creature pack has only homebrew creatures, or none."""
+    out = {c["key"]: c for c in packs().creatures}
     out.update({c["key"]: c for c in homebrew().creatures})
     return out
 
@@ -743,16 +748,10 @@ def encounter_xp_budget() -> dict[int, dict[str, int]]:
     return out
 
 
-@cache
 def xp_by_cr() -> dict[Fraction, int]:
-    """Challenge rating -> XP, read back from the SRD 5.2.1 stat blocks (each has its XP; the snapshot has no
-    separate "Experience Points by Challenge Rating" table). Used for creatures with a CR but no stat block XP."""
-    seen: dict[Fraction, set[int]] = {}
-    for c in raw("creatures"):
-        if c.get("experience_points") is not None:
-            seen.setdefault(cr_value(c.get("challenge_rating")), set()).add(int(c["experience_points"]))
-    # Only CR 0 disagrees (some CR 0 stat blocks are worth 0 XP, others 10); the smaller value is used.
-    return {cr: min(v) for cr, v in seen.items()}
+    """Challenge rating -> XP (srd521_cr_tables.json, read back from the SRD 5.2.1 stat blocks; see _cr_tables).
+    Used for creatures with a CR but no stat block XP."""
+    return {cr: int(r["experience_points"]) for cr, r in _cr_tables().items() if r.get("experience_points") is not None}
 
 
 def creature_xp(key: str | None, cr: str | float | None = None) -> int | None:

@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 
 from app import schemas as S
 from app.models import AccountCharacter, Campaign, HomebrewEntry, Map, Membership, Player, User
-from app.services import importer, mappack, money, views
+from app.services import importer, mappack, money, packaccess, views
 from app.services.exporter import export_campaign, location_names
 from app.services.importer import EXPORT_FORMAT
 
@@ -242,6 +242,7 @@ def create_all(db: Session, plan: list[Plan], user: User) -> list[Campaign]:
                 mappack.create_from_pack(db, c.id, pack, written)
             created.append(c)
         db.commit()
+        packaccess.link_creature_packs(db)
     except Exception:
         db.rollback()
         for f in written:

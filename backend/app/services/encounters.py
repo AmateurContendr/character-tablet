@@ -83,7 +83,7 @@ def _plan(side: S.EncounterSide, name: str) -> list[dict[str, Any]]:
     merged: dict[str, int] = {}
     for p in side.statblocks:
         if p.statblock_key not in catalog.creatures():
-            raise HTTPException(422, f"Unknown stat block {p.statblock_key!r}")
+            raise HTTPException(422, f"Unknown stat block {p.statblock_key!r} (is its creature pack installed?)")
         merged[p.statblock_key] = merged.get(p.statblock_key, 0) + p.count
     return [{"statblock_key": k, "count": n, "side": name} for k, n in merged.items()]
 
@@ -131,6 +131,14 @@ def play(db: Session, e: Encounter) -> None:
     """Turn the planned compendium creatures into campaign NPCs and put them in initiative."""
     if not e.plan:
         return
+    missing = sorted({p["statblock_key"] for p in e.plan} - set(catalog.creatures()))
+    if missing:
+        raise HTTPException(
+            422,
+            "This encounter uses creatures that no installed creature pack has: "
+            + ", ".join(missing)
+            + ". Install the pack (Home › Upload content pack) or take them out of the encounter.",
+        )
     taken = {c.name for c in db.query(NPC).filter(NPC.campaign_id == e.campaign_id)}
     for entry in e.plan:
         key, count, side = entry["statblock_key"], int(entry.get("count") or 1), entry.get("side", "enemy")

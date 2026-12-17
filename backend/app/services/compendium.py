@@ -460,6 +460,7 @@ SORT_FIELDS = {
     "ac": "armor_class",
     "hp": "hit_points",
     "keeps": "food",
+    "type": "type",  # creature type (Aberration, Beast, ...), A to Z
 }
 
 
@@ -471,6 +472,8 @@ def _keeps_order() -> dict[str, int]:
 def _sort_value(row: dict[str, Any], column: str) -> Any:
     if column == "name":
         return row["name"].lower()
+    if column == "type":
+        return (row.get("type") or "").lower() or None
     if column == "keeps":
         return _keeps_order().get((row.get("food") or {}).get("storage", ""))
     return row.get(SORT_FIELDS[column])

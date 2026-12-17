@@ -15,7 +15,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${WEB_PORT}`, trace: 'off' },
   webServer: [
     {
-      command: `rm -rf .e2e-data && CAMPAIGN_DATA_DIR=.e2e-data uv run python -m app.seed --reset && CAMPAIGN_DATA_DIR=.e2e-data FRONTEND_DIST=/nonexistent AUTH_EXPOSE_LINKS=true AUTH_MAX_LINKS=1000 CHARACTER_TABLET_SKIP_DOTENV=1 uv run uvicorn app.main:app --port ${API_PORT}`,
+      command: `rm -rf .e2e-data && PYTHONPATH=. uv run python tests/creature_fixtures.py .e2e-data/packs && CAMPAIGN_DATA_DIR=.e2e-data uv run python -m app.seed --reset && CAMPAIGN_DATA_DIR=.e2e-data FRONTEND_DIST=/nonexistent AUTH_EXPOSE_LINKS=true AUTH_MAX_LINKS=1000 CHARACTER_TABLET_SKIP_DOTENV=1 uv run uvicorn app.main:app --port ${API_PORT}`,
       cwd: '../backend',
       url: `http://127.0.0.1:${API_PORT}/api/health`,
       reuseExistingServer: false,

@@ -12,7 +12,6 @@
     "classes": 24,
     "backgrounds": 4,
     "feats": 17,
-    "creatures": 331,
     "items": 203,
     "magicitems": 760,
     "weapons": 38,
@@ -21,6 +20,7 @@
     "spells": 339,
     "rules": 56,
     "rulesets": 11,
-    "conditions": 15
+    "conditions": 15,
+    "cr_tables": 1
   }
 }

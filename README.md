@@ -108,7 +108,19 @@ default ability scores and level 1, so fill those in from the character editor.
 
 ## Content packs: your own rules, kept private
 
-The bundled data is the SRD 5.2.1 only. To add spells, weapons, items and creatures you own, put JSON files in
+The bundled data is the SRD 5.2.1 only, **without creatures**: the app ships no stat blocks. Creatures come from a
+creature pack. To make one from the SRD 5.2.1 stat blocks (fetched from Open5e, needs network to api.open5e.com):
+
+```
+cd backend && uv run python scripts/creature_pack.py ../my-creatures.tabletpack --name "My creatures"
+```
+
+then upload it from Home › Content Packs (or Account settings › Import & export). Campaigns whose NPCs or encounters
+used the creatures an older version had built in pick the pack up by themselves. Keep the file to yourself; it is a
+content pack like any other. Without a creature pack the app still works: the Library has no creatures and
+generated NPCs get plain numbers to fill in.
+
+To add spells, weapons, items and creatures you own, put JSON files in
 `backend/var/packs/` (gitignored, never committed or published), then press **Reload packs** in the Compendium or
 restart the back end. DMs can also import a `.tabletpack` file (or a pack JSON) in Account settings › Import & export,
 which saves it there for you (a pack with the same name replaces it). A `.tabletpack` can also carry item pictures,

@@ -134,6 +134,41 @@ def adopt_unowned(db: Session) -> int:
     return len(keys)
 
 
+# Creature keys the app had built in before its stat blocks moved into content packs (2026-12-17).
+BUILT_IN_CREATURE_PREFIX = "srd-2024_"
+
+
+def link_creature_packs(db: Session) -> int:
+    """Campaigns whose NPCs or planned encounters use a creature the app used to have built in (an SRD 5.2.1 key
+    such as "srd-2024_goblin-warrior") start running on a loaded pack that now provides it, so their stat blocks
+    show again once a creature pack is on the server. Runs at startup and after a pack is uploaded. Returns how many
+    campaign-pack links it added."""
+    from app.models import NPC, Encounter
+    from app.srd import catalog
+
+    provider: dict[str, str] = {}
+    for c in catalog.packs().creatures:
+        if c["key"].startswith(BUILT_IN_CREATURE_PREFIX):
+            provider.setdefault(c["key"], c["document"])
+    if not provider:
+        return 0
+    used: dict[int, set[str]] = {}
+    for cid, key in db.execute(select(NPC.campaign_id, NPC.statblock_key).where(NPC.statblock_key.is_not(None))):
+        used.setdefault(cid, set()).add(key)
+    for cid, plan in db.execute(select(Encounter.campaign_id, Encounter.plan)):
+        used.setdefault(cid, set()).update(p.get("statblock_key") for p in plan or [] if isinstance(p, dict))
+    added = 0
+    for cid, keys in sorted(used.items()):
+        have = with_includes(of_campaign(db, cid))
+        covered = {c["key"] for c in catalog.packs().creatures if c["document"] in have}
+        for doc in sorted({provider[k] for k in keys - covered if k in provider} - have):
+            db.add(CampaignPack(campaign_id=cid, pack_key=doc))
+            added += 1
+    if added:
+        db.commit()
+    return added
+
+
 def require_installed(db: Session, user: User, key: str, action: str) -> None:
     if key not in installed(db, user.id):
         raise HTTPException(403, f"You can only {action} content packs installed on your account")
@@ -167,6 +202,7 @@ def store(db: Session, user: User, pack, files: dict[str, bytes] | None = None, 
     install(db, user.id, key)
     if commit:
         db.commit()
+        link_creature_packs(db)
     else:
         db.flush()
     return next(p for p in catalog.packs().packs if p["key"] == key)

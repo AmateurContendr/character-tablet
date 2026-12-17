@@ -98,7 +98,7 @@ export function StatblockView({ npc }: { npc: Npc }) {
     <div className="space-y-2 text-sm">
       <p className="text-ink-soft">
         {sb ? `${sb.size.name} ${sb.type.name.toLowerCase()}, ` : ''}{npc.alignment || 'unaligned'} · CR {npc.challenge_rating}
-        {npc.statblock_key && sb && <> · based on SRD stat block <em>{sb.name}</em></>}
+        {npc.statblock_key && sb && <> · based on the stat block <em>{sb.name}</em></>}
       </p>
       <div className="grid grid-cols-6 gap-1 text-center">
         {ABILITIES.map((a) => (

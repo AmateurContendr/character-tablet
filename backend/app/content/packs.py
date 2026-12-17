@@ -307,6 +307,11 @@ class PackFile(_Strict):
     weapons: list[PackWeapon] = []
     items: list[PackItem] = []
     creatures: list[PackCreature] = []
+    # Full stat blocks in the shape app/srd/catalog.py uses for creatures (the Open5e v2 creature shape), each with
+    # its own Library key, kept as given. This is how a creature pack (for example the SRD 5.2.1 creatures, built by
+    # scripts/creature_pack.py) brings stat blocks with every detail: attacks, ranges, initiative, senses. A key that
+    # an older install had built in (like "srd-2024_goblin-warrior") makes campaigns that used it work again.
+    statblocks: list[dict[str, Any]] = Field(default=[], max_length=5000)
     calendars: list[PackCalendar] = []
     maps: list[PackFolder] = Field(default=[], max_length=50)
     trackers: list[PackFolder] = Field(default=[], max_length=20)
@@ -329,6 +334,22 @@ class PackFile(_Strict):
                     raise ValueError("needs a picture path, like creatures/goblin.webp")
             except ValueError as e:
                 raise ValueError(f"creature_pictures[{key!r}]: {e}") from None
+        return v
+
+    @field_validator("statblocks")
+    @classmethod
+    def _statblocks(cls, v: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        keys: set[str] = set()
+        for i, sb in enumerate(v):
+            key = sb.get("key")
+            if not isinstance(key, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_:-]{0,199}", key):
+                raise ValueError(f"statblocks[{i}]: needs a key, like 'srd-2024_goblin-warrior'")
+            if key in keys:
+                raise ValueError(f"statblocks: two stat blocks use the key {key!r}")
+            keys.add(key)
+            problems = statblock_problems(sb)
+            if problems:
+                raise ValueError(f"statblocks[{key!r}]: {problems[0]}")
         return v
 
     @model_validator(mode="after")
@@ -393,6 +414,36 @@ class PackFile(_Strict):
             | {c.portrait for c in self.creatures if c.portrait}
             | set(self.creature_pictures.values())
         )
+
+
+def statblock_problems(sb: dict[str, Any]) -> list[str]:
+    """What a full stat block (PackFile.statblocks) lacks that the app reads without checking: empty if usable."""
+    out: list[str] = []
+    if not isinstance(sb.get("name"), str) or not sb["name"].strip():
+        out.append("needs a name")
+    cr = sb.get("challenge_rating")
+    if isinstance(cr, bool) or not isinstance(cr, (int, float, str)):
+        out.append("needs a challenge_rating")
+    scores = sb.get("ability_scores")
+    if not isinstance(scores, dict) or any(not isinstance(scores.get(a), int) for a in ABILITY_NAMES):
+        out.append("needs ability_scores with all six abilities")
+    for f in ("hit_points", "armor_class"):
+        if isinstance(sb.get(f), bool) or not isinstance(sb.get(f), int):
+            out.append(f"needs {f} (a whole number)")
+    for f in ("type", "size"):
+        if not isinstance(sb.get(f), dict) or not isinstance(sb[f].get("name"), str):
+            out.append(f"needs {f} with a name, like {{'name': 'Beast', 'key': 'beast'}}")
+    for f in ("actions", "traits"):
+        rows = sb.get(f, [])
+        named = isinstance(rows, list) and all(isinstance(r, dict) and isinstance(r.get("name"), str) for r in rows)
+        if not named:
+            out.append(f"{f} must be a list of entries with a name")
+    return out
+
+
+def _statblock(pack: str, doc: str, sb: dict[str, Any]) -> dict[str, Any]:
+    """A full stat block from a pack: as given, with the pack as its source (its key stays as written)."""
+    return {**sb, "document": doc, "pack": pack, "speed": sb.get("speed") or {"walk": 30, "unit": "feet"}}
 
 
 @dataclass
@@ -605,6 +656,7 @@ def load(directory: Path | None = None) -> Packs:
         weapons = [_weapon(data.name, doc, w) for w in data.weapons]
         items = [_item(data.name, doc, i) for i in data.items]
         creatures = [_creature(data.name, doc, c) for c in data.creatures]
+        creatures += [_statblock(data.name, doc, sb) for sb in data.statblocks]
         keys = [x["key"] for x in spells] + [x["item"]["key"] for x in weapons] + [x["key"] for x in items]
         dupes = sorted({k for k in keys if keys.count(k) > 1})
         ckeys = [x["key"] for x in creatures]
@@ -631,6 +683,7 @@ def load(directory: Path | None = None) -> Packs:
                     "weapons": len(weapons),
                     "items": len(items),
                     "creatures": len(creatures),
+                    "statblocks": len(data.statblocks),
                     "calendars": len(data.calendars),
                     "maps": len(data.maps),
                     "trackers": len(data.trackers),

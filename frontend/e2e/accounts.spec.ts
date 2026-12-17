@@ -332,3 +332,15 @@ test('Delete my account signs out, keeps the account 10 days, and signing in aga
   await page.goto(link);
   await expect(page.getByText('Welcome back: your account is no longer being deleted.')).toBeVisible();
 });
+
+test('compendium: sort creatures by type, grouped under a heading per type', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/compendium/creatures');
+  await page.getByLabel('Sort by').selectOption('type');
+  const table = page.getByRole('table', { name: 'Creatures' });
+  const groups = table.getByRole('rowheader').filter({ hasText: /\(\d+\)$/ });
+  await expect(groups.first()).toHaveText(/^Aberration \(\d+\)$/);
+  await expect(table.getByRole('rowheader', { name: /^Humanoid \(\d+\)$/ })).toBeVisible();
+  await page.getByLabel('Sort by').selectOption('-type');
+  await expect(groups.first()).toHaveText(/^Undead \(\d+\)$/);
+});

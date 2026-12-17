@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app import schemas as S
 from app.content.packs import PackFile
 from app.models import NPC, Campaign, Currency, Item, Location, LoreDocument, Membership, Player, User
-from app.services import money
+from app.services import money, packaccess
 from app.services import timekeeping as tk
 
 
@@ -372,6 +372,7 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
         _link_packs(db, cid, data, user, new_packs)
         if commit:
             db.commit()
+            packaccess.link_creature_packs(db)
         else:
             db.flush()
     except Exception:

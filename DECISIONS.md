@@ -672,3 +672,23 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   acts straight away. Screen readers always get the hint through `aria-describedby`, so nothing is hover-only.
 - The Content Packs tile is one button that opens a sheet (`BottomSheet`) with "Choose a file to upload" and "Manage packs"
   (Account settings). Upload errors show inside the sheet; a finished upload closes it.
+
+## Creatures live in content packs (2026-12-17)
+
+- **Owner's choice**: no monster stat blocks in the public repository, and a creature pack that is easy to drop into
+  a new install. The SRD 5.2.1 stat blocks (`creatures.json`) were removed from the snapshot; creatures now come
+  from content packs and homebrew only.
+- **Full stat blocks in packs**: `PackFile.statblocks` takes stat blocks in the snapshot's (Open5e) shape with their
+  own keys, so attacks, ranges, initiative and senses keep working. `scripts/creature_pack.py` builds such a pack
+  from Open5e `srd-2024` (filtered entry by entry like the snapshot). Its entries keep the old keys
+  (`srd-2024_goblin-warrior`), so NPCs, encounters and campaign files from before still point at them.
+- **Old campaigns reconnect by themselves**: `packaccess.link_creature_packs` (at startup, after a pack upload and
+  after a campaign import) adds a loaded pack to every campaign whose NPCs or planned encounters use one of the old
+  built-in keys that the pack provides. Old built-in keys stay valid on NPCs even with no pack installed.
+- **The two CR tables the rules need** (proficiency bonus and XP by CR) are derived numbers, kept in
+  `srd521_cr_tables.json`, so rules and encounter difficulty work with no creature installed.
+- **Tests** use invented stat blocks under a few of the old keys (`tests/creature_fixtures.py`); the checks against
+  every real SRD stat block run when `CREATURE_PACK` points at a pack made by the script.
+- **Library**: creatures can be sorted by type (A to Z or Z to A, then by name); while sorted by type the table shows
+  a heading row per type with its count (owner's request).
+

@@ -75,11 +75,21 @@ def alignments() -> list[str]:
     return found
 
 
-def statblock_cr(key: str) -> Fraction:
-    return catalog.cr_value(catalog.creatures()[key]["challenge_rating"])
+def statblock_cr(key: str | None) -> Fraction | None:
+    """A stat block's challenge rating; None with no stat block (or one that no installed creature pack has)."""
+    sb = catalog.creatures().get(key or "")
+    return catalog.cr_value(sb["challenge_rating"]) if sb else None
 
 
-def cr_label(value: Fraction) -> str:
+def available(keys: list[str]) -> list[str]:
+    """The stat blocks of a role table that this install has (they come from creature packs, see catalog)."""
+    have = catalog.creatures()
+    return [k for k in keys if k in have]
+
+
+def cr_label(value: Fraction | None) -> str:
+    if value is None:
+        return ""
     return str(value.numerator) if value.denominator == 1 else f"{value.numerator}/{value.denominator}"
 
 
@@ -99,7 +109,7 @@ class NpcGenerator:
 
     # --- option lists ------------------------------------------------------------------------------------
     def options(self) -> dict[str, Any]:
-        crs = sorted({statblock_cr(k) for r in self.t.roles.values() for k in r["statblocks"]})
+        crs = sorted({statblock_cr(k) for r in self.t.roles.values() for k in available(r["statblocks"])})
         return {
             "race": [{"value": k, "label": v["label"]} for k, v in self.t.races.items()],
             "class": [{"value": "", "label": "None"}]
@@ -118,8 +128,9 @@ class NpcGenerator:
             raise GeneratorError("Nothing to choose from with these locks")
         return self.rng.choice(seq)
 
-    def _candidates(self, locks: dict[str, Any]) -> list[tuple[str, str]]:
-        """(role, statblock) pairs that satisfy the role, class and cr locks."""
+    def _candidates(self, locks: dict[str, Any]) -> list[tuple[str, str | None]]:
+        """(role, statblock) pairs that satisfy the role, class and cr locks. With no creature pack installed a role
+        has no stat blocks: it is offered once with None (the NPC gets plain numbers for the DM to fill in)."""
         role_lock, cls, cr = locks.get("role"), locks.get("class"), parse_cr(locks.get("cr"))
         pairs = []
         for role, spec in self.t.roles.items():
@@ -127,14 +138,17 @@ class NpcGenerator:
                 continue
             if cls and cls not in spec["classes"] and not role_lock:
                 continue
-            for sb in spec["statblocks"]:
+            blocks = available(spec["statblocks"])
+            if not blocks and cr is None:
+                pairs.append((role, None))
+            for sb in blocks:
                 if cr is not None and statblock_cr(sb) != cr:
                     continue
                 pairs.append((role, sb))
         if not pairs and cr is not None and role_lock:
             # Locked CR not offered by the locked role: keep the role label, use any stat block at that CR.
             for spec in self.t.roles.values():
-                for sb in spec["statblocks"]:
+                for sb in available(spec["statblocks"]):
                     if statblock_cr(sb) == cr:
                         pairs.append((role_lock, sb))
         return pairs
@@ -261,10 +275,13 @@ def statblock_spellcasting_ability(sb: dict[str, Any]) -> str | None:
     return None
 
 
-def statblock_fields(key: str) -> dict[str, Any]:
-    """Creature fields copied from an SRD 5.2.1 stat block (Open5e creatures), with proficiencies inferred so that
-    skills, saves and passive scores are recomputed rather than copied."""
-    sb = catalog.creatures()[key]
+def statblock_fields(key: str | None) -> dict[str, Any]:
+    """Creature fields copied from a stat block (a creature pack's or homebrew, Open5e creature shape), with
+    proficiencies inferred so that skills, saves and passive scores are recomputed rather than copied. No stat block
+    (none given, or no installed pack has it): no fields, so the NPC keeps the plain defaults for the DM to fill in."""
+    sb = catalog.creatures().get(key or "")
+    if sb is None:
+        return {"statblock_key": None}
     scores = sb["ability_scores"]
     mods = rules.modifiers(scores)
     pb = rules.proficiency_bonus_for_cr(sb["challenge_rating"])

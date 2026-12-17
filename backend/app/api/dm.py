@@ -50,6 +50,7 @@ from app.services import (
     moves,
     notify,
     npcgen,
+    packaccess,
     tabletfiles,
     views,
 )
@@ -632,7 +633,9 @@ def _creature_data(db: Session, cid: int, body) -> dict[str, Any]:
     return data
 
 
-def _validate_creature(data: dict[str, Any]) -> None:
+def _validate_creature(data: dict[str, Any], keep: str | None = None) -> None:
+    """`keep`: the creature's current stat block, which stays allowed even when no installed creature pack has it
+    (an NPC made from a creature pack that was later removed can still be edited)."""
     valid_conditions = set(catalog.condition_names())
     bad = [c for c in data.get("conditions") or [] if c not in valid_conditions]
     if bad:
@@ -643,8 +646,11 @@ def _validate_creature(data: dict[str, Any]) -> None:
         raise HTTPException(422, f"Unknown skills {bad}")
     if data.get("class_key") and data["class_key"] not in catalog.classes():
         raise HTTPException(422, f"Unknown SRD class {data['class_key']!r}")
-    if data.get("statblock_key") and data["statblock_key"] not in catalog.creatures():
-        raise HTTPException(422, f"Unknown SRD stat block {data['statblock_key']!r}")
+    sb = data.get("statblock_key")
+    # A creature the app used to have built in stays allowed (an older campaign file, say): it shows again once a
+    # creature pack that has it is installed (packaccess.link_creature_packs).
+    if sb and sb != keep and sb not in catalog.creatures() and not sb.startswith(packaccess.BUILT_IN_CREATURE_PREFIX):
+        raise HTTPException(422, f"Unknown stat block {sb!r} (is its creature pack installed?)")
 
 
 def _list_creatures(db, cid, model, q: str | None = None, tag: str | None = None):
@@ -868,7 +874,7 @@ def post_npc(cid: int, body: S.NpcIn, db: Session = DB):
 def npc_from_statblock(cid: int, body: dict[str, Any], db: Session = DB):
     key = body.get("statblock_key")
     if key not in catalog.creatures():
-        raise HTTPException(422, "Unknown SRD stat block")
+        raise HTTPException(422, "Unknown stat block (is its creature pack installed?)")
     sb = catalog.creatures()[key]
     fields = npcgen.statblock_fields(key)
     n = NPC(
@@ -939,7 +945,7 @@ def _patch_creature(db, c, body):
     if "attacks" in data and data["attacks"] is not None:
         data["attacks"] = [dict(a) for a in data["attacks"]]
     check_refs(db, c.campaign_id, data)
-    _validate_creature(data)
+    _validate_creature(data, keep=getattr(c, "statblock_key", None))
     apply_patch(c, data)
     c.current_hp = min(c.current_hp, c.max_hp)
     commit(db)

@@ -458,7 +458,7 @@ function NpcsSection({ cid }: { cid: number }) {
   );
 }
 
-/** Create NPC: the generator, an SRD stat block, or a blank NPC. */
+/** Create NPC: the generator, a creature's stat block (from a creature pack or homebrew), or a blank NPC. */
 function CreateNpcSection({ cid }: { cid: number }) {
   const nav = useNavigate();
   const [sbQuery, setSbQuery] = useState('');
@@ -470,14 +470,15 @@ function CreateNpcSection({ cid }: { cid: number }) {
     <div className="space-y-3">
       <Link className="btn btn-ghost" to={`/c/${cid}/dm/vault/npcs`}>← Back to all NPCs</Link>
       <Section title="NPC generator"><NpcGenerator cid={cid} /></Section>
-      <Section title="From an SRD stat block">
-        <label className="label" htmlFor="sb-search">Search SRD creatures</label>
+      <Section title="From a creature's stat block">
+        <label className="label" htmlFor="sb-search">Search creatures</label>
         <input id="sb-search" type="search" className="field mt-1" value={sbQuery} onChange={(e) => setSbQuery(e.target.value)} placeholder="e.g. guard, wolf, mage" />
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {statblocks.map((s) => (
             <li key={s.key}><button className="chip min-h-[44px]" onClick={() => m.run(() => post<Npc>(`/api/campaigns/${cid}/npcs/from-statblock`, { statblock_key: s.key })).then((n) => n && done())}>+ {s.name} (CR {s.cr})</button></li>
           ))}
         </ul>
+        {sbQuery.length > 1 && statblocks.length === 0 && <p className="mt-1 text-sm text-ink-soft">No creatures match. Creatures come from content packs (Home › Content Packs) and your homebrew.</p>}
       </Section>
       <Section title="Blank NPC">
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void m.run(() => post<Npc>(`/api/campaigns/${cid}/npcs`, { name: blank.trim() })).then((n) => n && done()); }}>

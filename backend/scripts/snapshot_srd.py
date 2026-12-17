@@ -8,6 +8,11 @@ and return other publishers' content, so every entry is checked against its own 
 The app never calls Open5e at runtime: this script writes static JSON to app/srd/data/, which is
 committed.
 
+Creature stat blocks are NOT kept in the repository (the owner's choice, 2026-12-17): the app gets creatures from
+content packs. This script only reads the SRD 5.2.1 stat blocks to work out the two challenge-rating tables the
+rules code needs (proficiency bonus and XP by CR) into srd521_cr_tables.json. To make a creature pack from the same
+stat blocks, run scripts/creature_pack.py.
+
 Usage (from backend/):  uv run python scripts/snapshot_srd.py
 """
 
@@ -18,6 +23,7 @@ import os
 import sys
 import urllib.request
 from datetime import UTC, datetime
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +37,6 @@ ENDPOINTS = [
     "classes",
     "backgrounds",
     "feats",
-    "creatures",
     "items",
     "magicitems",
     "weapons",
@@ -132,6 +137,52 @@ def conditions() -> list[dict[str, Any]]:
     return out
 
 
+def _cr_label(cr: Any) -> str:
+    f = Fraction(cr).limit_denominator(8) if not isinstance(cr, str) else Fraction(cr)
+    return str(f.numerator) if f.denominator == 1 else f"{f.numerator}/{f.denominator}"
+
+
+def cr_tables(creatures: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """SRD 5.2.1 › Monsters: proficiency bonus and XP by challenge rating, read back from the stat blocks (the SRD
+    has no such tables in Open5e). Proficiency bonus = saving throw bonus minus ability modifier, which must agree
+    for every creature of a CR. XP: each stat block's; only CR 0 disagrees (0 or 10 XP), and the smaller is kept."""
+    pb: dict[Fraction, set[int]] = {}
+    xp: dict[Fraction, set[int]] = {}
+    for c in creatures:
+        cr = Fraction(_cr_label(c["challenge_rating"]))
+        saves, mods = c.get("saving_throws") or {}, c.get("modifiers") or {}
+        diffs = {saves[a] - mods[a] for a in saves if a in mods} - {0}
+        if diffs:
+            pb.setdefault(cr, set()).update(diffs)
+        if c.get("experience_points") is not None:
+            xp.setdefault(cr, set()).add(int(c["experience_points"]))
+    for cr, vals in pb.items():
+        if len(vals) != 1:
+            raise SystemExit(f"Stat blocks of CR {cr} disagree on the proficiency bonus: {vals}")
+    rows = [
+        {
+            "challenge_rating": _cr_label(cr),
+            "proficiency_bonus": next(iter(pb[cr])) if cr in pb else None,
+            "experience_points": min(xp[cr]) if cr in xp else None,
+        }
+        for cr in sorted(set(pb) | set(xp))
+    ]
+    return [
+        {
+            "key": f"{DOC_KEY}_monsters_challenge-rating-tables",
+            "document": DOC_KEY,
+            "name": "Proficiency Bonus and XP by Challenge Rating (read back from the SRD 5.2.1 stat blocks)",
+            "rows": rows,
+        }
+    ]
+
+
+def fetch_creatures() -> list[dict[str, Any]]:
+    """The SRD 5.2.1 stat blocks (Open5e srd-2024 creatures), cleaned like every other endpoint."""
+    raw = fetch_all("creatures")
+    return sorted((clean(e) for e in keep_only_srd(raw)), key=lambda e: e.get("key", ""))
+
+
 def main() -> None:
     meta = fetch(f"{API}documents/{DOC_KEY}/?format=json")
     licenses = {lic.get("key") if isinstance(lic, dict) else lic for lic in meta.get("licenses", [])}
@@ -148,6 +199,9 @@ def main() -> None:
         (OUT / f"{ep}.json").write_text(json.dumps(kept, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         counts[ep] = len(kept)
         print(f"{ep}: {len(kept)} kept, {dropped} dropped", file=sys.stderr)
+    tables = cr_tables(fetch_creatures())
+    (OUT / "srd521_cr_tables.json").write_text(json.dumps(tables, ensure_ascii=False, indent=1), encoding="utf-8")
+    counts["cr_tables"] = len(tables)
     conds = sorted(conditions(), key=lambda c: c["key"])
     (OUT / "conditions.json").write_text(json.dumps(conds, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     counts["conditions"] = len(conds)
