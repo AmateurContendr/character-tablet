@@ -222,7 +222,8 @@ def test_new_campaign_import_takes_only_campaigns(client, pack_dir):
 def test_pack_gives_pictures_to_srd_creatures(client, pack_dir):
     """creature_pictures: a pack's own pictures for creatures it doesn't define (here an SRD stat block)."""
     goblin = "srd-2024_goblin-warrior"
-    data = tabletpack({"creature_pictures": {goblin: "creatures/goblin.png"}})
+    # Keyed by name, so it fits every creature called Goblin Warrior whichever pack its stat block comes from.
+    data = tabletpack({"creature_pictures": {"goblin-warrior": "creatures/goblin.png"}})
     with zipfile.ZipFile(io.BytesIO(data)) as zf:
         files = {n: zf.read(n) for n in zf.namelist()}
     files["creatures/goblin.png"] = png(4, 9)

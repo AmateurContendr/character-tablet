@@ -22,7 +22,8 @@ def source(db: Session, cid: int, key: str, sb: dict[str, Any]) -> tuple[str, st
     """(pack key, file) of the picture an NPC made from this creature in this campaign gets, if any."""
     if sb.get("portrait_file") and sb.get("document"):
         return sb["document"], sb["portrait_file"]
-    return catalog.packs().creature_picture(key, packaccess.with_includes(packaccess.of_campaign(db, cid)))
+    pack_keys = packaccess.with_includes(packaccess.of_campaign(db, cid))
+    return catalog.packs().creature_picture(key, pack_keys, sb.get("name") or "")
 
 
 def copy_for_npc(db: Session, cid: int, npc_id: int, key: str) -> str | None:

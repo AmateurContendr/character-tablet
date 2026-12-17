@@ -127,7 +127,7 @@ def list_creatures(
 def get_creature(key: str, v: Viewer = Depends()):
     d = compendium.creature_detail(v.one(key, catalog.creatures().get(key), "creature"))
     if not d["portrait"]:  # a picture another of the viewer's packs gives this creature (creature_pictures)
-        found = catalog.packs().creature_picture(key, v.packs)
+        found = catalog.packs().creature_picture(key, v.packs, d["name"])
         if found:
             d["portrait"] = packs.file_url(*found)
     return v.mark(d)

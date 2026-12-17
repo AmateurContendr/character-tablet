@@ -314,8 +314,8 @@ class PackFile(_Strict):
     commission_menus: list[PackMenu] = Field(default=[], max_length=20)
     bastion_rules: list[PackBastionRules] = Field(default=[], max_length=10)
     # Pictures for creatures this pack doesn't define (SRD stat blocks, or another pack's creatures), by Library
-    # key: {"srd-2024_goblin-warrior": "creatures/goblin-warrior.webp"}. The user's own files; a creature's own
-    # portrait wins, then the first pack (in the viewer's or campaign's packs) that has a picture for it.
+    # key or by creature name in slug form: {"goblin-warrior": "creatures/goblin-warrior.webp"}. The user's own
+    # files; a creature's own portrait wins, then the first pack (in the viewer's or campaign's packs) with one.
     creature_pictures: dict[str, str] = Field(default={}, max_length=5000)
 
     @field_validator("creature_pictures")
@@ -323,7 +323,7 @@ class PackFile(_Strict):
     def _creature_pictures(cls, v: dict[str, str]) -> dict[str, str]:
         for key, path in v.items():
             if not re.fullmatch(r"[a-z0-9][a-z0-9_:-]{0,199}", key):
-                raise ValueError(f"creature_pictures: {key!r} isn't a Library creature key, like 'srd-2024_goblin'")
+                raise ValueError(f"creature_pictures: {key!r} isn't a creature key or name slug, like 'goblin'")
             try:
                 if not check_path(path):
                     raise ValueError("needs a picture path, like creatures/goblin.webp")
@@ -407,12 +407,16 @@ class Packs:
     # pack key -> (its JSON file, the parsed pack); the pack's files are in files_dir(path)
     sources: dict[str, tuple[Path, PackFile]] = field(default_factory=dict)
 
-    def creature_picture(self, key: str, pack_keys: set[str]) -> tuple[str, str] | None:
+    def creature_picture(self, key: str, pack_keys: set[str], name: str = "") -> tuple[str, str] | None:
         """(pack key, file) of the picture a creature shows to someone using these packs: the first such pack
-        (by name order) whose creature_pictures names it. None if none does."""
-        for doc, (_, data) in self.sources.items():
-            if doc in pack_keys and key in data.creature_pictures:
-                return doc, data.creature_pictures[key]
+        (by name order) whose creature_pictures names it, by its Library key or else by its name ("goblin-warrior"
+        matches every creature called Goblin Warrior, so pictures still fit when stat blocks move between packs).
+        None if none does."""
+        wanted = [key] + ([slug(name)] if name else [])
+        for want in wanted:
+            for doc, (_, data) in self.sources.items():
+                if doc in pack_keys and want in data.creature_pictures:
+                    return doc, data.creature_pictures[want]
         return None
 
 

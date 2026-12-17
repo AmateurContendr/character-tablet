@@ -83,8 +83,9 @@ trackers/panes/Pane-01.png
 - Items: `picture`, shown with the item in the Library. Creatures: `portrait`, shown with the stat block; an NPC
   made from the creature gets a copy as its picture (players see it once they've met the NPC).
 - `creature_pictures`: your own pictures for creatures the pack doesn't define, such as SRD stat blocks, keyed by
-  the creature's Library key (the end of its Library address): `{"srd-2024_goblin-warrior":
-  "creatures/goblin-warrior.webp"}`. Shown in the Library to anyone who sees the pack, and copied to NPCs made from
+  the creature's name in lower case with dashes (`{"goblin-warrior": "creatures/goblin-warrior.webp"}`, which fits
+  every creature called Goblin Warrior, from any pack) or by one creature's Library key (the end of its Library
+  address, e.g. `srd-2024_goblin-warrior`). Shown in the Library to anyone who sees the pack, and copied to NPCs made from
   that creature (from the Library or a played encounter) in a campaign that runs on the pack. A creature's own
   `portrait` wins; otherwise the first of the campaign's packs (by name) that has one.
 - `maps`: a list of `{name, folder}`; each folder is a map pack. A DM adds one to a campaign from **Map › Add map ›
