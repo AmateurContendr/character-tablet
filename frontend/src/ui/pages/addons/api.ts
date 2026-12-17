@@ -76,10 +76,18 @@ export type CalendarPreset = {
   key: string; kind: 'real' | 'pack'; name: string; source: string; default_year: number; year_label: string; months: CalendarMonth[];
 };
 export type CalendarDay = { year: number; month: number; day: number; month_name: string; weekday: string | null; label: string };
+export type CalendarHoliday = { month: number; day: number; name: string };
+export type CalendarEvent = { id: string; year: number; month: number; day: number; title: string; note: string; hidden: boolean };
 export type CalendarView = {
   title: string;
-  calendar: { kind: 'real' | 'custom' | 'pack'; name: string; source: string; year_label: string; months: CalendarMonth[]; days_in_year: number } | null;
+  calendar: {
+    kind: 'real' | 'custom' | 'pack'; name: string; source: string; year_label: string; months: CalendarMonth[]; days_in_year: number;
+    /** Named days that come round every year (from a content-pack calendar). */
+    holidays: CalendarHoliday[];
+  } | null;
   today: CalendarDay | null;
+  /** The campaign's events, oldest first (players don't get hidden ones). */
+  events?: CalendarEvent[];
   /** DM only: the real calendar and the content-pack calendars to choose from. */
   presets?: CalendarPreset[];
 };

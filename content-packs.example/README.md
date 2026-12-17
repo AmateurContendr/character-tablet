@@ -59,6 +59,8 @@ A calendar shows up as a choice in the **Calendar** add-on, next to the real-wor
 - `name` (required), `months` (required): a list of `{name, days}` in order, 1-40 months of 1-400 days each
 - `default_year`: the year the Calendar add-on suggests when the DM picks this calendar (default 1)
 - `year_label`: text written after the year, e.g. `"LC"` gives "1 Thaw, 312 LC"
+- `holidays`: named days that come round every year, `{month, day, name}` (month and day count from 1), shown on
+  the Calendar. The campaign's own one-off events are added on the Calendar page.
 
 A setting's calendar from a book you own belongs in a pack (or is typed in as a custom calendar), never in this
 repository. The example pack's calendar is invented.

@@ -208,14 +208,30 @@ class PackMonth(_Strict):
     days: int = Field(ge=1, le=400)
 
 
+class PackHoliday(_Strict):
+    """A named day that comes round every year (a festival, a solstice): month and day count from 1."""
+
+    month: int = Field(ge=1, le=40)
+    day: int = Field(ge=1, le=400)
+    name: str = Field(min_length=1, max_length=80)
+
+
 class PackCalendar(_Strict):
     """A calendar for the Calendar add-on: its months (a one-day festival can be a month of 1 day), the year it
-    starts on when chosen, and an optional label after the year (an era)."""
+    starts on when chosen, an optional label after the year (an era) and optional named days (holidays)."""
 
     name: str = Field(min_length=1, max_length=80)
     months: list[PackMonth] = Field(min_length=1, max_length=40)
     default_year: int = Field(default=1, ge=-99999, le=99999)
     year_label: str = Field(default="", max_length=20)
+    holidays: list[PackHoliday] = Field(default=[], max_length=400)
+
+    @model_validator(mode="after")
+    def _holidays_fit(self):
+        for h in self.holidays:
+            if h.month > len(self.months) or h.day > self.months[h.month - 1].days:
+                raise ValueError(f"Holiday {h.name!r} is on day {h.day} of month {h.month}, which this calendar lacks")
+        return self
 
 
 class PackFolder(_Strict):

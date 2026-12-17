@@ -8,16 +8,19 @@ transaction: if any entry is invalid, nothing is imported.
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import schemas as S
+from app.content.packs import PackFile
 from app.models import NPC, Campaign, Currency, Item, Location, LoreDocument, Membership, Player, User
 from app.services import money
+from app.services import timekeeping as tk
 
 
 class _Entry(BaseModel):
@@ -62,6 +65,43 @@ class ImportItem(_Entry):
     location: str | None = None  # or lying at this location (not carried by anyone)
 
 
+class LedgerEntry(_Entry):
+    """One dated money movement: coins from one holder to another. A holder is a player or NPC name, "party fund",
+    or "world" (coins entering or leaving the game, such as loot found or a purchase)."""
+
+    date: str = Field(min_length=4, max_length=40)  # "2025-06-28" or an ISO date and time
+    from_: str = Field(default="world", alias="from", max_length=200)
+    to: str = Field(default="world", max_length=200)
+    coins: dict[str, int] = Field(min_length=1)
+    reason: str = Field(default="", max_length=2000)
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, populate_by_name=True)
+
+    @field_validator("date")
+    @classmethod
+    def _date(cls, v: str) -> str:
+        _when(v)
+        return v
+
+    @field_validator("coins")
+    @classmethod
+    def _positive(cls, v: dict[str, int]) -> dict[str, int]:
+        if any(n <= 0 for n in v.values()):
+            raise ValueError("coin amounts must be positive (swap from and to for money going the other way)")
+        return v
+
+
+def _when(text: str) -> datetime:
+    try:
+        d = datetime.fromisoformat(text)
+    except ValueError:
+        raise ValueError(f"{text!r} isn't a date (use YYYY-MM-DD)") from None
+    if d.tzinfo is None:
+        # A bare date is taken as midday UTC, so it shows as that day in any time zone near UTC.
+        d = d.replace(hour=12, tzinfo=UTC) if len(text.strip()) <= 10 else d.replace(tzinfo=UTC)
+    return d
+
+
 class StoryNote(_Entry):
     date: str = ""
     title: str = ""
@@ -89,6 +129,17 @@ class CampaignImport(BaseModel):
     open_items: list[str] = []
     # Lore documents (who they're shared with isn't exported: imported ones start unshared).
     lore: list[S.LoreIn] = []
+    # Coin history, oldest first. When present, characters' and the party fund's coins are their balances after it
+    # (any difference is booked as one "Imported" entry).
+    ledger: list[LedgerEntry] = []
+    # The Calendar add-on: switched on with this calendar, date, named days and events.
+    calendar: tk.CalendarSetup | None = None
+    # Content packs bundled into the file so it carries everything the campaign needs (whole pack.json objects;
+    # pictures, maps and trackers of a pack aren't carried). Each is installed on the importing account unless it
+    # already has a pack of that name, and the campaign runs on it.
+    packs: list[PackFile] = []
+    # Names of other packs the campaign runs on: linked if the importing account has them installed.
+    uses_packs: list[str] = []
 
 
 _OWNER_HINT = re.compile(r"(?:\bGift to|\bOwner:)\s+([A-Z][\w'-]*)")
@@ -112,6 +163,76 @@ def _unique(names: list[str], what: str) -> None:
         seen.add(n.lower())
 
 
+def _replay_ledger(db: Session, cid: int, ledger: list[LedgerEntry], creatures: dict[str, Any], fund, known) -> None:
+    def ref(name: str, n: int) -> str:
+        key = name.strip().lower()
+        if key in ("", "world"):
+            return "world"
+        if key == "party fund":
+            return f"container:{fund.id}"
+        row = creatures.get(key)
+        if row is None:
+            raise HTTPException(
+                422, f"ledger entry {n}: unknown holder {name!r} (a character, 'party fund' or 'world')"
+            )
+        return f"creature:{row.id}"
+
+    for n, e in enumerate(ledger, start=1):
+        unknown = sorted(set(e.coins) - known)
+        if unknown:
+            raise HTTPException(422, f"ledger entry {n}: unknown currencies {unknown}")
+        src, dst = ref(e.from_, n), ref(e.to, n)
+        try:
+            rows = money.transfer_coins(db, cid, src, dst, e.coins, reason=e.reason, allow_change=False)
+        except money.MoneyError as err:
+            raise HTTPException(422, f"ledger entry {n} ({e.date}): {err}") from None
+        when = _when(e.date)
+        for t in rows:
+            t.timestamp = when
+
+
+def _import_calendar(db: Session, cid: int, setup: tk.CalendarSetup) -> None:
+    from app.domain.calendar import CalendarError
+    from app.models import CampaignAddon
+
+    try:
+        cfg = tk.from_setup(setup, datetime.now(UTC).year)
+    except CalendarError as e:
+        raise HTTPException(422, f"calendar: {e}") from None
+    db.add(
+        CampaignAddon(
+            campaign_id=cid, key=tk.CALENDAR, enabled=True, visible_to_players=True, settings={"calendar": cfg}
+        )
+    )
+
+
+def _link_packs(db: Session, cid: int, data: CampaignImport, user: User, written: list[str]) -> None:
+    """Install the bundled packs this account lacks, and make the campaign run on them and on the named packs the
+    account has. Pack files are written last, once everything else in the file has been checked."""
+    from app.content import packs as content_packs
+    from app.models import CampaignPack
+    from app.services import packaccess
+
+    mine = packaccess.installed(db, user.id)
+    keys: list[str] = []
+    for pack in data.packs:
+        key = f"pack-{content_packs.slug(pack.name)}"
+        if key not in mine:
+            from app.srd import catalog
+
+            if key not in catalog.packs().sources:
+                written.append(key)
+            packaccess.store(db, user, pack, commit=False)
+        keys.append(key)
+    mine = packaccess.installed(db, user.id) | set(keys)
+    for name in data.uses_packs:
+        key = name if name.startswith("pack-") else f"pack-{content_packs.slug(name)}"
+        if key in mine:
+            keys.append(key)
+    for key in dict.fromkeys(keys):
+        db.add(CampaignPack(campaign_id=cid, pack_key=key))
+
+
 def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool = True) -> Campaign:
     """With commit=False the caller commits (several imports in one transaction)."""
     from app.api.dm import _creature_data, _log_item_arrival, create_campaign
@@ -119,6 +240,7 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
     _unique([x.name for x in data.locations], "locations")
     _unique([x.name for x in data.players] + [x.name for x in data.npcs], "characters")
 
+    new_packs: list[str] = []
     try:
         campaign = create_campaign(db, S.CampaignIn(**{**data.campaign.model_dump(), "notes": _notes(data)}))
         cid = campaign.id
@@ -197,15 +319,22 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
             money.inventory_container(db, row)
 
         fund = money.party_fund(db, cid)
-        # Coins arrive from outside the party, like loot, so each balance gets a ledger entry.
+        _replay_ledger(db, cid, data.ledger, creatures, fund, known)
+        # Coins arrive from outside the party, like loot, so each balance gets a ledger entry (after any coin
+        # history in the file, only the difference to the balance it ends on).
         for row, purse in [*coins, (fund, data.party_fund_coins)]:
             purse = {a: n for a, n in purse.items() if n}
-            if purse:
-                unknown = sorted(set(purse) - known)
-                if unknown:
-                    raise HTTPException(422, f"{row.name}: unknown currencies {unknown}")
-                ref = f"container:{row.id}" if row is fund else f"creature:{row.id}"
-                money.transfer_coins(db, cid, "world", ref, purse, reason="Imported")
+            unknown = sorted(set(purse) - known)
+            if unknown:
+                raise HTTPException(422, f"{row.name}: unknown currencies {unknown}")
+            ref = f"container:{row.id}" if row is fund else f"creature:{row.id}"
+            have = money.balances(db, cid, ref)
+            gain = {a: n - have.get(a, 0) for a, n in purse.items() if n > have.get(a, 0)}
+            loss = {a: n - purse.get(a, 0) for a, n in have.items() if n > purse.get(a, 0)}
+            if gain:
+                money.transfer_coins(db, cid, "world", ref, gain, reason="Imported")
+            if loss:
+                money.transfer_coins(db, cid, ref, "world", loss, reason="Imported", allow_change=False)
         for it in data.items:
             if it.location and it.owner is None:
                 item = Item(
@@ -236,11 +365,29 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
             _log_item_arrival(db, item, "Imported")
         for doc in data.lore:
             db.add(LoreDocument(campaign_id=cid, shared_with=[], **doc.model_dump()))
+        if data.calendar is not None:
+            _import_calendar(db, cid, data.calendar)
+        _link_packs(db, cid, data, user, new_packs)
         if commit:
             db.commit()
         else:
             db.flush()
     except Exception:
         db.rollback()
+        _forget_packs(new_packs)
         raise
     return campaign
+
+
+def _forget_packs(keys: list[str]) -> None:
+    """Delete pack files an import wrote before it failed (nobody has them: the transaction was rolled back)."""
+    if not keys:
+        return
+    from app.content import packs as content_packs
+    from app.srd import catalog
+
+    for key in keys:
+        entry = next((p for p in catalog.packs().packs if p["key"] == key), None)
+        if entry is not None:
+            content_packs.delete_file(entry["file"])
+    catalog.reload_packs()

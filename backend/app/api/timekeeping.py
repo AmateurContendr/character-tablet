@@ -56,6 +56,9 @@ def choose_calendar(cid: int, body: tk.CalendarChoice, db: Session = DB):
         cfg = tk.choose(body, _year())
     except CalendarError as e:
         raise HTTPException(422, str(e)) from e
+    old = (a.settings or {}).get("calendar")
+    if old:
+        cfg = tk.keep_events(old, cfg)
     addons.set_settings(a, calendar=cfg)
     _commit(db)
     return tk.calendar_view(a.settings, _year())
@@ -76,6 +79,28 @@ def set_date(cid: int, body: tk.DateIn, db: Session = DB):
 def advance(cid: int, body: tk.AdvanceIn, db: Session = DB):
     a, cfg = _calendar_or_409(db, cid)
     addons.set_settings(a, calendar=tk.advance(cfg, body.days))
+    _commit(db)
+    return tk.calendar_view(a.settings, _year())
+
+
+@dm_router.post(f"/addons/{tk.CALENDAR}/events", status_code=201)
+def add_event(cid: int, body: tk.EventIn, db: Session = DB):
+    a, cfg = _calendar_or_409(db, cid)
+    try:
+        addons.set_settings(a, calendar=tk.add_event(cfg, body))
+    except CalendarError as e:
+        raise HTTPException(422, str(e)) from e
+    _commit(db)
+    return tk.calendar_view(a.settings, _year())
+
+
+@dm_router.delete(f"/addons/{tk.CALENDAR}/events/{{event_id}}")
+def remove_event(cid: int, event_id: str, db: Session = DB):
+    a, cfg = _calendar_or_409(db, cid)
+    try:
+        addons.set_settings(a, calendar=tk.remove_event(cfg, event_id))
+    except CalendarError as e:
+        raise HTTPException(404, str(e)) from e
     _commit(db)
     return tk.calendar_view(a.settings, _year())
 

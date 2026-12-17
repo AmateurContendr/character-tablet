@@ -88,7 +88,7 @@ def require_installed(db: Session, user: User, key: str, action: str) -> None:
         raise HTTPException(403, f"You can only {action} content packs installed on your account")
 
 
-def store(db: Session, user: User, pack, files: dict[str, bytes] | None = None) -> dict:
+def store(db: Session, user: User, pack, files: dict[str, bytes] | None = None, commit: bool = True) -> dict:
     """Save an uploaded pack and install it on this account. A pack of the same name that only this account has is
     replaced. If another account already has a pack of that name, the same pack is simply installed for this account
     too; a different one is refused (pack names are the keys campaigns and the Library use)."""
@@ -114,7 +114,10 @@ def store(db: Session, user: User, pack, files: dict[str, bytes] | None = None) 
         packs.save(pack, files=files)
         catalog.reload_packs()
     install(db, user.id, key)
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return next(p for p in catalog.packs().packs if p["key"] == key)
 
 

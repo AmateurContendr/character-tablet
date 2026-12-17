@@ -65,7 +65,26 @@ few extra keys, so an export imports back as the same campaign:
   `leather`, `night`. Imported documents start unshared.
 - With `format` set, a character's `notes` are the player's own notes and `dm_notes` the DM's. Without it (a
   hand-written file), `notes` are treated as DM notes, as described above.
+- `ledger`: the coin history, oldest first. Each entry is
+  `{ "date": "2025-06-28", "from": "Oska", "to": "party fund", "coins": { "gp": 4 }, "reason": "..." }`. A holder
+  is a player or NPC name, `"party fund"`, or `"world"` (coins coming into or leaving the game; the default for a
+  missing `from` or `to`). Amounts are positive. `date` is a date (taken as midday UTC) or an ISO date and time.
+  An entry that takes coins a holder doesn't have stops the import. After the history, characters' `coins` and
+  `party_fund_coins` are the balances they end on: any difference gets one "Imported" entry. An export writes the
+  vault, shops and deleted characters as `"world"`.
+- `calendar`: the Calendar add-on, switched on and shown to players on import.
+  `{ "kind": "custom" | "pack" | "real", "name", "months": [{ "name", "days" }], "year_label", "source",
+  "pack_key", "date": { "year", "month", "day" }, "holidays": [{ "month", "day", "name" }],
+  "events": [{ "year", "month", "day", "title", "note", "hidden" }] }`. A pack calendar keeps its own months, so it
+  works without the pack. `holidays` come round every year; `events` happen once (players don't see `hidden`
+  ones). Months and days count from 1.
+- `packs`: content packs bundled whole (the `pack.json` format), so the file carries everything the campaign runs
+  on. On import each is installed on your account, unless your account already has a pack of that name (yours is
+  kept), and the campaign runs on it. Pictures, maps and trackers of a pack can't travel this way: an export only
+  names such a pack, in `uses_packs`.
+- `uses_packs`: names of packs the campaign runs on that aren't bundled. Linked if your account has them.
 
-Names must be unique in an import, so an export adds " (2)", " (3)"… to repeated names. Not exported: who lore documents and notes are shared with, notifications, the ledger and
-loot log, maps and pins, encounters, accounts and access, and players' notes on NPCs. Items inside containers that
+Names must be unique in an import, so an export adds " (2)", " (3)"… to repeated names. Not exported: who lore
+documents and notes are shared with, notifications, the item history and loot log, maps and pins (a `.tablet` file
+carries maps), encounters, accounts and access, and players' notes on NPCs. Items inside containers that
 nobody carries (a chest in a cellar, say) come back in the party fund.

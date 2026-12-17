@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { post, put, useMutation, useQuery } from '@/api/client';
+import { del, post, put, useMutation, useQuery } from '@/api/client';
 import { ErrorText, Loading, Section } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
-import { addonBase, CALENDAR, type CalendarMonth, type CalendarPreset, type CalendarView } from './api';
+import { addonBase, CALENDAR, type CalendarEvent, type CalendarMonth, type CalendarPreset, type CalendarView } from './api';
 
 /**
  * The Calendar add-on: the campaign's date. The DM chooses a calendar (real world, custom, or one from a content
@@ -38,9 +38,8 @@ export default function CalendarPage() {
             </p>
             {dm && <DateControls key={data.today.label} base={base} view={data} />}
           </Section>
-          <Section title={`${data.today.month_name} ${data.today.year}${data.calendar.year_label ? ` ${data.calendar.year_label}` : ''}`}>
-            <MonthGrid days={data.calendar.months[data.today.month - 1]!.days} today={data.today.day} />
-          </Section>
+          <MonthSection key={data.today.label} base={base} view={data} dm={dm} />
+          <EventLog base={base} view={data} dm={dm} />
           <Section title="Months">
             <ol className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3" aria-label="Months">
               {data.calendar.months.map((m, i) => (
@@ -57,16 +56,131 @@ export default function CalendarPage() {
   );
 }
 
-function MonthGrid({ days, today }: { days: number; today: number }) {
+const yearText = (view: CalendarView, year: number) => `${year}${view.calendar!.year_label ? ` ${view.calendar!.year_label}` : ''}`;
+
+/** One month of the calendar with its named days and events: the current month, or another the reader steps to. */
+function MonthSection({ base, view, dm }: { base: string; view: CalendarView; dm: boolean }) {
+  const t = view.today!;
+  const months = view.calendar!.months;
+  const [shown, setShown] = useState({ year: t.year, month: t.month });
+  const step = (n: number) => {
+    let { year, month } = shown;
+    month += n;
+    if (month < 1) { month = months.length; year -= 1; }
+    if (month > months.length) { month = 1; year += 1; }
+    setShown({ year, month });
+  };
+  const isNow = shown.year === t.year && shown.month === t.month;
+  const days = months[shown.month - 1]!.days;
+  const holidays = view.calendar!.holidays.filter((h) => h.month === shown.month);
+  const events = (view.events ?? []).filter((e) => e.year === shown.year && e.month === shown.month);
   return (
-    <ol className="grid grid-cols-7 gap-1 sm:grid-cols-10" aria-label="Days of this month">
-      {Array.from({ length: days }, (_, i) => i + 1).map((d) => (
-        <li key={d} aria-current={d === today ? 'date' : undefined}
-          className={`flex h-11 items-center justify-center rounded-lg border ${d === today ? 'border-2 border-accent bg-accent font-bold text-accent-ink' : d < today ? 'border-rule text-ink-soft' : 'border-rule'}`}>
-          {d}
-        </li>
-      ))}
+    <Section title={`${months[shown.month - 1]!.name} ${yearText(view, shown.year)}`}>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <button className="btn" onClick={() => step(-1)} aria-label="Previous month">◀</button>
+        <button className="btn" onClick={() => step(1)} aria-label="Next month">▶</button>
+        {!isNow && <button className="btn" onClick={() => setShown({ year: t.year, month: t.month })}>Back to today</button>}
+      </div>
+      <MonthGrid days={days} today={isNow ? t.day : null} before={shown.year < t.year || (shown.year === t.year && shown.month < t.month)}
+        holidays={holidays.map((h) => ({ day: h.day, text: h.name }))} events={events} />
+      {dm && <AddEvent base={base} months={months.map((m) => m.name)} at={{ year: shown.year, month: shown.month, day: isNow ? t.day : 1 }} />}
+    </Section>
+  );
+}
+
+function MonthGrid({ days, today, before, holidays, events }: {
+  days: number; today: number | null; before: boolean; holidays: { day: number; text: string }[]; events: CalendarEvent[];
+}) {
+  return (
+    <ol className="grid grid-cols-2 gap-1 sm:grid-cols-5 lg:grid-cols-10" aria-label="Days of this month">
+      {Array.from({ length: days }, (_, i) => i + 1).map((d) => {
+        const isToday = d === today;
+        const past = before || (today !== null && d < today);
+        const names = holidays.filter((h) => h.day === d);
+        const evs = events.filter((e) => e.day === d);
+        return (
+          <li key={d} aria-current={isToday ? 'date' : undefined}
+            className={`min-h-[3.5rem] rounded-lg border p-1 text-sm ${isToday ? 'border-2 border-accent' : 'border-rule'}`}>
+            <span className={`inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-full px-1 font-semibold ${isToday ? 'bg-accent text-accent-ink' : past ? 'text-ink-soft' : ''}`}>{d}</span>
+            {names.map((h, i) => <p key={`h${i}`} className="text-xs italic text-ink-soft">{h.text}</p>)}
+            {evs.map((e) => <p key={e.id} className="text-xs font-medium">{e.hidden ? '🔒 ' : ''}{e.title}</p>)}
+          </li>
+        );
+      })}
     </ol>
+  );
+}
+
+function AddEvent({ base, months, at }: { base: string; months: string[]; at: { year: number; month: number; day: number } }) {
+  const { run, busy, error } = useMutation();
+  const blank = { title: '', note: '', day: String(at.day), month: at.month, year: String(at.year), hidden: false };
+  const [f, setF] = useState(blank);
+  const [open, setOpen] = useState(false);
+  if (!open) return <button className="btn mt-2" onClick={() => { setF(blank); setOpen(true); }}>Add an event</button>;
+  return (
+    <form className="mt-3 space-y-2 rounded-lg border border-rule p-2" onSubmit={(e) => {
+      e.preventDefault();
+      void run(() => post(`${base}/events`, { title: f.title, note: f.note, day: Number(f.day), month: f.month, year: Number(f.year), hidden: f.hidden }))
+        .then((r) => r && setOpen(false));
+    }}>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-[12rem] flex-1">
+          <label className="label block" htmlFor="ev-title">Event</label>
+          <input id="ev-title" className="field mt-1" required maxLength={200} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+        </div>
+        <div>
+          <label className="label block" htmlFor="ev-day">Day</label>
+          <input id="ev-day" className="field mt-1 w-20" inputMode="numeric" value={f.day} onChange={(e) => setF({ ...f, day: e.target.value.replace(/\D/g, '') })} />
+        </div>
+        <div>
+          <label className="label block" htmlFor="ev-month">Month</label>
+          <select id="ev-month" className="field mt-1 w-auto" value={f.month} onChange={(e) => setF({ ...f, month: Number(e.target.value) })}>
+            {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label block" htmlFor="ev-year">Year</label>
+          <input id="ev-year" className="field mt-1 w-28" inputMode="numeric" value={f.year} onChange={(e) => setF({ ...f, year: e.target.value.replace(/[^0-9-]/g, '') })} />
+        </div>
+      </div>
+      <div>
+        <label className="label block" htmlFor="ev-note">Note (optional)</label>
+        <input id="ev-note" className="field mt-1" maxLength={2000} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+      </div>
+      <label className="flex min-h-[44px] items-center gap-2">
+        <input type="checkbox" checked={f.hidden} onChange={(e) => setF({ ...f, hidden: e.target.checked })} /> Hide from players
+      </label>
+      <div className="flex gap-2">
+        <button className="btn btn-primary" disabled={busy}>Add event</button>
+        <button type="button" className="btn" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+      <ErrorText>{error}</ErrorText>
+    </form>
+  );
+}
+
+/** Every event of the campaign, newest first. */
+function EventLog({ base, view, dm }: { base: string; view: CalendarView; dm: boolean }) {
+  const { run, busy, error } = useMutation();
+  const events = [...(view.events ?? [])].reverse();
+  if (!events.length) return null;
+  const months = view.calendar!.months;
+  return (
+    <Section title="Events">
+      <ol className="space-y-1" aria-label="Events">
+        {events.map((e) => (
+          <li key={e.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-rule px-3 py-2">
+            <div>
+              <p className="text-sm text-ink-soft">{e.day} {months[e.month - 1]?.name ?? `Month ${e.month}`}, {yearText(view, e.year)}{e.hidden ? ' · hidden from players' : ''}</p>
+              <p className="font-semibold">{e.title}</p>
+              {e.note && <p className="text-sm">{e.note}</p>}
+            </div>
+            {dm && <button className="btn" disabled={busy} onClick={() => void run(() => del(`${base}/events/${e.id}`))} aria-label={`Remove event ${e.title}`}>Remove</button>}
+          </li>
+        ))}
+      </ol>
+      <ErrorText>{error}</ErrorText>
+    </Section>
   );
 }
 

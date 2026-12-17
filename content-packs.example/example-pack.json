@@ -144,6 +144,18 @@
           "name": "Lanternfest",
           "days": 5
         }
+      ],
+      "holidays": [
+        {
+          "month": 1,
+          "day": 1,
+          "name": "Lantern Lighting"
+        },
+        {
+          "month": 3,
+          "day": 15,
+          "name": "Longest Day"
+        }
       ]
     }
   ]

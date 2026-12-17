@@ -1,9 +1,9 @@
 """Export a campaign as one JSON file in the import format (docs/campaign-import.md), so it can be backed up,
 moved to another server, or imported again as a new campaign.
 
-It carries the campaign's content: notes, locations, characters (with wallets), NPCs, items, custom currencies and
-the party fund. It doesn't carry history or people: no ledger, loot log, encounters, maps, accounts or per-player
-NPC notes.
+It carries the campaign's content: notes, locations, characters (with wallets), NPCs, items, custom currencies, the
+party fund, the coin history, the Calendar and the content packs the campaign runs on. It doesn't carry people or
+other history: no item log, loot log, encounters, accounts or per-player NPC notes (maps travel in a .tablet file).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import schemas as S
-from app.models import NPC, Campaign, Container, Creature, Currency, Item, Location, LoreDocument, Player
+from app.models import NPC, Campaign, Container, Creature, Currency, Item, Location, LoreDocument, Player, Transaction
 from app.services import money
 from app.services.importer import EXPORT_FORMAT, ImportItem
 
@@ -106,4 +106,66 @@ def export_campaign(db: Session, campaign: Campaign) -> dict[str, Any]:
             _fields(d, S.LoreIn)
             for d in db.scalars(select(LoreDocument).where(LoreDocument.campaign_id == cid).order_by(LoreDocument.id))
         ],
+        "ledger": _ledger(db, cid, names, fund.id),
+        "calendar": _calendar(db, cid),
+        **_packs(db, cid),
     }
+
+
+def _ledger(db: Session, cid: int, names: dict[int, str], fund_id: int) -> list[dict[str, Any]]:
+    """Coin history, oldest first. Holders that aren't characters or the party fund (the vault, shops, deleted
+    characters) are written as "world"."""
+
+    def holder(ref: str) -> str:
+        kind, rid = money.parse_ref(ref)
+        if kind == "creature" and rid in names:
+            return names[rid]
+        if kind == "container" and rid == fund_id:
+            return "party fund"
+        return "world"
+
+    out = []
+    q = select(Transaction).where(Transaction.campaign_id == cid, Transaction.kind == "coin")
+    for t in db.scalars(q.order_by(Transaction.timestamp, Transaction.id)):
+        src, dst = holder(t.from_ref), holder(t.to_ref)
+        if src == dst or t.amount <= 0:
+            continue
+        out.append(
+            {
+                "date": t.timestamp.isoformat(),
+                "from": src,
+                "to": dst,
+                "coins": {t.currency_abbr: t.amount},
+                "reason": t.reason,
+            }
+        )
+    return out
+
+
+def _calendar(db: Session, cid: int) -> dict[str, Any] | None:
+    from app.services import addons
+    from app.services import timekeeping as tk
+
+    a = addons.get_addon(db, cid, tk.CALENDAR)
+    cfg = (a.settings or {}).get("calendar") if a is not None and a.enabled else None
+    return tk.to_setup(cfg) if cfg else None
+
+
+def _packs(db: Session, cid: int) -> dict[str, Any]:
+    """The content packs the campaign runs on, bundled whole so the file carries them (a pack with pictures, maps
+    or trackers is only named: those files don't fit in a campaign file)."""
+    from app.services import packaccess
+    from app.srd import catalog
+
+    bundled, named = [], []
+    sources = catalog.packs().sources
+    for key in sorted(packaccess.of_campaign(db, cid)):
+        src = sources.get(key)
+        if src is None:
+            continue
+        pack = src[1]
+        if pack.files() or pack.maps or pack.trackers:
+            named.append(pack.name)
+        else:
+            bundled.append(pack.model_dump(exclude_defaults=True))
+    return {"packs": bundled, "uses_packs": named}
