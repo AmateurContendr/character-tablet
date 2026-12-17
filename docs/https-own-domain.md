@@ -25,7 +25,7 @@ registrar.
 
 In Cloudflare › your domain › **DNS** › **Add record**:
 
-- Type `A`, name `tablet` (or any name you like), IPv4 address = the server's home IP (`192.168.1.20` for CT 106).
+- Type `A`, name `tablet` (or any name you like), IPv4 address = the server's home IP (`192.168.1.20`, for example).
 - **Proxy status: DNS only** (grey cloud). Cloudflare's proxy can't reach a home address, so it must be off.
 
 ## 3. Make an API token for certbot
