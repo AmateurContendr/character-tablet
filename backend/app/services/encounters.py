@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app import schemas as S
 from app.domain import encounter as rules
 from app.models import NPC, Creature, Encounter, Participant, Player, now
-from app.services import money, npcgen
+from app.services import creature_art, money, npcgen
 from app.srd import catalog
 
 
@@ -155,6 +155,7 @@ def play(db: Session, e: Encounter) -> None:
             )
             db.add(n)
             db.flush()
+            n.portrait_file = creature_art.copy_for_npc(db, e.campaign_id, n.id, key)
             money.inventory_container(db, n)
             if side == "noncombatant":
                 e.noncombatant_ids = [*(e.noncombatant_ids or []), n.id]

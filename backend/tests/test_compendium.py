@@ -68,6 +68,7 @@ def test_content_pack_entries_are_merged_and_labelled(client, pack_dir):
         "factions": 0,
         "commission_menus": 0,
         "bastion_rules": 0,
+        "creature_pictures": 0,
         "locations": 0,
         "templates": 0,
     }

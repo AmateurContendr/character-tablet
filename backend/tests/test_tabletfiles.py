@@ -217,3 +217,54 @@ def test_new_campaign_import_takes_only_campaigns(client, pack_dir):
     data = client.get(f"/api/campaigns/{cid}/file").content
     r = client.post("/api/account/import-campaign", files={"file": ("reed-marsh.tablet", data, "x")})
     assert r.status_code == 201 and r.json()["name"] == "Reed Marsh"
+
+
+def test_pack_gives_pictures_to_srd_creatures(client, pack_dir):
+    """creature_pictures: a pack's own pictures for creatures it doesn't define (here an SRD stat block)."""
+    goblin = "srd-2024_goblin-warrior"
+    data = tabletpack({"creature_pictures": {goblin: "creatures/goblin.png"}})
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        files = {n: zf.read(n) for n in zf.namelist()}
+    files["creatures/goblin.png"] = png(4, 9)
+    res = import_file(client, zipped(files), "coast.tabletpack")
+    assert res.status_code == 201, res.text
+    key = res.json()["pack"]["key"]
+    assert res.json()["pack"]["counts"]["creature_pictures"] == 1
+
+    # The Library shows it to whoever sees the pack; the SRD picture-less creatures stay as they were.
+    d = client.get(f"/api/compendium/creatures/{goblin}").json()
+    assert d["portrait"] == f"/api/compendium/packs/{key}/files/creatures/goblin.png"
+    assert client.get(d["portrait"]).content == png(4, 9)
+    assert client.get("/api/compendium/creatures/srd-2024_goblin-boss").json()["portrait"] == ""
+    with new_client() as other:
+        sign_in(other, "stranger@example.com")
+        assert other.get(f"/api/compendium/creatures/{goblin}").json()["portrait"] == ""
+        assert other.get(d["portrait"]).status_code == 404
+
+    # NPCs get it only in a campaign that runs on the pack: from the Library and from a played encounter.
+    cid = client.post("/api/campaigns", json={"name": "Coast"}).json()["id"]
+    plain = client.post(f"/api/campaigns/{cid}/npcs/from-statblock", json={"statblock_key": goblin}).json()
+    assert not plain["portrait_file"]
+    assert client.put(f"/api/campaigns/{cid}/packs", json={"packs": [key]}).status_code == 200
+    npc = client.post(f"/api/campaigns/{cid}/npcs/from-statblock", json={"statblock_key": goblin}).json()
+    assert client.get(f"/api/npcs/{npc['id']}/portrait").content == png(4, 9)
+    roster = {"enemy": {"statblocks": [{"statblock_key": goblin, "count": 2}]}}
+    enc = client.post(f"/api/campaigns/{cid}/encounters", json={"name": "Ambush", "roster": roster}).json()
+    played = client.post(f"/api/encounters/{enc['id']}/play").json()
+    ids = [p["creature"]["id"] for p in played["participants"]]
+    assert len(ids) == 2
+    for i in ids:
+        assert client.get(f"/api/npcs/{i}/portrait").content == png(4, 9)
+
+
+def test_creature_pictures_are_checked(client, pack_dir):
+    for bad in (
+        {"Goblin Warrior": "creatures/g.png"},
+        {"srd-2024_goblin-warrior": "../g.png"},
+        {"srd-2024_goblin-warrior": ""},
+    ):
+        r = import_file(client, tabletpack({"creature_pictures": bad}), "coast.tabletpack")
+        assert r.status_code == 422, bad
+    # A named picture missing from the file refuses the whole pack.
+    r = import_file(client, tabletpack({"creature_pictures": {"srd-2024_goblin-warrior": "creatures/g.png"}}))
+    assert r.status_code == 422 and "creatures/g.png" in r.text

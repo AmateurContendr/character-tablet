@@ -636,3 +636,7 @@
   tracker reads where it is from that item, and an item that leaves play means the shard is no longer held.
 - Currency add-on (owner): custom currencies with an exchange rate against a coin, which coins are in use, and a
   converter. Custom currencies need it switched on; campaigns that had custom currencies get it switched on once.
+- Creature pictures (owner, 2026-12-17): a pack's `creature_pictures` gives the owner's own pictures to Library
+  creatures it doesn't define (SRD stat blocks included), keyed by Library key. Shown in the Library to anyone who
+  sees the pack and copied to NPCs made in a campaign that runs on it (Library or played encounter). The pictures are
+  the user's files in their private pack; none ship with the app. Code: services/creature_art.py.

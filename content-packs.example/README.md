@@ -73,6 +73,7 @@ These need files, so they come in a `.tabletpack`. Paths are inside the ZIP, wit
 pack.json
 pictures/lantern.png          an item's "picture"
 portraits/warden.png          a creature's "portrait"
+creatures/goblin-warrior.webp a picture for any other Library creature ("creature_pictures")
 maps/coast/manifest.json      a map pack (map-pack/1): manifest.json plus its images
 maps/coast/coast.png
 trackers/panes/Base.png       a shard tracker: a base image and one image per shard
@@ -81,6 +82,11 @@ trackers/panes/Pane-01.png
 
 - Items: `picture`, shown with the item in the Library. Creatures: `portrait`, shown with the stat block; an NPC
   made from the creature gets a copy as its picture (players see it once they've met the NPC).
+- `creature_pictures`: your own pictures for creatures the pack doesn't define, such as SRD stat blocks, keyed by
+  the creature's Library key (the end of its Library address): `{"srd-2024_goblin-warrior":
+  "creatures/goblin-warrior.webp"}`. Shown in the Library to anyone who sees the pack, and copied to NPCs made from
+  that creature (from the Library or a played encounter) in a campaign that runs on the pack. A creature's own
+  `portrait` wins; otherwise the first of the campaign's packs (by name) that has one.
 - `maps`: a list of `{name, folder}`; each folder is a map pack. A DM adds one to a campaign from **Map › Add map ›
   From a content pack** (with its pins; hidden from players until shown).
 - `trackers`: a list of `{name, folder}`; each folder holds a tracker's images, the same as a tracker ZIP. Kept for

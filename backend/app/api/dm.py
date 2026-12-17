@@ -14,7 +14,6 @@ from sqlalchemy.orm import Session
 from app import schemas as S
 from app.api.deps import apply_patch, campaign_or_404, check_refs, get_or_404
 from app.auth.deps import require_dm
-from app.content import packs
 from app.db import get_session
 from app.domain import combat
 from app.models import (
@@ -40,6 +39,7 @@ from app.models import (
 )
 from app.services import (
     addons,
+    creature_art,
     economy,
     encounter_log,
     encounters,
@@ -883,7 +883,7 @@ def npc_from_statblock(cid: int, body: dict[str, Any], db: Session = DB):
     db.add(n)
     db.flush()
     money.inventory_container(db, n)
-    stored = _pack_portrait(cid, n.id, sb)
+    stored = creature_art.copy_for_npc(db, cid, n.id, key)
     n.portrait_file = stored
     try:
         commit(db)
@@ -894,21 +894,6 @@ def npc_from_statblock(cid: int, body: dict[str, Any], db: Session = DB):
                 p.unlink(missing_ok=True)
         raise
     return views.creature_dm(db, n)
-
-
-def _pack_portrait(cid: int, npc_id: int, sb: dict[str, Any]) -> str | None:
-    """Copy a content-pack creature's portrait into the campaign, so the NPC keeps it if the pack goes away."""
-    if not sb.get("portrait_file"):
-        return None
-    src = catalog.packs().sources.get(sb.get("document", ""))
-    blob = packs.read_file(src[0], sb["portrait_file"]) if src else None
-    if blob is None:
-        return None
-    try:
-        img = mappack.check_image(blob, "Portrait")
-    except HTTPException:
-        return None
-    return mappack.store_upload(cid, f"npc_{npc_id}", img)
 
 
 @router.get("/campaigns/{cid}/npc-tags")

@@ -313,6 +313,23 @@ class PackFile(_Strict):
     factions: list[dict[str, Any]] = Field(default=[], max_length=200)  # the Faction reputation add-on's format
     commission_menus: list[PackMenu] = Field(default=[], max_length=20)
     bastion_rules: list[PackBastionRules] = Field(default=[], max_length=10)
+    # Pictures for creatures this pack doesn't define (SRD stat blocks, or another pack's creatures), by Library
+    # key: {"srd-2024_goblin-warrior": "creatures/goblin-warrior.webp"}. The user's own files; a creature's own
+    # portrait wins, then the first pack (in the viewer's or campaign's packs) that has a picture for it.
+    creature_pictures: dict[str, str] = Field(default={}, max_length=5000)
+
+    @field_validator("creature_pictures")
+    @classmethod
+    def _creature_pictures(cls, v: dict[str, str]) -> dict[str, str]:
+        for key, path in v.items():
+            if not re.fullmatch(r"[a-z0-9][a-z0-9_:-]{0,199}", key):
+                raise ValueError(f"creature_pictures: {key!r} isn't a Library creature key, like 'srd-2024_goblin'")
+            try:
+                if not check_path(path):
+                    raise ValueError("needs a picture path, like creatures/goblin.webp")
+            except ValueError as e:
+                raise ValueError(f"creature_pictures[{key!r}]: {e}") from None
+        return v
 
     @model_validator(mode="after")
     def _addon_parts(self) -> PackFile:
@@ -371,7 +388,11 @@ class PackFile(_Strict):
 
     def files(self) -> list[str]:
         """Pictures this pack names."""
-        return sorted({x.picture for x in self.items if x.picture} | {c.portrait for c in self.creatures if c.portrait})
+        return sorted(
+            {x.picture for x in self.items if x.picture}
+            | {c.portrait for c in self.creatures if c.portrait}
+            | set(self.creature_pictures.values())
+        )
 
 
 @dataclass
@@ -385,6 +406,14 @@ class Packs:
     calendars: list[dict[str, Any]] = field(default_factory=list)
     # pack key -> (its JSON file, the parsed pack); the pack's files are in files_dir(path)
     sources: dict[str, tuple[Path, PackFile]] = field(default_factory=dict)
+
+    def creature_picture(self, key: str, pack_keys: set[str]) -> tuple[str, str] | None:
+        """(pack key, file) of the picture a creature shows to someone using these packs: the first such pack
+        (by name order) whose creature_pictures names it. None if none does."""
+        for doc, (_, data) in self.sources.items():
+            if doc in pack_keys and key in data.creature_pictures:
+                return doc, data.creature_pictures[key]
+        return None
 
 
 def slug(text: str) -> str:
@@ -604,6 +633,7 @@ def load(directory: Path | None = None) -> Packs:
                     "factions": len(data.factions),
                     "commission_menus": len(data.commission_menus),
                     "bastion_rules": len(data.bastion_rules),
+                    "creature_pictures": len(data.creature_pictures),
                     "locations": len(data.locations),
                     "templates": len(data.templates),
                 },

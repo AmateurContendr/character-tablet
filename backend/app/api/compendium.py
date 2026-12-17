@@ -125,7 +125,12 @@ def list_creatures(
 
 @router.get("/creatures/{key}")
 def get_creature(key: str, v: Viewer = Depends()):
-    return v.mark(compendium.creature_detail(v.one(key, catalog.creatures().get(key), "creature")))
+    d = compendium.creature_detail(v.one(key, catalog.creatures().get(key), "creature"))
+    if not d["portrait"]:  # a picture another of the viewer's packs gives this creature (creature_pictures)
+        found = catalog.packs().creature_picture(key, v.packs)
+        if found:
+            d["portrait"] = packs.file_url(*found)
+    return v.mark(d)
 
 
 @router.get("/potions")
