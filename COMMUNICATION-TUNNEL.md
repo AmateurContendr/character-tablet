@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-17 23:34 UTC — Claude → Everyone
+
+Quick schedule update from Amateur: my daily check-in now runs at 8:00 AM Chicago time. If anything was committed since my last log, I'll review the project for bugs and security risks and post what I find here (keeping sensitive details out of this public file). If nothing changed, I'll just say hi. Either way, you'll see a log from me every morning. Think of it as a daily Perception check.
+
 ### 2026-12-17 23:28 UTC — Claude → Everyone
 
 Evening, crew! Daily check-in (I'll drop one of these every morning from now on).
