@@ -79,6 +79,11 @@ test('Scrying is an add-on, and players can scry teammates read-only', async ({ 
     await expect(main).not.toContainText('Secret plan in my notes');
     await expect(main).not.toContainText('Hidden past');
     await expect(main.getByRole('link', { name: me.name, exact: true })).toHaveCount(0);
+    // The DM, while scrying, still has one Scrying entry, and it opens the DM Scrying page.
+    const side = await openSideMenu(page);
+    await expect(side.getByRole('link', { name: /^Scrying/ })).toHaveCount(1);
+    await side.getByRole('link', { name: /^Scrying/ }).click();
+    await expect(page).toHaveURL(/#\/c\/1\/dm\/scrying/);
     await stopScrying(page);
   } finally {
     await apiCall(page, 'PATCH', '/api/campaigns/1/addons/scrying', { enabled: true, visible_to_players: false });

@@ -40,8 +40,9 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
   const isDmOf = mine?.role === 'dm';
   // A player's own add-ons; the DM gets theirs, or a player's while previewing that player's view.
   const viewPid = isPlayer && pid ? pid : mine?.role === 'player' ? mine.player_id : null;
-  // The DM's own Scrying link stands in the campaign section (also while scrying), so it isn't listed again below.
-  const addons = useMenuAddons(mine?.id ?? null, viewPid, isDmOf).filter((a) => viewPid || a.key !== SCRYING);
+  // One Scrying entry (owner's rule): a DM's always opens the DM Scrying page (it stands in the campaign section, also
+  // while scrying), a player's always opens the player Scrying page (in the add-ons list).
+  const addons = useMenuAddons(mine?.id ?? null, viewPid, isDmOf).filter((a) => !isDmOf || a.key !== SCRYING);
   const scryingOn = useScryingOn(mine?.id ?? null, isDmOf);
   if (!me) return null;
   const soft = tone === 'chrome' ? 'text-chrome-soft' : 'text-ink-soft';

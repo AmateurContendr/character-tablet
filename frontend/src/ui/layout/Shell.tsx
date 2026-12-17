@@ -155,7 +155,7 @@ export function Shell() {
 
   // While scrying, a DM page of that campaign (a link, a notification) opens the player's matching page instead;
   // only the Scrying page stays reachable, because that's where scrying stops.
-  if (me && scry && dmHere && isDm && cid === scry.cid && scryingOn !== false && !loc.pathname.startsWith(`/c/${cid}/dm/scrying`)) {
+  if (me && scry && dmHere && isDm && cid === scry.cid && scryingOn !== false && !loc.pathname.startsWith(`/c/${cid}/dm/scrying`) && loc.pathname !== `/c/${cid}/dm/addons/scrying`) {
     return <Navigate to={playerPathFor(loc.pathname, scry.cid, scry.pid)} replace />;
   }
 
