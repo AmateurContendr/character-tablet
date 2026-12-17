@@ -659,3 +659,6 @@ link, so no Google script runs in the app (CLAUDE.md rule 9). Accounts are match
 (`users.google_sub`), then by email, which is trusted only for Gmail and Google Workspace addresses (Google's advice).
 Google refuses plain-HTTP and raw-IP return addresses, so on `http://192.168.x.x` the button stays hidden; hosting
 options are laid out in `docs/google-sign-in.md` for the owner to choose.
+- HTTPS for Google sign-in (owner chose option A, 2026-12-17): own domain whose A record points at the server's home
+  IP, Let's Encrypt certificate by DNS challenge (certbot + Ubuntu's Cloudflare plugin), Nginx on the same container
+  in front of the app, app bound to 127.0.0.1. `deploy/linux/https.sh`, guide `docs/https-own-domain.md`.
