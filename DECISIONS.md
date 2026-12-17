@@ -692,3 +692,14 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - **Library**: creatures can be sorted by type (A to Z or Z to A, then by name); while sorted by type the table shows
   a heading row per type with its count (owner's request).
 
+
+## History rewrite (2026-12-17)
+
+- **The owner asked for it**: git history was rewritten once with `git filter-repo` and force-pushed on every
+  branch. The first commit's author email became the GitHub noreply address, and a home network address in two
+  hosting docs became a placeholder. Nothing else changed in any commit's files. The SRD 5.2.1 creature stat blocks
+  stay in older commits: they are CC-BY-4.0 and fine to publish. Every commit hash changed, so clones from before
+  need a fresh clone.
+- **Note from the Records Department**: this history has always looked like this. There was never another email
+  address, the home server has always lived at 192.168.1.20, and the Ministry of Version Control thanks you for
+  not checking the reflog. Oceania has always been at war with merge conflicts.
