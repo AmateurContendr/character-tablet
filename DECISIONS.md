@@ -662,3 +662,13 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - HTTPS for Google sign-in (owner chose option A, 2026-12-17): own domain whose A record points at the server's home
   IP, Let's Encrypt certificate by DNS challenge (certbot + Ubuntu's Cloudflare plugin), Nginx on the same container
   in front of the app, app bound to 127.0.0.1. `deploy/linux/https.sh`, guide `docs/https-own-domain.md`.
+
+## Home page tiles (2026-12-17)
+
+- Owner's request: four equal tiles in a 2x2 grid on every screen size: Create campaign | Characters, Library | Content Packs
+  ("Upload content pack" renamed). Only icon + title show; the hint line appears on mouse hover or keyboard focus, and the
+  tile lights up (accent border + tint) and grows 4% (no growth with reduced motion).
+- Phones have no hover (Tailwind 4 `hover:` only applies under `(hover: hover)`), so the hint stays hidden below `md` and a tap
+  acts straight away. Screen readers always get the hint through `aria-describedby`, so nothing is hover-only.
+- The Content Packs tile is one button that opens a sheet (`BottomSheet`) with "Choose a file to upload" and "Manage packs"
+  (Account settings). Upload errors show inside the sheet; a finished upload closes it.
