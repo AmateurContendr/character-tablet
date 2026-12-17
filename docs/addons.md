@@ -302,3 +302,14 @@ their notes, backstory, coins, items they haven't shared, or faction standing: t
 list of allowed fields (`app/services/scrying.py`), so nothing else can reach the browser. Nothing on it can be
 changed.
 
+
+## Currency
+
+Pick which standard coins the campaign uses, add your own currencies (each worth so much of a coin, changeable or
+not), and convert any amount into every other currency. Players see the currencies in use and the converter.
+
+## Add-ons that come with a content pack
+
+The Shard tracker and Item commissions are listed only when one of the campaign's content packs unlocks them
+(`addons` in pack.json). The Shard tracker's shards are items: marking a shard found puts it, at its weight (20 to
+40 lb), in the inventory or container you choose, and moving or removing that item moves or loses the shard.

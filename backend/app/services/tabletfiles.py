@@ -111,7 +111,7 @@ def import_any(db: Session, data: bytes, user: User) -> dict[str, Any]:
         if has("campaign.json"):
             return {"kind": "campaign", "campaigns": _campaigns([import_campaign_bytes(db, data, user)]), "pack": None}
         if has("pack.json"):
-            return _store_pack(db, user, *read_pack_zip(data))
+            return _store_bundle(db, user, read_pack_bundle(data))
         if has("manifest.json"):
             return _store_pack(db, user, *_wrap_map_pack(data))
         raise HTTPException(422, "This ZIP isn't a Dungeon Tablet file (.tablet, .tabletpack or .tabletbackup)")
@@ -202,10 +202,40 @@ def read_pack_zip(data: bytes) -> tuple[packs.PackFile, dict[str, bytes]]:
     return pack, files
 
 
-def _store_pack(db: Session, user: User, pack: packs.PackFile, files: dict[str, bytes]) -> dict[str, Any]:
+INCLUDES_DIR = "includes/"
+
+
+def read_pack_bundle(data: bytes) -> list[tuple[packs.PackFile, dict[str, bytes]]]:
+    """A .tabletpack and the packs it carries inside (includes/<name>.tabletpack, one level deep), every one checked
+    before anything is written. The included packs come first, the pack itself last."""
+    main = read_pack_zip(data)
+    z = mappack.SafeZip(data)
+    root = "" if "pack.json" in z.entries else z.top_folder()
+    inner: list[tuple[packs.PackFile, dict[str, bytes]]] = []
+    for name in sorted(z.entries):
+        if name.startswith(root + INCLUDES_DIR) and name.lower().endswith(PACK_EXT):
+            blob = z.read(name, mappack.MAX_ZIP_BYTES)
+            try:
+                inner.append(read_pack_zip(blob))
+            except HTTPException as e:
+                raise HTTPException(e.status_code, f"{name[len(root):]}: {e.detail}") from None
+    names = {packs.slug(p.name) for p, _ in inner}
+    for p, _ in inner:
+        if p.includes and not {packs.slug(n) for n in p.includes} <= names:
+            raise HTTPException(422, f"{p.name!r} (inside this pack) includes other packs; carry them in this file too")
+    return [*inner, main]
+
+
+def _store_bundle(db: Session, user: User, bundle: list[tuple[packs.PackFile, dict[str, bytes]]]) -> dict[str, Any]:
     from app.services import packaccess
 
-    return {"kind": "pack", "pack": packaccess.store(db, user, pack, files), "campaigns": []}
+    packaccess.check_includes(db, user, [p for p, _ in bundle])
+    stored = [packaccess.store(db, user, p, f) for p, f in bundle]
+    return {"kind": "pack", "pack": stored[-1], "included": stored[:-1], "campaigns": []}
+
+
+def _store_pack(db: Session, user: User, pack: packs.PackFile, files: dict[str, bytes]) -> dict[str, Any]:
+    return _store_bundle(db, user, [(pack, files)])
 
 
 def pack_source(key: str) -> tuple[Any, packs.PackFile]:
@@ -218,7 +248,7 @@ def pack_source(key: str) -> tuple[Any, packs.PackFile]:
     return src
 
 
-def pack_file(key: str) -> bytes:
+def pack_file(key: str, nested: bool = False) -> bytes:
     """A loaded pack as a .tabletpack: pack.json, its pictures, and each map or tracker as a folder."""
     path, pack = pack_source(key)
     buf = io.BytesIO()
@@ -236,6 +266,14 @@ def pack_file(key: str) -> bytes:
             with zipfile.ZipFile(io.BytesIO(blob)) as inner:
                 for info in inner.infolist():
                     zf.writestr(f.folder + info.filename, inner.read(info), zipfile.ZIP_STORED)
+        if not nested:
+            # The packs this one is built on travel inside it, so one file installs everything it needs.
+            from app.srd import catalog
+
+            for name in pack.includes:
+                key = f"pack-{packs.slug(name)}"
+                if key in catalog.packs().sources:
+                    zf.writestr(f"{INCLUDES_DIR}{packs.slug(name)}{PACK_EXT}", pack_file(key, nested=True))
     return buf.getvalue()
 
 

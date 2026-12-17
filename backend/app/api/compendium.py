@@ -267,6 +267,7 @@ def reload_packs(user: User = Depends(current_user), db: Session = Depends(get_s
 @router.post("/packs", status_code=201)
 def add_pack(body: packs.PackFile, user: User = Depends(current_user), db: Session = Depends(get_session)):
     """Install an uploaded pack on this account (anyone may: a pack is theirs until a campaign uses it)."""
+    packaccess.check_includes(db, user, [body])
     entry = packaccess.store(db, user, body)
     return {**_status(db, user), "file": entry["file"]}
 

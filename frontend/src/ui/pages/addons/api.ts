@@ -8,16 +8,27 @@ export type Addon = {
   enabled: boolean; visible_to_players: boolean; ready: boolean;
   /** False for DM-only add-ons (Loot Drops): players never see them. */
   for_players: boolean;
+  /** Comes with a content pack; `locked` while none of the campaign's packs unlocks it (still listed if switched on). */
+  needs_pack: boolean; locked: boolean;
 };
 /** An add-on as a player's menu lists it (only switched-on, visible ones). */
 export type PlayerAddon = Pick<Addon, 'key' | 'name' | 'title' | 'summary' | 'icon' | 'ready'>;
 
-export type TrackerPiece = { id: string; label: string; found: boolean; image_url?: string };
+/** A found shard is an item: `where` is the container holding it (a character's inventory, a chest...). */
+export type TrackerPiece = {
+  id: string; label: string; found: boolean; image_url?: string; weight?: number;
+  where?: { container_id: number; label: string } | null; item_id?: number | null;
+};
+export type ShardPlace = { container_id: number; label: string; player: boolean };
 export type Tracker = {
   title: string; width: number | null; height: number | null; base_url: string | null;
   pieces: TrackerPiece[]; found_count: number; total: number | null; visible_to_players: boolean; builtin: boolean;
   /** Players: shown as loose shards, with no total (total is null). */
   scrambled: boolean;
+  /** Lightest and heaviest a shard can be, in lb. */
+  weight_range: [number, number];
+  /** DM only: where a found shard can be put. */
+  places?: ShardPlace[];
 };
 
 export type MenuOption = {
@@ -69,6 +80,7 @@ export function useScryingOn(cid: number | null, isDmOf: boolean): boolean | und
 export const COMMISSION = 'item-commission';
 export const SHOP = 'shop';
 export const CALENDAR = 'calendar';
+export const CURRENCY = 'currency';
 export const TRAVEL = 'travel';
 export const SCROLL_SCRIBE = 'scroll-scribe';
 

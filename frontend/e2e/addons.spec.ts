@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 import { apiCall, importFile, openSideMenu, previewPlayer, signIn, stopScrying, tabletpack } from './helpers';
-import { png } from './files';
 
 // Original test content only: flat-colour squares and invented item names.
 const MENU = {
@@ -19,15 +18,28 @@ const MENU = {
 };
 
 async function reset(page: import('@playwright/test').Page) {
+  // Found shards are items in someone's inventory: take them out again so other tests see the usual inventories.
+  for (let i = 1; i <= 7; i++) {
+    await apiCall(page, 'PUT', `/api/campaigns/1/addons/shard-tracker/pieces/Shard-0${i}`, { found: false }).catch(() => undefined);
+  }
   for (const key of ['shard-tracker', 'item-commission']) await apiCall(page, 'PATCH', `/api/campaigns/1/addons/${key}`, { enabled: false, visible_to_players: false });
+}
+
+/** The shard tracker and item commissions come with a content pack: put the sample campaign on a small test pack. */
+async function unlock(page: import('@playwright/test').Page) {
+  await importFile(page, 'unlock.tabletpack', tabletpack({ name: 'E2E Unlock', addons: ['shard-tracker', 'item-commission'] }));
+  const now = await apiCall<{ packs: { key: string; used: boolean }[] }>(page, 'GET', '/api/campaigns/1/packs');
+  const keys = now.packs.filter((p) => p.used).map((p) => p.key);
+  await apiCall(page, 'PUT', '/api/campaigns/1/packs', { packs: [...new Set([...keys, 'pack-e2e-unlock'])] });
 }
 
 // Leave the add-ons off for the other tests (their side-menu checks).
 test.afterEach(async ({ page }) => { await reset(page); });
 
-test('add-ons: switch on the shard tracker, upload a pack, show a shard to players', async ({ page }) => {
+test('add-ons: switch on the shard tracker, put a found shard in an inventory, show it to players', async ({ page }) => {
   await signIn(page);
   await reset(page);
+  await unlock(page);
   await page.goto('/#/c/1/dm');
   let menu = await openSideMenu(page);
   await menu.getByRole('link', { name: /^Add-ons/ }).click();
@@ -39,37 +51,32 @@ test('add-ons: switch on the shard tracker, upload a pack, show a shard to playe
   await forPlayers.click();
   await expect(forPlayers).toBeChecked();
   await card.getByRole('link', { name: 'Open' }).click();
-  await expect(page.getByRole('heading', { name: /Shard tracker|tracker/i, level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Shard tracker/i, level: 1 })).toBeVisible();
+  // No upload and no name field any more.
+  await expect(page.getByRole('button', { name: /Use your own images|Change tracker/ })).toHaveCount(0);
+  await expect(page.getByLabel('Name shown to players')).toHaveCount(0);
 
-  // The tracker's pictures come in a content pack, through the one Import in Account settings.
-  await importFile(page, 'panes.tabletpack', tabletpack({ name: 'E2E Trackers', trackers: [{ name: 'Two Panes', folder: 'trackers/panes/' }] }, {
-    'trackers/panes/aligned/Base.png': png(20, 30), 'trackers/panes/aligned/Shard-01.png': png(20, 30),
-    'trackers/panes/aligned/Shard-02.png': png(20, 30), 'trackers/panes/Full-Preview.png': png(20, 30),
-  }));
-  await page.goto('/#/c/1/dm/addons/shard-tracker');
-  await page.getByRole('button', { name: /Use your own images|Change tracker/ }).click();
-  await page.getByRole('listitem').filter({ hasText: 'Two Panes' }).getByRole('button', { name: /Use/ }).click();
-  await expect(page.getByText(/\d \/ 2 shards found/).last()).toBeVisible();
-  // Start from nothing found (an earlier run may have left shards marked).
-  for (const id of ['Shard-01', 'Shard-02']) await apiCall(page, 'PUT', `/api/campaigns/1/addons/shard-tracker/pieces/${id}`, { found: false });
   await page.reload();
-  await expect(page.getByText('0 / 2 shards found').last()).toBeVisible();
-  const shard = page.getByRole('button', { name: /Shard 02/ });
-  await shard.click();
-  await expect(shard).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('1 / 2 shards found').last()).toBeVisible();
+  await expect(page.getByText('0 / 7 shards found').last()).toBeVisible();
+  const shard = page.getByRole('listitem').filter({ has: page.getByText('Shard 02', { exact: true }) });
+  await shard.getByLabel('Weight (lb)').fill('33');
+  await shard.getByLabel('Found by / put in').selectOption({ label: 'Hollis Underbough: Inventory' });
+  await shard.getByRole('button', { name: 'Mark found' }).click();
+  await expect(page.getByText('1 / 7 shards found').last()).toBeVisible();
+  await expect(shard.getByText('with Hollis Underbough: Inventory')).toBeVisible();
 
   await previewPlayer(page, 'Hollis Underbough');
   menu = await openSideMenu(page);
   await menu.getByRole('link', { name: 'Shard tracker' }).click();
-  await expect(page.getByText('1 / 2 shards found').last()).toBeVisible();
-  await expect(page.getByText('Found', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Shard 01/ })).toHaveCount(0);
+  await expect(page.getByText('1 / 7 shards found').last()).toBeVisible();
+  await expect(page.getByText('33 lb')).toBeVisible();
+  await expect(page.getByText('Hollis Underbough: Inventory')).toBeVisible();
 });
 
 test('add-ons: a player commissions an item step by step, the DM approves it, the player names it', async ({ page }) => {
   await signIn(page);
   await reset(page);
+  await unlock(page);
   await apiCall(page, 'PATCH', '/api/campaigns/1/addons/item-commission', { enabled: true, visible_to_players: true });
   await importFile(page, 'kettle.tabletpack', tabletpack({ name: 'E2E Menus', commission_menus: [{ name: 'Kettle Workshop', menu: MENU }] }));
   await page.goto('/#/c/1/dm/addons/item-commission/edit');

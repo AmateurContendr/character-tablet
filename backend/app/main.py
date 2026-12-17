@@ -49,6 +49,7 @@ async def lifespan(_: FastAPI):
     _load_homebrew()
     _switch_on_battle_map()
     _switch_on_scrying()
+    _switch_on_currency()
     _adopt_unowned_packs()
     _purge_deleted_accounts()
     task = asyncio.create_task(_purge_hourly())
@@ -78,6 +79,14 @@ def _switch_on_scrying() -> None:
 
     with SessionLocal() as db:
         scrying_service.switch_on_for_existing(db)
+
+
+def _switch_on_currency() -> None:
+    """Campaigns with custom currencies from before the Currency add-on keep managing them."""
+    from app.services import addons
+
+    with SessionLocal() as db:
+        addons.switch_on_currency_where_used(db)
 
 
 def _adopt_unowned_packs() -> None:

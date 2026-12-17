@@ -229,7 +229,9 @@ def _link_packs(db: Session, cid: int, data: CampaignImport, user: User, written
         key = name if name.startswith("pack-") else f"pack-{content_packs.slug(name)}"
         if key in mine:
             keys.append(key)
-    for key in dict.fromkeys(keys):
+    # A pack built on other packs brings them too, when they are on the account or in the file.
+    extra = [k for k in sorted(packaccess.with_includes(keys)) if k in mine and k not in keys]
+    for key in dict.fromkeys(keys + extra):
         db.add(CampaignPack(campaign_id=cid, pack_key=key))
 
 
@@ -282,7 +284,7 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
         known = {c.abbreviation for c in db.scalars(select(Currency).where(Currency.campaign_id == cid))}
         for cur in data.currencies:
             if cur.abbreviation not in known:
-                db.add(Currency(campaign_id=cid, standard=False, **cur.model_dump()))
+                db.add(Currency(campaign_id=cid, standard=False, **cur.model_dump(exclude={"rate", "rate_coin"})))
                 known.add(cur.abbreviation)
         db.flush()
         if data.current_location:

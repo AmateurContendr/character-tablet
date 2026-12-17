@@ -74,3 +74,16 @@ def seeded(db):
     db.add(Membership(campaign_id=c.id, user_id=service.get_or_create_user(db, DM_EMAIL).id, role="dm"))
     db.commit()
     return c
+
+
+@pytest.fixture()
+def pack_dir(tmp_path, monkeypatch):
+    """Content packs in a temporary folder (test files define their own copy too)."""
+    from app.content import packs as content_packs
+    from app.srd import catalog
+
+    monkeypatch.setattr(content_packs, "PACKS_DIR", tmp_path / "packs")
+    catalog.reload_packs()
+    yield tmp_path / "packs"
+    monkeypatch.undo()
+    catalog.reload_packs()

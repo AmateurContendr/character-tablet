@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.srd.catalog import ABILITIES
 
@@ -29,6 +29,8 @@ class CampaignNew(CampaignIn):
     """Create campaign: which of your installed content packs the campaign runs on (pack keys, "pack-<name>")."""
 
     packs: list[str] = Field(default_factory=list, max_length=200)
+    # A campaign template from one of those packs ("<pack key>:<index>"); its pack is added to `packs`.
+    template: str | None = Field(default=None, max_length=200)
 
 
 class CampaignPacksIn(Model):
@@ -43,17 +45,31 @@ class CampaignPatch(Model):
 
 
 class CurrencyIn(Model):
+    """A custom currency (Currency add-on). Its value is given in copper, or as an exchange rate: one of it is worth
+    `rate` of the coin `rate_coin` (e.g. 2.5 gp); the rate must come to a whole number of copper pieces."""
+
     name: str = Field(min_length=1, max_length=80)
     abbreviation: str = Field(min_length=1, max_length=12, pattern=r"^[A-Za-z0-9]+$")
-    value_in_copper: int = Field(ge=1)
+    value_in_copper: int | None = Field(default=None, ge=1)
+    rate: float | None = Field(default=None, gt=0, le=10_000_000)
+    rate_coin: str | None = Field(default=None, max_length=12)
     convertible: bool = True
+
+    @model_validator(mode="after")
+    def _value(self):
+        if self.value_in_copper is None and (self.rate is None or not self.rate_coin):
+            raise ValueError("Give the value in copper, or an exchange rate against a coin")
+        return self
 
 
 class CurrencyPatch(Model):
     name: str | None = None
     abbreviation: str | None = Field(default=None, min_length=1, max_length=12, pattern=r"^[A-Za-z0-9]+$")
     value_in_copper: int | None = Field(default=None, ge=1)
+    rate: float | None = Field(default=None, gt=0, le=10_000_000)
+    rate_coin: str | None = Field(default=None, max_length=12)
     convertible: bool | None = None
+    active: bool | None = None  # whether the campaign uses the coin (shown in purses and money forms)
 
 
 class LocationIn(Model):
@@ -425,7 +441,7 @@ class PactSlotChange(Model):
 class Transfer(Model):
     from_ref: str
     to_ref: str
-    amounts: dict[str, int]
+    amounts: dict[str, float]  # a coin the campaign shows with decimals (e.g. 2.5 gp) becomes smaller coins
     reason: str = ""
     allow_change: bool = True
 
@@ -440,13 +456,13 @@ class Exchange(Model):
 class Split(Model):
     from_ref: str
     to_refs: list[str]
-    amounts: dict[str, int]
+    amounts: dict[str, float]
     reason: str = ""
 
 
 class TradeSide(Model):
     holder: str
-    coins: dict[str, int] = {}
+    coins: dict[str, float] = {}
     items: list[tuple[int, int]] = []
     receive_container_id: int | None = None
 

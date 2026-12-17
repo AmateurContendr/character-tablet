@@ -61,6 +61,9 @@ class Currency(Base):
     value_in_copper: Mapped[int] = mapped_column(Integer)
     standard: Mapped[bool] = mapped_column(Boolean, default=False)
     convertible: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Whether the campaign uses this coin: shown in purses and money forms. A coin it doesn't use but that is smaller
+    # than every coin it does still holds small change, shown as decimals (12.5 gp). NULL (older rows) = used.
+    active: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=True)
     campaign: Mapped[Campaign] = relationship(back_populates="currencies")
 
 

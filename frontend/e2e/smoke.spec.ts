@@ -84,12 +84,12 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await expect(page.getByRole('table', { name: 'Food' })).not.toContainText('Hardtack');
   await expect(page.getByRole('table', { name: 'Food' })).toContainText('Perishable');
   await page.getByLabel('Keeps').selectOption('');
-  // The side menu (desktop): the campaign (to its Campaign page), Combat, Scrying, Add-ons, then Account settings,
+  // The side menu (desktop): the campaign (to its Campaign page), Combat, Scrying, Currency (the sample campaign has its own currencies), Add-ons, then Account settings,
   // About & Legal at the bottom; the DM's Add-ons page sits just above the Account settings divider. No "Campaign"
   // heading and Home first. It collapses.
   const side = page.getByRole('complementary', { name: 'Account' });
   if (await side.isVisible()) {
-    await expect(side.getByRole('link')).toHaveText([/^Home/, /The Gullwater Reach/, /^Combat/, /^Vault/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/]);
+    await expect(side.getByRole('link')).toHaveText([/^Home/, /The Gullwater Reach/, /^Combat/, /^Vault/, /^Scrying/, /^Currency/, /^Add-ons/, /Account settings/, /About & Legal/]);
     await expect(side.getByRole('heading', { name: 'Campaign', exact: true })).toHaveCount(0);
     await expect(side.getByText('Signed in as')).toHaveCount(0);
     await side.getByRole('button', { name: 'Collapse the side menu' }).click();

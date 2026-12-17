@@ -618,3 +618,21 @@
   `material_consumed` flag is set on spells that don't consume anything (e.g. Bless). Items made from an SRD spell
   with the materials line included get `source = "app"`; from a User-created spell, `"custom"`. The add-on doesn't
   charge coins or advance the calendar for the scribing time (my call: the ask was to generate the item).
+
+## Packs built on packs, campaign templates, shards as items, Currency add-on (2026-12-16)
+
+- Owner's spec: an adventure pack includes a whole setting pack. Owner chose that the setting pack travels INSIDE
+  the adventure's `.tabletpack` as its own pack (`includes/<slug>.tabletpack`), so one upload installs both and the
+  setting stays one shared copy. `PackFile.includes` names them; picking the pack for a campaign adds them.
+- Packs can unlock add-ons (`PackFile.addons`). Catalog entries with `needs_pack` (shard tracker, item commissions)
+  can only be switched on when a campaign pack unlocks them; a campaign that already has one on keeps it until the DM
+  switches it off.
+- Campaign templates (`PackFile.templates`) on Create New Campaign: add-ons on, calendar by name, coins, locations.
+- Coins: a new campaign without packs uses gold only (owner). A pack's `coins` sets them. `Currency.active` marks the
+  coins in use; unused coins smaller than every coin in use still hold small change, shown as decimals (owner chose
+  "Show gold with decimals": 2 gp 5 sp reads 2.5 gp). Money forms accept decimals and turn them into smaller coins.
+- Shard tracker (owner): no upload, no custom name. Each shard has a weight (20 to 40 lb, set by the DM, default 30;
+  the app never rolls). Owner chose that a found shard is a real Item in a character's inventory or a container; the
+  tracker reads where it is from that item, and an item that leaves play means the shard is no longer held.
+- Currency add-on (owner): custom currencies with an exchange rate against a coin, which coins are in use, and a
+  converter. Custom currencies need it switched on; campaigns that had custom currencies get it switched on once.

@@ -7,6 +7,10 @@ export type Disposition = 'friendly' | 'neutral' | 'hostile';
 
 export interface Currency {
   id: number; name: string; abbreviation: string; value_in_copper: number; standard: boolean; convertible: boolean;
+  /** Whether the campaign uses the coin (shown in purses and money forms). Unused smaller coins keep small change. */
+  active: boolean;
+  /** Currency add-on: what one is worth in gold. */
+  in_gp?: string;
 }
 
 export interface Derived {
@@ -180,6 +184,10 @@ export interface PacksStatus {
     maps: PackEntry[]; trackers: PackEntry[]; commission_menus: PackEntry[]; bastion_rules?: PackEntry[]; factions: string[];
     /** On your account (true), or seen only because a campaign you're in runs on it (false). */
     installed: boolean;
+    /** Packs this one is built on (their keys); a campaign that picks it runs on them too. */
+    includes?: string[];
+    /** Campaign templates it offers on Create New Campaign ("<pack key>:<index>"). */
+    templates?: { key: string; name: string; description: string }[];
   }[];
   errors: { file: string; error: string }[];
 }

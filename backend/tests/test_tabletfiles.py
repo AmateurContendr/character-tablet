@@ -39,6 +39,7 @@ PACK_JSON = {
     "format": "dungeon-tablet-pack/1",
     "name": "Lantern Coast",
     "description": "Original test pack",
+    "addons": ["item-commission"],
     "items": [{"name": "Tide Lantern", "type": "Wondrous Item", "picture": "pictures/lantern.png"}],
     "creatures": [{"name": "Gull Warden", "hit_points": 9, "portrait": "portraits/warden.png"}],
     "maps": [{"name": "The Lantern Coast", "folder": "maps/coast/"}],
@@ -139,11 +140,10 @@ def test_tabletpack_import_and_everything_it_adds(client, pack_dir):
     fac = {f["name"]: f for f in client.get(f"/api/campaigns/{cid}/addons/factions").json()["factions"]}
     assert fac["The Lamplighters"]["enemy_ids"] == [fac["The Dark Tide"]["id"]]
 
-    # A tracker and a commission menu.
-    enable(client, cid, "shard-tracker")
-    t = client.post(f"/api/campaigns/{cid}/addons/shard-tracker/from-pack", json={"pack": key, "index": 0})
-    assert t.status_code == 200, t.text
-    assert len(t.json()["pieces"]) == 3
+    # A commission menu. Item commissions come with a pack that unlocks them: this campaign doesn't run on one yet.
+    r = client.patch(f"/api/campaigns/{cid}/addons/item-commission", json={"enabled": True})
+    assert r.status_code == 409
+    assert client.put(f"/api/campaigns/{cid}/packs", json={"packs": [key]}).status_code == 200
     enable(client, cid, "item-commission")
     mm = client.put(f"/api/campaigns/{cid}/addons/item-commission/menu/from-pack", json={"pack": key, "index": 0})
     assert mm.json() == {"title": "The Copper Kettle Workshop", "steps": 4}
@@ -164,7 +164,8 @@ def test_tabletpack_import_and_everything_it_adds(client, pack_dir):
     assert again.status_code == 201, again.text
     assert len(client.get("/api/compendium/packs").json()["packs"]) == 1  # replaced, same name
 
-    # Removing the pack removes its files; the NPC keeps its portrait.
+    # Removing the pack removes its files (once no campaign runs on it); the NPC keeps its portrait.
+    client.put(f"/api/campaigns/{cid}/packs", json={"packs": []})
     assert client.delete(f"/api/compendium/packs/{key}").status_code == 204
     assert not (pack_dir / "lantern-coast.files").exists()
     assert client.get(f"/api/npcs/{npc['id']}/portrait").status_code == 200

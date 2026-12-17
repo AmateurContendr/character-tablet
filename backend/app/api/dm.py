@@ -106,11 +106,20 @@ def list_campaigns(request: Request, db: Session = DB):
 
 @router.post("/campaigns", status_code=201)
 def post_campaign(body: S.CampaignNew, request: Request, db: Session = DB):
-    from app.services import packaccess
+    from app.services import packaccess, templates
 
-    c = create_campaign(db, S.CampaignIn(**body.model_dump(exclude={"packs"})))
+    keys = list(body.packs)
+    if body.template:
+        keys.append(templates.find(body.template)[0])
+    c = create_campaign(db, S.CampaignIn(**body.model_dump(exclude={"packs", "template"})))
     db.add(Membership(campaign_id=c.id, user_id=request.state.user.id, role="dm"))
-    packaccess.set_campaign_packs(db, c.id, request.state.user, body.packs)
+    packaccess.set_campaign_packs(db, c.id, request.state.user, keys)
+    db.flush()
+    # Coins: the template's, else the ones the campaign's packs use, else gold only (owner's choice, 2026-12-16).
+    if body.template:
+        templates.apply(db, c.id, body.template)
+    else:
+        templates.use_coins(db, c.id, templates.default_coins(db, c.id))
     commit(db)
     return {**views.columns(c), "role": "dm", "player_id": None}
 
@@ -146,6 +155,19 @@ def put_campaign_packs(cid: int, body: S.CampaignPacksIn, request: Request, db: 
     packaccess.set_campaign_packs(db, cid, request.state.user, body.packs)
     commit(db)
     return get_campaign_packs(cid, request, db)
+
+
+@router.post("/campaigns/{cid}/packs/{key}/locations")
+def add_pack_locations(cid: int, key: str, db: Session = DB):
+    """Add the locations of a content pack the campaign runs on (ones with a name the campaign has are skipped)."""
+    from app.services import packaccess, templates
+
+    get_or_404(db, Campaign, cid)
+    if key not in packaccess.of_campaign(db, cid):
+        raise HTTPException(404, "This campaign doesn't run on that content pack")
+    added = templates.add_pack_locations(db, cid, key)
+    commit(db)
+    return {"added": added}
 
 
 @router.get("/campaigns/{cid}/export")
@@ -229,12 +251,45 @@ def list_currencies(cid: int, db: Session = DB):
     ]
 
 
+def _currency_addon(db: Session, cid: int) -> None:
+    from app.services import addons
+
+    a = addons.get_addon(db, cid, "currency")
+    if a is None or not a.enabled:
+        raise HTTPException(409, "Switch on the Currency add-on to add currencies or change the coins in use")
+
+
+def _rate_value(db: Session, cid: int, rate: float | None, coin: str | None) -> int | None:
+    """One currency worth `rate` of `coin`, in copper (it must come to whole copper pieces)."""
+    from fractions import Fraction
+
+    if rate is None or not coin:
+        return None
+    known = money.currencies(db, cid)
+    if coin not in known:
+        raise HTTPException(422, f"Unknown coin {coin!r}")
+    v = Fraction(str(rate)) * known[coin].value_in_copper
+    if v.denominator != 1 or v < 1:
+        raise HTTPException(422, "That rate doesn't come to a whole number of copper pieces")
+    return int(v)
+
+
 @router.post("/campaigns/{cid}/currencies", status_code=201)
 def post_currency(cid: int, body: S.CurrencyIn, db: Session = DB):
     campaign_or_404(db, cid)
+    _currency_addon(db, cid)
     if body.abbreviation in money.currencies(db, cid):
         raise HTTPException(409, "That abbreviation is already used")
-    c = Currency(campaign_id=cid, standard=False, **body.model_dump())
+    value = _rate_value(db, cid, body.rate, body.rate_coin) or body.value_in_copper
+    c = Currency(
+        campaign_id=cid,
+        standard=False,
+        name=body.name,
+        abbreviation=body.abbreviation,
+        value_in_copper=value,
+        convertible=body.convertible,
+        active=True,
+    )
     db.add(c)
     commit(db)
     return views.currency_out(c)
@@ -249,8 +304,17 @@ def get_currency(id: int, db: Session = DB):
 def patch_currency(id: int, body: S.CurrencyPatch, db: Session = DB):
     c = get_or_404(db, Currency, id)
     data = body.model_dump(exclude_unset=True)
+    rate, coin = data.pop("rate", None), data.pop("rate_coin", None)
+    if rate is not None:
+        data["value_in_copper"] = _rate_value(db, c.campaign_id, rate, coin)
     if c.standard and any(k in data for k in ("abbreviation", "value_in_copper", "convertible")):
-        raise HTTPException(409, "Standard SRD coins can only be renamed")
+        raise HTTPException(409, "Standard SRD coins can only be renamed or switched on and off")
+    if "active" in data:
+        _currency_addon(db, c.campaign_id)
+        if data["active"] is False and c.standard:
+            others = [x for x in money.currencies(db, c.campaign_id).values() if x.standard and x.id != c.id]
+            if not any(money.is_active(x) for x in others):
+                raise HTTPException(409, "A campaign uses at least one standard coin")
     if (
         data.get("abbreviation")
         and data["abbreviation"] != c.abbreviation

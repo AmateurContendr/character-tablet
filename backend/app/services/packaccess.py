@@ -50,10 +50,61 @@ def in_use(db: Session, key: str) -> bool:
     return bool(inst or used)
 
 
+def with_includes(keys: Iterable[str]) -> set[str]:
+    """These packs and every pack they include (packs say what they are built on, by name), as far as loaded."""
+    from app.srd import catalog
+
+    by_key = {p["key"]: p for p in catalog.packs().packs}
+    out: set[str] = set()
+    todo = list(keys)
+    while todo:
+        k = todo.pop()
+        if k in out:
+            continue
+        out.add(k)
+        todo += by_key.get(k, {}).get("includes", [])
+    return out
+
+
+def check_includes(db: Session, user: User, bundle: list) -> None:
+    """Refuse a pack built on another pack that is neither carried in the same file nor on this account."""
+    from app.content import packs
+
+    have = installed(db, user.id) | {f"pack-{packs.slug(p.name)}" for p in bundle}
+    for p in bundle:
+        missing = [n for n in p.includes if f"pack-{packs.slug(n)}" not in have]
+        if missing:
+            raise HTTPException(
+                422,
+                f"{p.name!r} is built on {', '.join(repr(n) for n in missing)}. "
+                "Upload that pack first, or use a .tabletpack that carries it inside.",
+            )
+
+
+def unlocked_addons(db: Session, campaign_id: int) -> set[str]:
+    """Add-ons the campaign's packs unlock (addons.CATALOG entries marked "needs_pack")."""
+    from app.srd import catalog
+
+    used = of_campaign(db, campaign_id)
+    return {a for p in catalog.packs().packs if p["key"] in used for a in p.get("addons", [])}
+
+
+def campaign_coins(db: Session, campaign_id: int) -> list[str]:
+    """The standard coins the campaign's packs use, in pack order; empty if none of them says."""
+    from app.srd import catalog
+
+    used = of_campaign(db, campaign_id)
+    out: list[str] = []
+    for p in catalog.packs().packs:
+        if p["key"] in used:
+            out += [c for c in p.get("coins", []) if c not in out]
+    return out
+
+
 def set_campaign_packs(db: Session, campaign_id: int, user: User, keys: Iterable[str]) -> set[str]:
-    """Make a campaign run on exactly these packs. A DM can add only packs on their own account (or keep ones the
-    campaign already uses, for example a co-DM's)."""
-    want = set(keys)
+    """Make a campaign run on exactly these packs (and the packs they include). A DM can add only packs on their own
+    account (or keep ones the campaign already uses, for example a co-DM's)."""
+    want = with_includes(keys)
     have = of_campaign(db, campaign_id)
     allowed = installed(db, user.id) | have
     unknown = want - allowed

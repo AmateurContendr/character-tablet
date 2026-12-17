@@ -31,9 +31,11 @@ export default function AddonsPage() {
                 <p className="font-semibold">{a.summary}</p>
               </div>
               {a.enabled && <span className="chip ml-auto shrink-0">On</span>}
+              {!a.enabled && a.needs_pack && <span className="chip ml-auto shrink-0">From a content pack</span>}
             </div>
             <p className="text-ink-soft">{a.description}</p>
             {a.enabled && !a.ready && <p className="text-sm font-semibold">Set it up: open it and upload your file.</p>}
+            {a.enabled && a.locked && <p className="text-sm font-semibold">None of this campaign’s content packs includes it any more. It stays on until you switch it off.</p>}
             <div className="mt-auto flex flex-wrap items-center gap-2">
               <button type="button" className={`btn ${a.enabled ? '' : 'btn-primary'}`} disabled={busy} aria-pressed={a.enabled}
                 onClick={() => void set(a.key, { enabled: !a.enabled })}>

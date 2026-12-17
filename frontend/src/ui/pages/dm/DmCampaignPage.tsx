@@ -235,36 +235,14 @@ function PlayerNotesList({ cid }: { cid: number }) {
 
 function CurrencyTab({ cid }: { cid: number }) {
   const list = useQuery<Currency[]>(`/api/campaigns/${cid}/currencies`).data ?? [];
-  const [d, setD] = useState({ name: '', abbreviation: '', value_in_copper: '', convertible: true });
-  const m = useMutation();
+  const inUse = list.filter((c) => c.active).sort((a, b) => b.value_in_copper - a.value_in_copper);
   return (
     <Section title="Currencies">
-      <table className="w-full text-left text-sm">
-        <thead><tr><th className="py-1">Name</th><th>Abbr.</th><th>Worth (cp)</th><th>Convertible</th><th /></tr></thead>
-        <tbody>
-          {list.map((c) => (
-            <tr key={c.id} className="border-t border-rule">
-              <td className="py-1.5">{c.name} {c.standard ? <span className="text-xs text-ink-soft">(SRD)</span> : <span className="tag-custom">User-created</span>}</td>
-              <td>{c.abbreviation}</td>
-              <td>{c.value_in_copper}</td>
-              <td>{c.convertible ? 'Yes' : 'No'}</td>
-              <td className="text-right">{!c.standard && <button className="btn btn-ghost text-sm" onClick={() => m.run(() => del(`/api/currencies/${c.id}`))}>Delete</button>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-2 text-sm text-ink-soft">Standard coins and rates come from the SRD “Standard Exchange Rates” table (SRD 5.1; the 2024 data source lacks it).</p>
-      <form className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-5 md:items-end" onSubmit={(e) => {
-        e.preventDefault();
-        void m.run(() => post(`/api/campaigns/${cid}/currencies`, { ...d, value_in_copper: Number(d.value_in_copper) })).then((r) => r && setD({ name: '', abbreviation: '', value_in_copper: '', convertible: true }));
-      }}>
-        <div><label className="label" htmlFor="cur-name">Name</label><input id="cur-name" className="field mt-1" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} /></div>
-        <div><label className="label" htmlFor="cur-abbr">Abbreviation</label><input id="cur-abbr" className="field mt-1" value={d.abbreviation} onChange={(e) => setD({ ...d, abbreviation: e.target.value.replace(/[^A-Za-z0-9]/g, '') })} /></div>
-        <div><label className="label" htmlFor="cur-val">Worth in copper</label><input id="cur-val" className="field mt-1" inputMode="numeric" value={d.value_in_copper} onChange={(e) => setD({ ...d, value_in_copper: e.target.value.replace(/[^0-9]/g, '') })} /></div>
-        <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={d.convertible} onChange={(e) => setD({ ...d, convertible: e.target.checked })} /> Convertible</label>
-        <button className="btn btn-primary" disabled={!d.name || !d.abbreviation || !Number(d.value_in_copper)}>Add currency</button>
-      </form>
-      <ErrorText>{m.error}</ErrorText>
+      <p>In use: <strong>{inUse.map((c) => `${c.name} (${c.abbreviation})`).join(', ') || '…'}</strong></p>
+      <p className="mt-2 text-sm text-ink-soft">
+        To pick which coins the campaign uses, add your own currencies with exchange rates, or convert between them,
+        switch on the <Link className="underline" to={`/c/${cid}/dm/addons`}>Currency add-on</Link>.
+      </p>
     </Section>
   );
 }

@@ -38,11 +38,11 @@ function HolderSelect({ id, label, holders, value, onChange }: { id: string; lab
 function CoinInputs({ idBase, currencies, value, onChange }: { idBase: string; currencies: Currency[]; value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
   return (
     <div className="flex flex-wrap gap-1.5">
-      {[...currencies].sort((a, b) => b.value_in_copper - a.value_in_copper).map((c) => (
+      {[...currencies].filter((c) => c.active !== false).sort((a, b) => b.value_in_copper - a.value_in_copper).map((c) => (
         <div key={c.id} className="w-20">
           <label className="label" htmlFor={`${idBase}-${c.abbreviation}`} title={c.name}>{c.abbreviation}</label>
-          <input id={`${idBase}-${c.abbreviation}`} className="field mt-0.5" inputMode="numeric" value={value[c.abbreviation] ?? ''}
-            onChange={(e) => onChange({ ...value, [c.abbreviation]: e.target.value.replace(/[^0-9]/g, '') })} />
+          <input id={`${idBase}-${c.abbreviation}`} className="field mt-0.5" inputMode="decimal" value={value[c.abbreviation] ?? ''}
+            onChange={(e) => onChange({ ...value, [c.abbreviation]: e.target.value.replace(/[^0-9.]/g, '') })} />
         </div>
       ))}
     </div>

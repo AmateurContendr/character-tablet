@@ -26,8 +26,26 @@ export function Loading({ what = 'Loading' }: { what?: string }) {
   return <p className="p-4 text-ink-soft" role="status">{what}…</p>;
 }
 
+/** Coins the campaign doesn't use (a gold-only campaign's silver and copper change) are shown as decimals of the
+ *  smallest coin it uses: 2 gp, 5 sp and 5 cp read "2.55 gp" (owner's choice, 2026-12-16). */
+function foldUnused(coins: Coins, currencies: Currency[]): Coins {
+  const used = currencies.filter((c) => c.standard && c.active !== false).sort((a, b) => a.value_in_copper - b.value_in_copper);
+  const unit = used[0];
+  if (!unit) return coins;
+  const out: Coins = {};
+  let extraCp = 0;
+  for (const [a, n] of Object.entries(coins)) {
+    const c = currencies.find((x) => x.abbreviation === a);
+    if (c && c.standard && c.active === false && c.value_in_copper < unit.value_in_copper) extraCp += n * c.value_in_copper;
+    else out[a] = n;
+  }
+  if (extraCp) out[unit.abbreviation] = Math.round(((out[unit.abbreviation] ?? 0) + extraCp / unit.value_in_copper) * 10000) / 10000;
+  return out;
+}
+
 export function formatCoins(coins: Coins | undefined, currencies?: Currency[]) {
-  const entries = Object.entries(coins ?? {}).filter(([, n]) => n);
+  const shown = currencies ? foldUnused(coins ?? {}, currencies) : (coins ?? {});
+  const entries = Object.entries(shown).filter(([, n]) => n);
   if (!entries.length) return 'No coins';
   const order = (a: string) => -(currencies?.find((c) => c.abbreviation === a)?.value_in_copper ?? 0);
   return entries.sort(([a], [b]) => order(a) - order(b)).map(([a, n]) => `${n} ${a}`).join(', ');

@@ -55,6 +55,14 @@ class AddonPatch(BaseModel):
 
 class FoundIn(BaseModel):
     found: bool
+    # Where a found shard is (a container id: a character's inventory, a chest...). Needed when it is first found;
+    # given later, the shard's item moves there.
+    container_id: int | None = None
+    weight: float | None = Field(default=None, ge=addons.SHARD_MIN_LB, le=addons.SHARD_MAX_LB)
+
+
+class WeightIn(BaseModel):
+    weight: float = Field(ge=addons.SHARD_MIN_LB, le=addons.SHARD_MAX_LB)
 
 
 class ScrambledIn(BaseModel):
@@ -269,6 +277,8 @@ def patch_addon(cid: int, key: str, body: AddonPatch, db: Session = DB):
     campaign_or_404(db, cid)
     entry = addons.catalog_entry(key)
     a = addons.get_addon(db, cid, key)
+    if body.enabled and not (a and a.enabled) and not addons.is_unlocked(db, cid, key):
+        raise HTTPException(409, f"{entry['name']} comes with a content pack: add a pack that includes it first")
     if a is None:
         # New add-ons start off for players: the DM sets one up, then ticks "Enable for Players".
         a = CampaignAddon(campaign_id=cid, key=key, enabled=False, visible_to_players=False, settings={})
@@ -286,7 +296,7 @@ def patch_addon(cid: int, key: str, body: AddonPatch, db: Session = DB):
         pids = list(db.scalars(select(Player.id).where(Player.campaign_id == cid)))
         notify.to_players(db, cid, pids, "addon", f"The DM enabled the {title} add-on for you.", f"addons/{key}")
     _commit(db)
-    return addons.addon_out(entry, a)
+    return addons.addon_out(entry, a, addons.is_unlocked(db, cid, key))
 
 
 # ---- DM: shard tracker ---------------------------------------------------------------------------------------
@@ -299,68 +309,73 @@ def _tracker_base(cid: int) -> str:
 @dm_router.get(f"/addons/{TRACKER}")
 def dm_tracker(cid: int, db: Session = DB):
     a = addons.enabled_addon(db, cid, TRACKER)
-    return addons.tracker_out(a, _tracker_base(cid), for_player=False)
+    out = addons.tracker_out(a, _tracker_base(cid), for_player=False, db=db)
+    out["places"] = [{k: x[k] for k in ("container_id", "label", "player")} for x in addons.shard_places(db, cid)]
+    db.commit()  # shard_places makes missing character inventories
+    return out
 
 
-@dm_router.post(f"/addons/{TRACKER}/pack")
-async def upload_tracker_pack(cid: int, file: UploadFile = File(...), db: Session = DB):
-    a = addons.enabled_addon(db, cid, TRACKER)
-    pack = addons.read_tracker_pack(await file.read(mappack.MAX_ZIP_BYTES + 1))
-    written: list[str] = []
-    try:
-        old = addons.install_tracker(cid, a, pack)
-        written = addons.tracker_files(a.settings)
-        db.commit()
-    except Exception:
-        db.rollback()
-        addons.delete_files(written)
-        raise
-    addons.delete_files(old)
-    return addons.tracker_out(a, _tracker_base(cid), for_player=False)
-
-
-@dm_router.post(f"/addons/{TRACKER}/from-pack")
-def tracker_from_pack(cid: int, body: tabletfiles.FromPackIn, db: Session = DB):
-    """Use a shard tracker from a loaded content pack (replacing the current one)."""
-    a = addons.enabled_addon(db, cid, TRACKER)
-    _, blob = tabletfiles.pack_folder_bytes(body.pack, "tracker", body.index)
-    pack = addons.read_tracker_pack(blob)
-    written: list[str] = []
-    try:
-        old = addons.install_tracker(cid, a, pack)
-        written = addons.tracker_files(a.settings)
-        db.commit()
-    except Exception:
-        db.rollback()
-        addons.delete_files(written)
-        raise
-    addons.delete_files(old)
-    return addons.tracker_out(a, _tracker_base(cid), for_player=False)
-
-
-@dm_router.post(f"/addons/{TRACKER}/builtin")
-def use_builtin(cid: int, db: Session = DB):
-    """Drop an uploaded pack and go back to the built-in obelisk."""
-    a = addons.enabled_addon(db, cid, TRACKER)
-    old = addons.use_builtin_tracker(a)
+def _tracker_reply(db: Session, cid: int, a: CampaignAddon) -> dict[str, Any]:
     _commit(db)
-    addons.delete_files(old)
-    return addons.tracker_out(a, _tracker_base(cid), for_player=False)
+    return dm_tracker(cid, db)
+
+
+def _place(db: Session, cid: int, container_id: int | None) -> Container:
+    c = db.get(Container, container_id) if container_id else None
+    if c is None or c.campaign_id != cid or c.type == "shop":
+        raise HTTPException(422, "Choose where the shard is: a character's inventory or a container such as a chest")
+    return c
+
+
+def _shard_item_name(a: CampaignAddon, piece: dict[str, Any]) -> str:
+    return f"Obelisk shard ({piece['label']})" if (a.settings or {}).get("builtin", True) else piece["label"]
 
 
 @dm_router.put(f"/addons/{TRACKER}/pieces/{{piece}}")
 def set_piece(cid: int, piece: str, body: FoundIn, db: Session = DB):
+    """Mark a shard found (it becomes an item, of its weight, in the container chosen) or lost (the item leaves
+    play). Both are written to the ledger."""
     a = addons.enabled_addon(db, cid, TRACKER)
     s = addons.tracker_settings(a)
     pieces = {p["id"]: p for p in s.get("pieces") or []}
     if piece not in pieces:
         raise HTTPException(404, "No such piece")
-    found = [i for i in s.get("found") or [] if i in pieces]
+    found = [i for i in addons.effective_found(db, a) if i in pieces]
     was = piece in found
-    if body.found and not was:
-        found.append(piece)
-    if not body.found and was:
-        found.remove(piece)
+    if body.weight is not None:
+        addons.set_shard(a, piece, weight=body.weight)
+    it = addons.shard_item(db, a, piece)
+    if body.found:
+        if it is None:
+            box = _place(db, cid, body.container_id)
+            it = Item(
+                campaign_id=cid,
+                name=_shard_item_name(a, pieces[piece]),
+                type=addons.SHARD_ITEM_TYPE,
+                quantity=1,
+                weight=addons.shard_weight(a, piece),
+                description="A piece of the broken obelisk. Kept on the Shard tracker.",
+                container_id=box.id,
+                source="custom",
+            )
+            db.add(it)
+            db.flush()
+            from app.api.dm import _log_item_arrival
+
+            _log_item_arrival(db, it, "Shard found")
+            addons.set_shard(a, piece, item_id=it.id)
+        elif body.container_id and body.container_id != it.container_id:
+            money.move_item(db, cid, it, _place(db, cid, body.container_id).id, reason="Shard moved")
+        if not was:
+            found.append(piece)
+    else:
+        if it is not None:
+            money.use_up_item(db, cid, it, 1, reason="Shard lost")
+        addons.set_shard(a, piece, item_id=None)
+        if was:
+            found.remove(piece)
+    if it is not None and body.found:
+        it.weight = addons.shard_weight(a, piece)
     addons.set_settings(a, found=found)
     if was != body.found and a.visible_to_players:
         title = s.get("title") or "Shard tracker"
@@ -371,8 +386,20 @@ def set_piece(cid: int, piece: str, body: FoundIn, db: Session = DB):
         else:
             text = f"{title}: the party {verb} {pieces[piece]['label']} ({len(found)} of {len(pieces)})."
         notify.to_players(db, cid, pids, "addon", text, f"addons/{TRACKER}")
-    _commit(db)
-    return addons.tracker_out(a, _tracker_base(cid), for_player=False)
+    return _tracker_reply(db, cid, a)
+
+
+@dm_router.put(f"/addons/{TRACKER}/pieces/{{piece}}/weight")
+def set_piece_weight(cid: int, piece: str, body: WeightIn, db: Session = DB):
+    """A shard's weight (20 to 40 lb). The DM sets it; the app doesn't roll it."""
+    a = addons.enabled_addon(db, cid, TRACKER)
+    if piece not in {p["id"] for p in addons.tracker_settings(a).get("pieces") or []}:
+        raise HTTPException(404, "No such piece")
+    addons.set_shard(a, piece, weight=body.weight)
+    it = addons.shard_item(db, a, piece)
+    if it is not None:
+        it.weight = body.weight
+    return _tracker_reply(db, cid, a)
 
 
 @dm_router.put(f"/addons/{TRACKER}/scrambled")
@@ -380,14 +407,53 @@ def set_scrambled(cid: int, body: ScrambledIn, db: Session = DB):
     """Scrambled: players see only the shards they hold, loose and unnumbered, with no total and no base."""
     a = addons.enabled_addon(db, cid, TRACKER)
     addons.set_settings(a, scrambled=body.scrambled)
-    _commit(db)
-    return addons.tracker_out(a, _tracker_base(cid), for_player=False)
+    return _tracker_reply(db, cid, a)
 
 
 @dm_router.get(f"/addons/{TRACKER}/images/{{piece}}")
 def dm_tracker_image(cid: int, piece: str, db: Session = DB):
     a = addons.enabled_addon(db, cid, TRACKER)
     return _serve(addons.tracker_image_file(a, piece, for_player=False))
+
+
+# ---- Currency add-on ----------------------------------------------------------------------------------------
+
+CURRENCY = "currency"
+
+
+def _currency_view(db: Session, cid: int, players: bool) -> dict[str, Any]:
+    from app.services import views
+
+    rows = sorted(money.currencies(db, cid).values(), key=lambda c: -c.value_in_copper)
+    gp = money.currencies(db, cid).get("gp")
+    out = []
+    for c in rows:
+        if players and not money.is_active(c):
+            continue
+        d = views.currency_out(c)
+        if gp is not None:
+            d["in_gp"] = f"{c.value_in_copper / gp.value_in_copper:.4f}".rstrip("0").rstrip(".")
+        out.append(d)
+    return {"currencies": out}
+
+
+def _worth(db: Session, cid: int, amount: float, from_abbr: str) -> dict[str, Any]:
+    try:
+        return {"rows": money.worth(db, cid, amount, from_abbr)}
+    except money.MoneyError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@dm_router.get(f"/addons/{CURRENCY}")
+def dm_currency(cid: int, db: Session = DB):
+    addons.enabled_addon(db, cid, CURRENCY)
+    return _currency_view(db, cid, players=False)
+
+
+@dm_router.get(f"/addons/{CURRENCY}/convert")
+def dm_convert(cid: int, amount: float, from_abbr: str, db: Session = DB):
+    addons.enabled_addon(db, cid, CURRENCY)
+    return _worth(db, cid, amount, from_abbr)
 
 
 # ---- DM: item commissions ------------------------------------------------------------------------------------
@@ -707,13 +773,25 @@ def player_addons(cid: int, pid: int, db: Session = DB):
 def player_tracker(cid: int, pid: int, db: Session = DB):
     a = addons.enabled_addon(db, cid, TRACKER, for_player=True)
     base = f"/api/campaigns/{cid}/as-player/{pid}/addons/{TRACKER}/images"
-    return addons.tracker_out(a, base, for_player=True)
+    return addons.tracker_out(a, base, for_player=True, db=db)
 
 
 @player_router.get(f"/addons/{TRACKER}/images/{{piece}}")
 def player_tracker_image(cid: int, pid: int, piece: str, db: Session = DB):
     a = addons.enabled_addon(db, cid, TRACKER, for_player=True)
-    return _serve(addons.tracker_image_file(a, piece, for_player=True))
+    return _serve(addons.tracker_image_file(a, piece, for_player=True, db=db))
+
+
+@player_router.get(f"/addons/{CURRENCY}")
+def player_currency(cid: int, pid: int, db: Session = DB):
+    addons.enabled_addon(db, cid, CURRENCY, for_player=True)
+    return _currency_view(db, cid, players=True)
+
+
+@player_router.get(f"/addons/{CURRENCY}/convert")
+def player_convert(cid: int, pid: int, amount: float, from_abbr: str, db: Session = DB):
+    addons.enabled_addon(db, cid, CURRENCY, for_player=True)
+    return _worth(db, cid, amount, from_abbr)
 
 
 @player_router.get(f"/addons/{COMMISSION}")

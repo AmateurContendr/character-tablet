@@ -15,6 +15,8 @@ def test_campaign_crud_seeds_srd_coins_and_party_fund(client):
     cid = _cid(client)
     c = client.get(f"/api/campaigns/{cid}").json()
     assert [x["abbreviation"] for x in c["currencies"]] == ["cp", "sp", "ep", "gp", "pp"]
+    # A new campaign with no content pack uses gold only; the smaller coins stay to keep change exact.
+    assert [x["abbreviation"] for x in c["currencies"] if x["active"]] == ["gp"]
     assert c["party_fund"]["type"] == "party_fund"
     assert client.patch(f"/api/campaigns/{cid}", json={"notes": "hi"}).json()["notes"] == "hi"
     assert client.delete(f"/api/campaigns/{cid}").status_code == 204
@@ -23,6 +25,9 @@ def test_campaign_crud_seeds_srd_coins_and_party_fund(client):
 
 def test_currency_crud_and_conversion(client):
     cid = _cid(client)
+    body = {"name": "Trade bar", "abbreviation": "bar", "value_in_copper": 5000}
+    assert client.post(f"/api/campaigns/{cid}/currencies", json=body).status_code == 409  # needs the Currency add-on
+    client.patch(f"/api/campaigns/{cid}/addons/currency", json={"enabled": True})
     r = client.post(
         f"/api/campaigns/{cid}/currencies", json={"name": "Trade bar", "abbreviation": "bar", "value_in_copper": 5000}
     )

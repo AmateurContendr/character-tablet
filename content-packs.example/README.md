@@ -83,13 +83,26 @@ trackers/panes/Pane-01.png
   made from the creature gets a copy as its picture (players see it once they've met the NPC).
 - `maps`: a list of `{name, folder}`; each folder is a map pack. A DM adds one to a campaign from **Map › Add map ›
   From a content pack** (with its pins; hidden from players until shown).
-- `trackers`: a list of `{name, folder}`; each folder holds a tracker's images, the same as a tracker ZIP. Used from
-  the Shard tracker add-on's **Use your own images**.
+- `trackers`: a list of `{name, folder}`; each folder holds a tracker's images, the same as a tracker ZIP. Kept for
+  older packs: the Shard tracker now always shows its built-in obelisk (owner's choice, no image upload).
 - `factions`: a list in the Faction reputation add-on's format (`name`, `summary`, `alignment`, `values`,
   `methods`, `ranks` of `{title, renown, requirements, perks}`, `enemy_names`). Added from **Factions from a
   content pack**; a faction with the same name is updated.
 - `commission_menus`: a list of `{name, menu}`, where `menu` is a `commission-menu/1` menu. Used from the Item
   commissions add-on's menu setup.
+- `includes`: names of other packs this one is built on. A `.tabletpack` can carry them inside as
+  `includes/<name>.tabletpack` (one upload installs them all; downloading a pack puts them there); otherwise they must
+  already be on your account. A campaign that runs on the pack runs on the included packs too.
+- `addons`: add-on keys the pack unlocks. The Shard tracker (`shard-tracker`) and Item commissions
+  (`item-commission`) can only be switched on in a campaign that runs on a pack that unlocks them.
+- `coins`: the standard coins a new campaign on the pack uses, e.g. `["pp", "gp", "ep", "sp", "cp"]`. Without a pack
+  a new campaign uses gold only.
+- `locations`: places the pack can add to a campaign: `{name, details, dm_notes, parent, nicknames, population,
+  revealed}`; `parent` names another location of the same pack.
+- `templates`: campaign templates offered at **Create New Campaign › Start from**: `{name, description, addons:
+  [{key, visible_to_players}], calendar, calendar_year, coins, locations}`. Choosing one runs the campaign on the pack
+  (and its included packs), switches the add-ons on, picks the calendar by name (from the pack or a pack it includes),
+  sets the coins (the template's, else the packs') and, unless `locations` is false, adds the pack's locations.
 
 Pictures must be PNG, JPEG, GIF or WebP. Everything in a `.tabletpack` is checked before anything is saved: one
 bad picture or map and nothing from the file is added. Older single map pack ZIPs, factions files and commission

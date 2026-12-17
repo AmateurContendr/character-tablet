@@ -508,7 +508,7 @@ def location_dm(db: Session, loc: Location) -> dict[str, Any]:
 
 
 def currency_out(c: Currency) -> dict[str, Any]:
-    return columns(c)
+    return {**columns(c), "active": c.active is not False}
 
 
 def coin_balance_out(b: CoinBalance) -> dict[str, Any]:

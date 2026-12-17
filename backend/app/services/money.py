@@ -24,6 +24,80 @@ def currencies(db: Session, campaign_id: int) -> dict[str, Currency]:
     return {c.abbreviation: c for c in db.scalars(select(Currency).where(Currency.campaign_id == campaign_id))}
 
 
+def is_active(c: Currency) -> bool:
+    """Whether the campaign uses this coin (shows it in purses and forms). NULL on rows from before the setting."""
+    return c.active is not False
+
+
+def active_coins(db: Session, campaign_id: int) -> list[str]:
+    return [a for a, c in currencies(db, campaign_id).items() if is_active(c)]
+
+
+def whole_coins(db: Session, campaign_id: int, amounts: Mapping[str, float]) -> dict[str, int]:
+    """Amounts as whole coins. A campaign that hides its smaller coins (a gold-only campaign, owner's choice
+    2026-12-16) still keeps small change exactly: 2.5 gp is 2 gp and 5 sp, and purses show it as 2.5 gp again."""
+    from fractions import Fraction
+
+    known = currencies(db, campaign_id)
+    out: dict[str, int] = {}
+    for a, n in amounts.items():
+        if a not in known:
+            raise MoneyError(f"Unknown currency {a!r}")
+        q = Fraction(str(n))
+        if q < 0:
+            raise MoneyError("Amounts must be positive")
+        whole = int(q)
+        if whole:
+            out[a] = out.get(a, 0) + whole
+        rest = q - whole
+        if not rest:
+            continue
+        c = known[a]
+        if not c.convertible:
+            raise MoneyError(f"{c.name} comes in whole coins only")
+        rest_cp = rest * c.value_in_copper
+        if rest_cp.denominator != 1:
+            raise MoneyError(f"{n} {a} isn't a whole number of copper pieces")
+        smaller = {x: k.value_in_copper for x, k in known.items() if k.convertible}
+        try:
+            change = cur.make_change(int(rest_cp), smaller, change_coins(db, campaign_id, {}, below=c.value_in_copper))
+        except cur.CurrencyError as e:
+            raise MoneyError(str(e)) from e
+        for x, k in change.items():
+            out[x] = out.get(x, 0) + k
+    return out
+
+
+def worth(db: Session, campaign_id: int, amount: float, abbr: str) -> list[dict]:
+    """The Currency add-on's converter: what `amount` of one currency is worth in every other one the campaign
+    uses (exact, shown to 4 decimals), and how many whole coins that is with the copper left over."""
+    from fractions import Fraction
+
+    known = currencies(db, campaign_id)
+    if abbr not in known:
+        raise MoneyError(f"Unknown currency {abbr!r}")
+    q = Fraction(str(amount))
+    if q < 0:
+        raise MoneyError("Amount must not be negative")
+    total = q * known[abbr].value_in_copper
+    out = []
+    for a, c in sorted(known.items(), key=lambda kv: -kv[1].value_in_copper):
+        if a == abbr or not is_active(c) or (not c.convertible and a != abbr):
+            continue
+        exact = total / c.value_in_copper
+        whole = int(exact)
+        out.append(
+            {
+                "abbreviation": a,
+                "name": c.name,
+                "amount": f"{float(exact):.4f}".rstrip("0").rstrip("."),
+                "whole": whole,
+                "leftover_cp": str(total - whole * c.value_in_copper),
+            }
+        )
+    return out
+
+
 def parse_ref(ref: str) -> tuple[str, int | None]:
     if ref == "world":
         return "world", None
@@ -97,7 +171,10 @@ def transfer_coins(
     """Move coins. If the payer lacks the exact coins and allow_change is set, their convertible coins are
     re-counted (making change) first; the exchange is logged too."""
     known = currencies(db, campaign_id)
-    amounts = {a: int(n) for a, n in amounts.items() if int(n) != 0}
+    for a, n in amounts.items():
+        if a in known and n < 0:
+            raise MoneyError("Amounts must be positive")
+    amounts = {a: n for a, n in whole_coins(db, campaign_id, amounts).items() if n != 0}
     for a, n in amounts.items():
         if a not in known:
             raise MoneyError(f"Unknown currency {a!r}")
@@ -144,10 +221,21 @@ def transfer_coins(
     return out
 
 
-def change_coins(db: Session, campaign_id: int, purse: Mapping[str, int]) -> list[str]:
+def change_coins(db: Session, campaign_id: int, purse: Mapping[str, int], below: int | None = None) -> list[str]:
     """Coins used when making change: the standard SRD coins, but electrum only if the purse already holds some
-    (a project choice; electrum is rarely handed out as change at the table)."""
-    return [a for a, c in currencies(db, campaign_id).items() if c.standard and (a != "ep" or purse.get("ep"))]
+    (a project choice; electrum is rarely handed out as change at the table). Coins the campaign doesn't use are left
+    out, except ones smaller than every coin it uses: those keep small change exact (shown as decimals)."""
+    known = currencies(db, campaign_id)
+    used = [c.value_in_copper for c in known.values() if is_active(c) and c.standard]
+    smallest = min(used) if used else 1
+    return [
+        a
+        for a, c in known.items()
+        if c.standard
+        and (a != "ep" or purse.get("ep"))
+        and (is_active(c) or c.value_in_copper < smallest)
+        and (below is None or c.value_in_copper < below)
+    ]
 
 
 def _make_exact(db, campaign_id, ref, label, needed: Mapping[str, int], group_id) -> list[Transaction]:
@@ -251,7 +339,7 @@ def split_evenly(
     if not to_refs:
         raise MoneyError("No recipients")
     values = _values(db, campaign_id, convertible_only=True)
-    total = cur.to_copper(amounts, values)
+    total = cur.to_copper(whole_coins(db, campaign_id, amounts), values)
     share, remainder = divmod(total, len(to_refs))
     gid = uuid.uuid4().hex
     coins = cur.make_change(share, values, change_coins(db, campaign_id, {}))

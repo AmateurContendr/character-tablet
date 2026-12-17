@@ -44,11 +44,13 @@ CATALOG: list[dict[str, Any]] = [
         "name": "Shard tracker",
         "summary": "Show the party which pieces of a broken artifact they have recovered.",
         "description": (
-            "Comes with a seven-shard obelisk on a pedestal. Mark shards found or lost and players see the artifact "
-            "fill in. You can also upload your own tracker pack (a base image plus one transparent image per piece)."
+            "A seven-shard obelisk on a pedestal. When the party finds a shard it becomes an item (20 to 40 lb) in a "
+            "character's inventory or a container such as a chest, and the tracker shows where each one is. Players "
+            "see the obelisk fill in. Unlocked by a content pack that includes it."
         ),
         "icon": "gem",
         "for_players": True,
+        "needs_pack": True,
     },
     {
         "key": "item-commission",
@@ -58,10 +60,11 @@ CATALOG: list[dict[str, Any]] = [
             "Comes with the Spell Forge menu (weapons, armor, materials, enchantments, detailing), which you can "
             "edit, or upload your own. Players pick a base item and upgrades and see the total cost and days. "
             "You approve or reject each order, optionally charge their coins, then the item is named and added "
-            "to their inventory."
+            "to their inventory. Unlocked by a content pack that includes it."
         ),
         "icon": "hammer",
         "for_players": True,
+        "needs_pack": True,
     },
     {
         "key": "loot-drops",
@@ -199,6 +202,20 @@ CATALOG: list[dict[str, Any]] = [
         "icon": "grid",
         "for_players": True,
     },
+    {
+        "key": "currency",
+        "name": "Currency",
+        "summary": "Choose the coins in use, add your own currencies with exchange rates, and convert between them.",
+        "description": (
+            "Pick which standard coins the campaign uses (a new campaign uses gold only unless its content packs say "
+            "otherwise; coins you don't use but that are smaller than gold still keep small change, shown as 0.5 gp). "
+            "Add your own currencies, such as trade bars or a foreign mint, each with an exchange rate against a "
+            "standard coin, and mark whether they can be changed into other coins. A converter shows what an amount "
+            "is worth in every other currency. Players see the currencies and the converter."
+        ),
+        "icon": "coins",
+        "for_players": True,
+    },
 ]
 KEYS = {a["key"] for a in CATALOG}
 
@@ -221,10 +238,12 @@ def enabled_addon(db: Session, cid: int, key: str, for_player: bool = False) -> 
     return a
 
 
-def addon_out(entry: dict[str, Any], a: CampaignAddon | None) -> dict[str, Any]:
+def addon_out(entry: dict[str, Any], a: CampaignAddon | None, unlocked: bool = True) -> dict[str, Any]:
     settings = (a.settings or {}) if a else {}
     return {
         **entry,
+        "needs_pack": bool(entry.get("needs_pack")),
+        "locked": not unlocked,
         "enabled": bool(a and a.enabled),
         "visible_to_players": bool(a.visible_to_players) if a else False,
         "title": settings.get("title") or entry["name"],
@@ -240,9 +259,43 @@ def _ready(key: str, settings: dict[str, Any]) -> bool:
     return True
 
 
+def is_unlocked(db: Session, cid: int, key: str) -> bool:
+    """An add-on marked "needs_pack" can be switched on only in a campaign whose content packs unlock it (owner's
+    spec 2026-12-16: the adventure's pack adds the shard tracker and item commissions)."""
+    from app.services import packaccess
+
+    entry = catalog_entry(key)
+    return not entry.get("needs_pack") or key in packaccess.unlocked_addons(db, cid)
+
+
 def list_for_campaign(db: Session, cid: int) -> list[dict[str, Any]]:
+    """The Add-ons page. A pack-only add-on is listed when a pack unlocks it, or while it is still switched on from
+    before (a campaign keeps what it has; it can switch it off, not on again)."""
+    from app.services import packaccess
+
     rows = {a.key: a for a in db.scalars(select(CampaignAddon).where(CampaignAddon.campaign_id == cid))}
-    return [addon_out(e, rows.get(e["key"])) for e in CATALOG]
+    unlocked = packaccess.unlocked_addons(db, cid)
+    out = []
+    for e in CATALOG:
+        a = rows.get(e["key"])
+        ok = not e.get("needs_pack") or e["key"] in unlocked
+        if ok or (a and a.enabled):
+            out.append(addon_out(e, a, ok))
+    return out
+
+
+def switch_on_currency_where_used(db: Session) -> int:
+    """Campaigns that made custom currencies before the Currency add-on existed get it switched on (for players
+    too). Campaigns that already have a row for the add-on are left alone."""
+    from app.models import Currency
+
+    have = set(db.scalars(select(CampaignAddon.campaign_id).where(CampaignAddon.key == "currency")))
+    used = set(db.scalars(select(Currency.campaign_id).where(Currency.standard.is_(False))))
+    for cid in sorted(used - have):
+        db.add(CampaignAddon(campaign_id=cid, key="currency", enabled=True, visible_to_players=True, settings={}))
+    if used - have:
+        db.commit()
+    return len(used - have)
 
 
 def set_settings(a: CampaignAddon, **changes: Any) -> None:
@@ -495,12 +548,32 @@ def _opaque(a: CampaignAddon, piece_id: str) -> str:
     return hashlib.sha256(f"{a.campaign_id}:{v}:{piece_id}".encode()).hexdigest()[:12]
 
 
-def tracker_out(a: CampaignAddon, image_base: str, for_player: bool) -> dict[str, Any]:
+def effective_found(db: Session | None, a: CampaignAddon) -> set[str]:
+    """Shards marked found whose item still exists (an item sold, dropped or deleted elsewhere is no longer held).
+    Shards found before shards were items have no item and stay found until the DM places them."""
     s = tracker_settings(a)
     found = set(s.get("found") or [])
+    if db is None:
+        return found
+    rows = shard_rows(a)
+    return {p for p in found if not rows.get(p, {}).get("item_id") or shard_item(db, a, p) is not None}
+
+
+def tracker_out(a: CampaignAddon, image_base: str, for_player: bool, db: Session | None = None) -> dict[str, Any]:
+    s = tracker_settings(a)
+    found = effective_found(db, a)
     v = s.get("version", "")
     pieces = s.get("pieces") or []
     scrambled = bool(s.get("scrambled"))
+
+    def where(pid: str) -> dict[str, Any] | None:
+        if db is None:
+            return None
+        w = shard_where(db, shard_item(db, a, pid))
+        if w is None or (for_player and w["hidden"]):
+            return None
+        return {"container_id": w["container_id"], "label": w["label"]}
+
     if for_player and scrambled:
         # Before the party knows how many pieces there are: only the found ones, unnumbered, no base, no total.
         got = [p for p in pieces if p["id"] in found]
@@ -515,6 +588,8 @@ def tracker_out(a: CampaignAddon, image_base: str, for_player: bool) -> dict[str
                     "label": f"Shard {i}",
                     "found": True,
                     "image_url": f"{image_base}/{_opaque(a, p['id'])}?v={v}",
+                    "weight": shard_weight(a, p["id"]),
+                    "where": where(p["id"]),
                 }
                 for i, p in enumerate(got, 1)
             ],
@@ -523,14 +598,22 @@ def tracker_out(a: CampaignAddon, image_base: str, for_player: bool) -> dict[str
             "scrambled": True,
             "visible_to_players": a.visible_to_players,
             "builtin": False,
+            "weight_range": [SHARD_MIN_LB, SHARD_MAX_LB],
         }
     out_pieces = []
     for p in pieces:
         got = p["id"] in found
-        piece = {"id": p["id"], "label": p["label"], "found": got}
+        piece: dict[str, Any] = {"id": p["id"], "label": p["label"], "found": got}
         # Players only get the pictures of pieces they have: a missing piece's image stays on the server.
         if got or not for_player:
             piece["image_url"] = f"{image_base}/{p['id']}?v={v}"
+        if got or not for_player:
+            piece["weight"] = shard_weight(a, p["id"])
+        if got:
+            piece["where"] = where(p["id"])
+            if not for_player:
+                it = shard_item(db, a, p["id"]) if db is not None else None
+                piece["item_id"] = it.id if it is not None else None
         out_pieces.append(piece)
     return {
         "title": s.get("title") or "",
@@ -543,11 +626,13 @@ def tracker_out(a: CampaignAddon, image_base: str, for_player: bool) -> dict[str
         "visible_to_players": a.visible_to_players,
         "builtin": bool(s.get("builtin")),
         "scrambled": scrambled,
+        "weight_range": [SHARD_MIN_LB, SHARD_MAX_LB],
     }
 
 
-def tracker_image_file(a: CampaignAddon, piece: str, for_player: bool) -> str:
+def tracker_image_file(a: CampaignAddon, piece: str, for_player: bool, db: Session | None = None) -> str:
     s = tracker_settings(a)
+    found = effective_found(db, a)
     if piece == "base":
         if not s.get("base") or (for_player and s.get("scrambled")):
             raise HTTPException(404, "No base image")
@@ -556,10 +641,74 @@ def tracker_image_file(a: CampaignAddon, piece: str, for_player: bool) -> str:
     for p in s.get("pieces") or []:
         if (_opaque(a, p["id"]) if scrambled else p["id"]) == piece:
             piece = p["id"]
-            if for_player and piece not in (s.get("found") or []):
+            if for_player and piece not in found:
                 raise HTTPException(404, "Not found")
             return p["file"]
     raise HTTPException(404, "No such piece")
+
+
+# ---- Shards as items (owner's choice 2026-12-16) ----------------------------------------------------------------
+# A found shard is a real Item (weight 20 to 40 lb) in a character's inventory or a container such as a chest; the
+# tracker reads where it is from that item. settings["shards"] = {piece id: {"item_id": int | None, "weight": float}}.
+
+SHARD_MIN_LB, SHARD_MAX_LB, SHARD_DEFAULT_LB = 20.0, 40.0, 30.0
+SHARD_ITEM_TYPE = "shard"
+
+
+def shard_rows(a: CampaignAddon) -> dict[str, dict[str, Any]]:
+    return dict((a.settings or {}).get("shards") or {})
+
+
+def shard_weight(a: CampaignAddon, piece_id: str) -> float:
+    return float(shard_rows(a).get(piece_id, {}).get("weight") or SHARD_DEFAULT_LB)
+
+
+def set_shard(a: CampaignAddon, piece_id: str, **changes: Any) -> None:
+    rows = shard_rows(a)
+    rows[piece_id] = {**rows.get(piece_id, {}), **changes}
+    set_settings(a, shards=rows)
+
+
+def shard_item(db: Session, a: CampaignAddon, piece_id: str):
+    from app.models import Item
+
+    iid = shard_rows(a).get(piece_id, {}).get("item_id")
+    it = db.get(Item, iid) if iid else None
+    return it if it is not None and it.campaign_id == a.campaign_id else None
+
+
+def shard_places(db: Session, cid: int) -> list[dict[str, Any]]:
+    """Where a shard can be: every character's inventory, then the campaign's other containers (not shop stock)."""
+    from app.models import Container, Creature, Player
+    from app.services import money
+
+    for p in db.scalars(select(Player).where(Player.campaign_id == cid)):
+        money.inventory_container(db, p)
+    rows = db.scalars(select(Container).where(Container.campaign_id == cid, Container.type != "shop"))
+    out = []
+    for c in rows:
+        owner = db.get(Creature, c.owner_creature_id) if c.owner_creature_id else None
+        if owner is not None and owner.kind != "player" and c.type == "inventory":
+            continue  # NPC inventories: hand a shard over with the item's own Move
+        label = f"{owner.name}: {c.name}" if owner else c.name
+        out.append({"container_id": c.id, "label": label, "player": owner is not None, "hidden": c.hidden_from_players})
+    return sorted(out, key=lambda x: (not x["player"], x["label"].lower()))
+
+
+def shard_where(db: Session, it) -> dict[str, Any] | None:
+    from app.models import Container, Creature
+
+    if it is None or it.container_id is None:
+        return None
+    c = db.get(Container, it.container_id)
+    if c is None:
+        return None
+    owner = db.get(Creature, c.owner_creature_id) if c.owner_creature_id else None
+    return {
+        "container_id": c.id,
+        "label": f"{owner.name}: {c.name}" if owner else c.name,
+        "hidden": c.hidden_from_players,
+    }
 
 
 # ---- Commission menu -----------------------------------------------------------------------------------------

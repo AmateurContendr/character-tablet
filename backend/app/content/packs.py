@@ -260,9 +260,49 @@ class PackBastionRules(_Strict):
     rules: dict[str, Any]
 
 
+class PackLocation(_Strict):
+    """A place the pack adds to a campaign (a campaign template's destinations, or "Add the pack's places")."""
+
+    name: str = Field(min_length=1, max_length=200)
+    details: str = Field(default="", max_length=20000)
+    dm_notes: str = Field(default="", max_length=20000)
+    parent: str = Field(default="", max_length=200)  # the name of another location of the same pack
+    nicknames: list[str] = Field(default=[], max_length=20)
+    population: str = Field(default="", max_length=80)
+    revealed: bool = False
+
+
+class PackTemplateAddon(_Strict):
+    key: str = Field(min_length=1, max_length=40)
+    visible_to_players: bool = False
+
+
+class PackTemplate(_Strict):
+    """A campaign template offered on Create New Campaign when the pack is installed. Choosing it makes the campaign
+    run on this pack (and the packs it includes), switches the add-ons on, picks the calendar, sets the coins in use
+    and adds the pack's locations."""
+
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field(default="", max_length=2000)
+    addons: list[PackTemplateAddon] = Field(default=[], max_length=30)
+    calendar: str = Field(default="", max_length=80)  # the name of a calendar in this pack or a pack it includes
+    calendar_year: int | None = Field(default=None, ge=-99999, le=99999)
+    coins: list[str] = Field(default=[], max_length=10)  # empty: the coins the campaign's packs give
+    locations: bool = True
+
+
 class PackFile(_Strict):
     name: str = Field(min_length=1, max_length=80)
     description: str = ""
+    # Other packs this one is built on, by name. A .tabletpack may carry them inside (includes/<name>.tabletpack);
+    # otherwise they must already be on the account. A campaign that picks this pack runs on them too.
+    includes: list[str] = Field(default=[], max_length=10)
+    # Add-ons that only campaigns running on a pack that unlocks them can switch on (see addons.CATALOG "needs_pack").
+    addons: list[str] = Field(default=[], max_length=30)
+    # Standard coins a new campaign on this pack uses (abbreviations, e.g. ["pp", "gp", "ep", "sp", "cp"]).
+    coins: list[str] = Field(default=[], max_length=10)
+    locations: list[PackLocation] = Field(default=[], max_length=500)
+    templates: list[PackTemplate] = Field(default=[], max_length=10)
     spells: list[PackSpell] = []
     weapons: list[PackWeapon] = []
     items: list[PackItem] = []
@@ -279,6 +319,30 @@ class PackFile(_Strict):
         from fastapi import HTTPException
 
         from app.services import addons, factions
+        from app.srd import catalog
+
+        coins = set(catalog.rules().coin_values_cp)
+        for where, keys in [("addons", self.addons)] + [
+            (f"template {t.name!r} addons", [a.key for a in t.addons]) for t in self.templates
+        ]:
+            bad = sorted(set(keys) - addons.KEYS)
+            if bad:
+                raise ValueError(f"{where}: unknown add-on {bad}; use {', '.join(sorted(addons.KEYS))}")
+        for where, keys in [("coins", self.coins)] + [(f"template {t.name!r} coins", t.coins) for t in self.templates]:
+            bad = sorted(set(keys) - coins)
+            if bad:
+                raise ValueError(f"{where}: unknown coin {bad}; use {', '.join(sorted(coins))}")
+        if slug(self.name) in {slug(n) for n in self.includes}:
+            raise ValueError("a pack can't include itself")
+        names = [loc.name for loc in self.locations]
+        if len(names) != len(set(names)):
+            raise ValueError("two locations have the same name")
+        for loc in self.locations:
+            if loc.parent and (loc.parent not in names or loc.parent == loc.name):
+                raise ValueError(f"location {loc.name!r}: parent {loc.parent!r} isn't another location of this pack")
+        tnames = [t.name for t in self.templates]
+        if len(tnames) != len(set(tnames)):
+            raise ValueError("two templates have the same name")
 
         try:
             self.factions = [
@@ -540,7 +604,16 @@ def load(directory: Path | None = None) -> Packs:
                     "factions": len(data.factions),
                     "commission_menus": len(data.commission_menus),
                     "bastion_rules": len(data.bastion_rules),
+                    "locations": len(data.locations),
+                    "templates": len(data.templates),
                 },
+                "includes": [f"pack-{slug(n)}" for n in data.includes],
+                "addons": list(data.addons),
+                "coins": list(data.coins),
+                "templates": [
+                    {"key": f"{doc}:{i}", "name": t.name, "description": t.description}
+                    for i, t in enumerate(data.templates)
+                ],
                 # What a DM can add to a campaign from this pack (by index).
                 "maps": [{"index": i, "name": m.name} for i, m in enumerate(data.maps)],
                 "trackers": [{"index": i, "name": t.name} for i, t in enumerate(data.trackers)],

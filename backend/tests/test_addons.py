@@ -114,8 +114,17 @@ def menu_bytes(**over) -> bytes:
     return json.dumps({**MENU, **over}).encode()
 
 
+def unlock(dm, cid, addons=(TRACKER, COMMISSION)):
+    """The shard tracker and item commissions come with a content pack: run the campaign on a small test pack."""
+    r = dm.post("/api/compendium/packs", json={"name": "Unlock test pack", "addons": list(addons)})
+    assert r.status_code == 201, r.text
+    key = "pack-unlock-test-pack"
+    assert dm.put(f"/api/campaigns/{cid}/packs", json={"packs": [key]}).status_code == 200
+    return key
+
+
 @pytest.fixture()
-def party(client, seeded, db):
+def party(client, seeded, db, pack_dir):
     from app.models import Player
 
     brisa = db.query(Player).filter_by(campaign_id=seeded.id, name="Brisa Tamsworth").one()
@@ -123,6 +132,7 @@ def party(client, seeded, db):
         f"/api/campaigns/{seeded.id}/members",
         json={"email": "brisa@example.com", "role": "player", "player_id": brisa.id},
     )
+    unlock(client, seeded.id)
     player = new_client()
     sign_in(player, "brisa@example.com")
     return client, player, seeded.id, brisa.id
@@ -150,6 +160,7 @@ def test_addons_page_and_player_menu(party):
         "bastion",
         "battle-map",
         "scrying",
+        "currency",
     }
     assert not any(a["enabled"] for a in listed)
     assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []
@@ -173,59 +184,86 @@ def test_addons_page_and_player_menu(party):
     assert dm.patch(f"/api/campaigns/{cid}/addons/nope", json={"enabled": True}).status_code == 404
 
 
-def test_shard_tracker_found_and_lost(party):
-    dm, player, cid, pid = party
-    enable(dm, cid, TRACKER)
-    r = dm.post(f"/api/campaigns/{cid}/addons/{TRACKER}/pack", files={"file": ("t.zip", tracker_zip(3))})
-    assert r.status_code == 200, r.text
-    t = r.json()
-    # The aligned folder is used; the base and the preview are recognised by name.
-    assert [p["id"] for p in t["pieces"]] == ["Piece-01", "Piece-02", "Piece-03"]
-    assert t["base_url"] and t["width"] == 8 and t["height"] == 12 and t["found_count"] == 0
-    assert dm.get(t["pieces"][0]["image_url"]).status_code == 200
-
-    pv = f"/api/campaigns/{cid}/as-player/{pid}/addons/{TRACKER}"
-    seen = player.get(pv).json()
-    assert seen["found_count"] == 0 and all("image_url" not in p for p in seen["pieces"])
-    assert player.get(f"{pv}/images/Piece-02").status_code == 404
-    assert player.get(f"{pv}/images/base").status_code == 200
-
-    r = dm.put(f"/api/campaigns/{cid}/addons/{TRACKER}/pieces/Piece-02", json={"found": True})
-    assert r.json()["found_count"] == 1
-    seen = player.get(pv).json()
-    assert [p["found"] for p in seen["pieces"]] == [False, True, False]
-    assert player.get(seen["pieces"][1]["image_url"]).status_code == 200
-    texts = [n["text"] for n in player.get("/api/notifications").json()["items"]]
-    assert any("recovered Piece 02 (1 of 3)" in x for x in texts)
-
-    dm.put(f"/api/campaigns/{cid}/addons/{TRACKER}/pieces/Piece-02", json={"found": False})
-    assert player.get(pv).json()["found_count"] == 0
-    assert player.get(f"{pv}/images/Piece-02").status_code == 404
-    # Players can't change pieces.
-    assert player.put(f"/api/campaigns/{cid}/addons/{TRACKER}/pieces/Piece-01", json={"found": True}).status_code == 403
+def test_pack_only_addons_need_a_pack(client, seeded, pack_dir):
+    cid = seeded.id
+    keys = {a["key"] for a in client.get(f"/api/campaigns/{cid}/addons").json()}
+    assert TRACKER not in keys and COMMISSION not in keys and "shop" in keys
+    r = client.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"enabled": True})
+    assert r.status_code == 409 and "content pack" in r.text
+    unlock(client, cid, addons=(TRACKER,))
+    listed = {a["key"]: a for a in client.get(f"/api/campaigns/{cid}/addons").json()}
+    assert TRACKER in listed and not listed[TRACKER]["locked"] and COMMISSION not in listed
+    enable(client, cid, TRACKER)
+    # Off the pack again: the campaign keeps what is switched on, and may switch it off but not on again.
+    client.put(f"/api/campaigns/{cid}/packs", json={"packs": []})
+    listed = {a["key"]: a for a in client.get(f"/api/campaigns/{cid}/addons").json()}
+    assert listed[TRACKER]["enabled"] and listed[TRACKER]["locked"]
+    client.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"enabled": False})
+    assert TRACKER not in {a["key"] for a in client.get(f"/api/campaigns/{cid}/addons").json()}
+    assert client.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"enabled": True}).status_code == 409
 
 
-def test_builtin_obelisk_and_going_back_to_it(party):
+def _places(dm, cid):
+    return {p["label"]: p["container_id"] for p in dm.get(f"/api/campaigns/{cid}/addons/{TRACKER}").json()["places"]}
+
+
+def test_shard_tracker_shards_are_items(party, db):
+    from app.models import Item, Transaction
+
     dm, player, cid, pid = party
     enable(dm, cid, TRACKER)
     url = f"/api/campaigns/{cid}/addons/{TRACKER}"
     t = dm.get(url).json()
-    assert t["builtin"] and t["total"] == 7 and (t["width"], t["height"]) == (1024, 1536)
-    assert [p["label"] for p in t["pieces"]][:2] == ["Shard 01", "Shard 02"]
-    r = dm.get(t["base_url"])
-    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
-    assert dm.get(t["pieces"][6]["image_url"]).status_code == 200
-    dm.put(f"{url}/pieces/Shard-03", json={"found": True})
+    assert t["builtin"] and t["total"] == 7 and t["weight_range"] == [20, 40]
+    assert all(p["weight"] == 30 for p in t["pieces"])  # until the DM sets each one
+    places = _places(dm, cid)
+    brisa_inv = places["Brisa Tamsworth: Inventory"]
+    # Found needs a place to put it.
+    assert dm.put(f"{url}/pieces/Shard-02", json={"found": True}).status_code == 422
+    assert dm.put(f"{url}/pieces/Shard-02/weight", json={"weight": 41}).status_code == 422
+    assert dm.put(f"{url}/pieces/Shard-02/weight", json={"weight": 34.5}).status_code == 200
+    r = dm.put(f"{url}/pieces/Shard-02", json={"found": True, "container_id": brisa_inv})
+    assert r.status_code == 200, r.text
+    shard = next(p for p in r.json()["pieces"] if p["id"] == "Shard-02")
+    assert shard["found"] and shard["where"]["label"] == "Brisa Tamsworth: Inventory" and shard["weight"] == 34.5
+    it = db.get(Item, shard["item_id"])
+    assert it.container_id == brisa_inv and it.weight == 34.5 and it.type == "shard"
+    assert db.query(Transaction).filter_by(item_id=it.id, reason="Shard found").count() == 1
+
     pv = f"/api/campaigns/{cid}/as-player/{pid}/addons/{TRACKER}"
     seen = player.get(pv).json()
-    assert seen["found_count"] == 1 and seen["pieces"][2].get("image_url")
-    assert player.get(seen["pieces"][2]["image_url"]).status_code == 200
+    assert [p["found"] for p in seen["pieces"]][:3] == [False, True, False]
+    assert seen["pieces"][1]["where"]["label"] == "Brisa Tamsworth: Inventory"
+    assert "weight" not in seen["pieces"][0] and "item_id" not in json.dumps(seen)
+    assert player.get(seen["pieces"][1]["image_url"]).status_code == 200
     assert player.get(f"{pv}/images/Shard-01").status_code == 404
-    # An uploaded pack replaces it (its pieces have other ids, so nothing is found any more); going back works.
-    t = dm.post(f"{url}/pack", files={"file": ("t.zip", tracker_zip(2))}).json()
-    assert not t["builtin"] and t["total"] == 2
-    t = dm.post(f"{url}/builtin").json()
-    assert t["builtin"] and t["total"] == 7 and t["found_count"] == 0
+    texts = [n["text"] for n in player.get("/api/notifications").json()["items"]]
+    assert any("recovered Shard 02 (1 of 7)" in x for x in texts)
+
+    # Weight changes reach the item; moving the shard moves the item.
+    dm.put(f"{url}/pieces/Shard-02/weight", json={"weight": 22})
+    db.expire_all()
+    assert db.get(Item, it.id).weight == 22
+    fund = places["Party fund"]
+    r = dm.put(f"{url}/pieces/Shard-02", json={"found": True, "container_id": fund}).json()
+    assert next(p for p in r["pieces"] if p["id"] == "Shard-02")["where"]["label"] == "Party fund"
+    db.expire_all()
+    assert db.get(Item, it.id).container_id == fund
+
+    # The item leaving play (sold, deleted...) means the party no longer has the shard.
+    assert dm.delete(f"/api/items/{it.id}").status_code == 204
+    assert dm.get(url).json()["found_count"] == 0
+    assert player.get(f"{pv}/images/Shard-02").status_code == 404
+
+    # Found again, then lost: the item goes.
+    r = dm.put(f"{url}/pieces/Shard-05", json={"found": True, "container_id": brisa_inv}).json()
+    iid = next(p for p in r["pieces"] if p["id"] == "Shard-05")["item_id"]
+    dm.put(f"{url}/pieces/Shard-05", json={"found": False})
+    db.expire_all()
+    assert db.get(Item, iid) is None and dm.get(url).json()["found_count"] == 0
+    # Players can't change pieces; there is no upload any more.
+    assert player.put(f"{url}/pieces/Shard-01", json={"found": True, "container_id": brisa_inv}).status_code == 403
+    assert dm.post(f"{url}/pack", files={"file": ("t.zip", tracker_zip(3))}).status_code in (404, 405)
     # No path tricks through the built-in folder.
     from app.services import addons
 
@@ -233,16 +271,22 @@ def test_builtin_obelisk_and_going_back_to_it(party):
     assert dm.get(f"{url}/images/not-a-shard").status_code == 404
 
 
-def test_tracker_pack_with_manifest_and_bad_packs(party):
-    dm, _, cid, _ = party
-    enable(dm, cid, TRACKER)
-    url = f"/api/campaigns/{cid}/addons/{TRACKER}/pack"
-    t = dm.post(url, files={"file": ("t.zip", tracker_zip(3, with_manifest=True))}).json()
+def test_tracker_pack_reader():
+    """Tracker packs still come inside content packs (.tabletpack trackers); the reader checks them."""
+    from fastapi import HTTPException
+
+    from app.services import addons
+
+    t = addons.read_tracker_pack(tracker_zip(3))
+    assert [p[0] for p in t["pieces"]] == ["Piece-01", "Piece-02", "Piece-03"] and t["base"] is not None
+    t = addons.read_tracker_pack(tracker_zip(3, with_manifest=True))
     assert t["title"] == "The Lantern of Seven Panes"
-    assert [(p["id"], p["label"]) for p in t["pieces"]] == [("p1", "Pane 1"), ("p2", "Pane 2")]
-    r = dm.post(url, files={"file": ("t.zip", tracker_zip(2, sizes={2: (9, 12)}))})
-    assert r.status_code == 422 and "same size" in r.text
-    assert dm.post(url, files={"file": ("t.zip", b"not a zip")}).status_code == 422
+    assert [(p[0], p[1]) for p in t["pieces"]] == [("p1", "Pane 1"), ("p2", "Pane 2")]
+    with pytest.raises(HTTPException) as e:
+        addons.read_tracker_pack(tracker_zip(2, sizes={2: (9, 12)}))
+    assert "same size" in str(e.value.detail)
+    with pytest.raises(HTTPException):
+        addons.read_tracker_pack(b"not a zip")
 
 
 def test_commission_player_request_approve_charge_and_name(party, db):
@@ -414,8 +458,9 @@ def test_scrambled_tracker_hides_the_count(party):
     dm, player, cid, pid = party
     enable(dm, cid, TRACKER)
     url = f"/api/campaigns/{cid}/addons/{TRACKER}"
+    box = _places(dm, cid)["Brisa Tamsworth: Inventory"]
     for i in ("Shard-02", "Shard-06"):
-        dm.put(f"{url}/pieces/{i}", json={"found": True})
+        dm.put(f"{url}/pieces/{i}", json={"found": True, "container_id": box})
     assert dm.put(f"{url}/scrambled", json={"scrambled": True}).json()["scrambled"] is True
     pv = f"/api/campaigns/{cid}/as-player/{pid}/addons/{TRACKER}"
     seen = player.get(pv).json()
@@ -426,7 +471,7 @@ def test_scrambled_tracker_hides_the_count(party):
     assert player.get(seen["pieces"][1]["image_url"]).status_code == 200
     assert player.get(f"{pv}/images/Shard-02").status_code == 404
     assert player.get(f"{pv}/images/base").status_code == 404
-    dm.put(f"{url}/pieces/Shard-03", json={"found": True})
+    dm.put(f"{url}/pieces/Shard-03", json={"found": True, "container_id": box})
     texts = [n["text"] for n in player.get("/api/notifications").json()["items"]]
     assert any("recovered a shard (3 found)" in x for x in texts)
     # Unscrambled again: the whole picture.
