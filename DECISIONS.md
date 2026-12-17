@@ -425,6 +425,11 @@
   and the player's Combat page has no board. Switching it off deletes nothing. At startup, campaigns that made scenes
   before this change get the add-on switched on (and on for players if a scene is shared with any), unless the
   campaign already has a row for it. The Combat layout "Tabletop" is now labelled "Battle map".
+- **Battle map page** (owner 2026-12-16): the page fills the window and locks page scrolling (the wheel zooms the
+  map with a non-passive listener), because scrolling fought with moving the map. "+ New scene" sits at the top and
+  opens its own route (`.../addons/battle-map/new`); creating the scene opens its tabletop with the Scale panel
+  (`/<id>?scale=1`). "Scale" = square size in pixels, or squares across the map (the browser divides the image width,
+  display geometry only); a square stays 5 feet per the SRD. Combat's "+ New scene" links to the same page.
 - **Crash safety for self-hosting**: SQLite runs in WAL mode with `synchronous=FULL` and a busy timeout; uploads
   are written atomically (temporary file, fsync, rename, folder fsync); files a change stops using are deleted only
   after the commit (`app/storage.py`); `python -m app.backup` makes integrity-checked online backups. See

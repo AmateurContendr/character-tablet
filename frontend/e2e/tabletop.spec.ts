@@ -63,3 +63,50 @@ test('Battle map add-on: a scene with tokens, the ruler, ranges, the turn order,
     await apiCall(page, 'PATCH', '/api/campaigns/1/addons/battle-map', { enabled: false, visible_to_players: false });
   }
 });
+
+test('Battle map page: fills the screen without scrolling; New scene opens its own tabletop to set the scale', async ({ page }) => {
+  test.setTimeout(60_000);
+  await signIn(page);
+  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/battle-map', { enabled: true });
+  const map = await apiCall<{ id: number; name: string }>(page, 'POST', '/api/campaigns/1/maps/sample');
+  let created: number | null = null;
+  try {
+    await page.goto('/#/c/1/dm/addons/battle-map');
+    await expect(page.getByRole('heading', { name: 'Battle map', level: 1 })).toBeVisible();
+    await page.getByRole('link', { name: '+ New scene' }).click();
+    await expect(page).toHaveURL(/battle-map\/new$/);
+    await page.getByLabel('Name', { exact: true }).fill('E2E scale');
+    await page.getByLabel('Map', { exact: true }).selectOption({ value: String(map.id) });
+    await page.getByRole('button', { name: 'Create and set the scale' }).click();
+
+    // The new scene's own tabletop, with the Scale panel open.
+    await expect(page).toHaveURL(/battle-map\/\d+\?scale=1$/);
+    created = Number(/battle-map\/(\d+)/.exec(page.url())![1]);
+    const scale = page.getByRole('region', { name: 'Scale' });
+    await expect(scale).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Scene E2E scale' })).toBeVisible();
+    const across = scale.getByLabel('Squares across the map', { exact: true });
+    await across.fill('10');
+    await across.blur();
+    const pxField = scale.getByLabel('Square size (pixels)', { exact: true });
+    await expect(pxField).not.toHaveValue('70'); // the default square changes to fit 10 across
+    await expect(across).toHaveValue('10');
+    const px = await pxField.inputValue();
+    const scene = await apiCall<{ grid: { px: number } }>(page, 'GET', `/api/scenes/${created}`);
+    expect(scene.grid.px).toBeCloseTo(Number(px), 1);
+    await scale.getByRole('button', { name: 'Done' }).click();
+    await expect(scale).toHaveCount(0);
+
+    // The page never scrolls: the wheel zooms the map instead.
+    const fits = await page.evaluate(() => getComputedStyle(document.documentElement).overflow === 'hidden'
+      && (document.querySelector('[data-battle-map]') as HTMLElement).getBoundingClientRect().bottom <= window.innerHeight);
+    expect(fits).toBe(true);
+    const box = (await page.locator('[data-board-frame]').boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, 400);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  } finally {
+    if (created) await apiCall(page, 'DELETE', `/api/scenes/${created}`);
+    await apiCall(page, 'PATCH', '/api/campaigns/1/addons/battle-map', { enabled: false, visible_to_players: false });
+  }
+});

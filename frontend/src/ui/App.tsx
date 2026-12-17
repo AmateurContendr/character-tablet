@@ -127,6 +127,7 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/addons/bastion', element: <BastionPage /> },
       { path: 'c/:cid/p/:pid/addons/bastion', element: <BastionPage /> },
       { path: 'c/:cid/dm/addons/battle-map', element: <BattleMapPage /> },
+      { path: 'c/:cid/dm/addons/battle-map/:scene', element: <BattleMapPage /> },
       { path: 'c/:cid/p/:pid/addons/battle-map', element: <BattleMapPage /> },
       { path: 'c/:cid/dm/addons/shop/:sid', element: <ShopsPage /> },
       { path: 'c/:cid/p/:pid/addons/shop', element: <ShopsPage /> },

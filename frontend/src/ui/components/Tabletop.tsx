@@ -55,6 +55,8 @@ export function TabletopBoard({ scene, role, actions, toolbarExtra, fill = false
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ d: number; k: number } | null>(null);
   const measureSeq = useRef(0);
+  const frame = useRef<HTMLDivElement>(null);
+  const zoomRef = useRef<(factor: number, cx?: number, cy?: number) => void>(() => undefined);
 
   // Fit the map to the frame on first show and whenever the image changes.
   const fit = useCallback(() => {
@@ -64,6 +66,18 @@ export function TabletopBoard({ scene, role, actions, toolbarExtra, fill = false
     setView({ k, x: (el.clientWidth - W * k) / 2, y: Math.max(0, (el.clientHeight - 56 - H * k) / 2) });
   }, [W, H]);
   useEffect(() => { fit(); }, [fit, img?.url]);
+  // Refit when the frame itself changes size (a page that fills the screen measures itself after the first paint).
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let last = `${el.clientWidth}x${el.clientHeight}`;
+    const ro = new ResizeObserver(() => {
+      const now = `${el.clientWidth}x${el.clientHeight}`;
+      if (now !== last) { last = now; fit(); }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fit]);
   useEffect(() => {
     const on = () => { setFs(document.fullscreenElement === wrap.current); setTimeout(fit, 50); };
     document.addEventListener('fullscreenchange', on);
@@ -93,6 +107,16 @@ export function TabletopBoard({ scene, role, actions, toolbarExtra, fill = false
       return { k, x: px - ((px - c.x) * k) / c.k, y: py - ((py - c.y) * k) / c.k };
     });
   };
+
+  useEffect(() => { zoomRef.current = zoomAt; });
+  // The mouse wheel zooms the map and never scrolls the page: React's onWheel is passive and can't stop scrolling.
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const on = (e: WheelEvent) => { e.preventDefault(); zoomRef.current(e.deltaY < 0 ? 1.1 : 0.9, e.clientX, e.clientY); };
+    el.addEventListener('wheel', on, { passive: false });
+    return () => el.removeEventListener('wheel', on);
+  }, []);
 
   const runMeasure = (a: [number, number], b: [number, number]) => {
     const seq = ++measureSeq.current;
@@ -236,10 +260,9 @@ export function TabletopBoard({ scene, role, actions, toolbarExtra, fill = false
           {ruler && <span className="chip font-semibold" role="status" aria-live="polite">Distance: {ruler.label}</span>}
         </div>
       )}
-      <div className="relative flex-1 touch-none select-none overflow-hidden" data-board-frame
+      <div ref={frame} className="relative flex-1 touch-none select-none overflow-hidden overscroll-contain" data-board-frame
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
         onPointerCancel={(e) => { pointers.current.delete(e.pointerId); gesture.current = null; pinch.current = null; setDrag(null); }}
-        onWheel={(e) => zoomAt(e.deltaY < 0 ? 1.1 : 0.9, e.clientX, e.clientY)}
         style={{ cursor: tool === 'move' ? 'grab' : 'crosshair' }}>
         <div ref={stage} className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H, transform: `translate(${v.x}px, ${v.y}px) scale(${v.k})` }}>
           {img ? <img src={img.url} alt={`Map: ${img.map_name}`} width={W} height={H} draggable={false} className="pointer-events-none block max-w-none" />

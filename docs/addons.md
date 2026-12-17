@@ -219,6 +219,12 @@ the add-on has its own page in the side menu, and once you tick **Enable for Pla
 their Combat page and in their menu. With it off, Combat is the initiative tracker alone; your scenes are kept and
 come back when you switch it on again.
 
+The Battle map page fills the screen and never scrolls, so dragging and the mouse wheel always move and zoom the
+map. **+ New scene** at the top opens a new scene's own page: name it, pick or upload its map and players, then
+**Create and set the scale**, which opens the scene's tabletop with the **Scale** panel. Set the square size in
+pixels, or count the map's own squares and enter **Squares across the map**, then shift the grid until the lines
+match; the board updates as you go. **Scale** on any scene opens the panel again.
+
 A **scene** is one map (one of the campaign's maps or a new upload) with a square grid you line up with the picture,
 tokens, fog of war, and the players who may view it. Add the running encounter's combatants in one tap, measure
 distances, and select a token to see what its attacks and spells can reach. The distances and ranges follow the SRD

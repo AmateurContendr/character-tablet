@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Encounter, MapT, Npc, Player, Reach, SceneSummary, SceneToken, SceneView } from '@/api/types';
 import { BottomSheet } from '@/ui/components/BottomSheet';
@@ -6,45 +7,56 @@ import { HpControls } from '@/ui/components/combat';
 import { ErrorText, FileButton, Loading } from '@/ui/components/common';
 import { TabletopBoard } from '@/ui/components/Tabletop';
 
-/** The DM's virtual tabletop: pick a scene (each scene is one map), set it up, place tokens, run turns. */
+/** Where the Battle map add-on's pages live (its own page in the side menu). */
+export const battleMapPath = (cid: number, rest = '') => `/c/${cid}/dm/addons/battle-map${rest}`;
+
+/** The DM's virtual tabletop inside Combat: pick a scene (each scene is one map), place tokens, run turns. New scenes
+ * are made on the Battle map page (New scene), which opens a tabletop of their own to set the scale. */
 export function DmTabletop({ cid, fill = false }: { cid: number; fill?: boolean }) {
   const scenes = useQuery<SceneSummary[]>(`/api/campaigns/${cid}/scenes`);
   const [sid, setSid] = useState<number | null>(null);
-  const [creating, setCreating] = useState(false);
   const list = scenes.data ?? [];
   const current = list.find((s) => s.id === sid) ?? list[0];
   if (!scenes.data) return scenes.error ? <ErrorText>{scenes.error}</ErrorText> : <Loading />;
   return (
     <div className={`flex flex-col gap-2 ${fill ? 'h-full' : ''}`}>
       <div className="flex flex-wrap items-end gap-2">
-        {list.length > 0 && (
-          <div>
-            <label className="label" htmlFor="scene-pick">Scene</label>
-            <select id="scene-pick" className="field mt-1 w-auto" value={current?.id ?? ''} onChange={(e) => setSid(Number(e.target.value))}>
-              {list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </div>
-        )}
-        <button className="btn" onClick={() => setCreating(true)}>New scene…</button>
+        {list.length > 0 && <ScenePicker list={list} value={current?.id ?? null} onPick={setSid} />}
+        <Link className="btn" to={battleMapPath(cid, '/new')}>+ New scene</Link>
       </div>
-      <NewSceneSheet cid={cid} open={creating} onClose={() => setCreating(false)} onCreated={setSid} />
       {current ? <SceneEditor key={current.id} cid={cid} sid={current.id} fill={fill} />
         : <p className="text-ink-soft">No scenes yet. A scene is one map with a grid, tokens and fog of war; you choose which players can see it.</p>}
     </div>
   );
 }
 
-function SceneEditor({ cid, sid, fill }: { cid: number; sid: number; fill: boolean }) {
+export function ScenePicker({ list, value, onPick }: { list: SceneSummary[]; value: number | null; onPick: (id: number) => void }) {
+  return (
+    <div>
+      <label className="label" htmlFor="scene-pick">Scene</label>
+      <select id="scene-pick" className="field mt-1 w-auto" value={value ?? ''} onChange={(e) => onPick(Number(e.target.value))}>
+        {list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+      </select>
+    </div>
+  );
+}
+
+export function SceneEditor({ cid, sid, fill, scaleOpen = false, onScaleDone }: {
+  cid: number; sid: number; fill: boolean; scaleOpen?: boolean; onScaleDone?: () => void;
+}) {
   const q = useQuery<SceneView>(`/api/scenes/${sid}`, { pollMs: 2500 });
   const { run, error } = useMutation();
   const [settings, setSettings] = useState(false);
+  const [scale, setScale] = useState(scaleOpen);
   const scene = q.data;
   if (!scene) return q.error ? <ErrorText>{q.error}</ErrorText> : <Loading />;
   const eid = scene.turn?.encounter_id;
   return (
     <div className={`flex flex-col gap-2 ${fill ? 'min-h-0 flex-1' : ''}`}>
-      <div className="flex flex-wrap items-center gap-2">
+      {/* On the Battle map page the tools stay on one row (swipe it sideways) so the map keeps the screen. */}
+      <div className={`flex items-center gap-2 ${fill ? 'shrink-0 flex-nowrap overflow-x-auto pb-1 [&>*]:shrink-0' : 'flex-wrap'}`}>
         <button className="btn" onClick={() => setSettings(true)}>Scene settings…</button>
+        <button className="btn" aria-pressed={scale} onClick={() => { setScale(!scale); if (scale) onScaleDone?.(); }}>Scale</button>
         <AddTokens cid={cid} scene={scene} />
         <a className="btn btn-ghost" href={`#/present/c/${cid}/scene/${sid}`} target="_blank" rel="noopener">Present on another screen ↗</a>
         <span className="text-sm text-ink-soft">
@@ -53,6 +65,7 @@ function SceneEditor({ cid, sid, fill }: { cid: number; sid: number; fill: boole
       </div>
       <ErrorText>{error}</ErrorText>
       <SceneSettings cid={cid} scene={scene} open={settings} onClose={() => setSettings(false)} />
+      {scale && <ScalePanel scene={scene} compact={fill} onDone={() => { setScale(false); onScaleDone?.(); }} />}
       <div className={fill ? 'min-h-0 flex-1' : ''}>
         <TabletopBoard scene={scene} role="dm" fill={fill} actions={{
           moveToken: (id, x, y) => run(() => patch(`/api/tokens/${id}`, { x, y })),
@@ -181,18 +194,50 @@ function SceneFields({ cid, value, onChange }: { cid: number; value: SceneForm; 
   );
 }
 
-function NewSceneSheet({ cid, open, onClose, onCreated }: { cid: number; open: boolean; onClose: () => void; onCreated: (id: number) => void }) {
+/** Step one of a new scene (the Battle map's New scene page): name, map, players, turn order. Creating it opens the
+ * scene's own tabletop with the Scale panel, to line the squares up with the map. */
+export function NewSceneForm({ cid, onCreated, onCancel }: { cid: number; onCreated: (id: number) => void; onCancel: () => void }) {
   const [form, setForm] = useState<SceneForm>({ name: '', map_id: null, encounter_id: null, player_ids: [] });
   const m = useMutation();
-  const create = () => void m.run(() => post<SceneView>(`/api/campaigns/${cid}/scenes`, form)).then((s) => {
-    if (s) { onCreated(s.id); setForm({ name: '', map_id: null, encounter_id: null, player_ids: [] }); onClose(); }
-  });
+  const create = () => void m.run(() => post<SceneView>(`/api/campaigns/${cid}/scenes`, form)).then((s) => s && onCreated(s.id));
   return (
-    <BottomSheet open={open} onClose={onClose} title="New scene"
-      footer={<button className="btn btn-primary" disabled={!form.name.trim() || m.busy} onClick={create}>Create scene</button>}>
+    <section aria-labelledby="new-scene-title" className="card mx-auto w-full max-w-2xl space-y-3 p-4">
+      <h2 id="new-scene-title" className="font-display text-xl font-semibold">New scene</h2>
       <SceneFields cid={cid} value={form} onChange={setForm} />
+      <p className="text-sm text-ink-soft">Next you set the scale: line the squares up with the map.</p>
       <ErrorText>{m.error}</ErrorText>
-    </BottomSheet>
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn btn-primary" disabled={!form.name.trim() || m.busy} onClick={create}>Create and set the scale</button>
+      </div>
+    </section>
+  );
+}
+
+/** The scale of a scene: how big a square is on the map image, and where the grid starts. Changes show on the board
+ * at once. A square is always 5 feet (SRD); the DM only matches the squares to the picture. */
+function ScalePanel({ scene, compact = false, onDone }: { scene: SceneView; compact?: boolean; onDone: () => void }) {
+  const m = useMutation();
+  const g = scene.grid;
+  const W = scene.image?.width ?? null;
+  const setGrid = (body: object) => void m.run(() => patch(`/api/scenes/${scene.id}`, body));
+  const across = W ? Math.round((W - g.x) / g.px * 10) / 10 : null;
+  return (
+    <section aria-label="Scale" className={`rounded-lg border border-accent bg-card p-2 ${compact ? 'max-h-[38dvh] shrink-0 overflow-y-auto' : ''}`}>
+      <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap">
+        <NumberField id="scale-px" label="Square size (pixels)" value={g.px} step={1} onCommit={(v) => setGrid({ grid_px: Math.max(8, v) })} />
+        {W && across != null && (
+          <NumberField id="scale-across" label="Squares across the map" value={across} step={1}
+            onCommit={(n) => n > 0 && setGrid({ grid_px: Math.max(8, Math.round(((W - g.x) / n) * 100) / 100) })} />
+        )}
+        <NumberField id="scale-x" label="Shift right" value={g.x} step={1} onCommit={(v) => setGrid({ grid_x: v })} />
+        <NumberField id="scale-y" label="Shift down" value={g.y} step={1} onCommit={(v) => setGrid({ grid_y: v })} />
+        <label className="chip min-h-[44px] cursor-pointer"><input type="checkbox" checked={g.show} onChange={(e) => setGrid({ show_grid: e.target.checked })} /> Show grid</label>
+        <button type="button" className="btn btn-primary ml-auto" onClick={onDone}>Done</button>
+      </div>
+      <p className="mt-1 text-sm text-ink-soft">Each square is {g.feet} feet (SRD). If the map has its own grid, count its squares across and enter that number, then nudge the shift until the lines match.</p>
+      <ErrorText>{m.error}</ErrorText>
+    </section>
   );
 }
 
@@ -238,6 +283,9 @@ function SceneSettings({ cid, scene, open, onClose }: { cid: number; scene: Scen
 
 function NumberField({ id, label, value, step, onCommit }: { id: string; label: string; value: number; step: number; onCommit: (v: number) => void }) {
   const [text, setText] = useState(String(value));
+  // Follow the value when it changes elsewhere (e.g. "Squares across" changes the square size).
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) { setSeen(value); setText(String(value)); }
   const commit = (v: number) => { setText(String(v)); onCommit(v); };
   return (
     <div>
