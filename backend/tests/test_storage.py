@@ -1,6 +1,7 @@
 """Crash safety: atomic writes, deletes only after commit, and consistent backups."""
 
 import sqlite3
+from contextlib import closing
 
 from app import backup as bk
 from app.models import Campaign
@@ -35,7 +36,7 @@ def test_files_are_deleted_only_after_commit(db, tmp_path):
 
 def test_backup_is_consistent_and_rotated(tmp_path, monkeypatch):
     live = tmp_path / "campaign.db"
-    with sqlite3.connect(live) as con:
+    with closing(sqlite3.connect(live)) as con, con:
         con.execute("PRAGMA journal_mode=WAL")
         con.execute("CREATE TABLE t (x)")
         con.execute("INSERT INTO t VALUES (1)")
@@ -48,7 +49,7 @@ def test_backup_is_consistent_and_rotated(tmp_path, monkeypatch):
     dest = tmp_path / "backups"
     out = bk.backup(dest, keep=2)
     assert bk.check(out / "campaign.db") == "ok"
-    with sqlite3.connect(out / "campaign.db") as con:
+    with closing(sqlite3.connect(out / "campaign.db")) as con:
         assert con.execute("SELECT x FROM t").fetchall() == [(1,)]
     assert (out / "uploads" / "campaign_1" / "map.png").read_bytes() == b"png"
     for i in range(3):

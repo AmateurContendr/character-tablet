@@ -298,7 +298,8 @@ class SafeZip:
             raise bad(f"The ZIP has too many files ({MAX_ENTRIES} max)")
         self.entries: dict[str, zipfile.ZipInfo] = {}
         for info in infos:
-            name = safe_entry_name(info.filename)
+            # Windows normalizes backslashes in filename before validation.
+            name = safe_entry_name(info.orig_filename)
             if info.is_dir():
                 continue
             if info.flag_bits & 0x1:

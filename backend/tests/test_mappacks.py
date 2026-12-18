@@ -128,7 +128,9 @@ def test_path_traversal_in_zip_is_rejected(client, name):
         zf.writestr("manifest.json", json.dumps(manifest()))
         zf.writestr("vale.png", png(40, 20))
         zf.writestr("vale-labeled.png", png(20, 10))
-        zf.writestr(zipfile.ZipInfo(name), b"x")
+        entry = zipfile.ZipInfo(name)
+        entry.filename = name  # Preserve the original spelling when writing on Windows.
+        zf.writestr(entry, b"x")
     r = upload(client, cid, buf.getvalue())
     assert r.status_code == 422 and "Unsafe file name" in r.json()["detail"]
 

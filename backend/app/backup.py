@@ -15,6 +15,7 @@ import argparse
 import shutil
 import sqlite3
 import sys
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -28,7 +29,7 @@ def _db_path() -> Path:
 
 
 def check(db: Path) -> str:
-    with sqlite3.connect(f"file:{db}?mode=ro", uri=True) as con:
+    with closing(sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)) as con:
         return con.execute("PRAGMA integrity_check").fetchone()[0]
 
 
@@ -45,7 +46,8 @@ def backup(dest_root: Path, keep: int) -> Path:
     work = dest_root / f".partial-{stamp}"
     work.mkdir(parents=True)
     try:
-        with sqlite3.connect(src) as live, sqlite3.connect(work / "campaign.db") as copy:
+        # SQLite's own context manager leaves handles open, preventing a rename on Windows.
+        with closing(sqlite3.connect(src)) as live, closing(sqlite3.connect(work / "campaign.db")) as copy:
             live.execute("PRAGMA busy_timeout=10000")
             live.backup(copy, pages=1024)
         result = check(work / "campaign.db")
