@@ -11,6 +11,9 @@ async function noConsoleErrors(page: Page) {
 test('campaign list shows the sample campaign; SRD attribution and source link are on About & Legal', async ({ page }) => {
   const errors = await noConsoleErrors(page);
   await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Your Campaigns' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Campaigns', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /^Your Campaigns/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'The Gullwater Reach' })).toBeVisible();
   // No page footer; no legal text or source link on the main pages.
   await expect(page.getByRole('contentinfo')).toHaveCount(0);
@@ -31,12 +34,20 @@ test('campaign list shows the sample campaign; SRD attribution and source link a
   expect(errors).toEqual([]);
 });
 
-test('Create New Campaign: the Create campaign tile on Home opens its own page, which starts an empty campaign', async ({ page }) => {
+test('Create New Campaign: open Campaigns from Home and start an empty campaign', async ({ page }) => {
   await signIn(page);
   // The form lives on its own page now, not on Home.
   await expect(page.getByLabel('Start an empty campaign named')).toHaveCount(0);
-  await page.getByRole('link', { name: /^Create campaign/ }).click();
+  await page.getByRole('link', { name: 'Campaigns', exact: true }).click();
+  await page.getByRole('link', { name: 'Create New Campaign' }).click();
   await expect(page).toHaveURL(/#\/campaigns\/new$/);
+  await page.getByRole('link', { name: 'Back to Campaigns' }).click();
+  await expect(page).toHaveURL(/#\/campaigns$/);
+  const campaign = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'The Gullwater Reach' }) });
+  await campaign.getByRole('link', { name: 'Manage campaign' }).click();
+  await expect(page).toHaveURL(/#\/c\/1\/dm\/settings$/);
+  await page.goBack();
+  await page.getByRole('link', { name: 'Create New Campaign' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Create New Campaign' })).toBeVisible();
   await expect(page.getByLabel('Import a campaign')).toBeAttached();
   await expect(page.getByText('Restore from an export ZIP', { exact: true })).toHaveCount(0); // backups: Account settings
@@ -142,7 +153,8 @@ test('DM view: add a premade character, then export the campaign and import the 
   expect(buffer.subarray(0, 2).toString()).toBe('PK'); // a ZIP: campaign.json, tablet.json and the maps
 
   await page.goto('/#/');
-  await page.getByRole('link', { name: /^Create campaign/ }).click();
+  await page.getByRole('link', { name: 'Campaigns', exact: true }).click();
+  await page.getByRole('link', { name: 'Create New Campaign' }).click();
   await page.getByLabel('Import a campaign').setInputFiles({ name: 'copy.tablet', mimeType: 'application/octet-stream', buffer });
   await expect(page).toHaveURL(/#\/c\/\d+\/dm$/);
   const cid = Number(/#\/c\/(\d+)\/dm/.exec(page.url())![1]);

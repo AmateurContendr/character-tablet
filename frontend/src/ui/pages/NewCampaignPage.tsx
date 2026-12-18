@@ -9,7 +9,7 @@ import { FILE_TYPES } from '@/ui/components/tabletFiles';
 import { useAuth } from '@/ui/auth';
 
 /** Create New Campaign: start an empty campaign or import a campaign file (.tablet).
- *  Reached from the "Create New Campaign" button at the top right of Home. */
+ *  Reached from the "Create New Campaign" button on the Campaigns page. */
 export default function NewCampaignPage() {
   const [name, setName] = useState('');
   const mine = useQuery<PacksStatus>('/api/compendium/packs').data?.packs.filter((p) => p.installed);
@@ -27,7 +27,7 @@ export default function NewCampaignPage() {
       <PageHeader
         title="Create New Campaign"
         subtitle="Start a campaign on the content packs you pick (or from a pack’s campaign template), or bring one in from a file. You become its DM. Without a pack it uses gold only."
-        actions={<Link className="btn" to="/">Back to Home</Link>}
+        actions={<Link className="btn" to="/campaigns">Back to Campaigns</Link>}
       />
       <section className="card space-y-3 p-4" aria-labelledby="new-h">
         <h2 id="new-h" className="font-display text-lg font-semibold">Start an empty campaign</h2>

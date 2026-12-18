@@ -11,11 +11,11 @@ test('Home: upload a content pack, create a campaign on it, make a character and
   await page.context().clearCookies();
   await signIn(page, `${who}@example.com`);
   const tiles = page.getByRole('list', { name: 'What would you like to do?' });
-  for (const name of [/^Create campaign/, /^Characters/, /^Library/]) await expect(tiles.getByRole('link', { name })).toBeVisible();
-  // Four equal tiles in a 2x2 grid: Create campaign | Characters, Library | Content Packs (owner, 2026-12-17).
+  for (const name of [/^Campaigns$/, /^Characters/, /^Library/]) await expect(tiles.getByRole('link', { name })).toBeVisible();
+  // Four equal tiles in a 2x2 grid: Campaigns | Characters, Library | Content Packs (owner, 2026-12-17).
   await page.mouse.move(0, 0); // no tile hovered (a hovered tile grows a little)
   await page.waitForTimeout(400);
-  const boxes = await Promise.all(['Create campaign', 'Characters', 'Library', 'Content Packs'].map((n) => tiles.getByRole('link', { name: n }).boundingBox()));
+  const boxes = await Promise.all(['Campaigns', 'Characters', 'Library', 'Content Packs'].map((n) => tiles.getByRole('link', { name: n }).boundingBox()));
   const [a, b, c, d] = boxes.map((x) => x!) as [NonNullable<(typeof boxes)[0]>, NonNullable<(typeof boxes)[0]>, NonNullable<(typeof boxes)[0]>, NonNullable<(typeof boxes)[0]>];
   for (const x of [b, c, d]) { expect(Math.round(x.width)).toBe(Math.round(a.width)); expect(Math.round(x.height)).toBe(Math.round(a.height)); }
   expect(Math.round(b.y)).toBe(Math.round(a.y)); expect(b.x).toBeGreaterThan(a.x);
@@ -40,7 +40,8 @@ test('Home: upload a content pack, create a campaign on it, make a character and
   await page.getByRole('link', { name: 'Back to home' }).click();
 
   // Create campaign: installed packs are ticked.
-  await tiles.getByRole('link', { name: /^Create campaign/ }).click();
+  await tiles.getByRole('link', { name: 'Campaigns', exact: true }).click();
+  await page.getByRole('link', { name: 'Create New Campaign' }).click();
   await expect(page.getByLabel(/Lantern Lore/)).toBeChecked();
   await page.getByLabel('Start an empty campaign named').fill(`${who} table`);
   await page.getByRole('button', { name: 'Create campaign' }).click();

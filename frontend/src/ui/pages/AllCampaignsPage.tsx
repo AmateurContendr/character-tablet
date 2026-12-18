@@ -13,7 +13,7 @@ export default function AllCampaignsPage() {
   return (
     <div className="space-y-3">
       <PageHeader title="All Campaigns" subtitle="Every campaign you DM or play in" actions={<Link className="btn btn-primary" to="/campaigns/new">Create New Campaign</Link>} />
-      <Section title={`Your campaigns${q.data ? ` (${q.data.length})` : ''}`}>
+      <Section actions={<Link className="btn" to="/campaigns">View as cards</Link>} title={`Your campaigns${q.data ? ` (${q.data.length})` : ''}`}>
         {q.error && <ErrorText>{q.error}</ErrorText>}
         {!q.data ? <Loading /> : !rows.length ? <p className="text-ink-soft">You aren’t in any campaign yet.</p> : (
           <div className="overflow-x-auto">

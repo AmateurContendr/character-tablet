@@ -1,14 +1,9 @@
-import { useEffect, useId, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@/api/client';
-import type { Campaign, PacksStatus, Player } from '@/api/types';
-import { APP_NAME } from '@/config';
+import type { Campaign, Player } from '@/api/types';
 import { PageHeader } from '@/ui/components/PageHeader';
-import { Icon, type IconName } from '@/ui/components/Icon';
-import { Loading } from '@/ui/components/common';
-import { FILE_TYPES } from '@/ui/components/tabletFiles';
-import { leaveCampaign } from '@/ui/layout/CampaignMenu';
-import { useAuth } from '@/ui/auth';
+import { ErrorText, Loading } from '@/ui/components/common';
 import { useScryingOn } from '@/ui/pages/addons/api';
 
 function CampaignCard({ c }: { c: Campaign }) {
@@ -20,6 +15,7 @@ function CampaignCard({ c }: { c: Campaign }) {
       {c.description && <p className="mt-1 text-ink-soft">{c.description}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {isDm && <Link className="btn btn-primary" to={`/c/${c.id}/dm`}>Open DM view</Link>}
+        {isDm && <Link className="btn" to={`/c/${c.id}/dm/settings`}>Manage campaign</Link>}
         {!isDm && c.player_id && <Link className="btn btn-primary" to={`/c/${c.id}/p/${c.player_id}/sheet`}>Open my character</Link>}
       </div>
       {isDm && <PlayerViewPicker cid={c.id} />}
@@ -60,81 +56,21 @@ function PlayerViewPicker({ cid }: { cid: number }) {
   );
 }
 
-/**
- * One of the four equal Home tiles (owner, 2026-12-17). Only the icon and title show; the one-line hint appears when
- * a mouse hovers the tile or the keyboard focuses it, and the tile lights up and grows a little. Phones have no
- * hover, so there the hint stays hidden and a tap acts straight away. Screen readers always get the hint as the
- * tile's description.
- */
-function Tile({ icon, title, text, to }: {
-  icon: IconName; title: string; text: string; to: string;
-}) {
-  const hintId = useId();
-  const body = (
-    <>
-      <span className="flex flex-col items-center gap-1 font-display text-lg font-semibold leading-tight md:flex-row md:gap-2"><Icon name={icon} />{title}</span>
-      <span
-        id={hintId}
-        aria-hidden
-        className="hidden max-h-0 overflow-hidden text-center text-sm text-ink-soft opacity-0 transition-all duration-200 md:block group-hover:max-h-16 group-hover:opacity-100 group-focus-visible:max-h-16 group-focus-visible:opacity-100"
-      >
-        {text}
-      </span>
-    </>
-  );
-  const cls = 'group card flex h-24 w-full flex-col items-center justify-center gap-1 px-3 py-2 text-center text-accent transition duration-200 md:h-32 '
-    + 'hover:z-10 hover:scale-[1.04] hover:border-accent hover:bg-accent/5 hover:shadow-lg '
-    + 'focus-visible:z-10 focus-visible:scale-[1.04] focus-visible:border-accent focus-visible:bg-accent/5 focus-visible:shadow-lg '
-    + 'motion-reduce:hover:scale-100 motion-reduce:focus-visible:scale-100';
-  return (
-    <li className="relative">
-      <Link to={to} className={cls} aria-describedby={hintId}>{body}</Link>
-    </li>
-  );
-}
-
-/**
- * Home: the page you land on when you aren't in a campaign. Four equal tiles (Create campaign | Characters,
- * Library | Content Packs), your campaigns, and Sign out at the top right. Opening it leaves the campaign you were last in.
- */
 export default function CampaignsPage() {
   const { data, error, loading } = useQuery<Campaign[]>('/api/campaigns');
-  const packs = useQuery<PacksStatus>('/api/compendium/packs');
-  const { me, signOut } = useAuth();
-  useEffect(() => { leaveCampaign(); }, []);
   const rows = [...(data ?? [])].sort((a, b) => (b.last_updated ?? '').localeCompare(a.last_updated ?? ''));
-  const packCount = packs.data?.packs.filter(p => p.installed).length ?? 0;
-
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Home"
-        pinActions
-        actions={<button type="button" className="btn" onClick={() => void signOut()} title={me ? `Signed in as ${me.username ?? me.email}` : undefined}><Icon name="back" size={18} /> Sign out</button>}
-        subtitle={`${me?.display_name || me?.username ? `Welcome, ${me.display_name || me.username}. ` : ''}${APP_NAME}: campaign manager for the DM and players. Works with the 2024 SRD rules.`}
-      />
-
-      <ul className="grid grid-cols-2 gap-3" aria-label="What would you like to do?">
-        <Tile icon="plus" title="Create campaign" text="Start a new campaign or import a .tablet file. You become its DM." to="/campaigns/new" />
-        <Tile icon="users" title="Characters" text="Create or manage your characters, and bring them into compatible campaigns." to="/characters" />
-        <Tile icon="search" title="Library" text="Spells, creatures, weapons, items, food and your homebrew." to="/compendium/creatures" />
-        <Tile icon="upload" title="Content Packs" text={`Upload a ${FILE_TYPES.pack} file or manage your packs. ${packCount ? `${packCount} enabled.` : 'None enabled.'}`} to="/content-packs" />
-      </ul>
-
+      <PageHeader title="Campaigns" actions={<Link className="btn btn-primary" to="/campaigns/new">Create New Campaign</Link>} />
       <section aria-labelledby="campaigns-h" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="campaigns-h" className="font-display text-xl font-semibold">Your campaigns{data ? ` (${data.length})` : ''}</h2>
+          <h2 id="campaigns-h" className="font-display text-xl font-semibold">Your Campaigns{data ? ` (${data.length})` : ''}</h2>
           {rows.length > 0 && <Link className="btn" to="/campaigns/all">View all as a table</Link>}
         </div>
         {loading && <Loading what="Loading campaigns" />}
-        {error && (
-          <div className="card p-4" role="alert">
-            <p className="font-semibold text-bad">Can’t reach the back end ({error}).</p>
-            <p className="mt-1 text-sm">Start it with <code>uv run uvicorn app.main:app</code> in <code>backend/</code> (see README).</p>
-          </div>
-        )}
+        <ErrorText>{error}</ErrorText>
         <ul className="grid gap-3 md:grid-cols-2">{rows.map((c) => <CampaignCard key={c.id} c={c} />)}</ul>
-        {data && !data.length && <p className="text-ink-soft">No campaigns yet. Use <strong>Create campaign</strong> to start or import one. If a DM invited you, ask them to check they used this email address.</p>}
+        {data && !data.length && <p className="text-ink-soft">No campaigns yet. Use <strong>Create New Campaign</strong> to start or import one. If a DM invited you, ask them to check they used this email address.</p>}
       </section>
       <p className="text-sm text-ink-soft">Locked out of a campaign you ran? <Link className="underline" to="/account">Use its DM recovery key</Link> in Account settings.</p>
     </div>

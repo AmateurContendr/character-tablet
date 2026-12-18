@@ -40,9 +40,9 @@ export async function apiCall<T>(page: Page, method: string, path: string, body?
   }, { method, path, body }) as Promise<T>;
 }
 
-/** A DM scries a player from Home: "Scrying…", pick the player, Scry. */
+/** A DM scries a player from Campaigns: "Scrying…", pick the player, Scry. */
 export async function previewPlayer(page: Page, name: string, campaign = 'The Gullwater Reach') {
-  await page.goto('/#/');
+  await page.goto('/#/campaigns');
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: campaign }) });
   await card.getByRole('button', { name: 'Scrying…' }).click();
   const select = card.getByLabel('Which player’s view?');

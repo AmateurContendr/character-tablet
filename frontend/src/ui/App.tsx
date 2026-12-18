@@ -2,8 +2,10 @@ import { lazy, Suspense } from 'react';
 import { createHashRouter, Navigate, RouterProvider, useParams } from 'react-router-dom';
 import { CampaignOverview, ToolRoute } from './layout/CampaignRoutes';
 import { Shell } from './layout/Shell';
-import CampaignsPage from './pages/CampaignsPage';
+import HomePage from './pages/HomePage';
 import { AuthProvider } from './auth';
+
+const CampaignsPage = lazy(() => import('./pages/CampaignsPage'));
 
 const ContentPacksPage = lazy(() => import('./pages/ContentPacksPage'));
 const AllCampaignsPage = lazy(() => import('./pages/AllCampaignsPage'));
@@ -55,7 +57,8 @@ const router = createHashRouter([
     path: '/',
     element: <Shell />,
     children: [
-      { index: true, element: <CampaignsPage /> },
+      { index: true, element: <HomePage /> },
+      { path: 'campaigns', element: <CampaignsPage /> },
       { path: 'content-packs', element: <ContentPacksPage /> },
       { path: 'c/:cid/p/:pid/campaign', element: <CampaignOverview /> },
       { path: 'c/:cid/dm/addons/combat', element: <Moved to="combat" /> },

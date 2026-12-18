@@ -9,6 +9,7 @@ test('signed-out visitors get the sign-in form, and the link signs them in', asy
   await page.getByRole('button', { name: 'Send me a sign-in link' }).click();
   await expect(page.getByText(/Your (sign-in|create-account) link is in the/)).toBeVisible();
   await signIn(page);
+  await page.getByRole('link', { name: 'Campaigns', exact: true }).click();
   await expect(page.getByText('You are a DM').first()).toBeVisible();
   await signOut(page);
   await expect(page.getByRole('heading', { name: /Sign in to/ })).toBeVisible();
@@ -259,7 +260,8 @@ test('DM notes: the Player notes tab shows every player', async ({ page }) => {
 test('top bar: the current campaign opens its Campaign page, and View All Campaigns lists every campaign', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/');
-  await page.getByRole('link', { name: /^Create campaign/ }).click();
+  await page.getByRole('link', { name: 'Campaigns', exact: true }).click();
+  await page.getByRole('link', { name: 'Create New Campaign' }).click();
   // Original placeholder campaign written for this test.
   const file = {
     campaign: { name: 'E2E Lantern Town', description: 'Imported in a test.' },
