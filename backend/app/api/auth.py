@@ -66,6 +66,7 @@ def auth_config(request: Request):
         "delivery": "email" if service.smtp_configured() else "console",
         "signups": cfg.flag("ALLOW_SIGNUPS", True),
         "google": google.available(str(request.url)),
+        "google_setup": google.setup_state(str(request.url)),
     }
 
 

@@ -130,3 +130,12 @@ def test_email_owned_by_a_different_google_account(google_on, anon, db):
     with new_client() as c:
         c.base_url = "http://localhost:5173"
         assert _round_trip(c, seen).headers["location"].endswith("error=linked_other")
+
+
+def test_setup_state_explains_a_hidden_button(google_on, monkeypatch, anon):
+    anon.base_url = "http://localhost:5173"
+    assert anon.get("/api/auth/config").json()["google_setup"] == "ready"
+    monkeypatch.setenv("PUBLIC_URL", "http://192.168.1.20:8000")
+    assert anon.get("/api/auth/config").json()["google_setup"] == "needs_https"
+    monkeypatch.delenv("GOOGLE_CLIENT_ID")
+    assert anon.get("/api/auth/config").json()["google_setup"] == "off"

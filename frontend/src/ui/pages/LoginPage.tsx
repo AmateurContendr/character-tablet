@@ -74,6 +74,12 @@ export default function LoginPage({ invite }: { invite?: string } = {}) {
               </a>
             </>
           )}
+          {config?.google_setup === 'needs_https' && (
+            <p className="text-sm text-ink-soft">
+              Google sign-in is set up on this server but can’t work at this address: Google only allows it at an
+              https:// domain name or at http://localhost. Use the email link here.
+            </p>
+          )}
           {config?.delivery === 'console' && (
             <p className="text-sm text-ink-soft">
               This server has no email set up, so the link will appear in the <strong>Back end</strong> window on the

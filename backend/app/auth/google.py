@@ -93,6 +93,13 @@ def available(request_url: str) -> bool:
     return configured() and base is not None and _google_accepts(base)
 
 
+def setup_state(request_url: str) -> str:
+    """For the sign-in page: "ready", "needs_https" (keys set, but this address is one Google refuses) or "off"."""
+    if not configured():
+        return "off"
+    return "ready" if available(request_url) else "needs_https"
+
+
 def redirect_uri(base: str) -> str:
     return base + CALLBACK_PATH
 
