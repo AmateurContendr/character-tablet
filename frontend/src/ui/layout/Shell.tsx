@@ -99,12 +99,12 @@ function useSections(): Section[] {
 
 /** The campaign's name, centered in the top bar. For its DM (not while scrying) it opens the Campaign page. */
 function CampaignTitle() {
-  const { mine, inCampaignPage, scrying } = useCurrentCampaign();
+  const { mine, pid, scrying } = useCurrentCampaign();
   const path = useLocation().pathname;
-  if (!mine || (!inCampaignPage && !scrying)) return <span />;
+  if (!mine) return <span />;
   const cls = 'min-w-0 truncate font-display text-base font-bold md:max-w-[28rem] md:text-lg';
-  if (mine.role !== 'dm' || scrying) return <span className={`${cls} block text-center`}>{mine.name}</span>;
-  const to = `/c/${mine.id}/dm/settings`;
+  const to = mine.role === 'dm' && !scrying ? `/c/${mine.id}/dm/settings`
+    : `/c/${mine.id}/p/${pid ?? mine.player_id}/campaign`;
   return (
     <Link to={to} aria-current={path === to ? 'page' : undefined} title="Campaign"
       className={`${cls} block min-h-[44px] rounded-lg px-1 text-center leading-[44px] md:px-2 underline-offset-4 hover:underline focus-visible:outline-2`}>

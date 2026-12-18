@@ -1,9 +1,11 @@
 import { lazy, Suspense } from 'react';
 import { createHashRouter, Navigate, RouterProvider, useParams } from 'react-router-dom';
+import { CampaignOverview, ToolRoute } from './layout/CampaignRoutes';
 import { Shell } from './layout/Shell';
 import CampaignsPage from './pages/CampaignsPage';
 import { AuthProvider } from './auth';
 
+const ContentPacksPage = lazy(() => import('./pages/ContentPacksPage'));
 const AllCampaignsPage = lazy(() => import('./pages/AllCampaignsPage'));
 const CharactersPage = lazy(() => import('./pages/CharactersPage'));
 const CharacterEditorPage = lazy(() => import('./pages/CharactersPage').then((m) => ({ default: m.CharacterEditorPage })));
@@ -54,6 +56,10 @@ const router = createHashRouter([
     element: <Shell />,
     children: [
       { index: true, element: <CampaignsPage /> },
+      { path: 'content-packs', element: <ContentPacksPage /> },
+      { path: 'c/:cid/p/:pid/campaign', element: <CampaignOverview /> },
+      { path: 'c/:cid/dm/addons/combat', element: <Moved to="combat" /> },
+      { path: 'c/:cid/dm/addons/vault', element: <Moved to="vault" /> },
       { path: 'campaigns/new', element: <NewCampaignPage /> },
       { path: 'campaigns/all', element: <AllCampaignsPage /> },
       { path: 'characters', element: <CharactersPage /> },
@@ -75,13 +81,13 @@ const router = createHashRouter([
       { path: 'compendium/homebrew/:id', element: <HomebrewEditorPage /> },
       // DM view top menu: [campaign title] (Home) · Vault · Notes · Party · Location · Library · Combat · Map.
       { path: 'c/:cid/dm', element: <DmHomePage /> },
-      { path: 'c/:cid/dm/vault', element: <DmVaultPage /> },
-      { path: 'c/:cid/dm/vault/lore', element: <DmCampaignPage section="lore" /> },
-      { path: 'c/:cid/dm/vault/encounters', element: <DmVaultEncountersPage /> },
-      { path: 'c/:cid/dm/vault/loot-drops', element: <DmVaultLootDropsPage /> },
-      { path: 'c/:cid/dm/vault/loot-drops/:did', element: <DmVaultLootDropsPage /> },
-      { path: 'c/:cid/dm/vault/npcs', element: <DmCampaignPage section="npcs" /> },
-      { path: 'c/:cid/dm/vault/npcs/new', element: <DmCampaignPage section="npc-new" /> },
+      { path: 'c/:cid/dm/vault', element: <ToolRoute tool="vault"><DmVaultPage /></ToolRoute> },
+      { path: 'c/:cid/dm/vault/lore', element: <ToolRoute tool="vault"><DmCampaignPage section="lore" /></ToolRoute> },
+      { path: 'c/:cid/dm/vault/encounters', element: <ToolRoute tool="vault"><DmVaultEncountersPage /></ToolRoute> },
+      { path: 'c/:cid/dm/vault/loot-drops', element: <ToolRoute tool="vault"><DmVaultLootDropsPage /></ToolRoute> },
+      { path: 'c/:cid/dm/vault/loot-drops/:did', element: <ToolRoute tool="vault"><DmVaultLootDropsPage /></ToolRoute> },
+      { path: 'c/:cid/dm/vault/npcs', element: <ToolRoute tool="vault"><DmCampaignPage section="npcs" /></ToolRoute> },
+      { path: 'c/:cid/dm/vault/npcs/new', element: <ToolRoute tool="vault"><DmCampaignPage section="npc-new" /></ToolRoute> },
       { path: 'c/:cid/dm/notes', element: <DmCampaignPage section="notes" /> },
       { path: 'c/:cid/dm/notes/players', element: <DmCampaignPage section="player-notes" /> },
       { path: 'c/:cid/dm/notes/bookmarks', element: <DmCampaignPage section="bookmarks" /> },
@@ -105,9 +111,9 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/npcs/new', element: <Moved to="vault/npcs/new" /> },
       { path: 'c/:cid/dm/inventory', element: <Moved to="party/inventory" /> },
       { path: 'c/:cid/dm/players/:pid', element: <Moved to="party/:pid" /> },
-      { path: 'c/:cid/dm/combat', element: <DmCombatPage /> },
-      { path: 'c/:cid/dm/combat/new', element: <DmEncounterBuilderPage key="new" /> },
-      { path: 'c/:cid/dm/combat/:eid/edit', element: <DmEncounterBuilderPage /> },
+      { path: 'c/:cid/dm/combat', element: <ToolRoute tool="combat"><DmCombatPage /></ToolRoute> },
+      { path: 'c/:cid/dm/combat/new', element: <ToolRoute tool="combat"><DmEncounterBuilderPage key="new" /></ToolRoute> },
+      { path: 'c/:cid/dm/combat/:eid/edit', element: <ToolRoute tool="combat"><DmEncounterBuilderPage /></ToolRoute> },
       { path: 'c/:cid/dm/roleplay', element: <DmRoleplayPage /> },
       { path: 'c/:cid/dm/map', element: <DmMapPage /> },
       { path: 'c/:cid/dm/addons', element: <AddonsPage /> },
@@ -141,7 +147,7 @@ const router = createHashRouter([
       { path: 'c/:cid/p/:pid/addons/item-commission', element: <CommissionsPage tab="options" /> },
       { path: 'c/:cid/p/:pid/addons/item-commission/orders', element: <CommissionsPage tab="orders" /> },
       { path: 'c/:cid/p/:pid/addons/item-commission/order/:step', element: <CommissionsPage tab="order" /> },
-      { path: 'c/:cid/p/:pid/combat', element: <PlayerCombatPage /> },
+      { path: 'c/:cid/p/:pid/combat', element: <ToolRoute tool="combat"><PlayerCombatPage /></ToolRoute> },
       { path: 'c/:cid/p/:pid/notes', element: <PlayerSheetPage section="notes" /> },
       { path: 'c/:cid/p/:pid/sheet', element: <PlayerSheetPage section="sheet" /> },
       { path: 'c/:cid/p/:pid/inventory', element: <PlayerSheetPage section="inventory" /> },

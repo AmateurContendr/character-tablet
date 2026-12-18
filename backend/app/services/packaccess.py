@@ -24,7 +24,9 @@ def loaded_keys() -> set[str]:
 
 
 def installed(db: Session, user_id: int) -> set[str]:
-    return set(db.scalars(select(PackInstall.pack_key).where(PackInstall.user_id == user_id)))
+    return set(
+        db.scalars(select(PackInstall.pack_key).where(PackInstall.user_id == user_id, PackInstall.disabled.is_(False)))
+    )
 
 
 def of_campaign(db: Session, campaign_id: int) -> set[str]:
@@ -170,7 +172,7 @@ def link_creature_packs(db: Session) -> int:
 
 
 def require_installed(db: Session, user: User, key: str, action: str) -> None:
-    if key not in installed(db, user.id):
+    if db.scalar(select(PackInstall.id).where(PackInstall.user_id == user.id, PackInstall.pack_key == key)) is None:
         raise HTTPException(403, f"You can only {action} content packs installed on your account")
 
 

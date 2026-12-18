@@ -256,7 +256,7 @@ test('DM notes: the Player notes tab shows every player', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Brisa Tamsworth' })).toBeVisible();
 });
 
-test('side menu: the current campaign opens its Campaign page, and View All Campaigns lists every campaign', async ({ page }) => {
+test('top bar: the current campaign opens its Campaign page, and View All Campaigns lists every campaign', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/');
   await page.getByRole('link', { name: /^Create campaign/ }).click();
@@ -277,9 +277,7 @@ test('side menu: the current campaign opens its Campaign page, and View All Camp
 
   // On pages outside a campaign you stay "in" the last one; its name opens the Campaign page.
   await page.goto('/#/compendium');
-  let menu = await openSideMenu(page);
-  const campaign = menu.getByRole('navigation', { name: 'Campaign' });
-  await campaign.getByRole('link', { name: /E2E Lantern Town/ }).click();
+  await page.getByRole('banner').getByRole('link', { name: /E2E Lantern Town/ }).click();
   await expect(page).toHaveURL(new RegExp(`#/c/${cid}/dm/settings$`));
   await expect(page.getByRole('heading', { level: 1, name: 'E2E Lantern Town' })).toBeVisible();
 
@@ -291,8 +289,8 @@ test('side menu: the current campaign opens its Campaign page, and View All Camp
   await expect(table.getByRole('row').filter({ hasText: 'E2E Lantern Town' })).toContainText('DM');
   await table.getByRole('link', { name: 'The Gullwater Reach' }).click();
   await expect(page).toHaveURL(/#\/c\/1\/dm$/);
-  menu = await openSideMenu(page);
-  await expect(menu.getByRole('navigation', { name: 'Campaign' })).not.toContainText('E2E Lantern Town');
+  const menu = await openSideMenu(page);
+  await expect(menu).not.toContainText('E2E Lantern Town');
   await apiCall(page, 'DELETE', `/api/campaigns/${cid}`);
 });
 

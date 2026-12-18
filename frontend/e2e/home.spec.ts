@@ -15,7 +15,7 @@ test('Home: upload a content pack, create a campaign on it, make a character and
   // Four equal tiles in a 2x2 grid: Create campaign | Characters, Library | Content Packs (owner, 2026-12-17).
   await page.mouse.move(0, 0); // no tile hovered (a hovered tile grows a little)
   await page.waitForTimeout(400);
-  const boxes = await Promise.all(['Create campaign', 'Characters', 'Library', 'Content Packs'].map((n) => tiles.getByRole(n === 'Content Packs' ? 'button' : 'link', { name: n }).boundingBox()));
+  const boxes = await Promise.all(['Create campaign', 'Characters', 'Library', 'Content Packs'].map((n) => tiles.getByRole('link', { name: n }).boundingBox()));
   const [a, b, c, d] = boxes.map((x) => x!) as [NonNullable<(typeof boxes)[0]>, NonNullable<(typeof boxes)[0]>, NonNullable<(typeof boxes)[0]>, NonNullable<(typeof boxes)[0]>];
   for (const x of [b, c, d]) { expect(Math.round(x.width)).toBe(Math.round(a.width)); expect(Math.round(x.height)).toBe(Math.round(a.height)); }
   expect(Math.round(b.y)).toBe(Math.round(a.y)); expect(b.x).toBeGreaterThan(a.x);
@@ -27,14 +27,17 @@ test('Home: upload a content pack, create a campaign on it, make a character and
   await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out' }).or(page.locator('header').getByRole('button', { name: 'Sign out' }))).toBeVisible();
   await expect(tiles.getByRole('button', { name: /Sign out/ })).toHaveCount(0);
 
-  // Content Packs (any account can): the tile opens a prompt with Choose a file and Manage packs.
-  await tiles.getByRole('button', { name: 'Content Packs' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Content packs' });
-  await expect(sheet.getByRole('link', { name: 'Manage packs' })).toBeVisible();
-  await sheet.getByLabel('Upload content pack').setInputFiles({
+  await tiles.getByRole('link', { name: 'Content Packs' }).click();
+  await page.getByLabel('Upload content pack').setInputFiles({
     name: 'lantern.tabletpack', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(PACK)),
   });
-  await expect(page.getByText('Added the content pack “Lantern Lore”')).toBeVisible();
+  const pack = page.getByRole('row').filter({ hasText: 'Lantern Lore' });
+  for (const action of ['Disable', 'Enable']) {
+    await pack.getByRole('button').click();
+    await page.getByRole('button', { name: action, exact: true }).click();
+    await expect(page.getByRole('table', { name: action === 'Disable' ? 'Disabled packs' : 'Enabled packs' })).toContainText('Lantern Lore');
+  }
+  await page.getByRole('link', { name: 'Back to home' }).click();
 
   // Create campaign: installed packs are ticked.
   await tiles.getByRole('link', { name: /^Create campaign/ }).click();
@@ -56,4 +59,19 @@ test('Home: upload a content pack, create a campaign on it, make a character and
   await row.getByRole('button', { name: 'Add to party' }).click();
   await expect(card.getByText('Added a copy of Wick to the party.')).toBeVisible();
   await expect(card.getByRole('button', { name: 'Save back to my account' })).toBeVisible();
+});
+
+test('campaign tools can be disabled and restored without losing their pages', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/c/1/dm/addons');
+  for (const name of ['Combat', 'Vault']) {
+    const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
+    await card.getByRole('button', { name: 'Switch off' }).click();
+    await expect(card.getByRole('button', { name: 'Switch on' })).toBeVisible();
+    await page.goto('/#/c/1/dm/' + name.toLowerCase());
+    await expect(page.getByText(name + ' is turned off for this view.')).toBeVisible();
+    await page.getByRole('link', { name: 'Manage add-ons' }).click();
+    await card.getByRole('button', { name: 'Switch on' }).click();
+    await expect(card.getByRole('link', { name: 'Open' })).toBeVisible();
+  }
 });

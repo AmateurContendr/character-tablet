@@ -40,6 +40,22 @@ from app.storage import write_atomic
 
 CATALOG: list[dict[str, Any]] = [
     {
+        "key": "combat",
+        "name": "Combat",
+        "summary": "Build encounters and run combat.",
+        "description": "Track turns and initiative. Enable for players to let them follow the fight.",
+        "icon": "flame",
+        "for_players": True,
+    },
+    {
+        "key": "vault",
+        "name": "Vault",
+        "summary": "Organize campaign resources.",
+        "description": "Browse saved items, lore documents, NPCs and encounters. Turning this off keeps your data.",
+        "icon": "vault",
+        "for_players": False,
+    },
+    {
         "key": "shard-tracker",
         "name": "Shard tracker",
         "summary": "Show the party which pieces of a broken artifact they have recovered.",
@@ -244,8 +260,8 @@ def addon_out(entry: dict[str, Any], a: CampaignAddon | None, unlocked: bool = T
         **entry,
         "needs_pack": bool(entry.get("needs_pack")),
         "locked": not unlocked,
-        "enabled": bool(a and a.enabled),
-        "visible_to_players": bool(a.visible_to_players) if a else False,
+        "enabled": a.enabled if a else entry["key"] in {"combat", "vault"},
+        "visible_to_players": a.visible_to_players if a else entry["key"] == "combat",
         "title": settings.get("title") or entry["name"],
         "ready": _ready(entry["key"], settings),
     }

@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useMutation, useQuery } from '@/api/client';
+import { useQuery } from '@/api/client';
 import type { Campaign, PacksStatus, Player } from '@/api/types';
 import { APP_NAME } from '@/config';
-import { BottomSheet } from '@/ui/components/BottomSheet';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { Icon, type IconName } from '@/ui/components/Icon';
-import { ErrorText, FileButton, Loading } from '@/ui/components/common';
-import { FILE_TYPES, importFile } from '@/ui/components/tabletFiles';
+import { Loading } from '@/ui/components/common';
+import { FILE_TYPES } from '@/ui/components/tabletFiles';
 import { leaveCampaign } from '@/ui/layout/CampaignMenu';
 import { useAuth } from '@/ui/auth';
 import { useScryingOn } from '@/ui/pages/addons/api';
@@ -67,8 +66,8 @@ function PlayerViewPicker({ cid }: { cid: number }) {
  * hover, so there the hint stays hidden and a tap acts straight away. Screen readers always get the hint as the
  * tile's description.
  */
-function Tile({ icon, title, text, to, onClick }: {
-  icon: IconName; title: string; text: string; to?: string; onClick?: () => void;
+function Tile({ icon, title, text, to }: {
+  icon: IconName; title: string; text: string; to: string;
 }) {
   const hintId = useId();
   const body = (
@@ -89,31 +88,8 @@ function Tile({ icon, title, text, to, onClick }: {
     + 'motion-reduce:hover:scale-100 motion-reduce:focus-visible:scale-100';
   return (
     <li className="relative">
-      {to
-        ? <Link to={to} className={cls} aria-describedby={hintId}>{body}</Link>
-        : <button type="button" className={cls} aria-describedby={hintId} aria-haspopup="dialog" onClick={onClick}>{body}</button>}
+      <Link to={to} className={cls} aria-describedby={hintId}>{body}</Link>
     </li>
-  );
-}
-
-/** The Content Packs tile's prompt: upload a pack file, or go and manage the installed ones. */
-function PacksSheet({ open, onClose, packCount, busy, error, onFile }: {
-  open: boolean; onClose: () => void; packCount: number; busy: boolean; error?: string | null; onFile: (f: File) => void;
-}) {
-  return (
-    <BottomSheet open={open} onClose={onClose} title="Content packs">
-      <p className="text-sm text-ink-soft">
-        Add a <code>{FILE_TYPES.pack}</code> file to your account, or manage the ones you have.{' '}
-        {packCount ? `${packCount} installed.` : 'None installed yet.'}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2 pb-1">
-        <FileButton label="Upload content pack" accept=".tabletpack,.json,.zip" className="btn btn-primary" disabled={busy} onFile={onFile}>
-          <Icon name="upload" size={18} /> {busy ? 'Uploading…' : 'Choose a file to upload'}
-        </FileButton>
-        <Link className="btn" to="/account">Manage packs</Link>
-      </div>
-      <ErrorText>{error}</ErrorText>
-    </BottomSheet>
   );
 }
 
@@ -124,21 +100,10 @@ function PacksSheet({ open, onClose, packCount, busy, error, onFile }: {
 export default function CampaignsPage() {
   const { data, error, loading } = useQuery<Campaign[]>('/api/campaigns');
   const packs = useQuery<PacksStatus>('/api/compendium/packs');
-  const { me, signOut, refresh } = useAuth();
-  const up = useMutation();
-  const [added, setAdded] = useState('');
-  const [packsOpen, setPacksOpen] = useState(false);
-  const closePacks = useCallback(() => setPacksOpen(false), []);
+  const { me, signOut } = useAuth();
   useEffect(() => { leaveCampaign(); }, []);
   const rows = [...(data ?? [])].sort((a, b) => (b.last_updated ?? '').localeCompare(a.last_updated ?? ''));
-  const packCount = packs.data?.packs.length ?? 0;
-
-  const upload = (f: File) => void up.run(() => importFile(f)).then((r) => {
-    if (!r) return;
-    setPacksOpen(false);
-    if (r.kind !== 'pack') { setAdded('That file was a campaign or a backup, so it was imported as one. Find it under Your campaigns.'); void refresh(); }
-    else setAdded(`Added the content pack “${r.pack?.name ?? f.name}”. Pick it when you create a campaign.`);
-  });
+  const packCount = packs.data?.packs.filter(p => p.installed).length ?? 0;
 
   return (
     <div className="space-y-4">
@@ -153,11 +118,8 @@ export default function CampaignsPage() {
         <Tile icon="plus" title="Create campaign" text="Start a new campaign or import a .tablet file. You become its DM." to="/campaigns/new" />
         <Tile icon="users" title="Characters" text="Create or manage your characters, and bring them into compatible campaigns." to="/characters" />
         <Tile icon="search" title="Library" text="Spells, creatures, weapons, items, food and your homebrew." to="/compendium/creatures" />
-        <Tile icon="upload" title="Content Packs" text={`Upload a ${FILE_TYPES.pack} file or manage your packs. ${packCount ? `${packCount} installed.` : 'None installed yet.'}`} onClick={() => setPacksOpen(true)} />
+        <Tile icon="upload" title="Content Packs" text={`Upload a ${FILE_TYPES.pack} file or manage your packs. ${packCount ? `${packCount} enabled.` : 'None enabled.'}`} to="/content-packs" />
       </ul>
-      <PacksSheet open={packsOpen} onClose={closePacks} packCount={packCount} busy={up.busy} error={up.error} onFile={upload} />
-      {added && <p role="status" className="text-sm font-semibold">{added}</p>}
-      <ErrorText>{up.error}</ErrorText>
 
       <section aria-labelledby="campaigns-h" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

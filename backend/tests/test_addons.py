@@ -150,6 +150,8 @@ def test_addons_page_and_player_menu(party):
     assert {a["key"] for a in listed} == {
         TRACKER,
         COMMISSION,
+        "combat",
+        "vault",
         "loot-drops",
         "scroll-scribe",
         "shop",
@@ -162,8 +164,11 @@ def test_addons_page_and_player_menu(party):
         "scrying",
         "currency",
     }
-    assert not any(a["enabled"] for a in listed)
+    assert {a["key"] for a in listed if a["enabled"]} == {"combat", "vault"}
+    assert [a["key"] for a in player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json()] == ["combat"]
+    dm.patch(f"/api/campaigns/{cid}/addons/combat", json={"enabled": False})
     assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []
+    assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/combat").status_code == 404
     # Players can't switch add-ons on.
     assert player.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"enabled": True}).status_code == 403
     out = enable(dm, cid, TRACKER, players=False)
@@ -478,3 +483,20 @@ def test_scrambled_tracker_hides_the_count(party):
     dm.put(f"{url}/scrambled", json={"scrambled": False})
     seen = player.get(pv).json()
     assert seen["total"] == 7 and seen["base_url"]
+
+
+def test_account_pack_controls(party):
+    dm, player, cid, _ = party
+    url = "/api/compendium/installations"
+    key = "pack-unlock-test-pack"
+    target = f"{url}/{key}"
+    row = next(i for i in dm.get(url).json() if i["key"] == key)
+    assert row["bytes"] > 0 and row["installed_at"] and row["types"] == ["Add-ons"]
+    assert player.patch(target, json={"disabled": True}).status_code == 404
+    for disabled in (True, False, True):
+        assert dm.patch(target, json={"disabled": disabled}).status_code == 204
+        status = dm.get("/api/compendium/packs").json()["packs"]
+        assert next(p for p in status if p["key"] == key)["installed"] is not disabled
+    assert dm.delete(f"/api/compendium/packs/{key}").status_code == 204
+    assert key not in {i["key"] for i in dm.get(url).json()}
+    assert TRACKER in {a["key"] for a in dm.get(f"/api/campaigns/{cid}/addons").json()}

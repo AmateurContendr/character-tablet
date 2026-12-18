@@ -14,7 +14,7 @@ from app.api.deps import get_or_404
 from app.auth.deps import require_player_view
 from app.db import get_session
 from app.models import NPC, Campaign, Encounter, Item, Location, LoreDocument, Map, Participant, Player, PlayerNpcNote
-from app.services import economy, encounter_log, moves, notify, views
+from app.services import addons, economy, encounter_log, moves, notify, views
 
 router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}", dependencies=[Depends(require_player_view)])
 DB = Depends(get_session)
@@ -91,7 +91,14 @@ def put_note(cid: int, pid: int, nid: int, body: S.NoteIn, db: Session = DB):
     return views.npc_public(db, n, pid)
 
 
-@router.get("/combat")
+def require_combat(cid: int, db: Session = DB):
+    row = addons.get_addon(db, cid, "combat")
+    # Combat was available to players before it became optional.
+    if row and not (row.enabled and row.visible_to_players):
+        raise HTTPException(404, "Combat is not enabled for players")
+
+
+@router.get("/combat", dependencies=[Depends(require_combat)])
 def my_combat(cid: int, pid: int, db: Session = DB):
     p = me(db, cid, pid)
     enc = db.scalar(
@@ -115,7 +122,7 @@ def my_combat(cid: int, pid: int, db: Session = DB):
     }
 
 
-@router.get("/encounters/{eid}/events")
+@router.get("/encounters/{eid}/events", dependencies=[Depends(require_combat)])
 def encounter_events(cid: int, pid: int, eid: int, db: Session = DB):
     """The log of an encounter you took part in (filtered: see views.encounter_events_player)."""
     me(db, cid, pid)
@@ -324,7 +331,7 @@ def my_lore(cid: int, pid: int, db: Session = DB):
     return [_lore_view(d) for d in rows if pid in (d.shared_with or [])]
 
 
-@router.post("/encounters/{eid}/end-turn")
+@router.post("/encounters/{eid}/end-turn", dependencies=[Depends(require_combat)])
 def end_my_turn(cid: int, pid: int, eid: int, db: Session = DB):
     """End your own turn: only while the encounter runs and it is your character's turn (the DM can always move
     the turn on). Returns your combat view."""
@@ -363,20 +370,20 @@ def _my_move(db: Session, mine: Participant, fn, arg):
     return moves.card(db, mine.encounter, mine)
 
 
-@router.get("/encounters/{eid}/card")
+@router.get("/encounters/{eid}/card", dependencies=[Depends(require_combat)])
 def my_card(cid: int, pid: int, eid: int, db: Session = DB):
     """Your own combat panel: your numbers, moves, and action / Bonus Action / Reaction."""
     mine = _my_participant(db, cid, pid, eid)
     return moves.card(db, mine.encounter, mine)
 
 
-@router.post("/encounters/{eid}/use")
+@router.post("/encounters/{eid}/use", dependencies=[Depends(require_combat)])
 def use_move(cid: int, pid: int, eid: int, body: S.UseMove, db: Session = DB):
     """Take a move: an action or Bonus Action on your turn, a Reaction any time while the encounter runs."""
     return _my_move(db, _my_participant(db, cid, pid, eid), moves.take, body.move_id)
 
 
-@router.post("/encounters/{eid}/drink")
+@router.post("/encounters/{eid}/drink", dependencies=[Depends(require_combat)])
 def drink_potion(cid: int, pid: int, eid: int, body: S.DrinkPotion, db: Session = DB):
     """Drink a potion from your inventory with your Bonus Action (on your turn); it is used up."""
     return _my_move(db, _my_participant(db, cid, pid, eid), moves.drink, body.item_id)

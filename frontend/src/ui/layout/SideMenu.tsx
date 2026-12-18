@@ -26,13 +26,7 @@ function MenuLink({ to, icon, label, sub, wide, tone, active, onGo }: {
   );
 }
 
-/**
- * The vertical menu: the campaign you're in (its name opens the Campaign page for a DM, with View All Campaigns;
- * your character for a player), Combat (DM or player), Vault and Scrying for a DM, View All Campaigns for players, switched-on add-ons,
- * and pinned to the bottom the DM's Add-ons page, Account settings and a quiet About & Legal link (SRD attribution,
- * licenses, the AGPL source-code link and privacy).
- * There is no page footer.
- */
+/** Enabled campaign tools and account links. */
 export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?: Tone; onGo?: () => void }) {
   const { me } = useAuth();
   const { mine, pid, isPlayer, scrying } = useCurrentCampaign();
@@ -40,46 +34,23 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
   const isDmOf = mine?.role === 'dm';
   // A player's own add-ons; the DM gets theirs, or a player's while previewing that player's view.
   const viewPid = isPlayer && pid ? pid : mine?.role === 'player' ? mine.player_id : null;
-  // One Scrying entry (owner's rule): a DM's always opens the DM Scrying page (it stands in the campaign section, also
-  // while scrying), a player's always opens the player Scrying page (in the add-ons list).
-  const addons = useMenuAddons(mine?.id ?? null, viewPid, isDmOf).filter((a) => !isDmOf || a.key !== SCRYING);
-  const scryingOn = useScryingOn(mine?.id ?? null, isDmOf);
+  const tools = useMenuAddons(mine?.id ?? null, viewPid, isDmOf);
+  const scryingOn = useScryingOn(mine?.id ?? null, isDmOf && !!viewPid);
+  const addons = isDmOf && viewPid && (scryingOn || scrying)
+    ? [...tools.filter(a => a.key !== SCRYING), { key: SCRYING, title: 'Scrying', icon: 'orb' as const }]
+    : tools;
   if (!me) return null;
   const soft = tone === 'chrome' ? 'text-chrome-soft' : 'text-ink-soft';
-  // While scrying, the campaign link stays in the player's view (as the player's own menu would).
-  const campaignTo = mine ? (scrying && pid ? `/c/${mine.id}/p/${pid}/sheet` : mine.role === 'dm' ? `/c/${mine.id}/dm/settings` : `/c/${mine.id}/p/${mine.player_id}/sheet`) : null;
   return (
     <>
-      <nav aria-label="Campaign" className="mt-2 flex flex-col gap-1">
-        {/* Home: outside every campaign (campaigns, characters, content packs). */}
-        <MenuLink to="/" icon="home" label="Home" sub={mine ? 'Leave this campaign' : undefined} wide={wide} tone={tone} onGo={onGo} active={path === '/'} />
-        {mine && campaignTo && (
-          <MenuLink to={campaignTo} icon="book" label={mine.name} wide={wide} tone={tone} onGo={onGo} active={path === campaignTo}
-            sub={scrying ? 'Scrying: their character' : mine.role === 'dm' ? 'Campaign' : `Playing ${mine.player_name ?? 'a character'}`} />
-        )}
-        {mine && (viewPid || isDmOf) && (() => {
-          // Combat: the player's own combat view (also while a DM is scrying), else the DM's.
-          const to = viewPid ? `/c/${mine.id}/p/${viewPid}/combat` : `/c/${mine.id}/dm/combat`;
-          return <MenuLink to={to} icon="flame" label="Combat" wide={wide} tone={tone} onGo={onGo} active={path.startsWith(to)} />;
-        })()}
-        {mine && isDmOf && !viewPid && (
-          <MenuLink to={`/c/${mine.id}/dm/vault`} icon="vault" label="Vault" wide={wide} tone={tone} onGo={onGo}
-            active={path.startsWith(`/c/${mine.id}/dm/vault`)} />
-        )}
-        {mine && isDmOf && (scryingOn || scrying) && (
-          <MenuLink to={scrying && pid ? `/c/${mine.id}/dm/scrying/${pid}` : `/c/${mine.id}/dm/scrying`} icon="orb" label="Scrying" sub={scrying ? 'On: stop it here' : 'See what a player sees'} wide={wide} tone={tone} onGo={onGo}
-            active={path.startsWith(`/c/${mine.id}/dm/scrying`)} />
-        )}
-        {/* DMs reach View All Campaigns from the Campaign page; players have no Campaign page, so it's here for them. */}
-        {!isDmOf && (
-          <MenuLink to="/campaigns/all" icon="library" label="View All Campaigns" wide={wide} tone={tone} onGo={onGo} active={path === '/campaigns/all'} />
-        )}
-      </nav>
       {mine && addons.length > 0 && (
         <nav aria-label="Add-ons" className={`mt-2 flex flex-col gap-1 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
           {wide && <h2 className={`px-3 text-sm font-bold uppercase tracking-wide ${soft}`}>Add-ons</h2>}
           {addons.map((a) => {
-            const to = viewPid ? `/c/${mine.id}/p/${viewPid}/addons/${a.key}` : `/c/${mine.id}/dm/addons/${a.key}`;
+            const base = viewPid ? `/c/${mine.id}/p/${viewPid}` : `/c/${mine.id}/dm`;
+            const to = a.key === SCRYING && isDmOf
+              ? `/c/${mine.id}/dm/scrying${scrying && pid ? '/' + pid : ''}`
+              : a.key === 'combat' || a.key === 'vault' ? `${base}/${a.key}` : `${base}/addons/${a.key}`;
             return <MenuLink key={a.key} to={to} icon={a.icon} label={a.title} wide={wide} tone={tone} onGo={onGo} active={path === to || path.startsWith(`${to}/`)} />;
           })}
         </nav>

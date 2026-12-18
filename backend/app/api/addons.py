@@ -281,7 +281,13 @@ def patch_addon(cid: int, key: str, body: AddonPatch, db: Session = DB):
         raise HTTPException(409, f"{entry['name']} comes with a content pack: add a pack that includes it first")
     if a is None:
         # New add-ons start off for players: the DM sets one up, then ticks "Enable for Players".
-        a = CampaignAddon(campaign_id=cid, key=key, enabled=False, visible_to_players=False, settings={})
+        a = CampaignAddon(
+            campaign_id=cid,
+            key=key,
+            enabled=key in {"combat", "vault"},
+            visible_to_players=key == "combat",
+            settings={},
+        )
         db.add(a)
     was_open = bool(a.enabled and a.visible_to_players)
     if body.enabled is not None:
@@ -294,7 +300,14 @@ def patch_addon(cid: int, key: str, body: AddonPatch, db: Session = DB):
         # It appears in each player's menu by itself; tell them it is there.
         title = (a.settings or {}).get("title") or entry["name"]
         pids = list(db.scalars(select(Player.id).where(Player.campaign_id == cid)))
-        notify.to_players(db, cid, pids, "addon", f"The DM enabled the {title} add-on for you.", f"addons/{key}")
+        notify.to_players(
+            db,
+            cid,
+            pids,
+            "addon",
+            f"The DM enabled the {title} add-on for you.",
+            "combat" if key == "combat" else f"addons/{key}",
+        )
     _commit(db)
     return addons.addon_out(entry, a, addons.is_unlocked(db, cid, key))
 
@@ -752,21 +765,12 @@ def delete_commission(cid: int, coid: int, db: Session = DB):
 
 @player_router.get("/addons")
 def player_addons(cid: int, pid: int, db: Session = DB):
-    rows = db.scalars(
-        select(CampaignAddon).where(
-            CampaignAddon.campaign_id == cid,
-            CampaignAddon.enabled.is_(True),
-            CampaignAddon.visible_to_players.is_(True),
-        )
-    )
-    by_key = {a.key: a for a in rows}
-    out = []
-    for e in addons.CATALOG:
-        a = by_key.get(e["key"])
-        if a and e["for_players"]:
-            d = addons.addon_out(e, a)
-            out.append({k: d[k] for k in ("key", "name", "title", "summary", "icon", "ready")})
-    return out
+    fields = ("key", "name", "title", "summary", "icon", "ready")
+    return [
+        {k: a[k] for k in fields}
+        for a in addons.list_for_campaign(db, cid)
+        if a["for_players"] and a["enabled"] and a["visible_to_players"]
+    ]
 
 
 @player_router.get(f"/addons/{TRACKER}")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -13,7 +14,7 @@ from app.api.homebrew import can_see, visible_owners
 from app.auth.deps import current_user
 from app.content import homebrew, packs
 from app.db import get_session
-from app.models import CompendiumBookmark, User
+from app.models import CompendiumBookmark, PackInstall, User
 from app.services import compendium, mappack, packaccess, tabletfiles
 from app.srd import catalog
 
@@ -258,6 +259,59 @@ def _status(db: Session, user: User) -> dict:
 @router.get("/packs")
 def get_packs(user: User = Depends(current_user), db: Session = Depends(get_session)):
     return _status(db, user)
+
+
+@router.get("/installations")
+def installations(user: User = Depends(current_user), db: Session = Depends(get_session)):
+    library = catalog.packs()
+    mine = {i.pack_key: i for i in db.scalars(select(PackInstall).where(PackInstall.user_id == user.id))}
+    rows = []
+    for entry in library.packs:
+        key = entry["key"]
+        if key not in mine:
+            continue
+        install = mine[key]
+        path, _ = library.sources[key]
+        try:
+            size = path.stat().st_size + sum(
+                f.stat().st_size for f in packs.files_dir(path).rglob("*") if f.is_file() and not f.is_symlink()
+            )
+        except OSError:
+            size = None
+        kinds = {k for k, count in entry["counts"].items() if count}
+        if kinds.intersection({"statblocks", "statblocks_built_in", "creature_pictures"}):
+            kinds -= {"statblocks", "statblocks_built_in", "creature_pictures"}
+            kinds.add("creatures")
+        if entry["addons"]:
+            kinds.add("add-ons")
+        if entry["coins"]:
+            kinds.add("currency")
+        rows.append(
+            {
+                "key": key,
+                "name": entry["name"],
+                "disabled": install.disabled,
+                "bytes": size,
+                "installed_at": install.created_at.replace(tzinfo=UTC),
+                "types": sorted(k.replace("_", " ").capitalize() for k in kinds),
+            }
+        )
+    return rows
+
+
+class InstallationUpdate(BaseModel):
+    disabled: bool
+
+
+@router.patch("/installations/{key}", status_code=204)
+def change_installation(
+    key: str, body: InstallationUpdate, user: User = Depends(current_user), db: Session = Depends(get_session)
+):
+    row = db.scalar(select(PackInstall).where(PackInstall.user_id == user.id, PackInstall.pack_key == key))
+    if row is None:
+        raise HTTPException(404, "Pack is not installed on your account")
+    row.disabled = body.disabled
+    db.commit()
 
 
 @router.post("/packs/reload")
