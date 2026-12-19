@@ -82,7 +82,11 @@ few extra keys, so an export imports back as the same campaign:
   on. On import each is installed on your account, unless your account already has a pack of that name (yours is
   kept), and the campaign runs on it. Pictures, maps and trackers of a pack can't travel this way: an export only
   names such a pack, in `uses_packs`.
-- `uses_packs`: names of packs the campaign runs on that aren't bundled. Linked if your account has them.
+- `uses_packs`: names of packs the campaign runs on that aren't bundled. Linked if your account has them, so upload
+  those packs first.
+- `addons`: add-ons switched on in the campaign, `[{key, visible_to_players}]` (the Calendar has its own `calendar`
+  block). An add-on that comes with a content pack is switched on only if one of the campaign's packs unlocks it.
+  What an add-on holds (shops, found shards, orders) isn't carried.
 
 Names must be unique in an import, so an export adds " (2)", " (3)"… to repeated names. Not exported: who lore
 documents and notes are shared with, notifications, the item history and loot log, maps and pins (a `.tablet` file

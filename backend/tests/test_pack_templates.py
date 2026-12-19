@@ -191,3 +191,34 @@ def test_currency_addon(client, seeded):
         )
         rows = [x["abbreviation"] for x in r.json()["rows"]]
         assert "ms" in rows and "sp" not in rows
+
+
+def test_campaign_file_switches_add_ons_on_and_uses_the_shared_packs(client, pack_dir):
+    """A group's campaign file holds only their game: it names the shared packs and the add-ons it had on."""
+    assert upload(client, bundle()).status_code == 201
+    camp = {
+        "campaign": {"name": "Our run"},
+        "uses_packs": ["Broken Spire", "Old Kingdom"],
+        "addons": [
+            {"key": "shard-tracker", "visible_to_players": True},
+            {"key": "shop"},
+            {"key": "no-such-add-on"},
+        ],
+    }
+    r = client.post("/api/account/import-file", files={"file": ("ours.campaign.json", json.dumps(camp).encode())})
+    assert r.status_code == 201, r.text
+    cid = r.json()["campaigns"][0]["id"]
+    used = {p["key"] for p in client.get(f"/api/campaigns/{cid}/packs").json()["packs"] if p["used"]}
+    assert used == {"pack-old-kingdom", "pack-broken-spire"}
+    on = {a["key"]: a for a in client.get(f"/api/campaigns/{cid}/addons").json() if a["enabled"]}
+    assert on["shard-tracker"]["visible_to_players"] and not on["shop"]["visible_to_players"]
+    # Exported again, the add-ons go with it.
+    out = client.get(f"/api/campaigns/{cid}/export").json()
+    keys = {a["key"] for a in out["addons"]}
+    assert {"shard-tracker", "shop"} <= keys and "calendar" not in keys
+    # Without the pack that unlocks it, a pack-only add-on stays off.
+    camp["uses_packs"] = []
+    r = client.post("/api/account/import-file", files={"file": ("ours.campaign.json", json.dumps(camp).encode())})
+    cid = r.json()["campaigns"][0]["id"]
+    on = {a["key"] for a in client.get(f"/api/campaigns/{cid}/addons").json() if a["enabled"]}
+    assert "shop" in on and "shard-tracker" not in on

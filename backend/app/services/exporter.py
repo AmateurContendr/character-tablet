@@ -108,6 +108,7 @@ def export_campaign(db: Session, campaign: Campaign) -> dict[str, Any]:
         ],
         "ledger": _ledger(db, cid, names, fund.id),
         "calendar": _calendar(db, cid),
+        "addons": _addons(db, cid),
         **_packs(db, cid),
     }
 
@@ -140,6 +141,19 @@ def _ledger(db: Session, cid: int, names: dict[int, str], fund_id: int) -> list[
             }
         )
     return out
+
+
+def _addons(db: Session, cid: int) -> list[dict[str, Any]]:
+    """Add-ons switched on (their content, such as shops or found shards, isn't carried; the Calendar has its own
+    block)."""
+    from app.models import CampaignAddon
+
+    rows = db.scalars(select(CampaignAddon).where(CampaignAddon.campaign_id == cid, CampaignAddon.enabled.is_(True)))
+    return [
+        {"key": a.key, "visible_to_players": bool(a.visible_to_players)}
+        for a in sorted(rows, key=lambda a: a.key)
+        if a.key != "calendar"
+    ]
 
 
 def _calendar(db: Session, cid: int) -> dict[str, Any] | None:

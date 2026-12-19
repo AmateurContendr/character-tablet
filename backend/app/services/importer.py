@@ -111,6 +111,12 @@ class StoryNote(_Entry):
 EXPORT_FORMAT = "character-tablet-campaign/1"
 
 
+class ImportAddon(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    key: str = Field(min_length=1, max_length=40)
+    visible_to_players: bool = False
+
+
 class CampaignImport(BaseModel):
     # Unknown top-level keys (such as a "_format" comment) are ignored; entries themselves are strict.
     model_config = ConfigDict(extra="ignore")
@@ -140,6 +146,9 @@ class CampaignImport(BaseModel):
     packs: list[PackFile] = []
     # Names of other packs the campaign runs on: linked if the importing account has them installed.
     uses_packs: list[str] = []
+    # Add-ons switched on in the campaign (the Calendar has its own block above). A pack-only add-on is switched on
+    # only if one of the campaign's packs unlocks it; unknown keys are skipped.
+    addons: list[ImportAddon] = []
 
 
 _OWNER_HINT = re.compile(r"(?:\bGift to|\bOwner:)\s+([A-Z][\w'-]*)")
@@ -234,6 +243,22 @@ def _link_packs(db: Session, cid: int, data: CampaignImport, user: User, written
     extra = [k for k in sorted(packaccess.with_includes(keys)) if k in mine and k not in keys]
     for key in dict.fromkeys(keys + extra):
         db.add(CampaignPack(campaign_id=cid, pack_key=key))
+
+
+def _switch_on_addons(db: Session, cid: int, rows: list[ImportAddon]) -> None:
+    from app.models import CampaignAddon
+    from app.services import addons
+
+    for row in rows:
+        if row.key not in addons.KEYS or not addons.is_unlocked(db, cid, row.key):
+            continue
+        a = addons.get_addon(db, cid, row.key)
+        if a is None:
+            a = CampaignAddon(campaign_id=cid, key=row.key, settings={})
+            db.add(a)
+        a.enabled = True
+        a.visible_to_players = row.visible_to_players
+        db.flush()
 
 
 def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool = True) -> Campaign:
@@ -371,6 +396,8 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
         if data.calendar is not None:
             _import_calendar(db, cid, data.calendar)
         _link_packs(db, cid, data, user, new_packs)
+        db.flush()
+        _switch_on_addons(db, cid, data.addons)
         if commit:
             db.commit()
             packaccess.link_creature_packs(db)
