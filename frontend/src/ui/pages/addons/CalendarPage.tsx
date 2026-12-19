@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { del, post, put, useMutation, useQuery } from '@/api/client';
 import { ErrorText, Loading, Section } from '@/ui/components/common';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -9,7 +9,7 @@ import { addonBase, CALENDAR, type CalendarEvent, type CalendarMonth, type Calen
  * The Calendar add-on: the campaign's date. The DM chooses a calendar (real world, custom, or one from a content
  * pack), enters the current year (the date starts on its first day), and moves the date on. Players see the date.
  */
-export default function CalendarPage() {
+export default function CalendarPage({ timeline = false }: { timeline?: boolean }) {
   const params = useParams();
   const cid = Number(params.cid);
   const pid = params.pid ? Number(params.pid) : null;
@@ -19,17 +19,21 @@ export default function CalendarPage() {
   const [choosing, setChoosing] = useState(false);
   if (error) return <ErrorText>{error}</ErrorText>;
   if (!data) return <Loading />;
-  const showChooser = dm && (choosing || !data.calendar);
+  const route = pid ? `/c/${cid}/p/${pid}/addons/calendar` : `/c/${cid}/dm/addons/calendar`;
+  const showChooser = !timeline && dm && (choosing || !data.calendar);
   return (
     <div className="space-y-3">
-      <PageHeader title={data.title} subtitle={data.today?.label ?? (dm ? 'Choose a calendar to start' : 'No calendar yet')}
-        actions={dm && data.calendar && !choosing ? <button className="btn" onClick={() => setChoosing(true)}>Change calendar</button> : undefined} />
+      <PageHeader title={timeline ? "Timeline" : data.title} subtitle={data.today?.label ?? (dm ? 'Choose a calendar to start' : 'No calendar yet')}
+        actions={!timeline && dm && data.calendar && !choosing ? <button className="btn" onClick={() => setChoosing(true)}>Change calendar</button> : undefined} />
+      <nav className="flex gap-2" aria-label="Calendar sections"><Link className={`btn ${timeline ? '' : 'btn-primary'}`} to={route} aria-current={!timeline ? 'page' : undefined}>Calendar</Link><Link className={`btn ${timeline ? 'btn-primary' : ''}`} to={`${route}/timeline`} aria-current={timeline ? 'page' : undefined}>Timeline</Link></nav>
+      {timeline && data.calendar && data.today && <><EventLog base={base} view={data} dm={dm} />{dm && <AddEvent base={base} months={data.calendar.months.map(m => m.name)} at={data.today} />}</>}
+      {timeline && !data.calendar && <p className="text-ink-soft">Choose a calendar first.</p>}
       {showChooser && data.presets && (
         <Section title="Choose a calendar">
           <CalendarChooser base={base} presets={data.presets} onDone={() => setChoosing(false)} onCancel={data.calendar ? () => setChoosing(false) : undefined} />
         </Section>
       )}
-      {data.calendar && data.today && !showChooser && (
+      {!timeline && data.calendar && data.today && !showChooser && (
         <>
           <Section title="Today">
             <p className="font-display text-2xl font-semibold" aria-live="polite">{data.today.label}</p>
@@ -39,7 +43,6 @@ export default function CalendarPage() {
             {dm && <DateControls key={data.today.label} base={base} view={data} />}
           </Section>
           <MonthSection key={data.today.label} base={base} view={data} dm={dm} />
-          <EventLog base={base} view={data} dm={dm} />
           <Section title="Months">
             <ol className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3" aria-label="Months">
               {data.calendar.months.map((m, i) => (
@@ -163,10 +166,10 @@ function AddEvent({ base, months, at }: { base: string; months: string[]; at: { 
 function EventLog({ base, view, dm }: { base: string; view: CalendarView; dm: boolean }) {
   const { run, busy, error } = useMutation();
   const events = [...(view.events ?? [])].reverse();
-  if (!events.length) return null;
+  if (!events.length) return <Section title="Campaign events"><p className="text-ink-soft">No events yet.</p></Section>;
   const months = view.calendar!.months;
   return (
-    <Section title="Events">
+    <Section title="Campaign events">
       <ol className="space-y-1" aria-label="Events">
         {events.map((e) => (
           <li key={e.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-rule px-3 py-2">

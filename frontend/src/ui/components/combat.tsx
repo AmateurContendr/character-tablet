@@ -52,6 +52,7 @@ export function ConditionPicker({ c, base }: { c: Creature; base: string }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-1">
+        {c.kind === 'player' && !!c.downtime_exhaustion && <span className="chip border-warn text-warn">Downtime exhaustion: {c.downtime_exhaustion}{c.downtime_disadvantage ? ' · Disadvantage on ability checks' : ''}</span>}
         {c.conditions.map((x) => (
           <button key={x} className="chip border-warn font-semibold text-warn" onClick={() => toggle(x)} aria-label={`Remove ${x}`}>{x} ✕</button>
         ))}

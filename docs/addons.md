@@ -250,7 +250,7 @@ defenders, and (with the Calendar add-on on) how many turns are due since the la
   Owners can give orders from their own view.
 - **Take a turn**: building and orders move on by the turn length and what finished goes in the event log. Tick the
   whole-bastion order to keep things running instead (orders pause). Roll the events die at the table and type the
-  number; the app looks the row up (it never rolls).
+  number; the app looks the row up. If enabled, Dice Roller can supply the number.
 
 ### Bastion rules
 
@@ -313,3 +313,23 @@ not), and convert any amount into every other currency. Players see the currenci
 The Shard tracker and Item commissions are listed only when one of the campaign's content packs unlocks them
 (`addons` in pack.json). The Shard tracker's shards are items: marking a shard found puts it, at its weight (20 to
 40 lb), in the inventory or container you choose, and moving or removing that item moves or loses the shard.
+
+## Session Manager and Calendar Timeline
+The Session Manager is optional. Schedule a session using your group's local time, record character attendance,
+prepare private DM notes and write a shared recap. Use **Add recap to Calendar Timeline** (when Calendar is enabled)
+to publish it on the current in-game date. The Calendar's Timeline lists dated events; secret events stay DM-only.
+The Journal's Quests tab is available without an add-on.
+
+## Downtime Manager
+The DM starts a number of days; each character selects a work action, optional leisure and optional overtime.
+Complete each day once every character has a plan. These are User-created rules: overtime adds 3 levels of
+downtime exhaustion, Relax removes 3, and the required long rest removes 1. Unrecovered levels remain on the
+character sheet. Downtime advances a configured Calendar by one day at a time. Bastion turns become due on
+calendar week boundaries, but are resolved manually. The default week is 10 days.
+
+## Dice Roller and Random Encounters
+Both are optional and DM-only. The Dice Roller handles world-management rolls (not combat rolls). If enabled,
+Bastion's turn form offers a roll button next to its still-manual event roll. Random Encounters filters campaign
+creatures by type, creature, CR and environment; the App-made habitat filters are suggestions, not official rules.
+Combat difficulty comes from the existing SRD party XP budget. Preview a generated encounter, edit individual names,
+and save to the existing Combat list or save noncombat NPCs to the campaign.

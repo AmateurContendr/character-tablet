@@ -57,7 +57,7 @@
   weapons and armor appear once per variant (for example each +1 weapon).
 - No real-time push: the player combat view polls every 4 seconds; other views refresh after your own changes.
 - Currency values must be whole copper amounts.
-- No dice rolling (by design); initiative is entered by hand.
+- No combat dice rolling (by design); initiative is entered by hand. Optional DM world rolls use the Dice Roller add-on.
 - Only additive database upgrades: new columns are added automatically on start-up, but renamed or removed
   columns would still need `python -m app.seed --reset` or a fresh database.
 - The player Map page is read-only and shows pins only; pins don't open a location panel for players yet.
@@ -142,3 +142,16 @@
 - There is no "unlink Google" button yet; a server owner can clear `users.google_sub`.
 - On some phones an installed (home-screen) app opens Google in a separate browser, and the sign-in then fails with
   "started in another browser". Email sign-in links still work there.
+
+## Journal and planning tools
+- Quest, session and downtime history are not yet included in campaign exports (same existing limitation as
+  other add-ons); downtime exhaustion itself is included with the character sheet. Keep server backups.
+- Sessions use the group's manually entered local date/time, not RSVP or external calendar sync.
+- The Timeline uses manual Calendar events and published session recaps (first 2,000 recap characters).
+- Downtime activities log the plan but do not automatically craft items, transfer money, or resolve checks.
+  Downtime exhaustion's disadvantage is a reminder, since manual dice are used for ability checks. Long
+  rests restore spell slots; HP and Hit Dice are still manual. Older downtime periods are retained in the
+  database; the add-on displays the latest period only.
+- Random encounters generate one creature species per group, with distinct individual names. Location matching
+  is a broad App-made suggestion, not official creature habitat data; an impossible combination returns an error
+  rather than silently changing the requested difficulty. World dice results on the standalone page are temporary.

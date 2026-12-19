@@ -62,7 +62,7 @@ export async function stopScrying(page: Page, cid = 1) {
 /** Pages that live inside a top-menu section, as tabs under it. */
 const PARENT: Record<string, string> = {
   NPCs: 'Location', 'Points of interest': 'Location', Map: 'Location', 'Party inventory': 'Party',
-  'Lore documents': 'Vault', 'Player notes': 'Notes', 'Library bookmarks': 'Notes', 'DM notes': 'Notes',
+  'Lore documents': 'Vault', 'Player notes': 'Journal', 'Library bookmarks': 'Journal', 'DM notes': 'Journal',
   'Character sheet': 'Character', 'All items': 'Character', 'Shared items': 'Character', 'Personal items': 'Character',
 };
 

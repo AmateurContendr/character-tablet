@@ -161,7 +161,7 @@ export type BastionHireling = {
 };
 export type BastionEvent = { id: number; title: string; text: string; when: string; secret?: boolean };
 export type BastionSlots = { top_level: number; slots: number; used: number; next: { level: number; slots: number } | null };
-export type BastionSchedule = { turn: number; turn_days: number; days_since: number | null; due: number | null; last_turn?: string };
+export type BastionSchedule = { turn: number; turn_days: number; days_since: number | null; due: number | null; last_turn?: string; next_turn?: string };
 export type BastionInfo = {
   id: number; name: string; owner_ids: number[]; owner_id: number | null; owners: { id: number; name: string; level: number }[];
   owner_name: string; location: string; description: string; defenders: number;

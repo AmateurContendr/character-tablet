@@ -84,8 +84,9 @@ done and what is next.
   request 2026-12-17) is a server-side OpenID Connect code flow (state + PKCE + nonce); no Google script in the
   front end, the client secret stays in the server's env. Every campaign route checks membership through the router-level
   dependencies `require_dm` / `require_player_view`; never add a campaign route without one.
-- Never build: dice rolling (dice are rolled at the table; the only randomness allowed is shuffling NPCs whose
-  Initiative ties, the owner's decision), roleplay/AI chat.
+- Never build combat dice rolling or roleplay/AI chat. Dice at the table remain the default. Owner explicitly
+  approved optional DM-only dice rolling for world-management events (Dice Roller add-on, 2026-12-19),
+  and random encounter generation. NPC initiative tie shuffling remains allowed.
 - Touch targets ≥ 44px, no hover-only interactions, WCAG AA contrast, semantic HTML.
 
 ## Commands

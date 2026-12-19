@@ -572,8 +572,8 @@
   packs changes it). Everyone in a campaign sees the Library entries of the packs it runs on, without installing
   them (owner's choice). Tables `pack_installs` and `campaign_packs`; files stay once on the server.
 - Anyone may upload a pack to their own account (no longer DMs only), since it is visible only to them and their
-  campaigns. Pack names are the keys, so a different pack with a name another account already has is refused (409:
-  rename it in pack.json); the identical pack is simply installed for the second account too. Removing a pack
+  campaigns. The original name-based identity was superseded by the independent pack IDs decision of 2026-12-19
+  (below). Removing a pack
   from your account deletes its file only once no account has it and no campaign uses it.
 - Packs with no owner (from before this change, or copied into the folder by hand) are installed for every account
   and used by every campaign, at startup and on `POST /compendium/packs/reload`, so nothing disappears.
@@ -719,3 +719,38 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   to add to a campaign. Campaigns already running on it keep it, and the DM's campaign pack list says it is switched
   off rather than that another DM added it. Importing a campaign file that carries the pack leaves the account's own
   copy untouched (`packaccess.owned`).
+
+## Journal, planning tools and world rolls (2026-12-19)
+
+- Owner requested Notes be renamed **Journal** with a Quests tab. The DM maintains shared or hidden quests,
+  status and objective checklists; players see only revealed quests. Existing notes, URL addresses and sharing remain.
+- Owner requested optional **Session Manager**, with schedule, attendance, DM preparation and shared recaps.
+  Session dates are entered as the group's local time; recaps can be published to the Calendar Timeline at the
+  current in-game date. The Calendar's existing events are now shown on a dedicated Timeline page.
+- Owner requested optional **Downtime Manager** (User-created rules). Each day has an 8-hour daily action,
+  an optional leisure bonus action, optional second work shift (+3 exhaustion), and a required long rest
+  (-1 exhaustion). Relax as the main action removes 3 before sleep. The DM advances one day after every
+  character has a plan. Exhaustion is persistent on the character, separate from the 2024 SRD condition.
+  Implementation choices: disadvantage on ability checks is shown at 3+ downtime exhaustion; no extra Relax
+  action or cap was specified, so the second shift is work only and levels are not capped. Rest restores
+  the existing spell slots; HP and Hit Dice remain manual like other rests.
+- Owner chose Bastion turns **due at the start of each calendar 10-day week**, to be resolved manually, not
+  auto-rolled. The built-in rules already use 10 days; a DM's existing custom/pack turn length is preserved.
+  Weeks are consecutive intervals counted from the first day of year 1; due turns stay due until resolved.
+  Calendar changes through ordinary date advancement, travel and downtime all use this schedule.
+- Owner explicitly approved optional DM-only **Dice Roller** for tedious world events. The Bastion turn form
+  remains manual by default and offers a roll button when the add-on is enabled. Combat dice remain manual.
+- Owner requested optional DM-only **Random Encounters** with creature type, exact creature, CR range,
+  environment, combat/noncombat and party-level difficulty. It generates original encounter hooks and named
+  individuals, saving NPCs and combat encounters via the existing objects. The SRD snapshot has no creature
+  environment tags, so habitat suggestions are App-made heuristics, using supplied pack tags when available.
+  The generator uses SRD XP budgets, campaign packs and campaign members' homebrew; no external creature data.
+
+## Content pack identities (2026-12-19)
+
+- Owner removed the restriction requiring unique display names server-wide. Legacy packs keep their existing
+  slug key and campaign links. On a name collision, if the current account cannot exclusively replace the
+  old copy, an independent internal pack ID is assigned while its visible name stays unchanged. Deleting
+  an installation leaves a campaign's retained copy intact; reuploading does not need a different display name.
+  Dependencies record the resolved IDs of included packs. A same-name variant's stat blocks get namespaced keys
+  to avoid shadowing another pack's stat blocks; bundled campaign imports remap their references when necessary.

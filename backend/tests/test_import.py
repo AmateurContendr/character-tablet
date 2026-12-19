@@ -150,9 +150,13 @@ def test_packs_belong_to_accounts_and_campaigns(pack_dir):  # noqa: F811
     assert other.get(f"/api/compendium/items/{item[0]['key']}").status_code == 404
     assert other.delete(f"/api/compendium/packs/{key}").status_code == 403
     assert other.post("/api/campaigns", json={"name": "X", "packs": [key]}).status_code == 422
-    # A different pack under the same name is refused; the same pack is just installed for them too.
+    # A different pack under the same name is installed with an independent key.
     clash = {**PACK, "items": [{"name": "Other", "type": "Wondrous Item", "rarity": "Common"}]}
-    assert other.post("/api/compendium/packs", json=clash).status_code == 409
+    r = other.post("/api/compendium/packs", json=clash)
+    assert r.status_code == 201
+    other_key = r.json()["packs"][0]["key"]
+    assert other_key != key
+    assert other.delete(f"/api/compendium/packs/{other_key}").status_code == 204
     # The owner's campaign runs on it: its player sees the entries.
     c = owner.post("/api/campaigns", json={"name": "Framework", "packs": [key]}).json()
     assert [p["key"] for p in owner.get(f"/api/campaigns/{c['id']}/packs").json()["packs"] if p["used"]] == [key]

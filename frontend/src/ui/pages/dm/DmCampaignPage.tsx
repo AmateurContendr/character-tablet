@@ -324,7 +324,7 @@ function DmPlayerSection({ cid }: { cid: number }) {
   const currencies = useQuery<Currency[]>(`/api/campaigns/${cid}/currencies`).data;
   const members = useQuery<Member[]>(`/api/campaigns/${cid}/members`).data ?? [];
   const [editing, setEditing] = useState(false);
-  const { run, error } = useMutation();
+  const { run, error, busy } = useMutation();
   const p = players.data?.find((x) => x.id === pid);
   if (!players.data) return <Loading />;
   if (!p) return <ErrorText>That character isn’t in this campaign.</ErrorText>;
@@ -338,6 +338,8 @@ function DmPlayerSection({ cid }: { cid: number }) {
           <HpBar c={p} />
           <div className="mt-2"><KeyStats c={p} /></div>
           {p.conditions.length > 0 && <p className="mt-1 text-sm text-warn">{p.conditions.join(', ')}</p>}
+          {!!p.downtime_exhaustion && <p className="mt-2 text-warn">Exhaustion: {p.downtime_exhaustion}{p.downtime_disadvantage ? ' · Disadvantage on ability checks' : ''}</p>}
+          <button className="btn mt-2" disabled={busy} onClick={() => { if (confirm(`Apply a long rest to ${p.name}?`)) void run(() => post(`/api/players/${p.id}/long-rest`)); }}>Long rest</button>
           <p className="mt-2">Wallet: <strong>{formatCoins(p.wallet, currencies)}</strong></p>
         </Section>
         <Section title="DM notes (only DMs see these)">

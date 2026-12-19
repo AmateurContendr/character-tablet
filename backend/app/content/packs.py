@@ -294,6 +294,9 @@ class PackTemplate(_Strict):
 class PackFile(_Strict):
     name: str = Field(min_length=1, max_length=80)
     description: str = ""
+    # Stable internal identity for same-name variants; old files default to their original name key.
+    pack_id: str | None = Field(default=None, pattern=r"^pack-[a-z0-9-]{1,90}$")
+    include_keys: list[str] = Field(default=[], max_length=10)
     # Other packs this one is built on, by name. A .tabletpack may carry them inside (includes/<name>.tabletpack);
     # otherwise they must already be on the account. A campaign that picks this pack runs on them too.
     includes: list[str] = Field(default=[], max_length=10)
@@ -472,8 +475,16 @@ class Packs:
         wanted = [key] + ([slug(name)] if name else [])
         for want in wanted:
             for doc, (_, data) in self.sources.items():
-                if doc in pack_keys and want in data.creature_pictures:
+                if doc not in pack_keys:
+                    continue
+                if want in data.creature_pictures:
                     return doc, data.creature_pictures[want]
+                # A same-name variant retains the original picture manifest's statblock keys.
+                if data.pack_id and want == key:
+                    for raw in data.statblocks:
+                        original = raw.get("key", "")
+                        if original in data.creature_pictures and statblock_key(data, original) == key:
+                            return doc, data.creature_pictures[original]
         return None
 
 
@@ -640,6 +651,19 @@ def _creature(pack: str, doc: str, c: PackCreature) -> dict[str, Any]:
     }
 
 
+def document_key(pack: PackFile) -> str:
+    return pack.pack_id or f"pack-{slug(pack.name)}"
+
+
+def statblock_key(pack: PackFile, key: str) -> str:
+    """Keep legacy explicit keys; namespace new same-name variants so they cannot shadow another owner's entries."""
+    if pack.pack_id and key not in _built_in_creature_keys():
+        import hashlib
+
+        return f"{pack.pack_id}_sb-{hashlib.sha256(key.encode()).hexdigest()[:20]}"
+    return key
+
+
 def load(directory: Path | None = None) -> Packs:
     """Read every *.json pack in the directory. A broken pack is reported, not fatal."""
     d = directory or PACKS_DIR
@@ -653,9 +677,9 @@ def load(directory: Path | None = None) -> Packs:
         except (OSError, json.JSONDecodeError, ValidationError) as e:
             out.errors.append({"file": path.name, "error": str(e)[:2000]})
             continue
-        doc = f"pack-{slug(data.name)}"
+        doc = document_key(data)
         if doc in seen:
-            out.errors.append({"file": path.name, "error": f"Another pack is already named {data.name!r}"})
+            out.errors.append({"file": path.name, "error": f"Another pack already uses identity {doc!r}"})
             continue
         seen.add(doc)
         spells = [_spell(data.name, doc, s) for s in data.spells]
@@ -666,7 +690,7 @@ def load(directory: Path | None = None) -> Packs:
         # shows, once, so a pack that still carries SRD creatures doesn't make duplicates.
         built_in = _built_in_creature_keys()
         statblocks = [sb for sb in data.statblocks if sb["key"] not in built_in]
-        creatures += [_statblock(data.name, doc, sb) for sb in statblocks]
+        creatures += [_statblock(data.name, doc, {**sb, "key": statblock_key(data, sb["key"])}) for sb in statblocks]
         keys = [x["key"] for x in spells] + [x["item"]["key"] for x in weapons] + [x["key"] for x in items]
         dupes = sorted({k for k in keys if keys.count(k) > 1})
         ckeys = [x["key"] for x in creatures]
@@ -705,7 +729,7 @@ def load(directory: Path | None = None) -> Packs:
                     "locations": len(data.locations),
                     "templates": len(data.templates),
                 },
-                "includes": [f"pack-{slug(n)}" for n in data.includes],
+                "includes": data.include_keys or [f"pack-{slug(n)}" for n in data.includes],
                 "addons": list(data.addons),
                 "coins": list(data.coins),
                 "templates": [
@@ -750,9 +774,9 @@ def save(pack: PackFile, directory: Path | None = None, files: dict[str, bytes] 
     files (relative path -> bytes) into <slug>.files/ (any earlier files of that pack are replaced)."""
     d = directory or PACKS_DIR
     d.mkdir(parents=True, exist_ok=True)
-    doc = f"pack-{slug(pack.name)}"
+    doc = document_key(pack)
     existing = next((p["file"] for p in load(d).packs if p["key"] == doc), None)
-    path = d / (existing or f"{slug(pack.name)}.json")
+    path = d / (existing or f"{doc.removeprefix('pack-')}.json")
     target = files_dir(path)
     old = target.with_name(f"{target.name}.old-{uuid.uuid4().hex[:8]}")
     if files:

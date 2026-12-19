@@ -158,6 +158,8 @@ class Creature(Base):
 
 
 class Player(Creature):
+    # User-created downtime exhaustion, independent of the SRD condition.
+    downtime_exhaustion: Mapped[int] = mapped_column(Integer, default=0)
     player_name: Mapped[str | None] = mapped_column(String(120), nullable=True, default="")
     class_key: Mapped[str | None] = mapped_column(String(80), nullable=True)
     subclass: Mapped[str | None] = mapped_column(String(120), nullable=True, default="")
@@ -889,6 +891,7 @@ class Bastion(Base):
     # Bastion turns taken, and the Calendar add-on's date of the last one ({"year", "month", "day"}) when it is on.
     turn: Mapped[int] = mapped_column(Integer, default=0)
     last_turn_date: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    schedule_start_date: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     defenders: Mapped[int] = mapped_column(Integer, default=0)
     location: Mapped[str] = mapped_column(String(200), default="")
     description: Mapped[str] = mapped_column(Text, default="")
@@ -953,3 +956,49 @@ class BastionEvent(Base):
     when: Mapped[str] = mapped_column(String(120), default="")
     secret: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Quest(Base):
+    __tablename__ = "quests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="active")
+    objectives: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class GameSession(Base):
+    __tablename__ = "game_sessions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    scheduled: Mapped[str] = mapped_column(String(80), default="")
+    status: Mapped[str] = mapped_column(String(20), default="planned")
+    preparation: Mapped[str] = mapped_column(Text, default="")
+    summary: Mapped[str] = mapped_column(Text, default="")
+    attendance: Mapped[dict[str, str]] = mapped_column(JSON, default=dict)
+
+
+class DowntimePeriod(Base):
+    __tablename__ = "downtime_periods"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    days: Mapped[int] = mapped_column(Integer)
+    completed: Mapped[int] = mapped_column(Integer, default=0)
+    ended: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class DowntimePlan(Base):
+    __tablename__ = "downtime_plans"
+    __table_args__ = (UniqueConstraint("period_id", "player_id", "day"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    period_id: Mapped[int] = mapped_column(ForeignKey("downtime_periods.id", ondelete="CASCADE"), index=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"))
+    day: Mapped[int] = mapped_column(Integer)
+    action: Mapped[str] = mapped_column(String(40))
+    bonus: Mapped[str] = mapped_column(String(40), default="")
+    overtime: Mapped[str] = mapped_column(String(40), default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    exhaustion_after: Mapped[int | None] = mapped_column(Integer, nullable=True)

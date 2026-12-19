@@ -15,7 +15,7 @@ from app.api.deps import campaign_or_404
 from app.auth.deps import require_dm, require_player_view
 from app.db import get_session
 from app.domain.calendar import CalendarError
-from app.services import addons
+from app.services import addons, bastions
 from app.services import timekeeping as tk
 
 dm_router = APIRouter(prefix="/api/campaigns/{cid}", dependencies=[Depends(require_dm)])
@@ -60,6 +60,7 @@ def choose_calendar(cid: int, body: tk.CalendarChoice, db: Session = DB):
     if old:
         cfg = tk.keep_events(old, cfg)
     addons.set_settings(a, calendar=cfg)
+    bastions.anchor_schedule(db, cid, cfg)
     _commit(db)
     return tk.calendar_view(a.settings, _year())
 
@@ -67,6 +68,7 @@ def choose_calendar(cid: int, body: tk.CalendarChoice, db: Session = DB):
 @dm_router.put(f"/addons/{tk.CALENDAR}/date")
 def set_date(cid: int, body: tk.DateIn, db: Session = DB):
     a, cfg = _calendar_or_409(db, cid)
+    bastions.anchor_schedule(db, cid, cfg)
     try:
         addons.set_settings(a, calendar=tk.set_date(cfg, body))
     except CalendarError as e:
@@ -78,6 +80,7 @@ def set_date(cid: int, body: tk.DateIn, db: Session = DB):
 @dm_router.post(f"/addons/{tk.CALENDAR}/advance")
 def advance(cid: int, body: tk.AdvanceIn, db: Session = DB):
     a, cfg = _calendar_or_409(db, cid)
+    bastions.anchor_schedule(db, cid, cfg)
     addons.set_settings(a, calendar=tk.advance(cfg, body.days))
     _commit(db)
     return tk.calendar_view(a.settings, _year())
@@ -147,6 +150,7 @@ def set_out(cid: int, body: tk.TripIn, db: Session = DB):
         raise HTTPException(422, str(e)) from e
     addons.set_settings(a, trips=[trip, *((a.settings or {}).get("trips") or [])][: tk.MAX_TRIPS])
     if moved is not None and cal is not None:
+        bastions.anchor_schedule(db, cid, cfg)
         addons.set_settings(cal, calendar=moved)
     _commit(db)
     return _travel_view(db, cid, a.settings)

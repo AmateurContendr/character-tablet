@@ -1107,6 +1107,7 @@ def long_rest(id: int, db: Session = DB):
     p = _creature(db, id, Player)
     p.spell_slots_used = [0] * 9
     p.pact_slots_used = 0
+    p.downtime_exhaustion = max(0, (p.downtime_exhaustion or 0) - 1)
     commit(db)
     return views.creature_dm(db, p)
 

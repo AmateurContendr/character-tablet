@@ -47,6 +47,7 @@ export interface Feature { name: string; desc: string; source: string; level?: n
 
 export interface Player extends CreatureBase {
   kind: 'player';
+  downtime_exhaustion?: number; downtime_disadvantage?: boolean;
   player_name: string; class_key: string | null; class_name: string; subclass: string; level: number;
   background: string; proficiencies: string[]; spells: Spell[]; features: Feature[]; backstory: string; notes: string;
   gender: string;

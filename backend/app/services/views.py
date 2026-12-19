@@ -143,6 +143,9 @@ def creature_dm(db: Session, c: Creature, full: bool = True) -> dict[str, Any]:
         for a in (c.attacks or [])
     ]
     if isinstance(c, Player):
+        from app.domain.downtime import disadvantage
+
+        d["downtime_disadvantage"] = disadvantage(c.downtime_exhaustion or 0)
         cls = player_class(c)
         d["class_name"] = cls.name if cls else ""
         d["hit_die"] = cls.hit_die if cls else None

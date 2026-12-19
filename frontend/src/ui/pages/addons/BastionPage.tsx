@@ -14,7 +14,7 @@ const fullRules = (v: BastionView) => ('menu' in v.rules ? v.rules : null);
  * The Bastion add-on: bastions with one or more owners, special facilities (slots from the highest owner's level) and
  * basic facilities (a purchase menu), orders, bastion turns, hirelings and their wages, and events. The numbers come
  * from the bastion rules in use (App-made, a content pack's, or the DM's own limits); the server checks and works out
- * everything. The app never rolls dice: the DM rolls for events at the table and types the number.
+ * everything. The DM enters event rolls manually by default; the optional Dice Roller can fill the field.
  */
 export default function BastionPage() {
   const params = useParams();
@@ -87,13 +87,14 @@ function BastionDetail({ cid, pid, b, view, dm, onEdit }: { cid: number; pid: nu
           Slots come from the highest owner’s level ({s.top_level || 'no owner'}).
           {s.next && ` Level ${s.next.level} gives ${s.next.slots}.`}
           {sch.last_turn && ` Last turn: ${sch.last_turn}.`}
+          {sch.next_turn && ` Next scheduled turn: ${sch.next_turn}.`}
           {sch.due != null && (sch.due > 0 ? ` ${sch.due} ${sch.due === 1 ? 'turn is' : 'turns are'} due by the Calendar.` : ' The next turn isn’t due yet.')}
         </p>
         {b.description && <p className="mt-1 whitespace-pre-line">{b.description}</p>}
         {dm && b.dm_notes && <p className="mt-2 rounded-lg bg-paper-2 p-2 text-sm whitespace-pre-line"><span className="font-semibold">DM notes: </span>{b.dm_notes}</p>}
         <ErrorText>{error}</ErrorText>
       </Section>
-      {dm && rules && <TurnForm base={base} rules={rules} />}
+      {dm && rules && <TurnForm base={base} rules={rules} cid={cid} />}
       {(['special', 'basic'] as const).map((kind) => (
         <Facilities key={kind} kind={kind} b={b} base={base} orderBase={orderBase} dm={dm} canOrder={dm || !!b.mine} view={view} />
       ))}
@@ -103,7 +104,9 @@ function BastionDetail({ cid, pid, b, view, dm, onEdit }: { cid: number; pid: nu
   );
 }
 
-function TurnForm({ base, rules }: { base: string; rules: BastionRules }) {
+function TurnForm({ base, rules, cid }: { base: string; rules: BastionRules; cid: number }) {
+  const dice = useQuery<{ enabled: boolean }>(`/api/campaigns/${cid}/addons/dice-roller`);
+  const die = /^(\d*)d(\d+)$/i.exec(rules.events.die);
   const [hold, setHold] = useState(false);
   const [roll, setRoll] = useState('');
   const [result, setResult] = useState<{ turn: number; lines: string[]; event: { name: string; text: string } | null } | null>(null);
@@ -127,6 +130,7 @@ function TurnForm({ base, rules }: { base: string; rules: BastionRules }) {
               <input id={`turn-roll-${base}`} className="field mt-1 w-24" inputMode="numeric" value={roll} onChange={(e) => setRoll(e.target.value.replace(/\D/g, ''))} />
             </div>
           )}
+          {hasEvents && dice.data?.enabled && die && <button type="button" className="btn" disabled={busy} onClick={() => void run(() => post<{total: number}>(`/api/campaigns/${cid}/addons/dice-roller/roll`, { count: Number(die[1] || 1), sides: Number(die[2]) })).then(r => { if (r) setRoll(String(r.total)); })}>Roll event dice</button>}
           <button className="btn btn-primary" disabled={busy}>Take turn</button>
         </div>
         {hasEvents && <p className="text-xs text-ink-soft">Roll at the table and type the number; the app looks it up on the events table. Leave it empty for no event.</p>}

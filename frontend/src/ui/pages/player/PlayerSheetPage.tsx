@@ -1,3 +1,4 @@
+import { QuestJournal } from '@/ui/pages/addons/QuestsPage';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BottomSheet } from '@/ui/components/BottomSheet';
@@ -18,7 +19,7 @@ import { SharedItemList } from '@/ui/components/SharedItemList';
 export type PlayerSection = 'notes' | 'sheet' | 'inventory' | 'shared' | 'personal' | 'here' | 'npcs' | 'places' | 'map';
 
 const TITLES: Record<PlayerSection, string> = {
-  notes: 'Player notes', sheet: 'Character sheet', inventory: 'Character inventory', shared: 'Shared items',
+  notes: 'Journal', sheet: 'Character sheet', inventory: 'Character inventory', shared: 'Shared items',
   personal: 'Personal items', here: 'Location', npcs: 'NPCs', places: 'Points of interest', map: 'Map',
 };
 
@@ -57,9 +58,9 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
   );
 }
 
-type NotesTabId = 'notes' | 'shared' | 'lore' | 'bookmarks';
+type NotesTabId = 'notes' | 'shared' | 'lore' | 'bookmarks' | 'quests';
 const NOTES_TABS: { id: NotesTabId; label: string }[] = [
-  { id: 'notes', label: 'Notes' }, { id: 'shared', label: 'Shared notes' }, { id: 'lore', label: 'Lore' }, { id: 'bookmarks', label: 'Bookmarks' },
+  { id: 'notes', label: 'Notes' }, { id: 'quests', label: 'Quests' }, { id: 'shared', label: 'Shared notes' }, { id: 'lore', label: 'Lore' }, { id: 'bookmarks', label: 'Bookmarks' },
 ];
 
 /** Notes: your own notes (the DM can read them, and you can share them with other players), notes other players
@@ -71,8 +72,8 @@ function NotesSection({ p, base }: { p: PlayerSheet; base: string }) {
   const setTab = (t: NotesTabId) => setParams(t === 'notes' ? {} : { tab: t }, { replace: true });
   return (
     <>
-      <Tabs label="Notes sections" value={tab} onChange={setTab} tabs={NOTES_TABS} />
-      {tab === 'bookmarks' ? <BookmarksList /> : tab === 'lore' ? <PlayerLoreSection base={base} /> : tab === 'shared' ? <SharedWithMe base={base} /> : (
+      <Tabs label="Journal sections" value={tab} onChange={setTab} tabs={NOTES_TABS} />
+      {tab === 'quests' ? <QuestJournal base={base} /> : tab === 'bookmarks' ? <BookmarksList /> : tab === 'lore' ? <PlayerLoreSection base={base} /> : tab === 'shared' ? <SharedWithMe base={base} /> : (
         <div className="grid gap-3 lg:grid-cols-2">
           <Section title="My notes" actions={<ShareNotesButton base={base} />}>
             <TextArea label="Notes (you and the DM can read these)" value={p.notes} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { notes: v }))} />
@@ -266,6 +267,7 @@ export function SheetTab({ p, whose = 'your' }: { p: SheetData; whose?: string }
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       <Section title="Abilities">
+        {'downtime_exhaustion' in p && Number(p.downtime_exhaustion) > 0 && <p className="text-warn font-semibold mb-2">Downtime exhaustion: {Number(p.downtime_exhaustion)}{'downtime_disadvantage' in p && p.downtime_disadvantage ? ' · Disadvantage on ability checks' : ''}</p>}
         <div className="grid grid-cols-3 gap-1.5 md:grid-cols-6">
           {ABILITIES.map((a) => (
             <div key={a} className="rounded-lg border border-rule p-1.5 text-center">

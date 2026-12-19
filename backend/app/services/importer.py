@@ -218,7 +218,7 @@ def _import_calendar(db: Session, cid: int, setup: tk.CalendarSetup) -> None:
     )
 
 
-def _link_packs(db: Session, cid: int, data: CampaignImport, user: User, written: list[str]) -> None:
+def _link_packs(db: Session, cid: int, data: CampaignImport, user: User, written: list[str]) -> dict[str, str]:
     """Install the bundled packs this account lacks, and make the campaign run on them and on the named packs the
     account has. Pack files are written last, once everything else in the file has been checked."""
     from app.content import packs as content_packs
@@ -228,24 +228,55 @@ def _link_packs(db: Session, cid: int, data: CampaignImport, user: User, written
     # A pack switched off on the account is still the account's: don't overwrite it from the file.
     mine = packaccess.owned(db, user.id)
     keys: list[str] = []
-    for pack in data.packs:
-        key = f"pack-{content_packs.slug(pack.name)}"
-        if key not in mine:
-            from app.srd import catalog
+    from app.srd import catalog
 
-            if key not in catalog.packs().sources:
+    resolved = {}
+    remapped = {}
+    pending = list(data.packs)
+    while pending:
+        pack = next(
+            (
+                p
+                for p in pending
+                if all(
+                    content_packs.slug(n) in resolved or packaccess.owned_by_name(db, user.id, n) for n in p.includes
+                )
+            ),
+            None,
+        )
+        if pack is None:
+            raise HTTPException(422, "Included content packs need their dependencies installed")
+        pending.remove(pack)
+        requested = content_packs.document_key(pack)
+        key = requested if requested in mine else None
+        if key is None:
+            before = set(catalog.packs().sources)
+            row = packaccess.store(db, user, pack, commit=False, dependency_keys=resolved, match_name=False)
+            key = row["key"]
+            if key not in before:
                 written.append(key)
-            packaccess.store(db, user, pack, commit=False)
+        resolved[content_packs.slug(pack.name)] = key
         keys.append(key)
+        if requested != key:
+            actual = catalog.packs().sources[key][1]
+            for sb in pack.statblocks:
+                remapped[content_packs.statblock_key(pack, sb["key"])] = content_packs.statblock_key(actual, sb["key"])
+            for entry in [*pack.spells, *pack.weapons, *pack.items, *pack.creatures]:
+                slug = content_packs.slug(entry.name)
+                remapped[f"{requested}_{slug}"] = f"{key}_{slug}"
     mine = packaccess.owned(db, user.id) | set(keys)
     for name in data.uses_packs:
-        key = name if name.startswith("pack-") else f"pack-{content_packs.slug(name)}"
-        if key in mine:
-            keys.append(key)
+        if name in mine:
+            keys.append(name)
+        else:
+            choices = packaccess.owned_by_name(db, user.id, name)
+            if choices:
+                keys.append(choices[-1])
     # A pack built on other packs brings them too, when they are on the account or in the file.
     extra = [k for k in sorted(packaccess.with_includes(keys)) if k in mine and k not in keys]
     for key in dict.fromkeys(keys + extra):
         db.add(CampaignPack(campaign_id=cid, pack_key=key))
+    return remapped
 
 
 def _switch_on_addons(db: Session, cid: int, rows: list[ImportAddon]) -> None:
@@ -276,6 +307,9 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
         campaign = create_campaign(db, S.CampaignIn(**{**data.campaign.model_dump(), "notes": _notes(data)}))
         cid = campaign.id
         db.add(Membership(campaign_id=cid, user_id=user.id, role="dm"))
+        # Link packs before validating character stat blocks; rewrite references if an imported pack gets a new ID.
+        remapped = _link_packs(db, cid, data, user, new_packs)
+        db.flush()
 
         # Locations: create all, then link parents by name.
         locs: dict[str, Location] = {}
@@ -322,7 +356,11 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
         creatures: dict[str, Any] = {}
         coins: list[tuple[Any, dict[str, int]]] = []
         for p in data.players:
-            fields = _creature_data(db, cid, S.PlayerIn(**p.model_dump(exclude={"location", "coins", "portrait"})))
+            player_data = p.model_dump(exclude={"location", "coins", "portrait"})
+            for spell in player_data["spells"]:
+                if spell["srd_key"] in remapped:
+                    spell["srd_key"] = remapped[spell["srd_key"]]
+            fields = _creature_data(db, cid, S.PlayerIn(**player_data))
             fields["location_id"] = loc_id(p.location, f"Player {p.name!r}") or fields.get("location_id")
             if data.format is None:
                 # A hand-written file: a character's "notes" are the DM's notes on them and players never see them.
@@ -336,7 +374,10 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
             creatures[p.name.lower()] = row
             coins.append((row, p.coins))
         for n in data.npcs:
-            body = S.NpcIn(**n.model_dump(exclude={"location", "source", "coins"}))
+            npc_data = n.model_dump(exclude={"location", "source", "coins"})
+            if npc_data["statblock_key"] in remapped:
+                npc_data["statblock_key"] = remapped[npc_data["statblock_key"]]
+            body = S.NpcIn(**npc_data)
             fields = _creature_data(db, cid, body)
             fields["location_id"] = loc_id(n.location, f"NPC {n.name!r}") or fields.get("location_id")
             if n.source:
@@ -398,7 +439,6 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
             db.add(LoreDocument(campaign_id=cid, shared_with=[], **doc.model_dump()))
         if data.calendar is not None:
             _import_calendar(db, cid, data.calendar)
-        _link_packs(db, cid, data, user, new_packs)
         db.flush()
         _switch_on_addons(db, cid, data.addons)
         if commit:

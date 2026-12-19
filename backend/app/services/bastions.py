@@ -99,7 +99,7 @@ class OrderIn(BaseModel):
 class TurnIn(BaseModel):
     # Use the rules' whole-bastion order (staff keep things running; no facility orders move on this turn).
     hold: bool = False
-    # The number the DM rolled at the table on the rules' events table (the app never rolls).
+    # The event roll is manual by default; the optional Dice Roller can fill it.
     event_roll: int | None = Field(default=None, ge=0, le=10_000)
 
 
@@ -250,20 +250,42 @@ def calendar_today(db: Session, cid: int) -> str:
     return tk.calendar_view(a.settings or {}, None, for_player=True)["today"]["label"]
 
 
+def anchor_schedule(db: Session, cid: int, cfg: dict[str, Any] | None) -> None:
+    """Start a schedule for existing unstarted bastions before time moves."""
+    a = addons.get_addon(db, cid, KEY)
+    if not cfg or not a or not a.enabled:
+        return
+    for b in bastions(db, cid):
+        if not b.last_turn_date and not b.schedule_start_date:
+            b.schedule_start_date = dict(cfg["date"])
+
+
+def _week_start(cfg: dict[str, Any], date: cal.Date, days: int) -> cal.Date:
+    c = tk._calendar(cfg)
+    offset = cal.days_between(c, cal.Date(1, 1, 1), date) % days
+    return cal.add_days(c, date, -offset)
+
+
 def schedule(db: Session, b: Bastion, rules: dict[str, Any]) -> dict[str, Any]:
-    """When the next bastion turn is due, worked out from the Calendar add-on's date when it is on."""
-    out: dict[str, Any] = {"turn": b.turn, "turn_days": rules["turn_days"], "days_since": None, "due": None}
+    """Turns become due on calendar week boundaries; the DM resolves them manually."""
+    days_per_turn = rules["turn_days"]
+    out: dict[str, Any] = {"turn": b.turn, "turn_days": days_per_turn, "days_since": None, "due": None}
     cfg = _calendar_cfg(db, b.campaign_id)
-    if cfg and b.last_turn_date:
-        try:
-            c = tk._calendar(cfg)
-            last = cal.Date(**{k: int(b.last_turn_date[k]) for k in ("year", "month", "day")})
-            days = cal.days_between(c, last, tk._date(cfg))
-        except (KeyError, TypeError, ValueError):
-            return out
-        out["days_since"] = days
-        out["due"] = max(0, days // rules["turn_days"])
-        out["last_turn"] = tk.label(cfg, last)
+    if not cfg:
+        return out
+    c = tk._calendar(cfg)
+    today = tk._date(cfg)
+    try:
+        last = cal.check(c, cal.Date(**(b.last_turn_date or b.schedule_start_date or cfg["date"])))
+        last_week = _week_start(cfg, last, days_per_turn)
+        this_week = _week_start(cfg, today, days_per_turn)
+        out["days_since"] = cal.days_between(c, last, today)
+        out["due"] = max(0, cal.days_between(c, last_week, this_week) // days_per_turn)
+        out["next_turn"] = tk.label(cfg, cal.add_days(c, last_week, days_per_turn))
+        if b.last_turn_date:
+            out["last_turn"] = tk.label(cfg, last)
+    except (KeyError, TypeError, ValueError):
+        pass
     return out
 
 
@@ -503,18 +525,35 @@ def take_turn(db: Session, b: Bastion, rules: dict[str, Any], body: TurnIn) -> d
     b.turn += 1
     cfg = _calendar_cfg(db, b.campaign_id)
     if cfg:
-        b.last_turn_date = dict(cfg["date"])
-    _log(db, b, f"Bastion turn {b.turn}", "\n".join(lines) or "Nothing to report.")
+        sch = schedule(db, b, rules)
+        if sch["due"]:
+            previous = cal.Date(**(b.last_turn_date or b.schedule_start_date or cfg["date"]))
+            due_date = cal.add_days(tk._calendar(cfg), _week_start(cfg, previous, days), days)
+            b.last_turn_date = {"year": due_date.year, "month": due_date.month, "day": due_date.day}
+        else:
+            b.last_turn_date = dict(cfg["date"])
+    when = tk.label(cfg, cal.Date(**b.last_turn_date)) if cfg and b.last_turn_date else None
+    _log(db, b, f"Bastion turn {b.turn}", "\n".join(lines) or "Nothing to report.", when=when)
     if event:
-        _log(db, b, f"Turn {b.turn} event: {event['name']}", f"Rolled {body.event_roll}. {event['text']}".strip())
+        _log(
+            db,
+            b,
+            f"Turn {b.turn} event: {event['name']}",
+            f"Rolled {body.event_roll}. {event['text']}".strip(),
+            when=when,
+        )
     notify.to_players(db, b.campaign_id, owner_ids(b), "bastion", f"{b.name}: bastion turn {b.turn}", "addons/bastion")
     return {"turn": b.turn, "lines": lines, "event": event}
 
 
-def _log(db: Session, b: Bastion, title: str, text: str, secret: bool = False) -> None:
+def _log(db: Session, b: Bastion, title: str, text: str, secret: bool = False, when: str | None = None) -> None:
     db.add(
         BastionEvent(
-            bastion_id=b.id, title=title[:200], text=text, when=calendar_today(db, b.campaign_id), secret=secret
+            bastion_id=b.id,
+            title=title[:200],
+            text=text,
+            when=calendar_today(db, b.campaign_id) if when is None else when,
+            secret=secret,
         )
     )
 

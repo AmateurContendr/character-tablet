@@ -23,7 +23,9 @@ from app.api import (
     factions,
     homebrew,
     notifications,
+    planning,
     player,
+    random_encounters,
     relationships,
     scrolls,
     scrying,
@@ -136,6 +138,9 @@ app.include_router(scrolls.dm_router)
 app.include_router(shops.player_router)
 app.include_router(shops.dm_router)
 app.include_router(tabletop.player_router)
+app.include_router(planning.player_router)
+app.include_router(planning.dm_router)
+app.include_router(random_encounters.router)
 app.include_router(timekeeping.player_router)
 app.include_router(timekeeping.dm_router)
 app.include_router(factions.player_router)

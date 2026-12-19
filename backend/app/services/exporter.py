@@ -179,7 +179,7 @@ def _packs(db: Session, cid: int) -> dict[str, Any]:
             continue
         pack = src[1]
         if pack.files() or pack.maps or pack.trackers:
-            named.append(pack.name)
+            named.append(key if pack.pack_id else pack.name)
         else:
             bundled.append(pack.model_dump(exclude_defaults=True))
     return {"packs": bundled, "uses_packs": named}

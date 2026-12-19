@@ -58,7 +58,7 @@ function useSections(): Section[] {
         page(`${b}/sheet`, 'Character sheet'),
         page(`${b}/inventory`, 'All items'), page(`${b}/inventory/shared`, 'Shared items'), page(`${b}/inventory/personal`, 'Personal items'),
       ]),
-      section(`${b}/notes`, 'Notes', 'edit', under(`${b}/notes`)),
+      section(`${b}/notes`, 'Journal', 'edit', under(`${b}/notes`)),
       section(`${b}/here`, 'Location', 'pin', under(`${b}/here`, `${b}/map`), [
         page(`${b}/here`, 'Overview'), page(`${b}/here/npcs`, 'NPCs'), page(`${b}/here/places`, 'Points of interest'), page(`${b}/map`, 'Map'),
       ]),
@@ -80,8 +80,8 @@ function useSections(): Section[] {
         // Loot Drops add-on: saved drops live in the Vault while it is switched on.
         ...(lootDrops ? [{ ...page(`${b}/vault/loot-drops`, 'Loot Drops'), active: under(`${b}/vault/loot-drops`) }] : []),
       ]), sideMenu: true },
-      section(`${b}/notes`, 'Notes', 'edit', under(`${b}/notes`), [
-        page(`${b}/notes`, 'DM notes'), page(`${b}/notes/players`, 'Player notes'), page(`${b}/notes/bookmarks`, 'Library bookmarks'),
+      section(`${b}/notes`, 'Journal', 'edit', under(`${b}/notes`), [
+        page(`${b}/notes`, 'DM notes'), page(`${b}/notes/quests`, 'Quests'), page(`${b}/notes/players`, 'Player notes'), page(`${b}/notes/bookmarks`, 'Library bookmarks'),
       ]),
       section(`${b}/party`, 'Party', 'heart', under(`${b}/party`), [
         page(`${b}/party`, 'Overview'),

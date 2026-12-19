@@ -9,6 +9,7 @@ once on the server (app/content/packs.py); the tables PackInstall and CampaignPa
 from __future__ import annotations
 
 from collections.abc import Iterable
+from uuid import uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import delete, func, select
@@ -74,13 +75,20 @@ def with_includes(keys: Iterable[str]) -> set[str]:
     return out
 
 
+def owned_by_name(db: Session, user_id: int, name: str) -> list[str]:
+    from app.content import packs
+    from app.srd import catalog
+
+    mine = owned(db, user_id)
+    return [p["key"] for p in catalog.packs().packs if p["key"] in mine and packs.slug(p["name"]) == packs.slug(name)]
+
+
 def check_includes(db: Session, user: User, bundle: list) -> None:
-    """Refuse a pack built on another pack that is neither carried in the same file nor on this account."""
     from app.content import packs
 
-    have = owned(db, user.id) | {f"pack-{packs.slug(p.name)}" for p in bundle}
+    names = {packs.slug(p.name) for p in bundle}
     for p in bundle:
-        missing = [n for n in p.includes if f"pack-{packs.slug(n)}" not in have]
+        missing = [n for n in p.includes if packs.slug(n) not in names and not owned_by_name(db, user.id, n)]
         if missing:
             raise HTTPException(
                 422,
@@ -182,31 +190,55 @@ def require_installed(db: Session, user: User, key: str, action: str) -> None:
         raise HTTPException(403, f"You can only {action} content packs installed on your account")
 
 
-def store(db: Session, user: User, pack, files: dict[str, bytes] | None = None, commit: bool = True) -> dict:
-    """Save an uploaded pack and install it on this account. A pack of the same name that only this account has is
-    replaced. If another account already has a pack of that name, the same pack is simply installed for this account
-    too; a different one is refused (pack names are the keys campaigns and the Library use)."""
+def store(
+    db: Session,
+    user: User,
+    pack,
+    files: dict[str, bytes] | None = None,
+    commit: bool = True,
+    dependency_keys: dict[str, str] | None = None,
+    match_name: bool = True,
+) -> dict:
+    """Display names are not unique. Replace only an exclusively owned pack; otherwise create a new identity.
+    A deleted installation retained by a campaign is never overwritten by a same-name upload."""
     from app.content import packs
     from app.srd import catalog
 
-    key = f"pack-{packs.slug(pack.name)}"
-    src = catalog.packs().sources.get(key)
+    sources = catalog.packs().sources
+    mine = owned(db, user.id)
+    requested = packs.document_key(pack)
+    candidates = owned_by_name(db, user.id, pack.name)
+    key = requested
+    if key not in mine and match_name and candidates and not pack.pack_id:
+        key = candidates[-1]
     others = (
-        src is not None
-        and db.scalar(
-            select(PackInstall.id).where(PackInstall.pack_key == key, PackInstall.user_id != user.id).limit(1)
+        db.scalar(select(PackInstall.id).where(PackInstall.pack_key == key, PackInstall.user_id != user.id).limit(1))
+        is not None
+    )
+    managed_campaigns = select(Membership.campaign_id).where(Membership.user_id == user.id, Membership.role == "dm")
+    other_campaign = (
+        db.scalar(
+            select(CampaignPack.id)
+            .where(CampaignPack.pack_key == key, CampaignPack.campaign_id.not_in(managed_campaigns))
+            .limit(1)
         )
         is not None
     )
-    if others and src[1].model_dump() != pack.model_dump():
-        raise HTTPException(
-            409,
-            f"Someone else on this server already has a different content pack named {pack.name!r}. "
-            "Give yours another name in pack.json and upload it again.",
-        )
-    if not others:
-        packs.save(pack, files=files)
-        catalog.reload_packs()
+    if (key in sources or in_use(db, key)) and (key not in mine or others or other_campaign):
+        key = f"pack-{packs.slug(pack.name)[:65]}-{uuid4().hex[:16]}"
+    resolved = []
+    for index, name in enumerate(pack.includes):
+        choices = owned_by_name(db, user.id, name)
+        preferred = (dependency_keys or {}).get(packs.slug(name))
+        explicit = pack.include_keys[index] if index < len(pack.include_keys) else None
+        actual = preferred or (explicit if explicit in choices else None) or (choices[-1] if choices else None)
+        if actual is None:
+            raise HTTPException(422, f"Install the included pack {name!r} first")
+        resolved.append(actual)
+    original = f"pack-{packs.slug(pack.name)}"
+    pack = pack.model_copy(update={"pack_id": key if key != original else None, "include_keys": resolved})
+    packs.save(pack, files=files)
+    catalog.reload_packs()
     install(db, user.id, key)
     if commit:
         db.commit()

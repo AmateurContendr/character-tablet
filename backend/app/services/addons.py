@@ -40,6 +40,41 @@ from app.storage import write_atomic
 
 CATALOG: list[dict[str, Any]] = [
     {
+        "key": "random-encounters",
+        "name": "Random Encounters",
+        "summary": "Generate combat or social encounters using creature and environment filters.",
+        "description": "Choose a habitat (App-made suggestions), creature, type, CR and party difficulty. "
+        "Name the encounter's creatures and save them to the campaign or Combat.",
+        "icon": "compass",
+        "for_players": False,
+    },
+    {
+        "key": "sessions",
+        "name": "Session Manager",
+        "summary": "Schedule sessions, track attendance, prepare and recap.",
+        "description": "The DM manages session dates, attendance, private preparation and shared summaries.",
+        "icon": "calendar",
+        "for_players": True,
+    },
+    {
+        "key": "downtime",
+        "name": "Downtime Manager",
+        "summary": "Schedule downtime days with work, leisure, overtime and long rests.",
+        "description": "User-created rules: each day has a work action, bonus action and long rest. "
+        "Overtime adds exhaustion. "
+        "Days advance the active Calendar and Bastion schedule.",
+        "icon": "sun",
+        "for_players": True,
+    },
+    {
+        "key": "dice-roller",
+        "name": "Dice Roller",
+        "summary": "Optional DM rolls for world-management events.",
+        "description": "Roll dice for tedious world events, including Bastion events. Manual rolls remain the default.",
+        "icon": "star",
+        "for_players": False,
+    },
+    {
         "key": "combat",
         "name": "Combat",
         "summary": "Build encounters and run combat.",

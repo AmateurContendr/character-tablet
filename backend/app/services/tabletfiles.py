@@ -230,7 +230,26 @@ def _store_bundle(db: Session, user: User, bundle: list[tuple[packs.PackFile, di
     from app.services import packaccess
 
     packaccess.check_includes(db, user, [p for p, _ in bundle])
-    stored = [packaccess.store(db, user, p, f) for p, f in bundle]
+    stored, resolved = [], {}
+    pending = list(bundle[:-1])
+    while pending:
+        ready = next(
+            (
+                (p, f)
+                for p, f in pending
+                if all(packs.slug(n) in resolved or packaccess.owned_by_name(db, user.id, n) for n in p.includes)
+            ),
+            None,
+        )
+        if ready is None:
+            raise HTTPException(422, "Included content packs contain a dependency cycle")
+        pending.remove(ready)
+        p, f = ready
+        row = packaccess.store(db, user, p, f, dependency_keys=resolved)
+        resolved[packs.slug(p.name)] = row["key"]
+        stored.append(row)
+    p, f = bundle[-1]
+    stored.append(packaccess.store(db, user, p, f, dependency_keys=resolved))
     return {"kind": "pack", "pack": stored[-1], "included": stored[:-1], "campaigns": []}
 
 
@@ -270,8 +289,8 @@ def pack_file(key: str, nested: bool = False) -> bytes:
             # The packs this one is built on travel inside it, so one file installs everything it needs.
             from app.srd import catalog
 
-            for name in pack.includes:
-                key = f"pack-{packs.slug(name)}"
+            for index, name in enumerate(pack.includes):
+                key = pack.include_keys[index] if index < len(pack.include_keys) else f"pack-{packs.slug(name)}"
                 if key in catalog.packs().sources:
                     zf.writestr(f"{INCLUDES_DIR}{packs.slug(name)}{PACK_EXT}", pack_file(key, nested=True))
     return buf.getvalue()

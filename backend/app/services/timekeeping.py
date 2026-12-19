@@ -273,7 +273,7 @@ def to_setup(cfg: dict[str, Any]) -> dict[str, Any]:
     )
     out["date"] = dict(cfg["date"])
     out["holidays"] = list(cfg.get("holidays") or [])
-    out["events"] = [{k: v for k, v in e.items() if k != "id"} for e in cfg.get("events") or []]
+    out["events"] = [{k: v for k, v in e.items() if k not in {"id", "session_id"}} for e in cfg.get("events") or []]
     return out
 
 
@@ -296,7 +296,11 @@ def calendar_view(settings: dict[str, Any], year_now: int | None, for_player: bo
         "days_in_year": sum(lengths),
         "holidays": list(cfg.get("holidays") or []),
     }
-    events = [e for e in cfg.get("events") or [] if not (for_player and e.get("hidden"))]
+    events = [
+        {k: v for k, v in e.items() if k != "session_id"}
+        for e in cfg.get("events") or []
+        if not (for_player and e.get("hidden"))
+    ]
     out["events"] = sorted(events, key=lambda e: (e["year"], e["month"], e["day"]))
     out["today"] = {
         "year": d.year,

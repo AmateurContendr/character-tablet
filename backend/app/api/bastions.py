@@ -80,6 +80,9 @@ def create(cid: int, body: B.BastionIn, db: Session = DB):
         raise _fail(e) from e
     b = Bastion(campaign_id=cid, **body.model_dump(exclude={"owner_ids", "owner_id"}))
     B.set_owners(b, ids)
+    cfg = B._calendar_cfg(db, cid)
+    if cfg:
+        b.schedule_start_date = dict(cfg["date"])
     db.add(b)
     _commit(db)
     return {"id": b.id}

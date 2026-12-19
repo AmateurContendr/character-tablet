@@ -9,7 +9,7 @@ A rules file holds: facility sizes (squares), build and enlarge costs and days p
 new bastion starts with, the special facility slots by owner level, a basic facility list, order kinds (one may be
 `whole_bastion`: the order that keeps the bastion running and calls for an event), special facilities (level,
 prerequisite, size, hirelings, orders and their options), and an events table that the DM looks up after rolling at
-the table (the app never rolls dice).
+the table by default; the optional Dice Roller can supply a result.
 """
 
 from __future__ import annotations
@@ -119,7 +119,7 @@ class Rules(_Strict):
     name: str = Field(min_length=1, max_length=120)
     description: str = Field(default="", max_length=4000)
     currency: str = Field(default="gp", min_length=1, max_length=12)
-    turn_days: int = Field(default=7, ge=1, le=365)
+    turn_days: int = Field(default=10, ge=1, le=365)
     sizes: list[Size] = Field(min_length=1, max_length=10)
     build: list[Build] = Field(default=[], max_length=10)
     enlarge: list[Enlarge] = Field(default=[], max_length=10)

@@ -163,6 +163,10 @@ def test_addons_page_and_player_menu(party):
         "battle-map",
         "scrying",
         "currency",
+        "sessions",
+        "downtime",
+        "dice-roller",
+        "random-encounters",
     }
     assert {a["key"] for a in listed if a["enabled"]} == {"combat", "vault"}
     assert [a["key"] for a in player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json()] == ["combat"]

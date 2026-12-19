@@ -64,7 +64,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await page.goto('/#/c/1/dm');
   const sections = page.getByRole('navigation', { name: 'Sections' });
   // Home, then the main pages, in this order. The campaign title is centered in the top bar and opens the Campaign page.
-  await expect(sections.getByRole('link')).toHaveText(['Home', 'Notes', 'Party', 'Location', 'Library']);
+  await expect(sections.getByRole('link')).toHaveText(['Home', 'Journal', 'Party', 'Location', 'Library']);
   // Home: title with a settings gear, notifications, players, current location.
   await expect(page.getByRole('heading', { level: 1, name: 'The Gullwater Reach' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Campaign', exact: true })).toBeVisible();
@@ -83,8 +83,8 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   // Vault's and Notes' pages.
   await (await openSideMenu(page)).getByRole('link', { name: 'Vault', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Vault pages' }).getByRole('link')).toHaveText(['Items', 'Lore documents', 'NPCs', 'Encounters']);
-  await sections.getByRole('link', { name: 'Notes', exact: true }).click();
-  await expect(page.getByRole('navigation', { name: 'Notes pages' }).getByRole('link')).toHaveText(['DM notes', 'Player notes', 'Library bookmarks']);
+  await sections.getByRole('link', { name: 'Journal', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: 'Journal pages' }).getByRole('link')).toHaveText(['DM notes', 'Quests', 'Player notes', 'Library bookmarks']);
   await sections.getByRole('link', { name: 'Library', exact: true }).click();
   await expect(page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab')).toHaveText(['Creatures', 'Spells', 'Weapons', 'Items', 'Potions', 'Food', 'Rules', 'My homebrew']);
   await page.getByRole('tab', { name: 'Food' }).click();
@@ -292,7 +292,7 @@ test('Player views: DM opens a player view from the home page and never sees unm
 
   await openNav(page, 'NPCs');
   // Player view top menu order, and NPCs as a table.
-  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText(['Home', 'Character', 'Notes', 'Location', 'Library']);
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText(['Home', 'Character', 'Journal', 'Location', 'Library']);
   const npcTable = page.getByRole('table', { name: 'NPCs' });
   await expect(npcTable.getByRole('button', { name: 'Odile Brightwater' })).toBeVisible();
   await npcTable.getByRole('button', { name: 'Odile Brightwater' }).click();

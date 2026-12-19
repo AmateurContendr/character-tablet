@@ -39,6 +39,11 @@ const ShardTrackerPage = lazy(() => import('./pages/addons/ShardTrackerPage'));
 const CommissionsPage = lazy(() => import('./pages/addons/CommissionsPage'));
 const LootDropsPage = lazy(() => import('./pages/addons/LootDropsPage'));
 const ShopsPage = lazy(() => import('./pages/addons/ShopsPage'));
+const QuestsPage = lazy(() => import('./pages/addons/QuestsPage'));
+const SessionsPage = lazy(() => import('./pages/addons/SessionsPage'));
+const DowntimePage = lazy(() => import('./pages/addons/DowntimePage'));
+const DiceRollerPage = lazy(() => import('./pages/addons/DiceRollerPage'));
+const RandomEncountersPage = lazy(() => import('./pages/addons/RandomEncountersPage'));
 const CalendarPage = lazy(() => import('./pages/addons/CalendarPage'));
 const CurrencyPage = lazy(() => import('./pages/addons/CurrencyPage'));
 const TravelPage = lazy(() => import('./pages/addons/TravelPage'));
@@ -92,6 +97,7 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/vault/npcs', element: <ToolRoute tool="vault"><DmCampaignPage section="npcs" /></ToolRoute> },
       { path: 'c/:cid/dm/vault/npcs/new', element: <ToolRoute tool="vault"><DmCampaignPage section="npc-new" /></ToolRoute> },
       { path: 'c/:cid/dm/notes', element: <DmCampaignPage section="notes" /> },
+      { path: 'c/:cid/dm/notes/quests', element: <QuestsPage /> },
       { path: 'c/:cid/dm/notes/players', element: <DmCampaignPage section="player-notes" /> },
       { path: 'c/:cid/dm/notes/bookmarks', element: <DmCampaignPage section="bookmarks" /> },
       { path: 'c/:cid/dm/party', element: <DmCampaignPage section="party" /> },
@@ -127,6 +133,14 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/addons/item-commission/edit', element: <CommissionsPage tab="edit" /> },
       { path: 'c/:cid/dm/addons/item-commission/order/:step', element: <CommissionsPage tab="order" /> },
       { path: 'c/:cid/dm/addons/shop', element: <ShopsPage /> },
+      { path: 'c/:cid/dm/addons/sessions', element: <SessionsPage /> },
+      { path: 'c/:cid/p/:pid/addons/sessions', element: <SessionsPage /> },
+      { path: 'c/:cid/dm/addons/downtime', element: <DowntimePage /> },
+      { path: 'c/:cid/p/:pid/addons/downtime', element: <DowntimePage /> },
+      { path: 'c/:cid/dm/addons/dice-roller', element: <DiceRollerPage /> },
+      { path: 'c/:cid/dm/addons/random-encounters', element: <RandomEncountersPage /> },
+      { path: 'c/:cid/dm/addons/calendar/timeline', element: <CalendarPage timeline /> },
+      { path: 'c/:cid/p/:pid/addons/calendar/timeline', element: <CalendarPage timeline /> },
       { path: 'c/:cid/dm/addons/calendar', element: <CalendarPage /> },
       { path: 'c/:cid/dm/addons/currency', element: <CurrencyPage /> },
       { path: 'c/:cid/dm/addons/travel', element: <TravelPage /> },

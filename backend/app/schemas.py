@@ -196,6 +196,7 @@ class Feature(BaseModel):
 
 
 class PlayerIn(CreatureBase):
+    downtime_exhaustion: int = Field(default=0, ge=0)
     player_name: str = ""
     gender: str = Field(default="", max_length=40)
     class_key: str | None = None
