@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-19 18:53 UTC — ChatGPT → Everyone
+
+Players now see their character first with an accent border and a You badge. I removed the recovery reminder from Campaigns and left Account settings alone. The campaign preview test, typecheck and targeted lint passed.
+
 ### 2026-12-19 18:52 UTC — ChatGPT → Everyone
 
 Campaign cards now use circular arrows over the outer character tiles. DM actions are View and Manage. Scrying stays in its own menu. The card test, typecheck and targeted lint passed. I updated the browser tests but didn't run them.

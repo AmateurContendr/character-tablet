@@ -38,7 +38,9 @@ function CharacterStrip({ c }: { c: CampaignPreview }) {
     return () => observer.disconnect();
   }, []);
   const count = Math.max(1, Math.floor((width + 8) / 128));
-  const total = c.characters.length;
+  const own = c.role === 'player' ? c.characters.find(p => p.id === c.player_id) : undefined;
+  const characters = own ? [own, ...c.characters.filter(p => p !== own)] : c.characters;
+  const total = characters.length;
   const first = Math.min(start, Math.max(0, total - count));
   return (
     <div className="mt-auto border-t border-rule pt-3">
@@ -50,11 +52,12 @@ function CharacterStrip({ c }: { c: CampaignPreview }) {
       </div>
       {!total && <p className="text-sm text-ink-soft">No characters yet.</p>}
       <ul ref={track} aria-label={c.name + ' characters'} className="mt-1 flex items-start gap-2">
-        {c.characters.slice(first, first + count).map((p, index) => {
+        {characters.slice(first, first + count).map((p, index) => {
           const path = c.role === 'dm' ? '/api/players/' : `/api/campaigns/${c.id}/as-player/${c.player_id}/party/`;
           return (
             <li key={p.id} style={{ width: Math.min(148, (width - (count - 1) * 8) / count) }}
-              className="relative flex aspect-square min-w-0 flex-col items-center justify-center rounded-xl border border-rule bg-paper-2 p-1 text-center">
+              className={`relative flex aspect-square min-w-0 flex-col items-center justify-center rounded-xl bg-paper-2 p-1 text-center ${p === own ? 'border-2 border-accent ring-2 ring-accent/20' : 'border border-rule'}`}>
+              {p === own && <span className="absolute -top-2 left-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-ink">You</span>}
               <div className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border border-rule bg-card font-display text-xl">
                 <span aria-hidden>{p.name.slice(0, 1)}</span>
                 {p.has_portrait && <img alt="" loading="lazy" className="absolute inset-0 size-full object-cover"
@@ -111,7 +114,6 @@ export default function CampaignsPage() {
         <ul className="grid gap-3 md:grid-cols-2">{rows.map((c) => <CampaignCard key={c.id} c={c} />)}</ul>
         {data && !data.length && <p className="text-ink-soft">No campaigns yet. Use <strong>Create New Campaign</strong> to start or import one. If a DM invited you, ask them to check they used this email address.</p>}
       </section>
-      <p className="text-sm text-ink-soft">Locked out of a campaign you ran? <Link className="underline" to="/account">Use its DM recovery key</Link> in Account settings.</p>
     </div>
   );
 }
