@@ -238,3 +238,16 @@ def test_library_sorts_by_name_weight_and_value(client):
     crs = [r["cr_value"] for r in rows("creatures", sort="-cr")]
     assert crs == sorted(crs, reverse=True)
     assert client.get("/api/compendium/items", params={"sort": "colour"}).status_code == 422
+
+
+def test_quick_rules(client):
+    rows = client.get("/api/compendium/rules").json()
+    rules = {r["name"]: r for r in rows}
+    assert len(rows) == len(rules)
+    assert "Running" in rules["Dash"]["keywords"]
+    assert "Assist an Attack Roll" in rules["Help"]["body"]
+    assert "Dexterity" in rules["Initiative"]["body"]
+    assert "Bonus Action" in rules["Turn resources"]["body"]
+    assert "Reaction" in rules["Turn resources"]["body"]
+    assert "Speed" in rules["Movement speed"]["body"]
+    assert all(r["body"].strip() and r["source"] for r in rows)

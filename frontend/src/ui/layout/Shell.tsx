@@ -52,6 +52,7 @@ function useSections(): Section[] {
   if (cid && viewing && (mine?.role === 'player' || isDmOf)) {
     const b = `/c/${cid}/p/${viewing}`;
     return [
+      section(`${b}/home`, 'Home', 'home', path === '/' || path === `${b}/home`),
       // Order (owner, 2026-12-16): Character · Notes · Location · Library.
       section(`${b}/sheet`, 'Character', 'scroll', under(`${b}/sheet`, `${b}/inventory`), [
         page(`${b}/sheet`, 'Character sheet'),
@@ -71,7 +72,7 @@ function useSections(): Section[] {
     const keep = under(`${b}/location`) && at ? `?at=${encodeURIComponent(at)}` : '';
     const locPage = (to: string, label: string): NavItem => ({ to: to + keep, label, active: path === to });
     return [
-      section(b, 'Home', 'home', path === b),
+      section(b, 'Home', 'home', path === b || path === '/'),
       // Vault is in the vertical menu (owner, 2026-12-16); its pages are still tabs here.
       { ...section(`${b}/vault`, 'Vault', 'vault', under(`${b}/vault`), [
         page(`${b}/vault`, 'Items'), page(`${b}/vault/lore`, 'Lore documents'), { ...page(`${b}/vault/npcs`, 'NPCs'), active: under(`${b}/vault/npcs`) },
@@ -175,7 +176,7 @@ export function Shell() {
           {/* Left: app name and view badge. Center: the campaign title (a DM's opens the Campaign page). Right: profile, Menu. */}
           <header className="grid min-h-[52px] grid-cols-[auto_minmax(0,1fr)_auto] items-center md:grid-cols-[1fr_auto_1fr] gap-2 bg-chrome px-3 py-1 text-chrome-ink md:px-4">
             <div className="flex min-w-0 items-center gap-2">
-              <span className={`font-display text-lg font-bold ${current.inCampaignPage ? 'hidden lg:inline' : ''}`}>{APP_NAME}</span>
+              <span className={`font-display text-lg font-bold ${current.mine ? 'hidden lg:inline' : ''}`}>{APP_NAME}</span>
               <ViewBadge />
             </div>
             <CampaignTitle />

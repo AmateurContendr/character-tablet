@@ -6,6 +6,8 @@ import { PageHeader } from '@/ui/components/PageHeader';
 import { ErrorText, Loading, Section } from '@/ui/components/common';
 import { PlayerEditor } from '@/ui/components/editors';
 import { PackChecklist } from '@/ui/components/PackChecklist';
+import { PartyRoster } from '@/ui/components/PartyRoster';
+import { useCurrentCampaign } from '@/ui/layout/CampaignMenu';
 import { useAuth } from '@/ui/auth';
 
 type Premade = { id: string; name: string; class_name: string; race: string; pitch?: string };
@@ -159,20 +161,47 @@ function StartCharacter() {
 /** Home › Characters: your characters, outside any campaign. */
 export default function CharactersPage() {
   const q = useQuery<AccountCharacter[]>('/api/characters');
+  const { me } = useAuth();
+  const { mine, pid, scrying } = useCurrentCampaign();
+  const [selected, setSelected] = useState('');
+  const groups = (me?.campaigns ?? []).filter(c => c.role === 'dm' || c.player_id);
+  const group = scrying ? mine : groups.find(c => c.id === Number(selected)) ?? groups.find(c => c.id === mine?.id) ?? groups[0];
+  const viewer = scrying ? pid : group?.role === 'player' ? group.player_id : null;
+  const own = q.data?.flatMap(c => c.copies.filter(p => p.campaign_id === group?.id).map(p => p.player_id)) ?? [];
   return (
     <div className="space-y-4">
-      <PageHeader title="Characters" subtitle="Your characters, ready to bring into any compatible campaign"
+      <PageHeader title="Characters"
         actions={<Link className="btn" to="/">Back to Home</Link>} />
-      <p className="text-sm text-ink-soft">
-        Bringing a character into a campaign makes a copy there, which that campaign’s DM can change. When the copy levels up
-        or finds new spells, use <strong>Save back to my account</strong> to carry that to your next table. A campaign is
-        compatible when it uses every content pack the character needs.
-      </p>
-      <StartCharacter />
-      {q.error && <ErrorText>{q.error}</ErrorText>}
-      {!q.data ? <Loading what="Loading characters" /> : !q.data.length
-        ? <p className="text-ink-soft">No characters yet.</p>
-        : <ul className="grid gap-3 lg:grid-cols-2">{q.data.map((c) => <CharacterCard key={c.id} c={c} />)}</ul>}
+      <section aria-labelledby="my-characters" className="space-y-3">
+        <h2 id="my-characters" className="font-display text-2xl font-bold">My Characters</h2>
+        {groups.some(c => c.role === 'player') && <div className="flex flex-wrap gap-2">
+          {groups.filter(c => c.role === 'player').map(c => <Link className="btn" key={c.id} to={`/c/${c.id}/p/${c.player_id}/sheet`}>{c.player_name ?? 'My sheet'} in {c.name}</Link>)}
+        </div>}
+        <p className="text-sm text-ink-soft">
+          Bringing a character into a campaign makes a copy there, which that campaign’s DM can change. When the copy levels up
+          or finds new spells, use <strong>Save back to my account</strong> to carry that to your next table. A campaign is
+          compatible when it uses every content pack the character needs.
+        </p>
+        {q.error && <ErrorText>{q.error}</ErrorText>}
+        {!q.data ? <Loading what="Loading characters" /> : !q.data.length
+          ? <p className="text-ink-soft">No saved account characters yet.</p>
+          : <ul className="grid gap-3 lg:grid-cols-2">{q.data.map((c) => <CharacterCard key={c.id} c={c} />)}</ul>}
+        <StartCharacter />
+      </section>
+      <section aria-labelledby="other-characters" className="space-y-3 rounded-xl border border-rule border-l-4 border-l-accent bg-paper-2 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="other-characters" className="font-display text-2xl font-bold">Other Characters</h2>
+          {group && (groups.length > 1 && !scrying
+            ? <select className="field max-w-full" aria-label="Shared campaign" value={group.id} onChange={e => setSelected(e.target.value)}>
+                {groups.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            : <span className="chip">{group.name}</span>)}
+        </div>
+        {!group ? <p>Join a campaign to see its party here.</p> : <>
+          <p className="text-sm text-ink-soft">{viewer ? 'View a party summary and shared items. If the DM enables Scrying for players, you can also read character sheets.' : 'Characters in your party. View opens the campaign record as DM.'}</p>
+          {q.data && <PartyRoster key={group.id + '-' + viewer} cid={group.id} pid={viewer} exclude={viewer ? [viewer] : own} />}
+        </>}
+      </section>
     </div>
   );
 }

@@ -261,6 +261,11 @@ def get_packs(user: User = Depends(current_user), db: Session = Depends(get_sess
     return _status(db, user)
 
 
+@router.get("/rules")
+def quick_rules():
+    return catalog.quick_rules()
+
+
 @router.get("/installations")
 def installations(user: User = Depends(current_user), db: Session = Depends(get_session)):
     library = catalog.packs()

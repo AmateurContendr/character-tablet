@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './helpers';
+import { previewPlayer, signIn } from './helpers';
 
 // Original placeholder pack written for this test.
 const PACK = { name: 'Lantern Lore', spells: [{ name: 'Moth Glow', level: 0 }] };
@@ -75,4 +75,42 @@ test('campaign tools can be disabled and restored without losing their pages', a
     await card.getByRole('button', { name: 'Switch on' }).click();
     await expect(card.getByRole('link', { name: 'Open' })).toBeVisible();
   }
+});
+
+
+test('illustrated Home, shared characters and quick rules', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/c/1/dm');
+  const tiles = page.getByRole('list', { name: 'What would you like to do?' });
+  await expect(tiles.locator('img')).toHaveCount(4);
+  await expect(page.getByRole('list', { name: 'Players' })).toContainText('Hollis');
+  await expect(page.getByRole('heading', { name: 'Current location' })).toBeVisible();
+  await tiles.getByRole('link', { name: 'Library' }).click();
+  await page.getByRole('tab', { name: 'Rules', exact: true }).click();
+  const search = page.getByLabel('Search rules');
+  for (const [query, title, phrase] of [
+    ['running', 'Dash (running)', 'extra movement'],
+    ['turn resources', 'Turn resources', 'Bonus Action'],
+    ['help action', 'Help action', 'Assist an Attack Roll'],
+    ['movement speed', 'Movement speed', 'Special Speeds'],
+    ['initiative', 'Initiative', 'Dexterity'],
+  ] as const) {
+    await search.fill(query);
+    const topic = page.locator('details').filter({ has: page.locator('summary').filter({ hasText: title }) }).first();
+    await topic.locator('summary').click();
+    await expect(topic).toContainText(phrase);
+  }
+  await previewPlayer(page, 'Hollis Underbough');
+  await expect(page.getByRole('heading', { level: 1, name: 'Hollis Underbough' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByRole('list', { name: 'Players' })).toContainText('Hollis Underbough (you)');
+  await expect(page.getByRole('heading', { name: 'Current location' })).toBeVisible();
+  await tiles.getByRole('link', { name: 'Characters' }).click();
+  await expect(page.getByRole('heading', { name: 'My Characters' })).toBeVisible();
+  const other = page.getByRole('region', { name: 'Other Characters' });
+  await expect(other).toContainText('Brisa Tamsworth');
+  await expect(other).not.toContainText('Hollis Underbough');
+  await expect(other.getByText('Edit', { exact: true })).toHaveCount(0);
+  await other.getByRole('button', { name: 'View Brisa Tamsworth' }).click();
+  await expect(page.getByRole('dialog', { name: 'Brisa Tamsworth' })).toContainText('Shared items');
 });

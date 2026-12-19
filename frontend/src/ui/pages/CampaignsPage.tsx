@@ -16,7 +16,7 @@ function CampaignCard({ c }: { c: Campaign }) {
       <div className="mt-3 flex flex-wrap gap-2">
         {isDm && <Link className="btn btn-primary" to={`/c/${c.id}/dm`}>Open DM view</Link>}
         {isDm && <Link className="btn" to={`/c/${c.id}/dm/settings`}>Manage campaign</Link>}
-        {!isDm && c.player_id && <Link className="btn btn-primary" to={`/c/${c.id}/p/${c.player_id}/sheet`}>Open my character</Link>}
+        {!isDm && c.player_id && <Link className="btn btn-primary" to={`/c/${c.id}/p/${c.player_id}/home`}>Open campaign</Link>}
       </div>
       {isDm && <PlayerViewPicker cid={c.id} />}
     </li>

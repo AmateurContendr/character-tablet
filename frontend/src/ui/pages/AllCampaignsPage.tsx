@@ -29,7 +29,7 @@ export default function AllCampaignsPage() {
               </thead>
               <tbody>
                 {rows.map((c) => {
-                  const to = c.role === 'dm' ? `/c/${c.id}/dm` : c.player_id ? `/c/${c.id}/p/${c.player_id}/sheet` : null;
+                  const to = c.role === 'dm' ? `/c/${c.id}/dm` : c.player_id ? `/c/${c.id}/p/${c.player_id}/home` : null;
                   return (
                     <tr key={c.id} className="border-b border-rule">
                       <th scope="row" className="py-1 pr-3 font-semibold">

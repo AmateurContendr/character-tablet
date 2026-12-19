@@ -10,11 +10,11 @@ import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { HOMEBREW_KINDS } from './HomebrewEditorPage';
 
-type Tab = 'creatures' | 'spells' | 'weapons' | 'items' | 'potions' | 'food' | 'homebrew' | 'conditions';
+type Tab = 'creatures' | 'spells' | 'weapons' | 'items' | 'potions' | 'food' | 'homebrew' | 'conditions' | 'rules';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'creatures', label: 'Creatures' }, { id: 'spells', label: 'Spells' }, { id: 'weapons', label: 'Weapons' },
   { id: 'items', label: 'Items' }, { id: 'potions', label: 'Potions' }, { id: 'food', label: 'Food' },
-  { id: 'homebrew', label: 'My homebrew' },
+  { id: 'rules', label: 'Rules' }, { id: 'homebrew', label: 'My homebrew' },
 ];
 /** Not a tab any more, but bookmarks and old links still open it. */
 const HIDDEN_TABS: Tab[] = ['conditions'];
@@ -72,18 +72,54 @@ export default function CompendiumPage() {
   return (
     <Marks.Provider value={marks}>
     <div className="space-y-4">
-      <PageHeader title="Library" subtitle="Creatures, spells, weapons, items (mundane and wondrous), potions and food from the 2024 SRD (SRD 5.2.1), the app’s own food and drink, plus your own content packs and homebrew."
-        actions={<Link className="btn btn-primary" to={`/compendium/homebrew/new?kind=${newKind(current)}`}>New homebrew</Link>} />
+      <PageHeader title="Library" subtitle="Creatures, spells, weapons, items (mundane and wondrous), potions, food and rules from the 2024 SRD (SRD 5.2.1), the app’s own food and drink, plus your own content packs and homebrew."
+        actions={current !== 'rules' && <Link className="btn btn-primary" to={`/compendium/homebrew/new?kind=${newKind(current)}`}>New homebrew</Link>} />
       <Tabs label="Library sections" tabs={TABS} value={current} onChange={(t) => nav(`/compendium/${t}`)} />
-      {!filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : current === 'weapons' ? <Weapons f={filters} />
+      {current === 'rules' ? <QuickRules /> : !filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : current === 'weapons' ? <Weapons f={filters} />
         : current === 'creatures' ? <Creatures f={filters} />
         : current === 'items' ? <Items f={filters} />
         : current === 'food' ? <Food f={filters} />
         : current === 'homebrew' ? <MyHomebrew />
         : current === 'potions' ? <Potions f={filters} /> : <Conditions />}
-      <Packs />
+      {current !== 'rules' && <Packs />}
     </div>
     </Marks.Provider>
+  );
+}
+
+type QuickRule = { name: string; group: string; body: string; source: string; keywords: string };
+
+function QuickRules() {
+  const { data, error } = useQuery<QuickRule[]>('/api/compendium/rules');
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState('');
+  if (error) return <ErrorText>{error}</ErrorText>;
+  if (!data) return <Loading />;
+  const words = query.toLowerCase().trim().split(/\s+/);
+  const rows = data.filter(rule => (!group || rule.group === group)
+    && words.every(word => [rule.name, rule.keywords, rule.body].some(value => value.toLowerCase().includes(word))));
+  const groups = [...new Set(data.map(r => r.group))];
+  return (
+    <Section title="Rules quick reference">
+      <div className="mb-3 flex flex-wrap gap-3">
+        <label className="min-w-48 flex-1">
+          <span className="label">Search rules</span>
+          <input className="field mt-1" type="search" placeholder="Running, initiative, Help action..." value={query} onChange={e => setQuery(e.target.value)} />
+        </label>
+        <Pick label="Topic" value={group} onChange={setGroup} options={groups.map(value => ({ value, label: value }))} />
+      </div>
+      {!rows.length && <p role="status">No matching rules. Try a shorter search or choose Any topic.</p>}
+      {rows.map(r => (
+        <details key={r.name} className="border-t border-rule">
+          <summary className="cursor-pointer py-3 font-semibold text-accent">
+            {r.name}{r.name === 'Dash' ? ' (running)' : r.name === 'Help' ? ' action' : ''}
+            <span className="float-right text-sm font-normal text-ink-soft">{r.group}</span>
+          </summary>
+          <Markdown text={r.body} />
+          <p className="my-3 text-sm text-ink-soft">SRD 5.2.1 ? {r.source}</p>
+        </details>
+      ))}
+    </Section>
   );
 }
 

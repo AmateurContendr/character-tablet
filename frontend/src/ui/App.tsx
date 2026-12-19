@@ -16,7 +16,6 @@ const AboutPage = lazy(() => import('./pages/AboutPage'));
 const InvitePage = lazy(() => import('./pages/InvitePage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const DmCampaignPage = lazy(() => import('./pages/dm/DmCampaignPage'));
-const DmHomePage = lazy(() => import('./pages/dm/DmHomePage'));
 const DmVaultPage = lazy(() => import('./pages/dm/DmVaultPage'));
 const DmLocationPage = lazy(() => import('./pages/dm/DmLocationPage'));
 const DmCombatPage = lazy(() => import('./pages/dm/DmCombatPage'));
@@ -83,7 +82,8 @@ const router = createHashRouter([
       { path: 'compendium/homebrew/new', element: <HomebrewEditorPage /> },
       { path: 'compendium/homebrew/:id', element: <HomebrewEditorPage /> },
       // DM view top menu: [campaign title] (Home) · Vault · Notes · Party · Location · Library · Combat · Map.
-      { path: 'c/:cid/dm', element: <DmHomePage /> },
+      { path: 'c/:cid/dm', element: <HomePage /> },
+      { path: 'c/:cid/p/:pid/home', element: <HomePage /> },
       { path: 'c/:cid/dm/vault', element: <ToolRoute tool="vault"><DmVaultPage /></ToolRoute> },
       { path: 'c/:cid/dm/vault/lore', element: <ToolRoute tool="vault"><DmCampaignPage section="lore" /></ToolRoute> },
       { path: 'c/:cid/dm/vault/encounters', element: <ToolRoute tool="vault"><DmVaultEncountersPage /></ToolRoute> },

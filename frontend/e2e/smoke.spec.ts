@@ -14,7 +14,7 @@ test('campaign list shows the sample campaign; SRD attribution and source link a
   await expect(page.getByRole('heading', { name: 'Your Campaigns' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Campaigns', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^Your Campaigns/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'The Gullwater Reach' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('heading', { name: 'The Gullwater Reach' })).toBeVisible();
   // No page footer; no legal text or source link on the main pages.
   await expect(page.getByRole('contentinfo')).toHaveCount(0);
   await expect(page.getByText('System Reference Document 5.2.1')).toHaveCount(0);
@@ -86,7 +86,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await sections.getByRole('link', { name: 'Notes', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Notes pages' }).getByRole('link')).toHaveText(['DM notes', 'Player notes', 'Library bookmarks']);
   await sections.getByRole('link', { name: 'Library', exact: true }).click();
-  await expect(page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab')).toHaveText(['Creatures', 'Spells', 'Weapons', 'Items', 'Potions', 'Food', 'My homebrew']);
+  await expect(page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab')).toHaveText(['Creatures', 'Spells', 'Weapons', 'Items', 'Potions', 'Food', 'Rules', 'My homebrew']);
   await page.getByRole('tab', { name: 'Food' }).click();
   await expect(page.getByRole('table', { name: 'Food' })).toContainText('Rations');
   // The app's own food and drink (App-made): weight, price, how long it keeps and its attributes; filter by storage.
@@ -292,7 +292,7 @@ test('Player views: DM opens a player view from the home page and never sees unm
 
   await openNav(page, 'NPCs');
   // Player view top menu order, and NPCs as a table.
-  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText(['Character', 'Notes', 'Location', 'Library']);
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText(['Home', 'Character', 'Notes', 'Location', 'Library']);
   const npcTable = page.getByRole('table', { name: 'NPCs' });
   await expect(npcTable.getByRole('button', { name: 'Odile Brightwater' })).toBeVisible();
   await npcTable.getByRole('button', { name: 'Odile Brightwater' }).click();

@@ -889,3 +889,53 @@ def spell_scroll_rules_text() -> str:
 def scribing_rules_text() -> str:
     """SRD 5.2.1 › Equipment › Scribing Spell Scrolls (page 103), without its table."""
     return _toolbox("srd-2024_equipment_scribing-spell-scrolls").split("\n\nTable:")[0]
+
+
+@cache
+def quick_rules() -> list[dict[str, str]]:
+    """Library reference, limited to general play from the bundled SRD 5.2.1."""
+    glossary = {row["name"]: row for row in raw("quick_rules")}
+    rows = []
+
+    def add(name, group, body, source, keywords=""):
+        rows.append(dict(name=name, group=group, body=body.strip(), source=source, keywords=keywords))
+
+    def section(key, heading):
+        return rule_text("srd-2024_combat_" + key).split("## " + heading + "\n")[1].split("\n## ")[0].strip()
+
+    # Playing the Game: The Order of Combat, Actions, Movement and Position.
+    order = "the-order-of-combat"
+    turn = section(order, "Your Turn").split("\n\n")[0]
+    for title in ("Bonus Actions", "Reactions"):
+        paragraph = glossary[title]["desc"].split("\n\n")[1]
+        turn += f"\n\n**{title}.** {paragraph}"
+    add("Turn resources", "Combat", turn, "Your Turn and Actions (p. 10)", "action economy movement")
+    for title in ("Initiative", "Your Turn"):
+        add(title, "Combat", section(order, title), "The Order of Combat")
+    add("Opportunity Attacks", "Combat", section("melee-attacks", "Opportunity Attacks"), "Melee Attacks")
+    for title in ("Difficult Terrain", "Breaking Up Your Move", "Dropping Prone"):
+        add(title, "Movement", section("movement-and-position", title), "Movement and Position")
+    for title, entry in glossary.items():
+        group = {"Speed": "Movement", "Heroic Inspiration": "Checks"}.get(title, "Actions")
+        source = "Playing the Game" if entry["pages"] == [10] else "Rules Glossary"
+        page = "-".join(map(str, entry["pages"]))
+        add(
+            "Movement speed" if title == "Speed" else title,
+            group,
+            entry["desc"],
+            f"{source} (p. {page})",
+            {"Dash": "Running run sprint dash action", "Help": "Help action assist"}.get(title, ""),
+        )
+    for name, summary in action_rules().actions:
+        if name not in glossary:
+            add(name, "Actions", summary, "Actions table (pp. 9-10)", name + " action")
+    for entry in raw("rules"):
+        key = entry["key"]
+        if key.startswith("srd-2024_d20-tests_"):
+            add(entry["name"], "Checks", entry["desc"], "D20 Tests")
+        elif key in {
+            "srd-2024_damage-and-healing_" + slug
+            for slug in ("resting", "healing", "critical-hits", "temporary-hit-points", "resistance-and-vulnerability")
+        }:
+            add(entry["name"], "Recovery & damage", entry["desc"], "Damage and Healing")
+    return rows

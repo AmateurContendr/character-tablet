@@ -52,7 +52,7 @@ export default defineConfig({
       },
       workbox: {
         // Precache the app shell so it opens offline; campaign data always comes from the API.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
