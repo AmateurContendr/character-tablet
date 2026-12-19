@@ -11,10 +11,11 @@ const RECENT = 5;
 /**
  * Your profile picture (top right), with the unread notification count on it. Hovering with a mouse, or tapping on a
  * touch screen, opens a small window: your user name, preferred name and user ID, your recent unread notifications,
- * and links to Notification History and Account settings. Checks for new notifications every 30 seconds.
+ * and links to Notification History, Friends and Account settings, plus Sign out (the only other place to sign out is
+ * Account settings: the owner removed the Home page button, 2026-12-19, as too easy to hit by accident). Checks for new notifications every 30 seconds.
  */
 export function ProfileMenu() {
-  const { me } = useAuth();
+  const { me, signOut } = useAuth();
   const q = useQuery<NotificationList>(me ? '/api/notifications?limit=20' : null, { pollMs: 30_000 });
   const m = useMutation();
   const nav = useNavigate();
@@ -102,6 +103,9 @@ export function ProfileMenu() {
             <Link to="/account/friends" onClick={() => setOpen(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 hover:bg-paper-2">
               <Icon name="users" size={18} /> Friends
             </Link>
+            <button type="button" onClick={() => { setOpen(false); void signOut(); }} className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 text-left hover:bg-paper-2">
+              <Icon name="back" size={18} /> Sign out
+            </button>
           </div>
         </div>
       )}

@@ -44,7 +44,7 @@ function Tile({ icon, title, text, to }: {
 
 export default function HomePage() {
   const packs = useQuery<PacksStatus>('/api/compendium/packs');
-  const { me, signOut } = useAuth();
+  const { me } = useAuth();
   useEffect(() => { leaveCampaign(); }, []);
   const packCount = packs.data?.packs.filter(p => p.installed).length ?? 0;
 
@@ -52,8 +52,6 @@ export default function HomePage() {
     <div className="space-y-4">
       <PageHeader
         title="Home"
-        pinActions
-        actions={<button type="button" className="btn" onClick={() => void signOut()} title={me ? `Signed in as ${me.username ?? me.email}` : undefined}><Icon name="back" size={18} /> Sign out</button>}
         subtitle={`${me?.display_name || me?.username ? `Welcome, ${me.display_name || me.username}. ` : ''}${APP_NAME}: campaign manager for the DM and players. Works with the 2024 SRD rules.`}
       />
 

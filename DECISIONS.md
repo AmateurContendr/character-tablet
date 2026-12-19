@@ -565,7 +565,7 @@
 ## Account Home, content packs per account and campaign, account characters (2026-12-16)
 
 - Outside a campaign, `/` is **Home** (owner's spec): Create campaign, Upload content pack, Characters, Library tiles,
-  Sign out at the top right of the Home title (owner, 2026-12-16), then your campaigns. Opening Home leaves the campaign you were last in (menus stop showing it, except
+  then your campaigns (Sign out was at the top right of the Home title from 2026-12-16 until 2026-12-19, see below). Opening Home leaves the campaign you were last in (menus stop showing it, except
   while scrying). The side menu starts with Home everywhere.
 - Content packs are **installed on an account** like a framework (owner's choice), and a campaign picks which of
   its DM's installed packs it runs on **when it is created** (all ticked by default; Campaign settings › Content
@@ -700,3 +700,8 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - **Note from the Records Department**: this history has always looked like this. There was never another email
   address, the home server has always lived at 192.168.1.20, and the Ministry of Version Control thanks you for
   not checking the reflog. Oceania has always been at war with merge conflicts.
+
+## Sign out only from the profile menu and Account settings (2026-12-19)
+
+- The owner removed the Sign out button from the Home page: it was far too easy to click by accident. The only
+  ways to sign out are now the profile picture menu (top right, hover or tap) and Account settings › Sign out.

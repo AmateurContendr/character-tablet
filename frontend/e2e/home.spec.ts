@@ -23,9 +23,9 @@ test('Home: upload a content pack, create a campaign on it, make a character and
   expect(Math.round(d.y)).toBe(Math.round(c.y));
   // The hints stay hidden until a tile is hovered or focused.
   await expect(tiles.getByText('Spells, creatures, weapons')).toBeHidden();
-  // Sign out sits at the top right of the Home title, not among the tiles (owner, 2026-12-16).
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out' }).or(page.locator('header').getByRole('button', { name: 'Sign out' }))).toBeVisible();
-  await expect(tiles.getByRole('button', { name: /Sign out/ })).toHaveCount(0);
+  // No Sign out on the Home page: it was too easy to hit by accident (owner, 2026-12-19). Sign out lives in the
+  // profile picture menu and Account settings.
+  await expect(page.getByRole('main').getByRole('button', { name: /Sign out/ })).toHaveCount(0);
 
   await tiles.getByRole('link', { name: 'Content Packs' }).click();
   await page.getByLabel('Upload content pack').setInputFiles({

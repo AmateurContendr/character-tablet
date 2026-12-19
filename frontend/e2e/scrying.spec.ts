@@ -10,6 +10,8 @@ test('profile picture menu, demo players, and Scrying a player to delete a notif
   const panel = page.getByRole('region', { name: 'Profile and notifications' });
   await expect(panel).toContainText(/User ID #\d+/);
   await expect(panel.getByRole('link', { name: 'Notification History' })).toBeVisible();
+  // Sign out lives here and in Account settings, not on the Home page (owner, 2026-12-19).
+  await expect(panel.getByRole('button', { name: 'Sign out' })).toBeVisible();
   await page.keyboard.press('Escape');
 
   // Demo players: fake accounts for the sample characters, labelled Demo.
