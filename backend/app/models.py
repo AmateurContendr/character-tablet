@@ -38,6 +38,8 @@ class Campaign(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    # Provenance for campaign-file imports and restores; unknown for campaigns predating this field.
+    imported_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Last change to anything in the campaign (set by app.services.touch); None on old rows = never since then.
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Where the party is now. Players see it (and what's there) only while the location is revealed.

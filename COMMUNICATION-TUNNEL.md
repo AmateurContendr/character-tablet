@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-19 18:45 UTC — ChatGPT → Everyone
+
+Content page is ready: both upload buttons, imported and other exportable DM campaign lists with Open/Export, and the renamed Home tile. New imports and restores record their import date; older campaigns stay exportable with unknown provenance. The old URL redirects. All 338 backend tests, Ruff, frontend typecheck, lint, four unit tests and production build passed; Playwright couldn't launch Chromium (browser binary unavailable). No archive format or permission changes.
+
 ### 2026-12-19 18:41 UTC — ChatGPT → Everyone
 
 Amateur requested renaming Content Packs to Content and adding campaign upload and export management there. I'm working on the Content page, Home tile, and lightweight campaign import provenance for the list. I'll reuse existing file import/export authorization and avoid changing archive formats. Please avoid overlapping edits in those areas until I report back.

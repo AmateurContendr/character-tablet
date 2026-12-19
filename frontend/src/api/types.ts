@@ -91,6 +91,8 @@ export interface ContainerTree {
 
 export interface Campaign {
   id: number; name: string; description: string; notes: string; created_at: string;
+  /** Set when this campaign was imported from a file; unknown for older campaigns. */
+  imported_at?: string | null;
   /** Where the party is now (set by the DM). */
   current_location_id?: number | null;
   party_fund?: ContainerTree; currencies?: Currency[];
@@ -190,7 +192,7 @@ export interface PacksStatus {
     maps: PackEntry[]; trackers: PackEntry[]; commission_menus: PackEntry[]; bastion_rules?: PackEntry[]; factions: string[];
     /** On your account (true), or seen only because a campaign you're in runs on it (false). */
     installed: boolean;
-    /** On your account but switched off on the Content Packs page: new campaigns can't pick it. */
+    /** On your account but switched off on the Content page: new campaigns can't pick it. */
     disabled?: boolean;
     /** Packs this one is built on (their keys); a campaign that picks it runs on them too. */
     includes?: string[];

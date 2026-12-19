@@ -91,9 +91,13 @@ def test_add_missing_columns_upgrades_old_tables(tmp_path):
     with e.begin() as c:
         c.execute(text("CREATE TABLE items (id INTEGER PRIMARY KEY, name VARCHAR(200))"))
         c.execute(text("INSERT INTO items (id, name) VALUES (1, 'Old Rope')"))
+        c.execute(text("CREATE TABLE campaigns (id INTEGER PRIMARY KEY, name VARCHAR(200))"))
+        c.execute(text("INSERT INTO campaigns (id, name) VALUES (1, 'Existing table')"))
     added = add_missing_columns(e)
     assert "items.shared" in added and "items.campaign_id" in added
+    assert "campaigns.imported_at" in added
     with e.connect() as c:
         assert c.execute(text("SELECT shared FROM items WHERE id = 1")).scalar() == 0
+        assert c.execute(text("SELECT imported_at FROM campaigns WHERE id = 1")).scalar() is None
     assert {c["name"] for c in inspect(e).get_columns("items")} == set(Base.metadata.tables["items"].columns.keys())
     assert add_missing_columns(e) == []

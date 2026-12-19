@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { previewPlayer, signIn } from './helpers';
+import { apiCall, previewPlayer, signIn } from './helpers';
 
 // Original placeholder pack written for this test.
 const PACK = { name: 'Lantern Lore', spells: [{ name: 'Moth Glow', level: 0 }] };
@@ -12,10 +12,10 @@ test('Home: upload a content pack, create a campaign on it, make a character and
   await signIn(page, `${who}@example.com`);
   const tiles = page.getByRole('list', { name: 'What would you like to do?' });
   for (const name of [/^Campaigns$/, /^Characters/, /^Library/]) await expect(tiles.getByRole('link', { name })).toBeVisible();
-  // Four equal tiles in a 2x2 grid: Campaigns | Characters, Library | Content Packs (owner, 2026-12-17).
+  // Four equal tiles in a 2x2 grid: Campaigns | Characters, Library | Content (owner, 2026-12-17).
   await page.mouse.move(0, 0); // no tile hovered (a hovered tile grows a little)
   await page.waitForTimeout(400);
-  const boxes = await Promise.all(['Campaigns', 'Characters', 'Library', 'Content Packs'].map((n) => tiles.getByRole('link', { name: n }).boundingBox()));
+  const boxes = await Promise.all(['Campaigns', 'Characters', 'Library', 'Content'].map((n) => tiles.getByRole('link', { name: n }).boundingBox()));
   const [a, b, c, d] = boxes.map((x) => x!) as [NonNullable<(typeof boxes)[0]>, NonNullable<(typeof boxes)[0]>, NonNullable<(typeof boxes)[0]>, NonNullable<(typeof boxes)[0]>];
   for (const x of [b, c, d]) { expect(Math.round(x.width)).toBe(Math.round(a.width)); expect(Math.round(x.height)).toBe(Math.round(a.height)); }
   expect(Math.round(b.y)).toBe(Math.round(a.y)); expect(b.x).toBeGreaterThan(a.x);
@@ -27,7 +27,7 @@ test('Home: upload a content pack, create a campaign on it, make a character and
   // profile picture menu and Account settings.
   await expect(page.getByRole('main').getByRole('button', { name: /Sign out/ })).toHaveCount(0);
 
-  await tiles.getByRole('link', { name: 'Content Packs' }).click();
+  await tiles.getByRole('link', { name: 'Content' }).click();
   await page.getByLabel('Upload content pack').setInputFiles({
     name: 'lantern.tabletpack', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(PACK)),
   });
@@ -113,4 +113,23 @@ test('illustrated Home, shared characters and quick rules', async ({ page }) => 
   await expect(other.getByText('Edit', { exact: true })).toHaveCount(0);
   await other.getByRole('button', { name: 'View Brisa Tamsworth' }).click();
   await expect(page.getByRole('dialog', { name: 'Brisa Tamsworth' })).toContainText('Shared items');
+});
+
+
+test('Content imports campaigns and downloads campaign files', async ({ page }) => {
+  await signIn(page, `content-${test.info().project.name}@example.com`);
+  await apiCall(page, 'POST', '/api/campaigns', { name: 'Home Table' });
+  await page.goto('/#/content-packs'); // old URL still works
+  await expect(page).toHaveURL(/#\/content$/);
+  await expect(page.getByRole('heading', { name: 'Content', exact: true, level: 1 })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Other exportable campaigns' })).toContainText('Home Table');
+  await page.getByLabel('Upload campaign').setInputFiles({
+    name: 'new-campaign.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ campaign: { name: 'Imported Table' } })),
+  });
+  const imported = page.getByRole('table', { name: 'Imported campaigns' });
+  await expect(imported).toContainText('Imported Table');
+  const downloaded = page.waitForEvent('download');
+  await imported.getByRole('button', { name: 'Export Imported Table' }).click();
+  expect((await downloaded).suggestedFilename()).toBe('imported-table.tablet');
 });

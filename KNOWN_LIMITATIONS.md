@@ -155,3 +155,6 @@
 - Random encounters generate one creature species per group, with distinct individual names. Location matching
   is a broad App-made suggestion, not official creature habitat data; an impossible combination returns an error
   rather than silently changing the requested difficulty. World dice results on the standalone page are temporary.
+
+- Campaign import provenance is tracked only for imports made after the Content page update; older campaigns
+  remain listed as exportable without an inferred import date.

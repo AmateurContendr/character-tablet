@@ -305,6 +305,7 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
     new_packs: list[str] = []
     try:
         campaign = create_campaign(db, S.CampaignIn(**{**data.campaign.model_dump(), "notes": _notes(data)}))
+        campaign.imported_at = campaign.created_at
         cid = campaign.id
         db.add(Membership(campaign_id=cid, user_id=user.id, role="dm"))
         # Link packs before validating character stat blocks; rewrite references if an imported pack gets a new ID.

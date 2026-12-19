@@ -115,7 +115,7 @@ creature pack: write their stat blocks as a JSON list (format in `content-packs.
 cd backend && uv run python scripts/creature_pack.py my-creatures.json ../my-creatures.tabletpack --name "My creatures"
 ```
 
-and upload it from Home › Content Packs. Stat blocks the app already has built in are left out, so nothing shows
+and upload it from Home › Content. Stat blocks the app already has built in are left out, so nothing shows
 twice.
 
 To add spells, weapons, items and creatures you own, put JSON files in

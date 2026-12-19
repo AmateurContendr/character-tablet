@@ -63,7 +63,8 @@ const router = createHashRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: 'campaigns', element: <CampaignsPage /> },
-      { path: 'content-packs', element: <ContentPacksPage /> },
+      { path: 'content', element: <ContentPacksPage /> },
+      { path: 'content-packs', element: <Navigate to="/content" replace /> },
       { path: 'c/:cid/p/:pid/campaign', element: <CampaignOverview /> },
       { path: 'c/:cid/dm/addons/combat', element: <Moved to="combat" /> },
       { path: 'c/:cid/dm/addons/vault', element: <Moved to="vault" /> },

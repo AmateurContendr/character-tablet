@@ -754,3 +754,13 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   an installation leaves a campaign's retained copy intact; reuploading does not need a different display name.
   Dependencies record the resolved IDs of included packs. A same-name variant's stat blocks get namespaced keys
   to avoid shadowing another pack's stat blocks; bundled campaign imports remap their references when necessary.
+
+
+## Content page (2026-12-19)
+
+- Owner renamed the Home tile and Content Packs page to **Content**. The page keeps enabled and disabled packs and
+  offers separate Upload content pack and Upload campaign buttons. It lists the signed-in user's DM campaigns in
+  Imported campaigns and Other exportable campaigns (each appears once), with Open and Export actions.
+- Campaign imports and backup restores record an import timestamp on the new campaign. Existing campaigns have
+  unknown provenance and remain in the exportable list. The archive format and access checks are unchanged.
+  The old `/content-packs` URL redirects to `/content`; Account settings' general import/export stays available.

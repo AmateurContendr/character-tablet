@@ -153,6 +153,9 @@
       with campaign-scoped creatures, original habitat suggestions, named NPCs and save to Combat.
 - [x] Content pack names need not be unique; independent internal IDs preserve previous campaigns' data on collision.
 
+- [x] Content page (formerly Content Packs): upload both kinds of files, view imported and other DM campaigns,
+      and export them directly.
+
 ## Next (suggested)
 
 1. Live updates (server-sent events) instead of polling in combat.

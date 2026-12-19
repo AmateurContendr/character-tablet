@@ -98,6 +98,35 @@ def test_campaign_tablet_file_round_trip_with_maps(client):
         assert other.get(f"/api/campaigns/{cid}/file").status_code in (403, 404)
 
 
+
+def test_content_campaign_import_records_provenance(client):
+    original = client.post("/api/campaigns", json={"name": "Original Table"}).json()
+    assert original["imported_at"] is None
+    cid = original["id"]
+    archive = client.get(f"/api/campaigns/{cid}/file").content
+    r = client.post("/api/account/import-campaign", files={"file": ("campaign.tablet", archive, "application/zip")})
+    assert r.status_code == 201, r.text
+    imported = r.json()
+    assert imported["id"] != cid and imported["imported_at"]
+    rows = {c["id"]: c for c in client.get("/api/campaigns").json()}
+    assert rows[cid]["imported_at"] is None
+    assert rows[imported["id"]]["imported_at"].removesuffix("+00:00") == imported["imported_at"].removesuffix("+00:00")
+    assert rows[imported["id"]]["role"] == "dm"
+    assert client.get(f"/api/campaigns/{imported['id']}/file").status_code == 200
+
+    # Older campaign JSON is also tracked; a pack selected in the campaign-only picker is refused.
+    raw = json.dumps({"campaign": {"name": "Imported JSON"}}).encode()
+    r = client.post("/api/account/import-campaign", files={"file": ("legacy.json", raw, "application/json")})
+    assert r.status_code == 201 and r.json()["imported_at"]
+    pack_file = json.dumps({"name": "Not a campaign"}).encode()
+    r = client.post("/api/account/import-campaign", files={"file": ("pack.json", pack_file, "application/json")})
+    assert r.status_code == 422
+
+    with new_client() as other:
+        sign_in(other, "outsider@example.com")
+        assert not other.get("/api/campaigns").json()
+        assert other.get(f"/api/campaigns/{imported['id']}/file").status_code in (403, 404)
+
 def test_campaign_file_carries_character_pictures(client):
     cid = client.post("/api/campaigns", json={"name": "Reed Ford"}).json()["id"]
     pid = client.post(f"/api/campaigns/{cid}/players", json={"name": "Ossa Wren"}).json()["id"]
@@ -138,6 +167,7 @@ def test_backup_file_name_and_import(client):
         assert res.status_code == 201, res.text
         assert res.json()["kind"] == "backup"
         assert [c["name"] for c in res.json()["campaigns"]] == ["Moss Hollow"]
+        assert res.json()["campaigns"][0]["imported_at"]
 
 
 def test_tabletpack_import_and_everything_it_adds(client, pack_dir):

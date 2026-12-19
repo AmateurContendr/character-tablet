@@ -4,7 +4,6 @@ import { useQuery } from '@/api/client';
 import type { PacksStatus } from '@/api/types';
 import { APP_NAME } from '@/config';
 import { PageHeader } from '@/ui/components/PageHeader';
-import { FILE_TYPES } from '@/ui/components/tabletFiles';
 import { useCurrentCampaign } from '@/ui/layout/CampaignMenu';
 import { useAuth } from '@/ui/auth';
 
@@ -49,7 +48,7 @@ export default function HomePage() {
   const packs = useQuery<PacksStatus>('/api/compendium/packs');
   const { me } = useAuth();
   const { mine, pid, isPlayer, inCampaignPage } = useCurrentCampaign();
-  const packCount = packs.data?.packs.filter(p => p.installed).length ?? 0;
+  const packCount = packs.data?.packs.filter(p => p.installed && !p.disabled).length ?? 0;
 
   return (
     <div className="space-y-4">
@@ -62,7 +61,7 @@ export default function HomePage() {
         <Tile image={campaigns} title="Campaigns" text="Open, manage, create or import campaigns." to="/campaigns" />
         <Tile image={characters} title="Characters" text="Manage your characters and view your teammates." to="/characters" />
         <Tile image={library} title="Library" text="Spells, creatures, weapons, items, food, rules and your homebrew." to="/compendium/creatures" />
-        <Tile image={packsImage} title="Content Packs" text={`Upload a ${FILE_TYPES.pack} file or manage your packs. ${packCount ? `${packCount} enabled.` : 'None enabled.'}`} to="/content-packs" />
+        <Tile image={packsImage} title="Content" text={`Import or export campaigns and manage content packs. ${packCount ? `${packCount} packs enabled.` : 'No packs enabled.'}`} to="/content" />
       </ul>
       {mine && <CampaignSummary key={mine.id + '-' + pid} campaign={mine} pid={isPlayer ? pid : null} primary={inCampaignPage} />}
     </div>
