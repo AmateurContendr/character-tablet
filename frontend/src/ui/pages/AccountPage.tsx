@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, del, patch, post, useMutation, useQuery } from '@/api/client';
-import type { Me, MyCampaign, PacksStatus } from '@/api/types';
+import type { Me, MyCampaign } from '@/api/types';
 import { Avatar } from '@/ui/components/Notifications';
 import { ErrorText, FileButton, Section, Tabs } from '@/ui/components/common';
 import { download, FILE_TYPES, IMPORT_ACCEPT, importFile, type ImportResult } from '@/ui/components/tabletFiles';
@@ -210,7 +210,8 @@ function ImportExportSection({ me, onDone }: { me: Me; onDone: () => Promise<voi
   const [dl, setDl] = useState<{ busy: boolean; error: string }>({ busy: false, error: '' });
   const dmOf = me.campaigns.filter((c) => c.role === 'dm');
   const [cid, setCid] = useState<number | ''>(dmOf[0]?.id ?? '');
-  const packs = useQuery<PacksStatus>('/api/compendium/packs').data?.packs.filter((p) => p.installed) ?? [];
+  // Every pack on the account, switched-off ones too: they can still be exported or removed.
+  const packs = useQuery<{ key: string; name: string; disabled: boolean }[]>('/api/compendium/installations').data ?? [];
   const rm = useMutation();
   const get = (path: string, fallback: string) => {
     setDl({ busy: true, error: '' });
@@ -262,7 +263,7 @@ function ImportExportSection({ me, onDone }: { me: Me; onDone: () => Promise<voi
             <ul className="mt-1 space-y-1">
               {packs.map((p) => (
                 <li key={p.key} className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1 text-sm"><strong>{p.name}</strong></span>
+                  <span className="min-w-0 flex-1 text-sm"><strong>{p.name}</strong>{p.disabled && <span className="text-ink-soft"> (switched off)</span>}</span>
                   <button type="button" className="btn" disabled={dl.busy} onClick={() => get(`/api/compendium/packs/${p.key}/file`, `pack${FILE_TYPES.pack}`)}>
                     <Icon name="download" size={18} /> Export<span className="sr-only"> {p.name}</span>
                   </button>

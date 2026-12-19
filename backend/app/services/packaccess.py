@@ -24,9 +24,15 @@ def loaded_keys() -> set[str]:
 
 
 def installed(db: Session, user_id: int) -> set[str]:
+    """Packs on the account that are switched on (Content Packs page): the ones new campaigns can pick."""
     return set(
         db.scalars(select(PackInstall.pack_key).where(PackInstall.user_id == user_id, PackInstall.disabled.is_(False)))
     )
+
+
+def owned(db: Session, user_id: int) -> set[str]:
+    """Every pack on the account, switched off ones included (their files and campaigns stay as they are)."""
+    return set(db.scalars(select(PackInstall.pack_key).where(PackInstall.user_id == user_id)))
 
 
 def of_campaign(db: Session, campaign_id: int) -> set[str]:
@@ -72,7 +78,7 @@ def check_includes(db: Session, user: User, bundle: list) -> None:
     """Refuse a pack built on another pack that is neither carried in the same file nor on this account."""
     from app.content import packs
 
-    have = installed(db, user.id) | {f"pack-{packs.slug(p.name)}" for p in bundle}
+    have = owned(db, user.id) | {f"pack-{packs.slug(p.name)}" for p in bundle}
     for p in bundle:
         missing = [n for n in p.includes if f"pack-{packs.slug(n)}" not in have]
         if missing:

@@ -531,7 +531,9 @@ function CampaignPacksSection({ cid }: { cid: number }) {
     <Section title="Content packs">
       {!q.data ? <Loading /> : (
         <PackChecklist
-          packs={rows.map((p) => ({ ...p, note: p.installed ? undefined : 'Not on your account (another DM added it). Untick to stop using it.' }))}
+          packs={rows.map((p) => ({ ...p, note: p.disabled
+            ? 'Switched off on your account. The campaign keeps using it until you untick it.'
+            : p.installed ? undefined : 'Not on your account (another DM added it). Untick to stop using it.' }))}
           value={used} disabled={m.busy}
           onChange={(keys) => void m.run(() => put(`/api/campaigns/${cid}/packs`, { packs: keys }))} />
       )}

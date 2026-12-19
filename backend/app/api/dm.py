@@ -131,7 +131,8 @@ def get_campaign_packs(cid: int, request: Request, db: Session = DB):
     from app.services import packaccess
     from app.srd import catalog
 
-    used, mine = packaccess.of_campaign(db, cid), packaccess.installed(db, request.state.user.id)
+    uid = request.state.user.id
+    used, on, mine = packaccess.of_campaign(db, cid), packaccess.installed(db, uid), packaccess.owned(db, uid)
     rows = [
         {
             "key": p["key"],
@@ -140,9 +141,10 @@ def get_campaign_packs(cid: int, request: Request, db: Session = DB):
             "counts": p["counts"],
             "used": p["key"] in used,
             "installed": p["key"] in mine,
+            "disabled": p["key"] in mine - on,
         }
         for p in catalog.packs().packs
-        if p["key"] in used | mine
+        if p["key"] in used | on
     ]
     return {"packs": rows}
 

@@ -705,3 +705,17 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 
 - The owner removed the Sign out button from the Home page: it was far too easy to click by accident. The only
   ways to sign out are now the profile picture menu (top right, hover or tap) and Account settings › Sign out.
+
+## Home tile pictures (2026-12-19)
+
+- The four Home tile pictures in `frontend/src/assets/home/` (campaigns, characters, content packs, library) were
+  made by ChatGPT for this project, at the owner's request (owner, 2026-12-19). They are original, generic fantasy
+  illustrations with no logos, trade dress or published art. Replace them, don't copy pictures from elsewhere.
+
+## Switched-off content packs (2026-12-19)
+
+- A pack switched off on the Content Packs page stays on the account: it still shows as installed, can be exported
+  or removed, and keeps counting as installed for packs built on it. New campaigns can't pick it, and it isn't offered
+  to add to a campaign. Campaigns already running on it keep it, and the DM's campaign pack list says it is switched
+  off rather than that another DM added it. Importing a campaign file that carries the pack leaves the account's own
+  copy untouched (`packaccess.owned`).

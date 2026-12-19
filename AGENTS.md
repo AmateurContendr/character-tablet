@@ -32,7 +32,10 @@ done and what is next.
    Strike", Magic Items › Potions › "Using a Potion", the Equipment "Hirelings" table, the Equipment "Scribing Spell Scrolls"
    rules with their "Spell Scroll Costs" table and the Magic Items "Spell Scroll" entry with its table) are
    read from the official SRD 5.2.1 PDF by
-   `backend/scripts/extract_srd521_pdf.py` (SHA-256 checked) into `srd521_toolbox.json`.
+   `backend/scripts/extract_srd521_pdf.py` (SHA-256 checked) into `srd521_toolbox.json`. The Library's Quick rules
+   also use a few Playing the Game and Rules Glossary entries (Bonus Actions, Reactions, Dash, Help, Heroic
+   Inspiration, Speed) read from the same PDF by `backend/scripts/extract_quick_rules.py` (same SHA-256 check) into
+   `quick_rules.json`. These are the only two scripts that read the PDF.
    **The app never calls Open5e at runtime.**
 3. **Never write game content from memory or training knowledge.** Every rule, table or number used by the rules
    code must be parsed from the snapshot (`backend/app/srd/catalog.py`) with a comment naming the SRD entry

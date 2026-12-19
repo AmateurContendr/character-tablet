@@ -12,7 +12,7 @@ import { useAuth } from '@/ui/auth';
  *  Reached from the "Create New Campaign" button on the Campaigns page. */
 export default function NewCampaignPage() {
   const [name, setName] = useState('');
-  const mine = useQuery<PacksStatus>('/api/compendium/packs').data?.packs.filter((p) => p.installed);
+  const mine = useQuery<PacksStatus>('/api/compendium/packs').data?.packs.filter((p) => p.installed && !p.disabled);
   const [packs, setPacks] = useState<string[] | null>(null);
   const [template, setTemplate] = useState('');
   const templates = (mine ?? []).flatMap((p) => (p.templates ?? []).map((t) => ({ ...t, pack: p.name })));

@@ -213,7 +213,8 @@ def _link_packs(db: Session, cid: int, data: CampaignImport, user: User, written
     from app.models import CampaignPack
     from app.services import packaccess
 
-    mine = packaccess.installed(db, user.id)
+    # A pack switched off on the account is still the account's: don't overwrite it from the file.
+    mine = packaccess.owned(db, user.id)
     keys: list[str] = []
     for pack in data.packs:
         key = f"pack-{content_packs.slug(pack.name)}"
@@ -224,7 +225,7 @@ def _link_packs(db: Session, cid: int, data: CampaignImport, user: User, written
                 written.append(key)
             packaccess.store(db, user, pack, commit=False)
         keys.append(key)
-    mine = packaccess.installed(db, user.id) | set(keys)
+    mine = packaccess.owned(db, user.id) | set(keys)
     for name in data.uses_packs:
         key = name if name.startswith("pack-") else f"pack-{content_packs.slug(name)}"
         if key in mine:

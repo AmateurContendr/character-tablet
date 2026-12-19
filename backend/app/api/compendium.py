@@ -251,8 +251,11 @@ def remove_bookmark(kind: Kind, key: str, user: User = Depends(current_user), db
 def _status(db: Session, user: User) -> dict:
     """The packs this account can see: "installed" marks the ones on the account (the rest come with a campaign)."""
     p = catalog.packs()
-    mine, seen = packaccess.installed(db, user.id), packaccess.visible(db, user.id)
-    rows = [{**x, "installed": x["key"] in mine} for x in p.packs if x["key"] in seen]
+    on, mine = packaccess.installed(db, user.id), packaccess.owned(db, user.id)
+    seen = packaccess.visible(db, user.id)
+    rows = [
+        {**x, "installed": x["key"] in mine, "disabled": x["key"] in mine - on} for x in p.packs if x["key"] in seen
+    ]
     return {"packs": rows, "errors": p.errors}
 
 

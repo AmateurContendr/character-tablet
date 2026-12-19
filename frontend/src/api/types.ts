@@ -189,6 +189,8 @@ export interface PacksStatus {
     maps: PackEntry[]; trackers: PackEntry[]; commission_menus: PackEntry[]; bastion_rules?: PackEntry[]; factions: string[];
     /** On your account (true), or seen only because a campaign you're in runs on it (false). */
     installed: boolean;
+    /** On your account but switched off on the Content Packs page: new campaigns can't pick it. */
+    disabled?: boolean;
     /** Packs this one is built on (their keys); a campaign that picks it runs on them too. */
     includes?: string[];
     /** Campaign templates it offers on Create New Campaign ("<pack key>:<index>"). */
@@ -427,6 +429,8 @@ export interface Reach { options: ReachOption[]; distances: Record<string, numbe
 /** A content pack a campaign runs on (used), or one of the DM's installed packs it could add. */
 export interface CampaignPack {
   key: string; name: string; description: string; counts: Record<string, number>; used: boolean; installed: boolean;
+  /** On the DM's account but switched off there. */
+  disabled?: boolean;
 }
 
 /** Home › Characters: a character on your account, copied into campaigns. `data` is the sheet (PlayerIn fields). */

@@ -496,7 +496,11 @@ def test_account_pack_controls(party):
     for disabled in (True, False, True):
         assert dm.patch(target, json={"disabled": disabled}).status_code == 204
         status = dm.get("/api/compendium/packs").json()["packs"]
-        assert next(p for p in status if p["key"] == key)["installed"] is not disabled
+        row = next(p for p in status if p["key"] == key)
+        # Still on the account either way; switched off, new campaigns can't pick it.
+        assert row["installed"] is True and row["disabled"] is disabled
+        campaign_pack = next(p for p in dm.get(f"/api/campaigns/{cid}/packs").json()["packs"] if p["key"] == key)
+        assert campaign_pack["installed"] is True and campaign_pack["disabled"] is disabled
     assert dm.delete(f"/api/compendium/packs/{key}").status_code == 204
     assert key not in {i["key"] for i in dm.get(url).json()}
     assert TRACKER in {a["key"] for a in dm.get(f"/api/campaigns/{cid}/addons").json()}

@@ -163,3 +163,20 @@ def test_calendar_events_by_hand_and_players_never_see_hidden(db):
         fair = view["events"][0]["id"]
         assert dm.delete(f"{url}/events/{fair}").json()["events"] == []
         assert dm.delete(f"{url}/events/{fair}").status_code == 404
+
+
+def test_switched_off_pack_is_not_overwritten_by_an_import(pack_dir):  # noqa: F811
+    with new_client() as dm:
+        sign_in(dm, "dm@example.com")
+        assert dm.post("/api/campaigns/import", json=CAMPAIGN).status_code in (200, 201)
+        key = "pack-brindle-setting"
+        assert dm.patch(f"/api/compendium/installations/{key}", json={"disabled": True}).status_code == 204
+        changed = copy.deepcopy(CAMPAIGN)
+        changed["packs"][0]["description"] = "Changed copy in the file"
+        r = dm.post("/api/campaigns/import", json=changed)
+        assert r.status_code in (200, 201), r.text
+        # The account's own copy stays as it was, and stays switched off; the campaign still runs on it.
+        pack = next(p for p in dm.get("/api/compendium/packs").json()["packs"] if p["key"] == key)
+        assert pack["description"] == "Test pack" and pack["disabled"] is True
+        rows = dm.get(f"/api/campaigns/{r.json()['id']}/packs").json()["packs"]
+        assert [p["key"] for p in rows if p["used"]] == [key]
