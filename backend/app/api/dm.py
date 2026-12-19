@@ -198,6 +198,48 @@ def export_campaign(cid: int, db: Session = DB):
     return JSONResponse(build(db, c), headers={"Content-Disposition": f'attachment; filename="{safe}.campaign.json"'})
 
 
+@router.get("/campaigns/{cid}/backups")
+def campaign_versions(cid: int, db: Session = DB):
+    from app.models import CampaignBackup
+    from app.services.campaign_backups import utc
+
+    c = get_or_404(db, Campaign, cid)
+    rows = db.scalars(
+        select(CampaignBackup).where(CampaignBackup.campaign_id == cid).order_by(CampaignBackup.id.desc())
+    )
+    return {
+        "current": utc(c.updated_at or c.created_at),
+        "backups": [{"id": b.id, "saved_at": utc(b.saved_at), "activity_at": utc(b.activity_at)} for b in rows],
+    }
+
+
+@router.get("/campaigns/{cid}/backups/{version}")
+def download_campaign_backup(cid: int, version: int, db: Session = DB, preview: bool = False):
+    from app.models import CampaignBackup
+
+    c = get_or_404(db, Campaign, cid)
+    row = db.scalar(select(CampaignBackup).where(CampaignBackup.campaign_id == cid, CampaignBackup.id == version))
+    if row is None:
+        raise HTTPException(404, "Backup no longer available")
+    if preview:
+        import json
+        from io import BytesIO
+        from zipfile import ZipFile
+
+        with ZipFile(BytesIO(row.archive)) as archive:
+            data = json.loads(archive.read("campaign.json"))
+        return {
+            "name": data["campaign"]["name"],
+            "summary": data["campaign"].get("description", ""),
+            "characters": [p["name"] for p in data["players"]],
+            "locations": [loc["name"] for loc in data["locations"]],
+        }
+    name = tabletfiles.download_name(c.name, f"-{row.saved_at:%Y%m%d-%H%M%S}.tablet")
+    return Response(row.archive, media_type=tabletfiles.MEDIA_TYPE, headers={
+        "Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "private, no-store"
+    })
+
+
 @router.get("/campaigns/{cid}/file")
 def campaign_file(cid: int, db: Session = DB):
     """The campaign as a .tablet file: the export above plus every map as a map pack."""

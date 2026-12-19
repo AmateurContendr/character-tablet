@@ -518,6 +518,7 @@ function SettingsSection({ campaign }: { campaign: Campaign }) {
       <CampaignPacksSection cid={campaign.id} />
       <CurrencyTab cid={campaign.id} />
       <ExportSection campaign={campaign} />
+      <CampaignBackups cid={campaign.id} />
       <RecoveryKeySection cid={campaign.id} />
     </div>
   );
@@ -621,7 +622,61 @@ function PremadePicker({ cid, onDone }: { cid: number; onDone: () => void }) {
   );
 }
 
-/** Download the whole campaign as one file in the import format. */
+function BackupPreview({ url }: { url: string }) {
+  const [open, setOpen] = useState(false);
+  const { data, error } = useQuery<{ name: string; summary: string; characters: string[]; locations: string[] }>(
+    open ? url + '?preview=true' : null,
+  );
+  return (
+    <details className="w-full" onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold">View backup</summary>
+      {error ? <ErrorText>{error}</ErrorText> : !data ? <Loading /> : (
+        <div className="space-y-1 break-words rounded-lg border border-rule p-3 text-sm">
+          <strong>{data.name}</strong>
+          {data.summary && <p>{data.summary}</p>}
+          <p>Characters: {data.characters.join(', ') || 'None'}</p>
+          <p>Locations: {data.locations.join(', ') || 'None'}</p>
+        </div>
+      )}
+    </details>
+  );
+}
+
+
+type Versions = { current: string; backups: { id: number; saved_at: string; activity_at: string }[] };
+
+function CampaignBackups({ cid }: { cid: number }) {
+  const base = `/api/campaigns/${cid}`;
+  const { data, error } = useQuery<Versions>(base + '/backups', { pollMs: 60000 });
+  const date = (s: string) => new Date(s).toLocaleString();
+  return (
+    <Section title="Campaign backups">
+      <p className="text-sm text-ink-soft">One hour after the last saved change, the app saves a copy. Only the two newest backups are kept.</p>
+      <ErrorText>{error}</ErrorText>
+      {data && <>
+        <ul className="divide-y divide-rule">
+          <li className="flex flex-wrap items-center justify-between gap-2 py-3">
+            <div><strong>Current version</strong><p className="text-sm">Last activity {date(data.current)}</p></div>
+            <a className="btn" href={base + '/file'} download>Download current</a>
+          </li>
+          {data.backups.map((b, i) => (
+            <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <div><strong>{i ? 'Previous backup' : 'Latest backup'}</strong>
+                <p className="text-sm">Saved {date(b.saved_at)}</p>
+                <p className="text-xs text-ink-soft">Last activity {date(b.activity_at)}</p>
+              </div>
+              <a className="btn" href={base + '/backups/' + b.id} download aria-label={'Download backup from ' + date(b.saved_at)}>Download</a>
+              <BackupPreview url={base + '/backups/' + b.id} />
+            </li>
+          ))}
+        </ul>
+        {!data.backups.length && <p className="text-sm">No backups yet.</p>}
+      </>}
+      <p className="mt-2 text-sm text-ink-soft">Import a downloaded .tablet file to recover it as a separate campaign. These copies use the campaign export format and do not include accounts or all session history.</p>
+    </Section>
+  );
+}
+
 function ExportSection({ campaign }: { campaign: Campaign }) {
   const m = useMutation();
   return (

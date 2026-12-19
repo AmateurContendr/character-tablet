@@ -5,13 +5,13 @@ from __future__ import annotations
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from app.models import Campaign, Notification, now
+from app.models import Campaign, CampaignBackup, Notification, now
 
 
 def _campaign_id(obj: object) -> int | None:
     if isinstance(obj, Campaign):
         return obj.id
-    if isinstance(obj, Notification):  # a consequence of a change, not a change itself
+    if isinstance(obj, (Notification, CampaignBackup)):  # a consequence of a change, not a change itself
         return None
     cid = getattr(obj, "campaign_id", None)
     if cid is None:

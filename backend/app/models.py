@@ -18,6 +18,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -48,6 +49,16 @@ class Campaign(Base):
     )
 
     currencies: Mapped[list[Currency]] = relationship(back_populates="campaign", cascade="all, delete-orphan")
+
+
+class CampaignBackup(Base):
+    __tablename__ = "campaign_backups"
+    __table_args__ = (UniqueConstraint("campaign_id", "activity_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
+    activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    archive: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
 
 
 class Currency(Base):

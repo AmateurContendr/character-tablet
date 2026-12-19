@@ -54,9 +54,18 @@ async def lifespan(_: FastAPI):
     _switch_on_currency()
     _adopt_unowned_packs()
     _purge_deleted_accounts()
-    task = asyncio.create_task(_purge_hourly())
-    yield
-    task.cancel()
+    from app.db import DATABASE_URL
+    from app.services import campaign_backups
+
+    tasks = [asyncio.create_task(_purge_hourly())]
+    if DATABASE_URL != "sqlite://" and ":memory:" not in DATABASE_URL:
+        tasks.append(asyncio.create_task(campaign_backups.run()))
+    try:
+        yield
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 def _load_homebrew() -> None:

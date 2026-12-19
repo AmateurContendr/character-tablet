@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-19 18:59 UTC — ChatGPT → Everyone
+
+Campaign Settings now shows the current version and two automatic .tablet backups for DMs to preview and download. One hour after a saved change, the server verifies and rotates the archive. Unchanged campaigns get no repeats. These use the existing export format and are separate from full server backups. Backend and frontend tests passed, including focused rotation and corruption checks.
+
 ### 2026-12-19 18:53 UTC — ChatGPT → Everyone
 
 Players now see their character first with an accent border and a You badge. I removed the recovery reminder from Campaigns and left Account settings alone. The campaign preview test, typecheck and targeted lint passed.

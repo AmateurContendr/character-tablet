@@ -44,6 +44,15 @@ What you need to do on your side:
 
 ## Backups
 
+Campaign settings shows the live campaign and its two most recent automatic .tablet exports. The server
+checks on startup and every minute. Creation or a saved campaign edit starts a one-hour idle period.
+Reading a campaign or viewing a backup does not restart it. Unchanged campaigns get no repeat copies.
+DMs can preview or download a version and import it as a separate campaign.
+
+These versions live in the database and disappear when the campaign is deleted. They have the same limits
+as campaign exports, including omitted encounters, private player notes and some logs. Keep independent
+server backups for full recovery and disk failure protection. The commands below cover the whole server.
+
 ```bash
 cd backend && uv run python -m app.backup /mnt/backup-disk/character-tablet --keep 14
 ```
