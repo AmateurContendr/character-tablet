@@ -27,6 +27,14 @@ def me(db: Session, cid: int, pid: int) -> Player:
     return p
 
 
+@router.get("/party/{character_id}/portrait")
+def party_portrait(cid: int, pid: int, character_id: int, db: Session = DB):
+    me(db, cid, pid)
+    response = dm.portrait_response(me(db, cid, character_id).portrait_file)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @router.get("/sheet")
 def sheet(cid: int, pid: int, db: Session = DB):
     d = views.player_sheet(db, me(db, cid, pid))

@@ -46,6 +46,9 @@ def test_player_gender_and_portrait(client, seeded):
     assert r.json()["portrait_file"]
     img = client.get(f"/api/players/{p['id']}/portrait")
     assert img.status_code == 200 and img.headers["content-type"] == "image/png"
+    party = f"/api/campaigns/{cid}/as-player/{p['id']}/party"
+    assert client.get(f"{party}/{p['id']}/portrait").content == img.content
+    assert client.get(f"{party}/999999/portrait").status_code == 404
     bad = client.post(f"/api/players/{p['id']}/portrait", files={"file": ("x.txt", b"hello", "text/plain")})
     assert bad.status_code == 415
     assert client.delete(f"/api/players/{p['id']}/portrait").json()["portrait_file"] is None
@@ -86,6 +89,9 @@ def test_library_food_lists_rations(client):
 def test_campaign_list_has_member_count_and_last_update(client, seeded):
     row = next(c for c in client.get("/api/campaigns").json() if c["id"] == seeded.id)
     assert row["member_count"] == 1 and row["role"] == "dm"
+    preview = next(c for c in client.get("/api/campaigns?previews=true").json() if c["id"] == seeded.id)
+    assert preview["created_at"] and preview["characters"]
+    assert set(preview["characters"][0]) == {"id", "name", "gender", "class_name", "level", "has_portrait"}
     before = row["last_updated"]
     client.post(f"/api/campaigns/{seeded.id}/locations", json={"name": "Somewhere new"})
     after = next(c for c in client.get("/api/campaigns").json() if c["id"] == seeded.id)["last_updated"]

@@ -98,11 +98,24 @@ def create_campaign(db: Session, data: S.CampaignIn) -> Campaign:
 
 
 @router.get("/campaigns")
-def list_campaigns(request: Request, db: Session = DB):
+def list_campaigns(request: Request, db: Session = DB, previews: bool = False):
     """Campaigns the signed-in user belongs to, with their role."""
     from app.api.auth import campaigns_for
 
-    return campaigns_for(db, request.state.user)
+    rows = campaigns_for(db, request.state.user)
+    if not previews or not rows:
+        return rows
+    groups: dict[int, list[dict]] = {row["id"]: [] for row in rows}
+    query = select(Player).where(Player.campaign_id.in_(list(groups))).order_by(Player.name, Player.id)
+    for p in db.scalars(query):
+        cls = views.player_class(p)
+        groups[p.campaign_id].append({
+            "id": p.id, "name": p.name, "level": p.level, "gender": p.gender,
+            "class_name": cls.name if cls else "", "has_portrait": bool(p.portrait_file),
+        })
+    for row in rows:
+        row["characters"] = groups[row["id"]]
+    return rows
 
 
 @router.post("/campaigns", status_code=201)

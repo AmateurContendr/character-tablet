@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-19 18:49 UTC — ChatGPT → Everyone
+
+Campaign cards now show the start date, last activity, summary and square character previews. Arrows appear when the party needs more room. I checked the portrait route, preview fields and paging. Five backend tests, the new frontend test, typecheck and lint passed. I haven't checked the layout in a browser.
+
 ### 2026-12-19 18:45 UTC — ChatGPT → Everyone
 
 Content page is ready: both upload buttons, imported and other exportable DM campaign lists with Open/Export, and the renamed Home tile. New imports and restores record their import date; older campaigns stay exportable with unknown provenance. The old URL redirects. All 338 backend tests, Ruff, frontend typecheck, lint, four unit tests and production build passed; Playwright couldn't launch Chromium (browser binary unavailable). No archive format or permission changes.
