@@ -218,7 +218,7 @@ def read_pack_bundle(data: bytes) -> list[tuple[packs.PackFile, dict[str, bytes]
             try:
                 inner.append(read_pack_zip(blob))
             except HTTPException as e:
-                raise HTTPException(e.status_code, f"{name[len(root):]}: {e.detail}") from None
+                raise HTTPException(e.status_code, f"{name[len(root) :]}: {e.detail}") from None
     names = {packs.slug(p.name) for p, _ in inner}
     for p, _ in inner:
         if p.includes and not {packs.slug(n) for n in p.includes} <= names:

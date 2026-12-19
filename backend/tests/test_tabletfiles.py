@@ -98,6 +98,36 @@ def test_campaign_tablet_file_round_trip_with_maps(client):
         assert other.get(f"/api/campaigns/{cid}/file").status_code in (403, 404)
 
 
+def test_campaign_file_carries_character_pictures(client):
+    cid = client.post("/api/campaigns", json={"name": "Reed Ford"}).json()["id"]
+    pid = client.post(f"/api/campaigns/{cid}/players", json={"name": "Ossa Wren"}).json()["id"]
+    client.post(f"/api/campaigns/{cid}/players", json={"name": "No Picture"})
+    picture = png(9, 9)
+    assert client.post(f"/api/players/{pid}/portrait", files={"file": ("me.png", picture, "image/png")}).is_success
+    data = client.get(f"/api/campaigns/{cid}/file").content
+    z = zipfile.ZipFile(io.BytesIO(data))
+    players = {p["name"]: p for p in json.loads(z.read("campaign.json"))["players"]}
+    assert players["Ossa Wren"]["portrait"] == "portraits/01-ossa-wren.png"
+    assert "portrait" not in players["No Picture"]
+    assert z.read("portraits/01-ossa-wren.png") == picture
+
+    res = import_file(client, data)
+    assert res.status_code == 201, res.text
+    new_id = res.json()["campaigns"][0]["id"]
+    rows = {p["name"]: p for p in client.get(f"/api/campaigns/{new_id}/players").json()}
+    assert client.get(f"/api/players/{rows['Ossa Wren']['id']}/portrait").content == picture
+    assert client.get(f"/api/players/{rows['No Picture']['id']}/portrait").status_code == 404
+
+    # A picture the file names but doesn't hold, or that isn't a picture, refuses the whole file.
+    files = {n: z.read(n) for n in z.namelist()}
+    missing = zipped({k: v for k, v in files.items() if not k.startswith("portraits/")})
+    assert "missing" in import_file(client, missing).json()["detail"]
+    assert import_file(client, zipped({**files, "portraits/01-ossa-wren.png": b"hello"})).status_code == 415
+    camp = json.loads(files["campaign.json"])
+    camp["players"][0]["portrait"] = "../campaign.json"
+    assert import_file(client, zipped({**files, "campaign.json": json.dumps(camp)})).status_code == 422
+
+
 def test_backup_file_name_and_import(client):
     client.post("/api/campaigns", json={"name": "Moss Hollow"})
     r = client.get("/api/account/export")

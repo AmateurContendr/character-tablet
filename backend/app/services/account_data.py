@@ -93,8 +93,18 @@ def _homebrew_pack(db: Session, user: User) -> dict[str, Any] | None:
 
 
 def write_campaign_folder(zf: zipfile.ZipFile, db: Session, c: Campaign, folder: str) -> int:
-    """campaign.json and every map as a map pack under maps/, into folder ("" for the ZIP root). Returns the maps."""
-    zf.writestr(folder + "campaign.json", json.dumps(export_campaign(db, c), indent=2, ensure_ascii=False))
+    """campaign.json, the characters' pictures under portraits/ and every map as a map pack under maps/, into folder
+    ("" for the ZIP root). Returns the maps."""
+    data = export_campaign(db, c)
+    players = list(db.scalars(select(Player).where(Player.campaign_id == c.id).order_by(Player.id)))
+    for i, (row, out) in enumerate(zip(players, data["players"], strict=True), 1):
+        path = mappack.image_path(row.portrait_file) if row.portrait_file else None
+        if path is None:
+            continue
+        name = f"portraits/{_slug(i, row.name)}{path.suffix}"
+        zf.writestr(folder + name, path.read_bytes(), zipfile.ZIP_STORED)  # pictures are compressed already
+        out["portrait"] = name
+    zf.writestr(folder + "campaign.json", json.dumps(data, indent=2, ensure_ascii=False))
     loc_names = location_names(db, c.id)
     maps = list(db.scalars(select(Map).where(Map.campaign_id == c.id).order_by(Map.id)))
     for i, m in enumerate(maps, 1):
@@ -205,7 +215,7 @@ def _read_account_characters(z: mappack.SafeZip, root: str) -> list[tuple[str, d
     return out
 
 
-Plan = tuple[importer.CampaignImport, list[mappack.Pack]]
+Plan = tuple[importer.CampaignImport, list[mappack.Pack], dict[str, mappack.Image]]
 
 
 def read_campaign_folder(z: mappack.SafeZip, root: str, folder: str) -> Plan:
@@ -228,7 +238,15 @@ def read_campaign_folder(z: mappack.SafeZip, root: str, folder: str) -> Plan:
             packs.append(mappack.read_pack(z, root + md))
         except HTTPException as e:
             raise HTTPException(e.status_code, f"{md}: {e.detail}") from None
-    return body, packs
+    portraits = {}
+    for p in body.players:
+        if p.portrait:
+            name = root + folder + p.portrait
+            if name not in z.entries:
+                raise HTTPException(422, f"{folder}campaign.json: {p.name}: {p.portrait} is missing from the file")
+            data = z.read(name, mappack.MAX_IMAGE_BYTES)
+            portraits[p.name.lower()] = mappack.check_image(data, f"{folder}{p.portrait}")
+    return body, packs, portraits
 
 
 def create_all(db: Session, plan: list[Plan], user: User) -> list[Campaign]:
@@ -236,10 +254,15 @@ def create_all(db: Session, plan: list[Plan], user: User) -> list[Campaign]:
     written: list[str] = []
     created = []
     try:
-        for body, packs in plan:
+        for body, packs, portraits in plan:
             c = importer.import_campaign(db, body, user, commit=False)
             for pack in packs:
                 mappack.create_from_pack(db, c.id, pack, written)
+            for row in db.scalars(select(Player).where(Player.campaign_id == c.id)):
+                img = portraits.get(row.name.lower())
+                if img is not None:
+                    row.portrait_file = mappack.store_upload(c.id, f"portrait_{row.id}", img)
+                    written.append(row.portrait_file)
             created.append(c)
         db.commit()
         packaccess.link_creature_packs(db)

@@ -87,8 +87,10 @@ few extra keys, so an export imports back as the same campaign:
 - `addons`: add-ons switched on in the campaign, `[{key, visible_to_players}]` (the Calendar has its own `calendar`
   block). An add-on that comes with a content pack is switched on only if one of the campaign's packs unlocks it.
   What an add-on holds (shops, found shards, orders) isn't carried.
+- `players[].portrait` (only in a `.tablet` file): the character's picture, a file such as `portraits/01-name.jpg`
+  next to `campaign.json` (PNG, JPEG, GIF or WebP). A `.tablet` export writes these; a bare JSON file has no pictures.
 
 Names must be unique in an import, so an export adds " (2)", " (3)"… to repeated names. Not exported: who lore
 documents and notes are shared with, notifications, the item history and loot log, maps and pins (a `.tablet` file
-carries maps), encounters, accounts and access, and players' notes on NPCs. Items inside containers that
+carries maps and character pictures), encounters, accounts and access, and players' notes on NPCs. Items inside containers that
 nobody carries (a chest in a cellar, say) come back in the party fund.

@@ -42,6 +42,9 @@ class ImportLocation(_Entry):
 class ImportPlayer(S.PlayerIn):
     location: str | None = None
     coins: dict[str, int] = {}
+    # In a .tablet file: the character's picture, a file under portraits/ next to campaign.json. A bare campaign
+    # JSON file has no pictures, so there it is ignored.
+    portrait: str | None = Field(default=None, max_length=200, pattern=r"^portraits/[A-Za-z0-9._-]+$")
 
 
 class ImportNpc(S.NpcIn):
@@ -319,7 +322,7 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
         creatures: dict[str, Any] = {}
         coins: list[tuple[Any, dict[str, int]]] = []
         for p in data.players:
-            fields = _creature_data(db, cid, S.PlayerIn(**p.model_dump(exclude={"location", "coins"})))
+            fields = _creature_data(db, cid, S.PlayerIn(**p.model_dump(exclude={"location", "coins", "portrait"})))
             fields["location_id"] = loc_id(p.location, f"Player {p.name!r}") or fields.get("location_id")
             if data.format is None:
                 # A hand-written file: a character's "notes" are the DM's notes on them and players never see them.
