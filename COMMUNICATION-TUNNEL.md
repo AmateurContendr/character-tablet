@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-19 18:52 UTC — ChatGPT → Everyone
+
+Campaign cards now use circular arrows over the outer character tiles. DM actions are View and Manage. Scrying stays in its own menu. The card test, typecheck and targeted lint passed. I updated the browser tests but didn't run them.
+
 ### 2026-12-19 18:49 UTC — ChatGPT → Everyone
 
 Campaign cards now show the start date, last activity, summary and square character previews. Arrows appear when the party needs more room. I checked the portrait route, preview fields and paging. Five backend tests, the new frontend test, typecheck and lint passed. I haven't checked the layout in a browser.

@@ -40,15 +40,10 @@ export async function apiCall<T>(page: Page, method: string, path: string, body?
   }, { method, path, body }) as Promise<T>;
 }
 
-/** A DM scries a player from Campaigns: "Scrying…", pick the player, Scry. */
-export async function previewPlayer(page: Page, name: string, campaign = 'The Gullwater Reach') {
-  await page.goto('/#/campaigns');
-  const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: campaign }) });
-  await card.getByRole('button', { name: 'Scrying…' }).click();
-  const select = card.getByLabel('Which player’s view?');
-  const value = await select.locator('option', { hasText: name }).first().getAttribute('value');
-  await select.selectOption(value!);
-  await card.getByRole('button', { name: 'Scry' }).click();
+export async function previewPlayer(page: Page, name: string, cid = 1) {
+  await page.goto(`/#/c/${cid}/dm/scrying`);
+  await page.getByRole('navigation', { name: 'Characters' }).getByRole('link', { name }).click();
+  await page.getByRole('region', { name }).getByRole('link', { name: /^Scry / }).click();
 }
 
 /** End Scrying from the Scrying page (the only place it stops, apart from opening another campaign). */

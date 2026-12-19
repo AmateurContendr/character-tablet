@@ -44,7 +44,9 @@ test('Create New Campaign: open Campaigns from Home and start an empty campaign'
   await page.getByRole('link', { name: 'Back to Campaigns' }).click();
   await expect(page).toHaveURL(/#\/campaigns$/);
   const campaign = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'The Gullwater Reach' }) });
-  await campaign.getByRole('link', { name: 'Manage campaign' }).click();
+  await expect(campaign.getByRole('button', { name: /Scrying/ })).toHaveCount(0);
+  await expect(campaign.getByRole('link', { name: 'View', exact: true })).toBeVisible();
+  await campaign.getByRole('link', { name: 'Manage', exact: true }).click();
   await expect(page).toHaveURL(/#\/c\/1\/dm\/settings$/);
   await page.goBack();
   await page.getByRole('link', { name: 'Create New Campaign' }).click();
