@@ -186,9 +186,33 @@ def party_member_public(c: Player) -> dict[str, Any]:
     return {"id": c.id, "name": c.name, "race": c.race, "class_name": cls.name if cls else "", "level": c.level}
 
 
+def item_metadata(db: Session, i: Item) -> dict[str, Any]:
+    """Source display only: a name match is a public reference, not a change to the item's provenance or stats."""
+    from app.services import compendium, packaccess
+
+    entry = catalog.items_catalog().get(i.srd_key) if i.srd_key else None
+    reference = False
+    if entry is None and not i.srd_key:
+        entry = catalog.public_item_references().get(i.name.strip().casefold())
+        reference = entry is not None and i.source != "srd"
+    label = None
+    if entry is not None:
+        if catalog.is_srd(entry):
+            label = compendium.SRD_SOURCE
+            reference = reference or i.source != "srd"
+        elif catalog.is_app_made(entry):
+            label = compendium.APP_SOURCE
+        elif entry.get("document") in packaccess.of_campaign(db, i.campaign_id):
+            label = entry.get("pack")
+    return {"source_label": label, "source_is_reference": reference}
+
+
 def container_tree(db: Session, root: Container, include_hidden: bool) -> dict[str, Any]:
     d = columns(root)
-    d["items"] = [columns(i) for i in db.scalars(select(Item).where(Item.container_id == root.id).order_by(Item.name))]
+    d["items"] = [
+        {**columns(i), **item_metadata(db, i)}
+        for i in db.scalars(select(Item).where(Item.container_id == root.id).order_by(Item.name))
+    ]
     d["coins"] = money.balances(db, root.campaign_id, f"container:{root.id}")
     kids = db.scalars(select(Container).where(Container.parent_id == root.id).order_by(Container.name))
     d["containers"] = [

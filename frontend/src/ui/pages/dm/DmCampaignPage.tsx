@@ -17,7 +17,7 @@ import { SplitForm, TransferForm } from '@/ui/components/money';
 import { NpcGenerator } from '@/ui/components/NpcGenerator';
 import { download, FILE_TYPES } from '@/ui/components/tabletFiles';
 import { PackChecklist } from '@/ui/components/PackChecklist';
-import { PageHeader } from '@/ui/components/PageHeader';
+import { PageHeader, PlayHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 
 export type DmSection = 'exploration' | 'notes' | 'player-notes' | 'bookmarks' | 'lore' | 'party' | 'inventory' | 'player' | 'npcs' | 'npc-new' | 'settings';
@@ -39,14 +39,15 @@ export default function DmCampaignPage({ section }: { section: DmSection }) {
     <div>
       {section === 'settings'
         ? <PageHeader title={campaign.data.name} subtitle="Campaign" actions={<Link className="btn" to="/campaigns/all">View All Campaigns</Link>} />
-        : section !== 'player' && <PageHeader title={TITLES[section]} subtitle={`DM · ${campaign.data.name}`} />}
+        : section === 'exploration'
+          ? <PlayHeader title="Exploration" subtitle={`DM · ${campaign.data.name}`} location={<DmCurrentLocation cid={cid} campaign={campaign.data} />} />
+          : section !== 'player' && <PageHeader title={TITLES[section]} subtitle={`DM · ${campaign.data.name}`} />}
       {section === 'notes' && <DmNotesSection campaign={campaign.data} />}
       {section === 'player-notes' && <PlayerNotesList cid={cid} />}
       {section === 'bookmarks' && <BookmarksList />}
       {section === 'lore' && <DmLoreSection cid={cid} />}
       {section === 'party' && <PartyTab cid={cid} />}
       {section === 'exploration' && <div className="space-y-3">
-        <DmCurrentLocation cid={cid} campaign={campaign.data} />
         <PartyTab cid={cid} />
         <InventorySection cid={cid} campaign={campaign.data} />
       </div>}

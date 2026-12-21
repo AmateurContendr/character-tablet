@@ -178,3 +178,7 @@
 - [x] DM Scrying: show the full roster on one page with per-character Scry actions and notification histories.
 
 - [x] Shared DM and player Play section: Exploration and Combat tabs with role-specific dashboards, existing combat routes and visibility intact.
+
+- [x] Current location at the top right of both Play tabs; vertical saving-throw and skill lists.
+
+- [x] Inventory source labels with User-created provenance in item details and exact-name SRD reference metadata; Library displays named sources rather than generic origin badges.

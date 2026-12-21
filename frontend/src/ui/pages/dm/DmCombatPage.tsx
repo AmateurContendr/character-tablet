@@ -6,7 +6,7 @@ import { CombatPanel, ResourcePips } from '@/ui/components/CombatPanel';
 import { ConcentrationControl, ConditionPicker, HpControls, StatblockView } from '@/ui/components/combat';
 import { ErrorText, HpBar, KeyStats, Loading, Section } from '@/ui/components/common';
 import { InitiativeSetup, OutOfPlaceMark, SidesSummary, TurnOrderList } from '@/ui/components/initiative';
-import { PageHeader } from '@/ui/components/PageHeader';
+import { PlayHeader } from '@/ui/components/PageHeader';
 import { EncounterList } from '@/ui/pages/dm/EncounterList';
 import { DmTabletop } from '@/ui/pages/dm/DmTabletop';
 import { BATTLE_MAP, useAddonOn } from '@/ui/pages/addons/api';
@@ -47,8 +47,9 @@ export default function DmCombatPage() {
   const board = <Section title="Battle map"><DmTabletop cid={cid} /></Section>;
   return (
     <div className="space-y-3" ref={top}>
-      <PageHeader title="Combat" subtitle="DM · Run an encounter, build new ones, and see the party at a glance"
-        actions={<Link className="btn btn-primary" to={`/c/${cid}/dm/combat/new`}>+ Create Encounter</Link>} />
+      <PlayHeader title="Combat" subtitle="DM · Run an encounter, build new ones, and see the party at a glance"
+        actions={<Link className="btn btn-primary" to={`/c/${cid}/dm/combat/new`}>+ Create Encounter</Link>}
+        location={campaign ? <DmCurrentLocation cid={cid} campaign={campaign} /> : <Section title="Current location"><Loading /></Section>} />
       {boardOn && (
         <div role="radiogroup" aria-label="Combat layout" className="flex flex-wrap gap-1">
           {([['tracker', 'Tracker'], ['tabletop', 'Battle map'], ['split', 'Split view']] as const).map(([k, label]) => (
@@ -81,7 +82,6 @@ export default function DmCombatPage() {
           ))}
         </ul>
       </Section>
-      {campaign && <DmCurrentLocation cid={cid} campaign={campaign} />}
       <Section title="Encounter history">
         {history.length ? (
           <ul className="space-y-2" aria-label="Past encounters">

@@ -12,7 +12,7 @@ import { ContainerView, ErrorText, Loading, Section, Stat, Tabs, TextArea, Trans
 import { BookmarksList } from '@/ui/pages/CompendiumPage';
 import { useSkills } from '@/ui/components/editors';
 import { Markdown } from '@/ui/components/Markdown';
-import { PageHeader } from '@/ui/components/PageHeader';
+import { PageHeader, PlayHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 import { SharedItemList } from '@/ui/components/SharedItemList';
 
@@ -36,10 +36,11 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
   const sub = [p.race, p.class_name && `${p.class_name} ${p.level}`, p.subclass, p.background].filter(Boolean).join(' · ');
   return (
     <div>
-      <PageHeader title={section === 'sheet' ? p.name : TITLES[section]} subtitle={section === 'sheet' ? sub : p.name} />
+      {section === 'exploration' ? <PlayHeader title="Exploration" subtitle={p.name} location={<HereSection base={base} current />} /> : (
+        <PageHeader title={section === 'sheet' ? p.name : TITLES[section]} subtitle={section === 'sheet' ? sub : p.name} />
+      )}
       {section === 'exploration' && (
         <div className="space-y-3">
-          <HereSection base={base} current />
           <SheetTab p={p} exploration />
           <Section title="Wallet"><p className="text-xl font-bold">{formatCoins(p.wallet, currencies)}</p></Section>
           <PersonalSection p={p} base={base} currencies={currencies} />
@@ -170,7 +171,6 @@ export function PlayerCombatContext({ base, cid }: { base: string; cid: number |
   const currencies = useQuery<Currency[]>(`/api/campaigns/${cid}/currencies`).data;
   return (
     <div className="space-y-3">
-      <HereSection base={base} current />
       {sheet.error ? <ErrorText>{sheet.error}</ErrorText> : !sheet.data ? <Loading /> : (
         <PersonalSection p={sheet.data} base={base} currencies={currencies} />
       )}
@@ -329,12 +329,14 @@ export function SheetTab({ p, whose = 'your', exploration = false }: { p: SheetD
         <p className="mt-2 text-xs text-ink-soft">All numbers are computed from {whose} scores, level and proficiencies.</p>
       </Section>
       <Section title="Saving throws & skills">
-        <ul className="grid grid-cols-2 gap-x-3 text-sm">
+        <h3 className="mb-1 font-semibold">Saving throws</h3>
+        <ul className="divide-y divide-rule text-sm" aria-label="Saving throws">
           {ABILITIES.map((a) => (
             <li key={a} className="flex justify-between py-0.5"><span>{p.save_proficiencies.includes(a) ? '● ' : '○ '}{a[0]!.toUpperCase() + a.slice(1)} save</span><strong>{signed(d.saves[a])}</strong></li>
           ))}
         </ul>
-        <ul className="mt-2 grid grid-cols-1 gap-x-3 border-t border-rule pt-2 text-sm sm:grid-cols-2">
+        <h3 className="mt-3 border-t border-rule pt-2 font-semibold">Skills</h3>
+        <ul className="divide-y divide-rule text-sm" aria-label="Skills">
           {skills.map((s) => (
             <li key={s.key} className="flex justify-between py-0.5">
               <span>{p.skill_expertise.includes(s.key) ? '◆ ' : p.skill_proficiencies.includes(s.key) ? '● ' : '○ '}{s.name} <span className="text-ink-soft">({s.ability.slice(0, 3)})</span></span>

@@ -355,13 +355,23 @@ test('Play has the same Exploration and Combat tabs for DM and player', async ({
   await page.goto('/#/c/1/dm');
   const navigation = page.getByRole('navigation', { name: 'Sections' });
   const tabs = page.getByRole('navigation', { name: 'Play pages' });
+  const locationInHeader = async () => {
+    const header = page.getByTestId('play-header');
+    await expect(header.getByRole('heading', { name: 'Current location' })).toBeVisible();
+    await expect.poll(() => header.evaluate(el => {
+      const title = el.querySelector('h1')!.getBoundingClientRect();
+      const location = el.querySelector('section')!.getBoundingClientRect();
+      return window.matchMedia('(min-width: 768px)').matches ? location.left > title.left : location.top > title.top;
+    })).toBe(true);
+  };
   await navigation.getByRole('link', { name: 'Play', exact: true }).click();
   await expect(tabs.getByRole('link')).toHaveText(['Exploration', 'Combat']);
   await expect(tabs.getByRole('link', { name: 'Exploration' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: 'Party roster' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Current location' })).toBeVisible();
+  await locationInHeader();
   await tabs.getByRole('link', { name: 'Combat' }).click();
   await expect(page.getByRole('heading', { name: 'Current encounter' })).toBeVisible();
+  await locationInHeader();
   await expect(tabs.getByRole('link', { name: 'Combat' })).toHaveAttribute('aria-current', 'page');
 
   await previewPlayer(page, 'Hollis Underbough');
@@ -369,15 +379,22 @@ test('Play has the same Exploration and Combat tabs for DM and player', async ({
     await navigation.getByRole('link', { name: 'Play', exact: true }).click();
     await expect(tabs.getByRole('link')).toHaveText(['Exploration', 'Combat']);
     await expect(page.getByRole('heading', { name: 'Abilities' })).toBeVisible();
+    for (const name of ['Saving throws', 'Skills']) {
+      const list = page.getByRole('list', { name, exact: true });
+      await expect(list.getByRole('listitem').first()).toBeVisible();
+      await expect.poll(() => list.getByRole('listitem').evaluateAll(rows =>
+        rows.every((row, index) => index === 0 || row.getBoundingClientRect().top > rows[index - 1]!.getBoundingClientRect().top)
+      )).toBe(true);
+    }
     await expect(page.getByRole('heading', { name: 'Personal items' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Wallet', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Current location' })).toBeVisible();
+    await locationInHeader();
     await expect(page.getByRole('heading', { name: 'Party roster' })).toHaveCount(0);
     await tabs.getByRole('link', { name: 'Combat' }).click();
     await expect(tabs.getByRole('link', { name: 'Combat' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { name: 'Hit points and conditions' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Personal items' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Current location' })).toBeVisible();
+    await locationInHeader();
     await expect(page.getByRole('link', { name: '+ Create Encounter' })).toHaveCount(0);
   } finally {
     await stopScrying(page);

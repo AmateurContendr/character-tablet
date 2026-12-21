@@ -673,6 +673,16 @@ def items_catalog() -> dict[str, dict[str, Any]]:
 
 
 @cache
+def public_item_references() -> dict[str, dict[str, Any]]:
+    """Exact-name references from the public snapshot, never from private packs or homebrew."""
+    out = {}
+    for entry in (*raw("items"), *raw("magicitems")):
+        if is_srd(entry):
+            out.setdefault(entry["name"].strip().casefold(), entry)
+    return out
+
+
+@cache
 def equipment_keys() -> frozenset[str]:
     """Keys of the SRD equipment list (snapshot items.json: mundane gear, weapons, armor, tools). The SRD's magic
     items are the separate magicitems.json."""

@@ -28,13 +28,15 @@ test('homebrew: copy an SRD creature as a template, edit it, find it in the Libr
   await page.getByRole('button', { name: 'Save creature' }).click();
   await expect(page.getByRole('heading', { name: 'Mirefen Skulker' })).toBeVisible();
 
-  // It shows in the Library, labelled User-created, with an Edit button.
+  // It shows its source in the Library; User-created remains in its details.
   await page.getByRole('link', { name: 'See it in the Library' }).click();
   await page.getByLabel('Search creatures').fill('mirefen');
   const row = page.getByRole('button', { name: /^Mirefen Skulker/ }).first();
-  await expect(row).toContainText('User-created · Homebrew');
+  await expect(row).toContainText('Homebrew');
+  await expect(row).not.toContainText('User-created');
   await row.click();
   await expect(page.getByRole('article', { name: 'Mirefen Skulker stat block' })).toContainText('HP 22');
+  await expect(page.getByRole('article', { name: 'Mirefen Skulker stat block' })).toContainText('User-created');
   await shot('library');
   await page.getByRole('link', { name: 'Edit', exact: true }).click();
   await page.getByLabel('Alignment').fill('neutral evil');

@@ -79,6 +79,8 @@ export interface Item {
   attuned_to_id: number | null; container_id: number | null; location_id: number | null;
   /** srd = SRD 5.2.1, app = the app's built-in food (App-made), custom = user-created. */
   source: 'srd' | 'app' | 'custom'; srd_key: string | null;
+  /** Verified source label; an exact-name SRD match is a reference, not a change of origin. */
+  source_label?: string | null; source_is_reference?: boolean;
   /** Held by a character and visible to the whole party. */
   shared?: boolean;
 }

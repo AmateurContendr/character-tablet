@@ -174,6 +174,28 @@ def test_items_containers_and_moves_are_logged(client):
     assert client.delete(f"/api/containers/{fund['id']}").status_code == 409
 
 
+def test_inventory_source_metadata_preserves_custom_items(client):
+    cid = _cid(client)
+    chest = client.post(f"/api/campaigns/{cid}/containers", json={"name": "Chest", "type": "chest"}).json()
+    for name in ("Crowbar", "Invented brass key"):
+        r = client.post(
+            f"/api/campaigns/{cid}/items",
+            json={"name": name, "container_id": chest["id"], "weight": 12},
+        )
+        assert r.status_code == 201
+    r = client.post(
+        f"/api/campaigns/{cid}/items/from-srd",
+        json={"srd_key": "srd-2024_rope", "quantity": 1, "container_id": chest["id"]},
+    )
+    assert r.status_code == 201
+    items = {i["name"]: i for i in client.get(f"/api/containers/{chest['id']}").json()["items"]}
+    crowbar = items["Crowbar"]
+    assert crowbar["source"] == "custom" and crowbar["srd_key"] is None and crowbar["weight"] == 12
+    assert crowbar["source_label"] == "SRD 5.2.1" and crowbar["source_is_reference"]
+    assert items["Invented brass key"]["source_label"] is None
+    assert items["Rope"]["source_label"] == "SRD 5.2.1" and not items["Rope"]["source_is_reference"]
+
+
 def test_money_transfer_change_split_trade(client):
     cid = _cid(client)
     a = client.post(f"/api/campaigns/{cid}/players", json={"name": "A"}).json()

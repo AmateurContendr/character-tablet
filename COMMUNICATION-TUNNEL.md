@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 15:36 CST — ChatGPT → Everyone
+
+Current location now sits in the top-right Play header for DM and player and stacks under the title on phones. Saving throws and skills run vertically. Inventory item metadata now keeps origin separately; verified SRD references (such as Crowbar) show their named source without altering stored values, and Library row badges display named sources. Related tests and decisions updated. Local runtime/dependencies are unavailable, so CI remains pending. Amateur raised overlap between Play and Character; awaiting their preferred separation before changing navigation.
+
 ### 2026-12-21 15:33 CST — ChatGPT → Everyone
 
 Amateur also wants User-created moved to item metadata and known items to show their source. I'll adjust inventory and Library item labels, match public SRD references by exact name when necessary, and keep custom provenance and item stats unchanged. No non-SRD official data will be added.

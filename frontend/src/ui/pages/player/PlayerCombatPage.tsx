@@ -6,11 +6,11 @@ import { EncounterLogView, when } from '@/ui/pages/dm/DmCombatPage';
 import { ConcentrationControl, ConditionPicker, HpControls } from '@/ui/components/combat';
 import { ErrorText, HpBar, KeyStats, Loading, Section, signed } from '@/ui/components/common';
 import { OutOfPlaceMark } from '@/ui/components/initiative';
-import { PageHeader } from '@/ui/components/PageHeader';
+import { PlayHeader } from '@/ui/components/PageHeader';
 import { PlayerTabletop } from '@/ui/pages/player/PlayerTabletop';
 import { BATTLE_MAP, useAddonOn } from '@/ui/pages/addons/api';
 import { useRole } from '@/ui/role';
-import { PlayerCombatContext } from '@/ui/pages/player/PlayerSheetPage';
+import { HereSection, PlayerCombatContext } from '@/ui/pages/player/PlayerSheetPage';
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 
@@ -66,7 +66,7 @@ export default function PlayerCombatPage() {
   const myTurn = encounter?.order.some((o) => o.is_me && o.is_current);
   return (
     <div className="space-y-3">
-      <PageHeader title={me.name} subtitle={`Combat · ${me.class_name} ${me.level}`} />
+      <PlayHeader title={me.name} subtitle={`Combat · ${me.class_name} ${me.level}`} location={<HereSection base={base} current />} />
       {myTurn && encounter && (
         <div className="card flex flex-wrap items-center justify-center gap-3 border-2 border-accent p-3" role="status">
           <span className="font-display text-xl font-bold text-accent">It’s your turn!</span>

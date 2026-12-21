@@ -792,3 +792,7 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - **DM Scrying roster (2026-12-21):** all campaign player characters appear on one page with their own Scry action and notification history; no character tabs or automatic first-character selection. Old character-specific URLs still open the roster. Player-side teammate privacy and all permissions are unchanged.
 
 - **Play menu (2026-12-21):** DM and player have the same horizontal Play section tabs, Exploration and Combat. Exploration combines currently available character/party stats, inventory and current location; the player's own profile and wallet are included. Combat uses existing role-specific endpoints and controls. Existing Character, Party, Journal, Location and Library navigation remains; Combat routes stay compatible.
+
+- **Play layout (2026-12-21):** Current location sits beside the page title on the right in Exploration and Combat for both roles; it stacks just below the title on phones. Saving throws and skills use one row per entry in sheets and combat stats.
+
+- **Source display (2026-12-21):** inventory removes the visible generic User-created badge; tapping an item opens origin and source metadata. Verified public SRD references use a named source tag even for manually entered exact-name matches, without changing stored item values or origin. Named campaign pack sources are shown only if the campaign uses the pack. Library rows show the named source, with User-created retained in filters and entry details.

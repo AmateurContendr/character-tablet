@@ -246,15 +246,18 @@ function Numbers({ card }: { card: CombatCard }) {
           <div key={k} className="rounded-lg border border-rule p-1"><dt className="text-xs uppercase text-ink-soft">{k}</dt><dd className="text-lg font-bold">{v}</dd></div>
         ))}
       </dl>
-      <table className="w-full table-fixed text-center text-sm">
-        <caption className="sr-only">Ability modifiers and saving throws</caption>
-        <thead><tr><th scope="row" className="w-20 text-left font-normal text-ink-soft">Ability</th>{s.abilities.map((a) => <th key={a.key} scope="col">{a.abbr}</th>)}</tr></thead>
-        <tbody>
-          <tr><th scope="row" className="text-left font-normal text-ink-soft">Modifier</th>{s.abilities.map((a) => <td key={a.key} className="text-base font-bold" title={`Score ${a.score}`}>{signed(a.modifier)}</td>)}</tr>
-          <tr><th scope="row" className="text-left font-normal text-ink-soft">Save</th>{s.abilities.map((a) => {
+      <table className="w-full text-sm">
+        <caption className="mb-1 text-left font-semibold">Ability modifiers and saving throws</caption>
+        <thead><tr><th scope="col" className="text-left font-normal text-ink-soft">Ability</th><th scope="col" className="text-right font-normal text-ink-soft">Modifier</th><th scope="col" className="text-right font-normal text-ink-soft">Save</th></tr></thead>
+        <tbody className="divide-y divide-rule">
+          {s.abilities.map((a) => {
             const sv = saves.get(a.key);
-            return <td key={a.key} className={sv?.proficient ? 'font-bold text-accent' : ''}>{signed(sv?.bonus)}{sv?.proficient && <span className="sr-only"> (proficient)</span>}</td>;
-          })}</tr>
+            return <tr key={a.key}>
+              <th scope="row" className="py-1 text-left font-semibold">{a.abbr}</th>
+              <td className="py-1 text-right font-bold" title={`Score ${a.score}`}>{signed(a.modifier)}</td>
+              <td className={`py-1 text-right ${sv?.proficient ? 'font-bold text-accent' : ''}`}>{signed(sv?.bonus)}{sv?.proficient && <span className="sr-only"> (proficient)</span>}</td>
+            </tr>;
+          })}
         </tbody>
       </table>
       {(s.spell_save_dc != null || s.spell_attack_bonus != null) && (
@@ -262,9 +265,9 @@ function Numbers({ card }: { card: CombatCard }) {
       )}
       <details open>
         <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold">Ability checks</summary>
-        <ul className="grid grid-cols-2 gap-x-4 text-sm lg:grid-cols-3" aria-label="Ability checks">
+        <ul className="divide-y divide-rule text-sm" aria-label="Ability checks">
           {s.skills.map((k) => (
-            <li key={k.key} className="flex justify-between gap-1 border-b border-rule/60 py-0.5"><span>{k.name} <span className="hidden text-ink-soft sm:inline">({k.ability})</span></span><strong>{signed(k.bonus)}</strong></li>
+            <li key={k.key} className="flex justify-between gap-1 py-0.5"><span>{k.name} <span className="hidden text-ink-soft sm:inline">({k.ability})</span></span><strong>{signed(k.bonus)}</strong></li>
           ))}
         </ul>
       </details>

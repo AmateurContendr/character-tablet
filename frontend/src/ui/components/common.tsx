@@ -157,12 +157,19 @@ export function ContainerView({ c, currencies, depth = 0, onItem }: { c: Contain
         <ul className="mt-1 space-y-1">
           {c.items.map((i) => (
             <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span>
-                {i.quantity > 1 && <strong>{i.quantity}× </strong>}{i.name}
-                {i.source === 'custom' && <span className="tag-custom ml-1">User-created</span>}
-                {i.rarity && <span className="ml-1 text-ink-soft">· {i.rarity}</span>}
-                {i.requires_attunement && <span className="ml-1 text-ink-soft">· attunement</span>}
-              </span>
+              <details className="min-w-0 flex-1">
+                <summary className="min-h-[44px] cursor-pointer py-2">
+                  {i.quantity > 1 && <strong>{i.quantity}× </strong>}{i.name}
+                  {i.source_label && <span className="chip ml-1 text-xs">{i.source_label}</span>}
+                  {i.rarity && <span className="ml-1 text-ink-soft">· {i.rarity}</span>}
+                  {i.requires_attunement && <span className="ml-1 text-ink-soft">· attunement</span>}
+                </summary>
+                <dl className="mb-1 ml-3 grid grid-cols-[auto_1fr] gap-x-2 text-xs text-ink-soft">
+                  <dt className="font-semibold">Origin</dt>
+                  <dd>{i.source === 'custom' ? 'User-created' : i.source === 'app' ? 'App-made' : 'SRD 5.2.1'}</dd>
+                  {i.source_label && <><dt className="font-semibold">{i.source_is_reference ? 'Reference source' : 'Source'}</dt><dd>{i.source_label}</dd></>}
+                </dl>
+              </details>
               <span className="flex items-center gap-2 text-ink-soft">{formatCp(i.value_cp)}{i.shared && <span className="chip">Shared</span>}{onItem?.(i)}</span>
             </li>
           ))}

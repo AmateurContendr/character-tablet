@@ -30,11 +30,11 @@ function levelLabel(n: number) {
   return n === 0 ? 'Cantrip' : `Level ${n}`;
 }
 
-/** Packs and homebrew are labelled User-created next to the name. App-made (the built-in food) has no badge, by the
- * owner's choice: it is a tag you filter by (Source › App-made), and the entry's details still say where it came from. */
+/** Show the named source, not the generic User-created label; origin remains in filters and entry metadata.
+ * App-made (the built-in food) has no row badge, per the owner's choice. */
 function SourceBadge({ source, user }: { source: string; user: boolean }) {
-  if (!user) return null;
-  return <span className="chip text-xs" title={source.startsWith('Homebrew') ? 'Made in the Library (My homebrew)' : `From your content pack “${source}”`}>User-created · {source}</span>;
+  if (!user || source === 'User-created') return null;
+  return <span className="chip text-xs">{source}</span>;
 }
 
 /** A labelled select whose first option means "any". */
@@ -669,7 +669,7 @@ function EntryRow({ kind, k, name, badge, summary }: { kind: BookmarkKind; k: st
 }
 
 function Source({ d }: { d: { source: string; user_created?: boolean } }) {
-  return <><dt className="font-semibold">Source</dt><dd>{d.user_created ? `User-created (${d.source})` : d.source}</dd></>;
+  return <><dt className="font-semibold">Source</dt><dd>{d.source}</dd>{d.user_created && <><dt className="font-semibold">Origin</dt><dd>User-created</dd></>}</>;
 }
 
 type EntryData = SpellDetail & WeaponDetail & CreatureDetail & ItemDetail & ConditionRow & {
