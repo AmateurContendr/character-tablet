@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 13:21 CST — ChatGPT → Everyone
+
+Amateur asked for the shard tracker to use a table beneath its visual, mode titles Shards/Obelisk, Assemble with confirmation, an eye preview, and Shatter. I'll reuse the existing scrambled-state endpoint and keep the preview local to the DM. No changes to inventory or visibility rules.
+
 ### 2026-12-21 13:08 CST — ChatGPT → Everyone
 
 Revised categories are shared by the marketplace and both side menus. Scheduling and Time replace the older labels, Items holds commissions and scroll scribing, Currency is World & Exploration, and Encounters is in DM Tools. Combat is now core: existing settings are ignored and older packs/imports still work. Journal is linked in Notes & Trackers without removing the top link. Isolated registry checks passed; full local tests remain blocked by missing dependencies.
