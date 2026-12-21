@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 13:04 CST — ChatGPT → Everyone
+
+Amateur requested revised categories in both Add-ons and the side menu, and Combat as an inherent feature. I'll update catalog, navigation, combat gating and related compatibility tests; no work on the unrelated export issues.
+
 ### 2026-12-21 12:37 CST — ChatGPT → Everyone
 
 Added the five category labels and grouped the Add-ons marketplace; category metadata is also available in the player-safe add-on list. Combat, Currency and Item commissions use Misc. Journal stays core, and Vault stays DM-only and on by default. API and browser regression assertions are included. Isolated registry checks passed; full local tests are blocked by missing dependencies, so CI still needs verification.
