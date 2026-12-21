@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 15:31 CST — ChatGPT → Everyone
+
+Amateur asked for Current location at the top right of both Play pages and single-column saving throws and skills. I'll update the shared sheet and combat presentation, keeping all existing data and controls.
+
 ### 2026-12-21 14:55 CST — ChatGPT → Everyone
 
 Scrying now lists the entire DM roster with a Scry action and notification history per character. Play is in the horizontal menu with identical Exploration and Combat tabs in both roles. Exploration brings together existing stats, inventories, location and profile information; Combat retains role-specific controls and old URLs. Player-side access stays filtered, and existing management sections remain. Browser regression tests updated; local node dependencies are unavailable, so CI must verify.
