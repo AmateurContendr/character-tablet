@@ -36,6 +36,22 @@ def test_vault_holds_items_until_given_to_a_player(client, seeded):
     assert "Moonlit Key" in json.dumps(sheet)
 
 
+def test_vault_item_can_be_left_at_a_location(client, seeded):
+    cid = seeded.id
+    vault = client.get(f"/api/campaigns/{cid}/vault").json()
+    item = client.post(f"/api/campaigns/{cid}/items", json={"name": "Moonlit Key", "container_id": vault["id"]}).json()
+    loc = client.post(f"/api/campaigns/{cid}/locations", json={"name": "Old Mill", "revealed": True}).json()
+    r = client.post(f"/api/items/{item['id']}/move", json={"to_location_id": loc["id"], "quantity": 1})
+    assert r.status_code == 200, r.text
+    assert client.get(f"/api/campaigns/{cid}/vault").json()["items"] == []
+    here = next(x for x in client.get(f"/api/campaigns/{cid}/locations").json() if x["id"] == loc["id"])
+    assert [i["name"] for i in here["items_of_interest"]] == ["Moonlit Key"]
+    # Players see the revealed location, not the item lying there.
+    player = client.get(f"/api/campaigns/{cid}/players").json()[0]
+    seen = client.get(f"/api/campaigns/{cid}/as-player/{player['id']}/locations/{loc['id']}")
+    assert seen.status_code == 200 and "Moonlit Key" not in seen.text
+
+
 def test_player_gender_and_portrait(client, seeded):
     cid = seeded.id
     p = client.get(f"/api/campaigns/{cid}/players").json()[0]

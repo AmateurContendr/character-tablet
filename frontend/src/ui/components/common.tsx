@@ -148,7 +148,7 @@ export function TransactionList({ items, empty = 'No transactions yet.' }: { ite
 
 /** An item's name; tapping it shows where it comes from. An item with no known source gets no "User-created" note
  * (owner's choice), so there is nothing to open. */
-function ItemName({ i }: { i: Item }) {
+export function ItemName({ i }: { i: Item }) {
   const name = (
     <>
       {i.quantity > 1 && <strong>{i.quantity}× </strong>}{i.name}

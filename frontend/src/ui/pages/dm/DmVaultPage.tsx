@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { post, useMutation, useQuery } from '@/api/client';
 import type { ContainerTree, Currency, Item, Player } from '@/api/types';
-import { ContainerView, ErrorText, Loading, Section } from '@/ui/components/common';
+import { ErrorText, Loading, Section, formatCoins } from '@/ui/components/common';
+import { ItemTable, itemGroups } from '@/ui/components/ItemTable';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 
 /** DM › Vault › Items: things the DM is keeping back until the party finds or earns them. Players never see the
- * Vault; "Give to" moves an item into a character's inventory or the party fund (and logs the move). */
+ * Vault; Give moves an item into a character's inventory or to a location (and logs the move). */
 export default function DmVaultPage() {
   const { cid } = useRole();
   const vault = useQuery<ContainerTree>(cid ? `/api/campaigns/${cid}/vault` : null);
@@ -17,16 +18,21 @@ export default function DmVaultPage() {
       <PageHeader title="Vault items" subtitle="Kept hidden from players until you give them out" />
       <Section title="In the Vault">
         {vault.error && <ErrorText>{vault.error}</ErrorText>}
-        {!vault.data ? <Loading /> : !vault.data.items.length && !vault.data.containers.length
-          ? <p className="text-ink-soft">The Vault is empty. Add items below.</p>
-          : <ContainerView c={vault.data} currencies={currencies} onItem={(i) => <GiveTo cid={cid} item={i} />} />}
+        {!vault.data ? <Loading /> : (
+          <>
+            {!vault.data.items.length && !vault.data.containers.length
+              ? <p className="text-ink-soft">The Vault is empty. Add items below.</p>
+              : <p className="mb-1 text-right text-sm text-ink-soft">{vault.data.total_weight} lb · {formatCoins(vault.data.coins, currencies)}</p>}
+            <ItemTable cid={cid} label="Vault items" groups={itemGroups(vault.data, currencies)} from="vault" reason="Given from the Vault" />
+          </>
+        )}
       </Section>
       {vault.data && <AddToVault cid={cid} vaultId={vault.data.id} />}
     </div>
   );
 }
 
-/** Where an item can go: each character's inventory and the party fund. */
+/** Where encounter loot can go: each character's inventory and the party fund. */
 function useDestinations(cid: number) {
   const containers = useQuery<ContainerTree[]>(`/api/campaigns/${cid}/containers`).data ?? [];
   const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`).data ?? [];
@@ -40,7 +46,8 @@ function useDestinations(cid: number) {
   return out;
 }
 
-export function GiveTo({ cid, item, reason = 'Given from the Vault' }: { cid: number; item: Item; reason?: string }) {
+/** The Give to menu on encounter loot (Vault items use ItemTable's pop-up instead). */
+export function GiveTo({ cid, item, reason }: { cid: number; item: Item; reason: string }) {
   const to = useDestinations(cid);
   const m = useMutation();
   return (

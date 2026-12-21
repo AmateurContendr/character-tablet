@@ -6,6 +6,7 @@ import { BottomSheet } from '@/ui/components/BottomSheet';
 import { ErrorText, Loading, Section, TextArea } from '@/ui/components/common';
 import { NpcDetail } from '@/ui/components/editors';
 import { Icon } from '@/ui/components/Icon';
+import { ItemTable } from '@/ui/components/ItemTable';
 import { Markdown } from '@/ui/components/Markdown';
 import { AddMapSheet, MapView } from '@/ui/components/MapView';
 import { useRole } from '@/ui/role';
@@ -158,6 +159,13 @@ function InfoTab({ cid, loc }: { cid: number; loc: Location }) {
         <ErrorText>{m.error}</ErrorText>
       </Section>
       <LocationMap cid={cid} loc={loc} />
+      <div className="lg:col-span-2">
+        <Section title="Items here">
+          {!loc.items_of_interest.length && <p className="text-ink-soft">No items here. Give one from the Vault to leave it here.</p>}
+          <p className="text-sm text-ink-soft">Only you see this list.</p>
+          <ItemTable cid={cid} label={`Items at ${loc.name}`} groups={[{ key: 'here', items: loc.items_of_interest }]} from={loc} reason={`Found at ${loc.name}`} />
+        </Section>
+      </div>
     </div>
   );
 }

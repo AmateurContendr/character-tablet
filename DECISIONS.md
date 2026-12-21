@@ -805,6 +805,11 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 
 - **Player notes (2026-12-21):** player and DM journals show typed note entries with MM/DD/YYYY headings once per Central date and hh:mm am/pm CST/CDT per entry. Player notes, private DM notes, messages and player-change events are persisted; existing note text is preserved as Undated. Messages notify the receiving role. Campaign export/import includes the log; player account exports exclude private DM entries.
 
+- **Vault items table (owner, 2026-12-21):** Vault items are a table (name, type, weight, GP value, Give). Give opens a
+  pop-up asking who it goes to: a character or a location, never the party fund. An item at a location is listed under
+  Items here on the DM's Location › Info page, where it can be given on or put back in the Vault; players aren't shown
+  it. Encounter loot keeps its own Give to menu, party fund included.
+
 ## Sending stones (2026-12-21)
 
 - **Owner's rules:** a stone is one of a linked pair; it sends once a day and resets at dawn; a message is at most 25

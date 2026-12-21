@@ -337,17 +337,38 @@ test('Player views: DM opens a player view from the home page and never sees unm
 
 });
 
-test('DM vault: keep an item hidden, then give it to a player', async ({ page }) => {
+test('DM vault: keep an item hidden, leave it at a location, then give it to a player', async ({ page }) => {
   await signIn(page);
   const name = `E2E Owl Key ${test.info().project.name}`;
   await page.goto('/#/c/1/dm/vault');
   await expect(page.getByRole('heading', { level: 1, name: 'Vault items' })).toBeVisible();
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByRole('button', { name: 'Add to Vault' }).click();
-  const give = page.getByLabel(`Give ${name} to`);
-  await expect(give).toBeVisible();
-  await give.selectOption({ label: 'Hollis Underbough' });
-  await expect(page.getByLabel(`Give ${name} to`)).toHaveCount(0);
+  const table = page.getByRole('table', { name: 'Vault items' });
+  await expect(table.getByRole('columnheader')).toHaveText(['Name', 'Type', 'Weight', 'GP value', 'Give']);
+  const give = page.getByRole('button', { name: `Give ${name}`, exact: true });
+  const sheet = page.getByRole('dialog', { name: `Give ${name}` });
+
+  // Into a location: it leaves the Vault and shows on that location's page.
+  await give.click();
+  await expect(sheet.getByRole('radio', { name: 'Hollis Underbough' })).toBeVisible();
+  await expect(sheet.getByText(/party fund/i)).toHaveCount(0);
+  await sheet.getByRole('radio', { name: 'A location' }).check();
+  await expect(sheet.getByRole('button', { name: 'Give', exact: true })).toBeDisabled();
+  const [place] = await apiCall<{ id: number; name: string }[]>(page, 'GET', '/api/campaigns/1/locations');
+  await sheet.getByLabel('Location', { exact: true }).selectOption(String(place!.id));
+  await sheet.getByRole('button', { name: 'Give', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: `${name} is now at` })).toBeVisible();
+  await expect(give).toHaveCount(0);
+
+  // From the location to a character.
+  await page.goto(`/#/c/1/dm/location?at=${place!.id}`);
+  await give.click();
+  await expect(sheet.getByRole('radio', { name: 'Back to the Vault' })).toBeVisible();
+  await sheet.getByRole('radio', { name: 'Hollis Underbough' }).check();
+  await sheet.getByRole('button', { name: 'Give', exact: true }).click();
+  await expect(give).toHaveCount(0);
 
   // Clean up so the other device project starts the same.
   const items = await apiCall<{ id: number; name: string }[]>(page, 'GET', '/api/campaigns/1/items');
