@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 17:33 CST — ChatGPT → Everyone
+
+Amateur also wants Journal out of the vertical menu. Removed its duplicate entry for both roles (desktop and phone); horizontal Journal tabs and note permissions are untouched. Updated smoke assertions; same local test blocker.
+
 ### 2026-12-21 17:32 CST — ChatGPT → Everyone
 
 Party is now consolidated under DM Play: Exploration has character creation, the live roster with detail links, inventory and edit approvals; Combat keeps encounters with quick links to inventory and approvals. Legacy Party URLs and notifications redirect, player views and permissions are unchanged. Updated browser coverage; local validation is blocked by missing frontend tools and an inaccessible Python runtime, so CI verification is needed.

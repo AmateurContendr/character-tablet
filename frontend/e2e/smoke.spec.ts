@@ -109,7 +109,9 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await expect(page).toHaveURL(/\/dm\/play\/exploration\/character-edits$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Character edits' })).toBeVisible();
   // Vault's and Notes' pages.
-  await (await openSideMenu(page)).getByRole('link', { name: 'Vault', exact: true }).click();
+  const vertical = await openSideMenu(page);
+  await expect(vertical.getByRole('link', { name: 'Journal', exact: true })).toHaveCount(0);
+  await vertical.getByRole('link', { name: 'Vault', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Vault pages' }).getByRole('link')).toHaveText(['Items', 'Lore documents', 'NPCs', 'Encounters']);
   await sections.getByRole('link', { name: 'Journal', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Journal pages' }).getByRole('link')).toHaveText(['DM notes', 'Quests', 'Player notes', 'Library bookmarks']);
@@ -126,7 +128,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   // Enabled add-ons and account links.
   const side = page.getByRole('complementary', { name: 'Account' });
   if (await side.isVisible()) {
-    await expect(side.getByRole('link')).toHaveText([/^Currency/, /^Journal/, /^Vault/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/]);
+    await expect(side.getByRole('link')).toHaveText([/^Currency/, /^Vault/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/]);
     await expect(side.getByRole('heading', { name: 'Campaign', exact: true })).toHaveCount(0);
     await expect(side.getByText('Signed in as')).toHaveCount(0);
     await side.getByRole('button', { name: 'Collapse the side menu' }).click();
@@ -320,7 +322,9 @@ test('Player views: DM opens a player view from the home page and never sees unm
   await expect(page.getByRole('banner').getByText('Hollis Underbough', { exact: true })).toBeVisible();
   // Combat stays core but is hidden from the menus pending Play.
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Combat' })).toHaveCount(0);
-  await expect((await openSideMenu(page)).getByRole('link', { name: 'Combat' })).toHaveCount(0);
+  const vertical = await openSideMenu(page);
+  await expect(vertical.getByRole('link', { name: 'Combat' })).toHaveCount(0);
+  await expect(vertical.getByRole('link', { name: 'Journal', exact: true })).toHaveCount(0);
   const sheetUrl = page.url();
   await page.goto(sheetUrl.replace(/\/sheet$/, '/combat'));
   await expect(page).toHaveURL(/#\/c\/1\/p\/\d+\/combat/);

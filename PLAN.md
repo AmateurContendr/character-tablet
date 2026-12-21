@@ -192,3 +192,5 @@
 - [x] DM Play: full live Exploration tiles for every party member; Combat shows encounter controls and the entire party's live stats, spell slots and participation/turn resources.
 
 - [x] DM Party consolidated into Play › Exploration; roster identity, character creation and details, party inventory and edit approvals remain available. Combat retains encounter tools and links to inventory and approvals. Old Party URLs redirect. Player navigation is unchanged.
+
+- [x] Journal is horizontal-menu only, in both DM and player views (including phone Menu).

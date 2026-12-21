@@ -42,7 +42,7 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
   const base = mine && (viewPid || isDmOf) ? (viewPid ? `/c/${mine.id}/p/${viewPid}` : `/c/${mine.id}/dm`) : null;
   const active = (to: string) => path === to || path.startsWith(`${to}/`);
   const entries: { key: string; title: string; icon: IconName; category: AddonCategory }[] = base
-    ? [{ key: 'notes', title: 'Journal', icon: 'edit', category: 'Notes & Trackers' }, ...addons.filter(a => a.key !== 'combat')]
+    ? addons.filter(a => a.key !== 'combat' && a.key !== 'notes')
     : [];
   if (!me) return null;
   const soft = tone === 'chrome' ? 'text-chrome-soft' : 'text-ink-soft';
@@ -56,7 +56,7 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
               {group.map(a => {
                 const to = a.key === SCRYING && isDmOf
                   ? `/c/${mine.id}/dm/scrying`
-                  : a.key === 'notes' || a.key === 'vault' ? `${base}/${a.key}` : `${base}/addons/${a.key}`;
+                  : a.key === 'vault' ? `${base}/${a.key}` : `${base}/addons/${a.key}`;
                 return <MenuLink key={a.key} to={to} icon={a.icon} label={a.title} wide={wide} tone={tone} onGo={onGo} active={active(to)} />;
               })}
             </section>
