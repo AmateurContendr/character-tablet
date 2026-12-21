@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import CampaignsPage from './CampaignsPage';
 
-vi.mock('@/ui/auth', () => ({ useAuth: () => ({ refresh: vi.fn() }) }));
+vi.mock('@/ui/auth', () => ({ useAuth: () => ({
+  refresh: vi.fn(), me: { id: 99, campaigns: [] }, membership: (id: number) => id === 8 ? { id, role: 'dm' } : undefined,
+}) }));
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -27,7 +29,9 @@ it('pages through character previews and hides navigation when the party fits', 
   expect(screen.getByText('Cy').closest('li')).toBe(first);
   expect(screen.getByText('You').closest('li')).toBe(first);
   expect(first?.classList.contains('border-accent')).toBe(true);
-  expect(screen.getByRole('link', { name: 'View' }).getAttribute('href')).toBe('/c/8/dm');
+  fireEvent.click(screen.getByText('Solo').closest('li')!.querySelector('button')!);
+  expect(screen.getByText('Active').closest('li')).toBe(screen.getByText('Solo').closest('li'));
+  expect(screen.getByRole('link', { name: 'Open campaign' }).getAttribute('href')).toBe('/c/8/dm');
   expect(screen.getByRole('link', { name: 'Manage' }).getAttribute('href')).toBe('/c/8/dm/settings');
   expect(screen.queryByText(/Scrying/)).toBeNull();
   expect(screen.queryByText('Bo')).toBeNull();

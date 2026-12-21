@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, del, patch, useMutation, useQuery } from '@/api/client';
+import { api, del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Campaign } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { BottomSheet } from '@/ui/components/BottomSheet';
@@ -75,6 +75,7 @@ export default function ContentPacksPage() {
   const save = useMutation();
   const [selected, select] = useState<Pack | null>(null);
   const [message, report] = useState('');
+  const [demoId, setDemoId] = useState<number | null>(null);
   const upload = (file: File) => {
     report('');
     void save.run(() => importFile(file)).then(result => {
@@ -124,6 +125,17 @@ export default function ContentPacksPage() {
           <Icon name="upload" size={18} /> Upload campaign
         </FileButton>
       </div>
+      <Section title="Demo campaign pack">
+        <p className="text-sm text-ink-soft">Explore The Gullwater Reach with three demo players, a map and a ready-to-run encounter. Installing creates a separate campaign.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {demoId ? <Link className="btn btn-primary" to={`/c/${demoId}/dm/settings`}>Open demo campaign</Link> :
+            <button className="btn" disabled={save.busy} onClick={() => void save.run(async () => {
+              const demo = await post<{ id: number }>('/api/campaigns/demo-pack');
+              await refresh();
+              setDemoId(demo.id);
+            })}>Install demo campaign</button>}
+        </div>
+      </Section>
       <ErrorText>{error}</ErrorText>
       <ErrorText>{save.error}</ErrorText>
       {message && <p role="status">{message}</p>}

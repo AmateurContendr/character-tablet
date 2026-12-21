@@ -81,7 +81,7 @@ used the app before user names existed is asked to pick one the next time they o
 - **Account settings** (sidebar, under your name): change your user name, or your **email**. A new email takes
   effect only when you open the confirmation link sent to it; the old address gets a note that it changed.
 - **Locked out?** Three ways back into a campaign you ran:
-  1. **DM recovery key**: in Campaign settings, press **Make a recovery key** and keep it somewhere safe (it's shown
+  1. **DM recovery key**: in Account settings, select a campaign and press **Make a recovery key** and keep it somewhere safe (it's shown
      once). If you lose your email, create a new account and enter the key under Account settings › **Recover a
      campaign as DM**. Each key works once; making a new one cancels the old one.
   2. Another DM of the campaign gives your new account access in Campaign settings.
@@ -92,12 +92,16 @@ used the app before user names existed is asked to pick one the next time they o
   delete any account at once: double-click **delete-accounts.bat** (Windows), or `cd backend && uv run python -m
   app.accounts`. It lists every account and asks which to delete. Either way, campaigns where the account is the only
   DM are deleted with it; campaigns with another DM stay, and its characters stay with their DM.
-- `ALLOW_SIGNUPS=false` refuses new accounts except for emails a DM has invited.
-- The first person to sign in becomes DM of any existing campaign that has no DM yet (your old campaigns).
-- **Campaign settings** (DM view › campaign menu › Campaign settings): campaign name and description, the **DMs** and
-  **Players** listed by user name, and **Give access**: enter someone's user name (if they have an account) or
-  email (to invite them), and pick "Player of <character>" or "DM". Players see only their own character. The
-  server enforces this.
+- With `ALLOW_SIGNUPS=false`, a valid campaign invitation can still let someone create an account.
+- The first person to sign in becomes DM of existing campaigns that have no DM yet.
+- Under **Campaigns**, **Set Active** changes the campaign used by the menus. **View** opens a read-only
+  summary without changing that selection. **Manage** opens the DM settings.
+- Under **Manage → Players**, use **Add player** for an email or friend invitation. **Create invite link**
+  makes a reusable player link for the group. Copy it before leaving the page. It expires after 14 days.
+  Resetting or revoking the link stops new joins through that link. Existing members keep their access.
+- Guests sign in or create an account, then confirm the join. Use **Modify player** to assign a character
+  or grant DM access. A DM can see and edit the entire campaign.
+- **Content → Demo campaign pack** creates a separate copy of The Gullwater Reach with three demo players.
 
 ## Importing a campaign
 

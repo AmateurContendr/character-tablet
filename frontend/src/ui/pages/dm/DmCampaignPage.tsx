@@ -255,12 +255,16 @@ function AccessTab({ cid }: { cid: number }) {
   const { me, refresh } = useAuth();
   const m = useMutation();
   const taken = new Set(members.data?.filter((x) => x.player_id).map((x) => x.player_id));
+  const [editing, setEditing] = useState<Member | null>(null);
+  const [dm, setDm] = useState(false);
+  const [character, setCharacter] = useState('');
   const row = (x: Member) => (
     <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
       <div className="min-w-0">
         <p className="truncate font-semibold">
           {x.username ?? <span className="italic text-ink-soft">No user name yet</span>}
           {x.id && x.email === me?.email && ' (you)'}
+          {x.role === 'dm' && <span className="ml-2 rounded-full bg-accent px-2 py-1 text-xs text-accent-ink">DM</span>}
           {x.demo && <span className="ml-2 rounded bg-paper-2 px-1.5 text-xs font-bold uppercase tracking-wide text-ink-soft">Demo</span>}
         </p>
         <p className="truncate text-sm text-ink-soft">
@@ -268,35 +272,46 @@ function AccessTab({ cid }: { cid: number }) {
           {!x.username && ' · hasn’t created their account yet'}
         </p>
       </div>
+      <div className="flex flex-wrap gap-1">
+        {!x.demo && x.email !== me?.email && <button className="btn text-sm" onClick={() => {
+          m.clearError(); setEditing(x); setDm(x.role === 'dm'); setCharacter(String(x.player_id ?? ''));
+        }}>Modify player</button>}
       <button className="btn btn-ghost text-sm" disabled={m.busy} aria-label={`Remove ${x.username ?? x.email}`}
         onClick={() => { if (confirm(`Remove ${x.username ?? x.email} from this campaign?`)) void m.run(() => del(`/api/campaigns/${cid}/members/${x.id}`)).then(refresh); }}>
         Remove
       </button>
+      </div>
     </li>
   );
-  const dms = members.data?.filter((x) => x.role === 'dm') ?? [];
-  const pls = members.data?.filter((x) => x.role === 'player') ?? [];
   return (
     <>
-      <Section title="DMs">
-        {!members.data ? <Loading /> : <ul className="divide-y divide-rule" aria-label="DMs">{dms.map(row)}</ul>}
-        <p className="mt-2 text-sm text-ink-soft">Every DM sees and edits everything. A campaign needs at least one.</p>
-      </Section>
       <Section title="Players">
-        {members.data && (pls.length ? <ul className="divide-y divide-rule" aria-label="Players">{pls.map(row)}</ul> : <p className="text-ink-soft">No players have access yet.</p>)}
-        <p className="mt-2 text-sm text-ink-soft">Players only see their own character and what you reveal.</p>
-        <ErrorText>{m.error}</ErrorText>
-      </Section>
-      <CampaignInvites cid={cid} members={members.data ?? []} players={players} />
-      <Section title="Demo players">
-        <p className="text-sm">Try Scrying and notifications without real people: this makes a fake account for each character nobody plays yet (up to five). Demo accounts use addresses at <code>demo.invalid</code>, which can never get mail, and are labelled Demo above.</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" className="btn" disabled={m.busy || players.every((p) => taken.has(p.id))} onClick={() => void m.run(() => post(`/api/campaigns/${cid}/members/demo`))}>Add demo players</button>
-          {members.data?.some((x) => x.demo) && (
-            <button type="button" className="btn btn-ghost" disabled={m.busy}
-              onClick={() => { if (confirm('Remove every demo player from this campaign?')) void m.run(() => del(`/api/campaigns/${cid}/members/demo`)); }}>Remove demo players</button>
-          )}
-        </div>
+        <CampaignInvites key={cid} cid={cid} members={members.data ?? []} players={players} />
+        <ErrorText>{members.error || (!editing ? m.error : '')}</ErrorText>
+        {!members.data ? <Loading /> : <ul className="divide-y divide-rule" aria-label="Players">{members.data.map(row)}</ul>}
+        <p className="mt-2 text-sm text-ink-soft">DMs can see and edit everything. At least one DM is required.</p>
+        <BottomSheet title="Modify player" open={!!editing} onClose={() => setEditing(null)}>
+          {editing && <form className="space-y-3" onSubmit={e => {
+            e.preventDefault();
+            if (dm && editing.role !== 'dm' && !confirm(`Grant ${editing.username ?? editing.email} full DM access?`)) return;
+            void m.run(() => patch<Member>(`/api/campaigns/${cid}/members/${editing.id}`, {
+              dm, player_id: character ? Number(character) : null,
+            })).then(result => { if (result) { setEditing(null); void refresh(); } });
+          }}>
+            <strong>{editing.username ?? editing.email}</strong>
+            <label className="flex min-h-11 items-center gap-2">
+              <input type="checkbox" checked={dm} onChange={e => setDm(e.target.checked)} /> Dungeon Master (DM)
+            </label>
+            <label className="label">Character
+              <select className="field mt-1" value={character} onChange={e => setCharacter(e.target.value)}>
+                <option value="">Unassigned</option>
+                {players.filter(p => p.id === editing.player_id || !taken.has(p.id)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </label>
+            <ErrorText>{m.error}</ErrorText>
+            <button className="btn btn-primary" disabled={m.busy}>Save changes</button>
+          </form>}
+        </BottomSheet>
       </Section>
     </>
   );
@@ -517,10 +532,11 @@ function SettingsSection({ campaign }: { campaign: Campaign }) {
       <AccessTab cid={campaign.id} />
       <CampaignPacksSection cid={campaign.id} />
       <CurrencyTab cid={campaign.id} />
-      <ExportSection campaign={campaign} />
       <CampaignBackups cid={campaign.id} />
-      <RecoveryKeySection cid={campaign.id} />
-      <DeleteCampaign campaign={campaign} />
+      <section aria-label="Campaign actions" className="card grid grid-cols-2 divide-x divide-rule">
+        <ExportSection campaign={campaign} />
+        <DeleteCampaign campaign={campaign} />
+      </section>
     </div>
   );
 }
@@ -532,9 +548,11 @@ function DeleteCampaign({ campaign }: { campaign: Campaign }) {
   const navigate = useNavigate();
   const m = useMutation();
   return (
-    <Section title="Delete campaign">
-      <p className="mb-3 text-sm text-ink-soft">Move this campaign to Pending deletion. A DM can recover it from Campaigns.</p>
-      <button className="btn btn-danger" onClick={() => { setTyped(''); m.clearError(); setOpen(true); }}>Delete campaign</button>
+    <div className="min-w-0 p-2 sm:p-4">
+      <button className="btn btn-danger w-full flex-wrap" onClick={() => { setTyped(''); m.clearError(); setOpen(true); }}>
+        <Icon name="trash" size={18} /> Delete campaign
+      </button>
+      <p className="mt-2 text-center text-xs text-ink-soft">Move to Pending deletion</p>
       <BottomSheet title="Delete campaign?" open={open} onClose={() => setOpen(false)}>
         <p className="mb-3">Everyone will lose access until a DM recovers this campaign.</p>
         <label className="label" htmlFor="delete-name">Type <strong className="break-words whitespace-pre-wrap">{campaign.name}</strong> to confirm.</label>
@@ -549,7 +567,7 @@ function DeleteCampaign({ campaign }: { campaign: Campaign }) {
           })}>Confirm</button>
         </div>
       </BottomSheet>
-    </Section>
+    </div>
   );
 }
 
@@ -569,35 +587,6 @@ function CampaignPacksSection({ cid }: { cid: number }) {
           value={used} disabled={m.busy}
           onChange={(keys) => void m.run(() => put(`/api/campaigns/${cid}/packs`, { packs: keys }))} />
       )}
-      <ErrorText>{m.error}</ErrorText>
-    </Section>
-  );
-}
-
-/** A DM recovery key: if every DM is locked out of their account, entering it from any account makes that account
- * a DM again. Shown once; only a hash is stored. */
-function RecoveryKeySection({ cid }: { cid: number }) {
-  const status = useQuery<{ exists: boolean; created_at: string | null }>(`/api/campaigns/${cid}/recovery-key`).data;
-  const [key, setKey] = useState('');
-  const m = useMutation();
-  return (
-    <Section title="DM recovery key">
-      <p className="text-sm text-ink-soft">
-        If you lose access to your email, sign in with a new account and enter this key under Account settings to become
-        a DM of this campaign again. Keep it somewhere safe and private: anyone with it can become a DM. It works once.
-      </p>
-      <p className="mt-2">{status?.exists ? `A key exists (made ${new Date(status.created_at ?? '').toLocaleDateString()}).` : 'No key yet.'}</p>
-      {key && (
-        <div className="mt-2 rounded-lg border-2 border-accent p-3" role="status">
-          <p className="text-sm font-semibold">Your new key. Write it down now: it won’t be shown again.</p>
-          <p className="mt-1 select-all break-all font-mono text-lg font-bold" aria-label="Recovery key">{key}</p>
-          <button className="btn mt-2" onClick={() => void navigator.clipboard?.writeText(key)}>Copy</button>
-        </div>
-      )}
-      <button className="btn mt-2" disabled={m.busy} onClick={() => {
-        if (status?.exists && !confirm('Make a new key? The old one will stop working.')) return;
-        void m.run(() => post<{ key: string }>(`/api/campaigns/${cid}/recovery-key`)).then((r) => r && setKey(r.key));
-      }}>{status?.exists ? 'Make a new key' : 'Make a recovery key'}</button>
       <ErrorText>{m.error}</ErrorText>
     </Section>
   );
@@ -709,19 +698,14 @@ function CampaignBackups({ cid }: { cid: number }) {
 function ExportSection({ campaign }: { campaign: Campaign }) {
   const m = useMutation();
   return (
-    <Section title="Export campaign">
-      <p className="text-sm text-ink-soft">
-        Download this campaign as one <code>{FILE_TYPES.campaign}</code> file: notes, locations, characters (with their coins), NPCs, items,
-        custom currencies, the party fund, and every map with its pins. Import it again from Campaign Library → Create New Campaign, or
-        Account settings › Import &amp; export, here or on another server. Not included: the ledger and loot log, encounters, people's access,
-        and players' notes on NPCs. Maps may contain copyrighted artwork: keep exports for personal use.
-      </p>
-      <button className="btn mt-2" disabled={m.busy} onClick={() => void m.run(async () => {
+    <div className="min-w-0 p-2 sm:p-4">
+      <button className="btn btn-primary w-full flex-wrap" disabled={m.busy} onClick={() => void m.run(async () => {
         await download(`/api/campaigns/${campaign.id}/file`, `campaign${FILE_TYPES.campaign}`);
         return true;
-      })}><Icon name="download" size={18} /> Download campaign file</button>
+      })}><Icon name="download" size={18} /> Export campaign</button>
+      <p className="mt-2 text-center text-xs text-ink-soft">Download a private .tablet copy</p>
       <ErrorText>{m.error}</ErrorText>
-    </Section>
+    </div>
   );
 }
 

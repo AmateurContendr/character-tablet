@@ -100,3 +100,17 @@ def test_demo_players(client, seeded, db):
     assert client.delete(f"/api/campaigns/{seeded.id}/members/demo").status_code == 204
     left = client.get(f"/api/campaigns/{seeded.id}/members").json()
     assert not any(m["demo"] for m in left)
+
+
+def test_demo_pack_creates_separate_campaign(client, seeded):
+    before = client.get(f"/api/campaigns/{seeded.id}/members").json()
+    result = client.post("/api/campaigns/demo-pack")
+    assert result.status_code == 201, result.text
+    cid = result.json()["id"]
+    assert cid != seeded.id
+    members = client.get(f"/api/campaigns/{cid}/members").json()
+    assert sum(m["demo"] for m in members) == 3
+    assert client.get(f"/api/campaigns/{seeded.id}/members").json() == before
+    summary = client.get(f"/api/campaigns/{cid}/summary").json()
+    assert len(summary["characters"]) == 3 and summary["currencies"]
+    assert "notes" not in summary

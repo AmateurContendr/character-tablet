@@ -458,6 +458,8 @@ def access_words(db: Session, role: str, player_id: int | None) -> str:
 
 
 def access_link(cid: int, m: Membership) -> str:
+    if m.role == "player" and m.player_id is None:
+        return "/campaigns"
     return f"/c/{cid}/dm" if m.role == "dm" else f"/c/{cid}/p/{m.player_id}/sheet"
 
 
@@ -482,6 +484,35 @@ def add_member(cid: int, body: MemberIn, db: Session = DB):
             f"You were added to {camp.name if camp else 'a campaign'} {what}.",
             access_link(cid, m),
         )
+    db.commit()
+    return member_out(db, m)
+
+
+class MemberUpdate(BaseModel):
+    dm: bool
+    player_id: int | None = None
+
+
+@members.patch("/{mid}")
+def update_member(cid: int, mid: int, body: MemberUpdate, request: Request, db: Session = DB):
+    m = db.get(Membership, mid)
+    if not m or m.campaign_id != cid:
+        raise HTTPException(404, "Member not found")
+    if m.user_id == request.state.user.id or demo.is_demo(db.get(User, m.user_id)):
+        raise HTTPException(409, "Choose another non-demo member.")
+    if m.role == "dm" and not body.dm and _dm_count(db, cid) == 1:
+        raise HTTPException(409, "A campaign needs at least one DM")
+    if body.player_id is not None:
+        p = db.get(Player, body.player_id)
+        if not p or p.campaign_id != cid:
+            raise HTTPException(422, "Choose a character in this campaign.")
+        taken = select(Membership.id).where(
+            Membership.campaign_id == cid, Membership.player_id == p.id, Membership.id != mid
+        )
+        if db.scalar(taken):
+            raise HTTPException(409, "That character already has a player.")
+    m.role = "dm" if body.dm else "player"
+    m.player_id = body.player_id
     db.commit()
     return member_out(db, m)
 
@@ -530,7 +561,9 @@ def campaigns_for(db: Session, user: User) -> list[dict]:
     )
     return [
         {
-            **views.columns(c),
+            **(views.columns(c) if m.role == "dm" else {
+                "id": c.id, "name": c.name, "description": c.description, "created_at": c.created_at,
+            }),
             "role": m.role,
             "player_id": m.player_id,
             # People with access: DMs and players.

@@ -5,6 +5,7 @@ import { Shell } from './layout/Shell';
 import HomePage from './pages/HomePage';
 import { AuthProvider } from './auth';
 
+const CampaignSummaryPage = lazy(() => import('./pages/CampaignSummaryPage'));
 const CampaignsPage = lazy(() => import('./pages/CampaignsPage'));
 
 const ContentPacksPage = lazy(() => import('./pages/ContentPacksPage'));
@@ -69,6 +70,7 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/addons/combat', element: <Moved to="combat" /> },
       { path: 'c/:cid/dm/addons/vault', element: <Moved to="vault" /> },
       { path: 'campaigns/new', element: <NewCampaignPage /> },
+      { path: 'campaigns/:summaryId/summary', element: <CampaignSummaryPage /> },
       { path: 'campaigns/all', element: <AllCampaignsPage /> },
       { path: 'characters', element: <CharactersPage /> },
       { path: 'characters/new', element: <CharacterEditorPage /> },

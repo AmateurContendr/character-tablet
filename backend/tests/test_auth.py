@@ -182,3 +182,19 @@ def test_pending_campaign_access(party):
     assert dm.request("DELETE", url, json=body).status_code == 204
     token = dm.get("/api/pending-campaigns").json()[0]["token"]
     assert dm.delete(f"{url}/pending/{token}").status_code == 204
+
+
+def test_campaign_summary_respects_bastion_visibility(party, db):
+    from app.models import Bastion, CampaignAddon
+
+    dm, player, cid, pid, _ = party
+    db.add(CampaignAddon(campaign_id=cid, key="bastion", enabled=True, visible_to_players=True, settings={}))
+    db.add(Bastion(campaign_id=cid, name="Hidden", visible_to_players=False))
+    db.add(Bastion(campaign_id=cid, name="Shown", visible_to_players=True, dm_notes="Private"))
+    db.commit()
+    base = f"/api/campaigns/{cid}"
+    assert len(dm.get(base + "/summary").json()["bastions"]) == 2
+    assert player.get(base + "/summary").status_code == 403
+    data = player.get(f"{base}/as-player/{pid}/summary").json()
+    assert [b["name"] for b in data["bastions"]] == ["Shown"]
+    assert data["fund"] is None and "Private" not in str(data)

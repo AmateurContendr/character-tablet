@@ -35,6 +35,12 @@ def party_portrait(cid: int, pid: int, character_id: int, db: Session = DB):
     return response
 
 
+@router.get("/summary")
+def campaign_summary(cid: int, pid: int, db: Session = DB):
+    me(db, cid, pid)
+    return views.campaign_summary(db, get_or_404(db, Campaign, cid), dm=False)
+
+
 @router.get("/sheet")
 def sheet(cid: int, pid: int, db: Session = DB):
     d = views.player_sheet(db, me(db, cid, pid))

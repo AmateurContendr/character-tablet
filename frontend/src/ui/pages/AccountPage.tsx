@@ -41,6 +41,7 @@ export default function AccountPage({ tab = 'settings' }: { tab?: 'settings' | '
       <EmailSection current={me.email} />
       <AppearanceSection />
       <ImportExportSection me={me} onDone={refresh} />
+      <RecoveryKeys campaigns={me.campaigns.filter(c => c.role === 'dm')} />
       <RecoverSection onDone={refresh} />
       <Section title="Sign out">
         <button type="button" className="btn" onClick={() => void signOut()}><Icon name="back" size={18} /> Sign out</button>
@@ -145,6 +146,50 @@ function EmailSection({ current }: { current: string }) {
   );
 }
 
+function RecoveryKeys({ campaigns }: { campaigns: MyCampaign[] }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const campaign = campaigns.find(c => c.id === selected) ?? campaigns[0];
+  if (!campaign) return null;
+  return (
+    <Section title="DM recovery key">
+      <label className="label" htmlFor="key-campaign">Campaign</label>
+      <select id="key-campaign" className="field mt-1" value={campaign.id} onChange={e => setSelected(Number(e.target.value))}>
+        {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+      <RecoveryKeySection key={campaign.id} cid={campaign.id} />
+    </Section>
+  );
+}
+
+/** A DM recovery key: if every DM is locked out of their account, entering it from any account makes that account
+ * a DM again. Shown once; only a hash is stored. */
+function RecoveryKeySection({ cid }: { cid: number }) {
+  const { data: status, error } = useQuery<{ exists: boolean; created_at: string | null }>(`/api/campaigns/${cid}/recovery-key`);
+  const [key, setKey] = useState('');
+  const m = useMutation();
+  return (
+    <div className="mt-3">
+      <p className="text-sm text-ink-soft">
+        If you lose access to your email, sign in with a new account and enter this key under Account settings to become
+        a DM of this campaign again. Keep it somewhere safe and private: anyone with it can become a DM. It works once.
+      </p>
+      <p className="mt-2">{!status ? null : status.exists ? `A key exists (made ${new Date(status.created_at ?? '').toLocaleDateString()}).` : 'No key yet.'}</p>
+      {key && (
+        <div className="mt-2 rounded-lg border-2 border-accent p-3" role="status">
+          <p className="text-sm font-semibold">Your new key. Write it down now: it won’t be shown again.</p>
+          <p className="mt-1 select-all break-all font-mono text-lg font-bold" aria-label="Recovery key">{key}</p>
+          <button className="btn mt-2" onClick={() => void navigator.clipboard?.writeText(key)}>Copy</button>
+        </div>
+      )}
+      <button className="btn mt-2" disabled={m.busy || !status} onClick={() => {
+        if (status?.exists && !confirm('Make a new key? The old one will stop working.')) return;
+        void m.run(() => post<{ key: string }>(`/api/campaigns/${cid}/recovery-key`)).then((r) => r && setKey(r.key));
+      }}>{status?.exists ? 'Make a new key' : 'Make a recovery key'}</button>
+      <ErrorText>{error || m.error}</ErrorText>
+    </div>
+  );
+}
+
 function RecoverSection({ onDone }: { onDone: () => Promise<void> }) {
   const [key, setKey] = useState('');
   const m = useMutation();
@@ -153,7 +198,7 @@ function RecoverSection({ onDone }: { onDone: () => Promise<void> }) {
     <Section title="Recover a campaign as DM">
       <p className="text-sm text-ink-soft">
         Locked out of your old account? Sign in with a new one, then enter the campaign’s <strong>DM recovery key</strong>{' '}
-        (DMs make one under Campaign settings). The key works once. You can also ask another DM of the campaign to give
+        (DMs make one under Account settings). The key works once. You can also ask another DM of the campaign to give
         your new account access, or ask the person who runs the server.
       </p>
       <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => {

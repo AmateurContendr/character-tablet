@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { del, post, useMutation, useQuery } from '@/api/client';
+import { setActiveCampaign, useCurrentCampaign } from '@/ui/layout/CampaignMenu';
 import { useAuth } from '@/ui/auth';
 import type { Campaign, Player } from '@/api/types';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -77,11 +78,15 @@ function CharacterStrip({ c }: { c: CampaignPreview }) {
   );
 }
 
-function CampaignCard({ c }: { c: CampaignPreview }) {
+function CampaignCard({ c, active }: { c: CampaignPreview; active: boolean }) {
+  const { me } = useAuth();
   const isDm = c.role === 'dm';
   return (
-    <li className="card flex min-w-0 flex-col p-4 [overflow-wrap:anywhere]">
-      <h3 className="font-display text-xl font-semibold">{c.name}</h3>
+    <li aria-current={active ? 'true' : undefined} className={`card flex min-w-0 flex-col p-4 [overflow-wrap:anywhere] ${active ? 'ring-2 ring-accent' : ''}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-display text-xl font-semibold">{c.name}</h3>
+        {active && <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-ink">Active</span>}
+      </div>
       <p className="text-sm text-ink-soft">{isDm ? 'You are a DM' : 'You are a player'}</p>
       <dl className="my-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <div><dt className="text-xs text-ink-soft">Started</dt><dd>{when(c.created_at)}</dd></div>
@@ -89,12 +94,15 @@ function CampaignCard({ c }: { c: CampaignPreview }) {
       </dl>
       <p className="text-sm">{c.description || 'No summary yet.'}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {isDm && <Link className="btn btn-primary" to={`/c/${c.id}/dm`}>View</Link>}
+        {!active && (isDm || !!c.player_id) && <button className="btn btn-primary"
+          onClick={() => me && setActiveCampaign(me.id, c.id)}>Set Active</button>}
+        {isDm && active && <Link className="btn btn-primary" to={`/c/${c.id}/dm`}>Open campaign</Link>}
+        {(isDm || !!c.player_id) && <Link className="btn" to={`/campaigns/${c.id}/summary`}>View</Link>}
         {isDm && <Link className="btn" to={`/c/${c.id}/dm/settings`}>Manage</Link>}
-        {!isDm && c.player_id && <Link className="btn btn-primary" to={`/c/${c.id}/p/${c.player_id}/home`}>Open campaign</Link>}
+        {!isDm && active && c.player_id && <Link className="btn btn-primary" to={`/c/${c.id}/p/${c.player_id}/home`}>Open campaign</Link>}
       </div>
       <div className="h-4" />
-      <CharacterStrip c={c} />
+      {!isDm && !c.player_id ? <p className="text-sm text-ink-soft">You joined this campaign. Ask a DM to assign your character or bring one from Characters.</p> : <CharacterStrip c={c} />}
     </li>
   );
 }
@@ -135,6 +143,7 @@ function PendingRow({ campaign }: { campaign: Pending }) {
 }
 
 export default function CampaignsPage() {
+  const current = useCurrentCampaign();
   const pending = useQuery<Pending[]>('/api/pending-campaigns');
   const { data, error, loading } = useQuery<CampaignPreview[]>('/api/campaigns?previews=true');
   const rows = [...(data ?? [])].sort((a, b) => (b.last_updated ?? '').localeCompare(a.last_updated ?? ''));
@@ -148,7 +157,7 @@ export default function CampaignsPage() {
         </div>
         {loading && <Loading what="Loading campaigns" />}
         <ErrorText>{error}</ErrorText>
-        <ul className="grid gap-3 md:grid-cols-2">{rows.map((c) => <CampaignCard key={c.id} c={c} />)}</ul>
+        <ul className="grid gap-3 md:grid-cols-2">{rows.map((c) => <CampaignCard key={c.id} c={c} active={current.cid === c.id} />)}</ul>
         {data && !data.length && <p className="text-ink-soft">No campaigns yet. Use <strong>Create New Campaign</strong> to start or import one. If a DM invited you, ask them to check they used this email address.</p>}
       </section>
       <ErrorText>{pending.error}</ErrorText>

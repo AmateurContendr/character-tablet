@@ -23,15 +23,16 @@ test('an invite link signs a new player up, and they see only their own characte
   const email = `hollis-${project}@example.com`;
   await page.goto('/#/c/1/dm/settings');
   await expect(page.getByRole('heading', { level: 1, name: 'The Gullwater Reach' })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'DMs' })).toContainText('dm@example.com');
+  await expect(page.getByRole('list', { name: 'Players' })).toContainText('dm@example.com');
   await expect(page.getByRole('button', { name: 'Give access' })).toHaveCount(0); // invites only
-  await page.getByRole('radio', { name: 'Add a player' }).click();
+  await page.getByRole('button', { name: 'Add player', exact: true }).click();
   await page.getByLabel('Character').selectOption({ label: 'Hollis Underbough' });
   await page.getByLabel('Email address (optional)').fill(email);
   await page.getByRole('button', { name: 'Email the link' }).click();
   await expect(page.getByText(`the email to ${email} is in the Back end window`)).toBeVisible();
   const link = await page.getByLabel('Invite link').inputValue();
   expect(link).toContain('#/invite/');
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Open invites' })).toContainText(`Link emailed to ${email}`);
 
   const ctx = await browser.newContext();
@@ -102,7 +103,8 @@ test('account settings: change email by confirming a link, and recover a campaig
   const project = test.info().project.name;
   // The DM makes a recovery key for the sample campaign.
   await signIn(page);
-  await page.goto('/#/c/1/dm/settings');
+  await page.goto('/#/account');
+  await page.locator('#key-campaign').selectOption('1');
   page.once('dialog', (d) => void d.accept()); // "Make a new key?" when one already exists
   await page.getByRole('button', { name: /Make (a recovery key|a new key)/ }).click();
   const key = (await page.getByLabel('Recovery key', { exact: true }).textContent())!.trim();
@@ -283,6 +285,17 @@ test('top bar: the current campaign opens its Campaign page, and View All Campai
   await expect(page).toHaveURL(new RegExp(`#/c/${cid}/dm/settings$`));
   await expect(page.getByRole('heading', { level: 1, name: 'E2E Lantern Town' })).toBeVisible();
 
+  await expect(page.getByRole('heading', { name: 'DM recovery key' })).toHaveCount(0);
+  await page.goto('/#/campaigns');
+  const active = page.locator('li[aria-current="true"]');
+  await expect(active).toContainText('E2E Lantern Town');
+  const other = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'The Gullwater Reach' }) });
+  await other.getByRole('button', { name: 'Set Active' }).click();
+  await expect(active).toContainText('The Gullwater Reach');
+  await page.reload();
+  await expect(active).toContainText('The Gullwater Reach');
+  await active.getByRole('link', { name: 'Manage' }).click();
+
   // The Campaign page's View All Campaigns lists every campaign in a table.
   await page.getByRole('link', { name: 'View All Campaigns' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'All Campaigns' })).toBeVisible();
@@ -293,7 +306,10 @@ test('top bar: the current campaign opens its Campaign page, and View All Campai
   await expect(page).toHaveURL(/#\/c\/1\/dm$/);
   const menu = await openSideMenu(page);
   await expect(menu).not.toContainText('E2E Lantern Town');
-  await apiCall(page, 'DELETE', `/api/campaigns/${cid}`);
+  await apiCall(page, 'DELETE', `/api/campaigns/${cid}`, { name: file.campaign.name });
+  const pending = await apiCall<{ id: number; token: string }[]>(page, 'GET', '/api/pending-campaigns');
+  const token = pending.find(c => c.id === cid)!.token;
+  await apiCall(page, 'DELETE', `/api/campaigns/${cid}/pending/${token}`);
 });
 
 test('the sign-in page has About & Legal in its bottom-right corner', async ({ page }) => {

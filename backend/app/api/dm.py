@@ -107,7 +107,9 @@ def list_campaigns(request: Request, db: Session = DB, previews: bool = False):
     rows = campaigns_for(db, request.state.user)
     if not previews or not rows:
         return rows
-    groups: dict[int, list[dict]] = {row["id"]: [] for row in rows}
+    groups: dict[int, list[dict]] = {
+        row["id"]: [] for row in rows if row["role"] == "dm" or row["player_id"] is not None
+    }
     query = select(Player).where(Player.campaign_id.in_(list(groups))).order_by(Player.name, Player.id)
     for p in db.scalars(query):
         cls = views.player_class(p)
@@ -116,8 +118,24 @@ def list_campaigns(request: Request, db: Session = DB, previews: bool = False):
             "class_name": cls.name if cls else "", "has_portrait": bool(p.portrait_file),
         })
     for row in rows:
-        row["characters"] = groups[row["id"]]
+        row["characters"] = groups.get(row["id"], [])
     return rows
+
+
+@router.post("/campaigns/demo-pack", status_code=201)
+def install_demo_pack(request: Request, db: Session = DB):
+    """Install a fresh, independent copy of the bundled sample adventure."""
+    from app.models import CampaignAddon
+    from app.seed import seed
+    from app.services import demo, scrying
+
+    campaign = seed(db)
+    campaign.name = f"{campaign.name} (Demo)"
+    db.add(Membership(campaign_id=campaign.id, user_id=request.state.user.id, role="dm"))
+    db.add(CampaignAddon(campaign_id=campaign.id, key=scrying.KEY, enabled=True, visible_to_players=False, settings={}))
+    demo.add_demo_players(db, campaign.id)
+    commit(db)
+    return {"id": campaign.id, "name": campaign.name}
 
 
 @router.post("/campaigns", status_code=201)
@@ -281,6 +299,11 @@ def patch_campaign(cid: int, body: S.CampaignPatch, db: Session = DB):
     return views.columns(c)
 
 
+@router.get("/campaigns/{cid}/summary")
+def campaign_summary(cid: int, db: Session = DB):
+    return views.campaign_summary(db, campaign_or_404(db, cid), dm=True)
+
+
 @router.get("/campaigns/{cid}/here")
 def campaign_here(cid: int, db: Session = DB):
     """The party's current location with every NPC and place there (DM view, including unrevealed ones)."""
@@ -332,7 +355,10 @@ def recover_campaign(cid: int, pending_token: str, db: Session = DB):
 
 @router.delete("/campaigns/{cid}/pending/{pending_token}", status_code=204)
 def permanently_delete_campaign(cid: int, pending_token: str, db: Session = DB):
+    from app.services import demo
+
     _claim_pending(db, cid, pending_token)
+    demo.remove_demo_players(db, cid)
     folder = (mappack.UPLOAD_DIR / f"campaign_{cid}").resolve()
     if folder.parent == mappack.UPLOAD_DIR.resolve() and folder.is_dir():
         delete_after_commit(db, [p for p in folder.rglob("*") if p.is_file()])

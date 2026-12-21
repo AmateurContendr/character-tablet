@@ -196,3 +196,36 @@ def test_players_cannot_manage_invites(client, seeded, db):
         p.post(f"/api/invites/link/{token}/accept", json={})
         assert p.get(f"/api/campaigns/{seeded.id}/invites").status_code == 403
         assert p.post(f"/api/campaigns/{seeded.id}/invites/link", json={"role": "dm"}).status_code == 403
+
+
+def test_group_link_and_dm_status(client, seeded, anon, db):
+    base = f"/api/campaigns/{seeded.id}"
+    create = base + "/invites/link"
+    assert client.post(create, json={"role": "dm", "reusable": True}).status_code == 422
+    data = {"role": "player", "reusable": True}
+    link = client.post(create, json=data).json()
+    url = "/api/invites/link/" + link["link"].split("/")[-1]
+    assert anon.get(url).json()["free_characters"] == []
+    assert anon.post(url + "/accept", json={}).status_code == 401
+    pc = _players(db, seeded.id)[0]
+    with new_client() as one, new_client() as two:
+        for person, email in [(one, "first@example.com"), (two, "second@example.com")]:
+            sign_in(person, email)
+            assert person.post(url + "/accept", json={"player_id": pc.id}).json()["link"] == "/campaigns"
+            assert person.post(url + "/accept", json={}).status_code == 409
+            row = person.get("/api/campaigns?previews=true").json()[0]
+            assert row["role"] == "player" and not row["player_id"] and not row["characters"]
+            assert "notes" not in row
+        members = client.get(base + "/members").json()
+        mid = next(m["id"] for m in members if m["email"] == "first@example.com")
+        path = f"{base}/members/{mid}"
+        assert one.patch(path, json={"dm": True}).status_code == 403
+        assert client.patch(path, json={"dm": True, "player_id": pc.id}).json()["role"] == "dm"
+        assert one.get(base).status_code == 200
+        assert client.patch(path, json={"dm": False, "player_id": pc.id}).json()["player_id"] == pc.id
+        assert one.get(base).status_code == 403
+        assert one.get(f"{base}/as-player/{pc.id}/sheet").status_code == 200
+    new = client.post(create, json=data).json()
+    assert anon.get(url).status_code == 404
+    assert client.delete(f"{base}/invites/{new['id']}").status_code == 204
+    assert anon.get("/api/invites/link/" + new["link"].split("/")[-1]).status_code == 404

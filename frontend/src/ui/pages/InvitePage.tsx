@@ -25,7 +25,7 @@ export default function InvitePage() {
   if (q.error) {
     return (
       <div className="mx-auto max-w-md space-y-4">
-        <PageHeader title="Campaign invite" />
+        <PageHeader title="Join campaign" />
         <div className="card space-y-3 p-4" role="alert">
           <p className="font-semibold text-bad">{q.error}</p>
           <Link className="btn" to="/">Go to my campaigns</Link>
@@ -38,6 +38,7 @@ export default function InvitePage() {
   if (me === null) {
     return (
       <div className="mx-auto max-w-md space-y-4">
+        <PageHeader title="Join campaign" />
         <div className="card p-4">{what}<p className="mt-1 text-sm text-ink-soft">Sign in to accept, or enter your email to create an account. The link brings you back here.</p></div>
         <Suspense fallback={<Loading />}><LoginPage invite={token} /></Suspense>
       </div>
@@ -46,7 +47,7 @@ export default function InvitePage() {
   if (me.needs_username) return <Suspense fallback={<Loading />}><ChooseUsername /></Suspense>;
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <PageHeader title="Campaign invite" subtitle={`Signed in as ${me.username ?? me.email}`} />
+      <PageHeader title="Join campaign" subtitle={`Signed in as ${me.username ?? me.email}`} />
       <div className="card space-y-3 p-4">
         {what}
         <InviteChoice invite={inv} busy={m.busy}

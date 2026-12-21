@@ -577,3 +577,30 @@ def current_location(db: Session, campaign: Campaign, player_id: int | None = No
         npcs = [creature_dm(db, n, full=False) for n in db.scalars(npc_q)]
         places = [columns(k) for k in db.scalars(kids_q)]
     return {"location": place, "npcs": npcs, "places": places}
+
+
+def campaign_summary(db: Session, campaign: Campaign, *, dm: bool) -> dict:
+    """Read-only overview. Never include private notes, individual wallets or unrevealed bastions."""
+    from app.services import addons, bastions
+
+    cid = campaign.id
+    players = list(db.scalars(select(Player).where(Player.campaign_id == cid).order_by(Player.name)))
+    names = {p.id: p.name for p in players}
+    addon = addons.get_addon(db, cid, "bastion")
+    enabled = bool(addon and addon.enabled and (dm or addon.visible_to_players))
+    strongholds = []
+    if enabled:
+        for b in bastions.bastions(db, cid):
+            if not dm and not b.visible_to_players:
+                continue
+            owners = [names[i] for i in bastions.owner_ids(b) if i in names]
+            strongholds.append({"name": b.name, "location": b.location, "owners": owners, "defenders": b.defenders})
+    fund = db.scalar(select(Container).where(Container.campaign_id == cid, Container.type == "party_fund"))
+    return {
+        "name": campaign.name,
+        "description": campaign.description,
+        "characters": [party_member_public(p) for p in players],
+        "currencies": [currency_out(c) for c in campaign.currencies if c.active],
+        "fund": money.balances(db, cid, f"container:{fund.id}") if dm and fund else None,
+        "bastions": strongholds if enabled else None,
+    }

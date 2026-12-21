@@ -45,8 +45,20 @@ test('Create New Campaign: open Campaigns from Home and start an empty campaign'
   await expect(page).toHaveURL(/#\/campaigns$/);
   const campaign = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'The Gullwater Reach' }) });
   await expect(campaign.getByRole('button', { name: /Scrying/ })).toHaveCount(0);
-  await expect(campaign.getByRole('link', { name: 'View', exact: true })).toBeVisible();
+  await expect(campaign).toBeVisible();
+  if (await campaign.getByRole('button', { name: 'Set Active' }).isVisible()) {
+    await campaign.getByRole('button', { name: 'Set Active' }).click();
+  }
+  await expect(campaign.getByText('Active', { exact: true })).toBeVisible();
+  await campaign.getByRole('link', { name: 'View', exact: true }).click();
+  await expect(page.getByText('Campaign summary')).toBeVisible();
+  for (const name of ['Currency', 'Characters', 'Bastions']) {
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  }
+  await page.getByRole('link', { name: 'Back to campaigns' }).click();
   await campaign.getByRole('link', { name: 'Manage', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Export campaign' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete campaign' })).toBeVisible();
   await expect(page).toHaveURL(/#\/c\/1\/dm\/settings$/);
   await page.goBack();
   await page.getByRole('link', { name: 'Create New Campaign' }).click();
@@ -58,7 +70,10 @@ test('Create New Campaign: open Campaigns from Home and start an empty campaign'
   await page.getByRole('button', { name: 'Create campaign' }).click();
   await expect(page).toHaveURL(/#\/c\/\d+\/dm$/);
   const cid = Number(/#\/c\/(\d+)\/dm/.exec(page.url())![1]);
-  await apiCall(page, 'DELETE', `/api/campaigns/${cid}`);
+  const saved = await apiCall<{ name: string }>(page, 'GET', `/api/campaigns/${cid}`);
+  await apiCall(page, 'DELETE', `/api/campaigns/${cid}`, { name: saved.name });
+  const rows = await apiCall<{ id: number; token: string }[]>(page, 'GET', '/api/pending-campaigns');
+  await apiCall(page, 'DELETE', `/api/campaigns/${cid}/pending/${rows.find(c => c.id === cid)!.token}`);
 });
 
 test('DM view: horizontal menu, NPC table with filters, map pin panel, and creating an NPC', async ({ page }) => {
@@ -147,7 +162,7 @@ test('DM view: add a premade character, then export the campaign and import the 
 
   await page.goto('/#/c/1/dm/settings');
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download campaign file' }).click();
+  await page.getByRole('button', { name: 'Export campaign' }).click();
   const got = await download;
   expect(got.suggestedFilename()).toBe('the-gullwater-reach.tablet');
   const { readFileSync } = await import('node:fs');
@@ -163,7 +178,10 @@ test('DM view: add a premade character, then export the campaign and import the 
   await expect(page.getByRole('list', { name: 'Players' }).getByRole('link', { name: /Archibald Fizzwick/ })).toBeVisible();
 
   // Clean up so the other device project starts from the same campaign.
-  await apiCall(page, 'DELETE', `/api/campaigns/${cid}`);
+  const saved = await apiCall<{ name: string }>(page, 'GET', `/api/campaigns/${cid}`);
+  await apiCall(page, 'DELETE', `/api/campaigns/${cid}`, { name: saved.name });
+  const rows = await apiCall<{ id: number; token: string }[]>(page, 'GET', '/api/pending-campaigns');
+  await apiCall(page, 'DELETE', `/api/campaigns/${cid}/pending/${rows.find(c => c.id === cid)!.token}`);
   const players = await apiCall<{ id: number; name: string }[]>(page, 'GET', '/api/campaigns/1/players');
   for (const p of players.filter((x) => x.name === 'Archibald Fizzwick')) await apiCall(page, 'DELETE', `/api/creatures/${p.id}`);
 });

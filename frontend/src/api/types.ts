@@ -368,6 +368,7 @@ export interface FriendRow extends Person { id: number; since: string }
 export interface FriendLists { friends: FriendRow[]; incoming: FriendRow[]; outgoing: FriendRow[] }
 /** An open invite to this campaign, as the DM sees it. A link invite's link is shown only when it is made. */
 export interface CampaignInvite {
+  reusable: boolean;
   id: number; kind: 'link' | 'friend'; role: 'dm' | 'player'; player_id: number | null; player_name: string | null;
   /** "as a DM", "as the player of Kaki", "as a player" (they pick a character). */
   access: string; email: string | null; invitee: Person | null; created_at: string; expires_at: string;

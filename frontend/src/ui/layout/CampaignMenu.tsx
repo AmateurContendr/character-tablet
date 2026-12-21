@@ -1,10 +1,24 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@/api/client';
 import type { Player } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { useRole } from '@/ui/role';
-import { useScrying } from '@/ui/scrying';
+import { stopScrying, useScrying } from '@/ui/scrying';
+
+const listeners = new Set<() => void>();
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+const fallback = new Map<string, number>();
+export function setActiveCampaign(userId: number, cid: number) {
+  const key = 'ct:lastCampaign:' + userId;
+  try { localStorage.setItem(key, String(cid)); } catch { fallback.set(key, cid); }
+  stopScrying();
+  listeners.forEach(listener => listener());
+}
 
 /**
  * The campaign you are "in": the one in the URL, or on pages outside a campaign (Compendium, About), the last one
@@ -18,6 +32,9 @@ export function useCurrentCampaign() {
   const scry = useScrying();
   const lastKey = 'ct:lastCampaign:' + me?.id;
   const fromUrl = role.cid ? membership(role.cid) : undefined;
+  const last = useSyncExternalStore(subscribe, () => {
+    try { return Number(localStorage.getItem(lastKey)) || null; } catch { return fallback.get(lastKey) ?? null; }
+  });
   useEffect(() => {
     try { if (fromUrl) localStorage.setItem(lastKey, String(fromUrl.id)); } catch { /* Storage unavailable. */ }
   }, [fromUrl, lastKey]);
@@ -26,9 +43,8 @@ export function useCurrentCampaign() {
     return { cid: scry.cid, pid: scry.pid, isDm: false, isPlayer: true, mine: scried, inCampaignPage: !!role.cid, scrying: true };
   }
   if (role.cid) return { ...role, mine: fromUrl, inCampaignPage: true, scrying: false };
-  let last: number | null = null;
-  try { last = Number(localStorage.getItem(lastKey)) || null; } catch { /* Storage unavailable. */ }
-  const stored = membership(last) ?? (me?.campaigns.length === 1 ? me.campaigns[0] : undefined);
+  const selected = membership(last) ?? (me?.campaigns.length === 1 ? me.campaigns[0] : undefined);
+  const stored = selected?.role === 'player' && !selected.player_id ? undefined : selected;
   return {
     cid: stored?.id ?? null,
     pid: stored?.role === 'player' ? stored.player_id : null,

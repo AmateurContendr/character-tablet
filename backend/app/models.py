@@ -564,6 +564,8 @@ class CampaignInvite(Base):
     is a DM, the player of one character, or a player who picks a character nobody plays yet (player_id None)."""
 
     __tablename__ = "campaign_invites"
+    reusable: Mapped[bool] = mapped_column(Boolean, default=False)
+    assign_later: Mapped[bool] = mapped_column(Boolean, default=False)
     __table_args__ = (CheckConstraint("role in ('dm', 'player')", name="invite_role"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)

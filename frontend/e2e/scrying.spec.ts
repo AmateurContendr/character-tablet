@@ -14,11 +14,11 @@ test('profile picture menu, demo players, and Scrying a player to delete a notif
   await expect(panel.getByRole('button', { name: 'Sign out' })).toBeVisible();
   await page.keyboard.press('Escape');
 
-  // Demo players: fake accounts for the sample characters, labelled Demo.
-  await page.goto('/#/c/1/dm/settings');
-  const demo = page.getByRole('button', { name: 'Add demo players' });
-  await expect(demo).toBeEnabled();
-  await demo.click();
+  await page.goto('/#/content');
+  await page.getByRole('button', { name: 'Install demo campaign' }).click();
+  await page.getByRole('link', { name: 'Open demo campaign' }).click();
+  await expect(page).toHaveURL(/#\/c\/\d+\/dm\/settings$/);
+  const cid = Number(page.url().split('/').at(-3));
   await expect(page.getByRole('list', { name: 'Players' }).getByText('Demo').first()).toBeVisible();
 
   // Scrying, from the vertical menu.
@@ -39,19 +39,16 @@ test('profile picture menu, demo players, and Scrying a player to delete a notif
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Library', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Character', exact: true })).toBeVisible();
   await expect(badge).toBeVisible();
-  await page.goto('/#/c/1/dm/vault');
-  await expect(page).toHaveURL(/#\/c\/1\/p\/\d+\/inventory/);
+  await page.goto(`/#/c/${cid}/dm/vault`);
+  await expect(page).toHaveURL(/#\/c\/\d+\/p\/\d+\/inventory/);
   await expect(badge).toBeVisible();
   // The Scrying status at the top opens the Scrying page.
   await badge.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Scrying' })).toBeVisible();
-  await stopScrying(page);
-
-  // Clean up so other tests see the campaign as seeded.
-  await page.goto('/#/c/1/dm/settings');
-  page.once('dialog', (d) => void d.accept());
-  await page.getByRole('button', { name: 'Remove demo players' }).click();
-  await expect(page.getByRole('button', { name: 'Remove demo players' })).toHaveCount(0);
+  await stopScrying(page, cid);
+  await apiCall(page, 'DELETE', `/api/campaigns/${cid}`, { name: 'The Gullwater Reach (Demo)' });
+  const pending = await apiCall<{ id: number; token: string }[]>(page, 'GET', '/api/pending-campaigns');
+  await apiCall(page, 'DELETE', `/api/campaigns/${cid}/pending/${pending.find(c => c.id === cid)!.token}`);
 });
 
 test('Scrying is an add-on, and players can scry teammates read-only', async ({ page }) => {

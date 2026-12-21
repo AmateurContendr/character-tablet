@@ -27,7 +27,7 @@ test('friends: send a request, accept it, and invite a friend to a campaign', as
 
   // The DM invites the friend as a player who picks a free character.
   await page.goto('/#/c/1/dm/settings');
-  await page.getByRole('radio', { name: 'Add a player' }).click();
+  await page.getByRole('button', { name: 'Add player', exact: true }).click();
   await page.getByLabel('Character').selectOption({ label: 'They choose a free character' });
   await page.getByLabel('Friend', { exact: true }).selectOption({ label: friendName });
   await page.getByRole('button', { name: 'Send invite' }).click();

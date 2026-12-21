@@ -2,18 +2,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { del, post, useMutation, useQuery } from '@/api/client';
 import type { CampaignInvite, FriendLists, Member, Player } from '@/api/types';
-import { ErrorText, Section } from '@/ui/components/common';
+import { BottomSheet } from './BottomSheet';
+import { ErrorText } from '@/ui/components/common';
 import { Icon } from '@/ui/components/Icon';
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
-/**
- * The Campaign page's way to bring people in (the owner's choice: no direct "Give access"; only Add a player or
- * Add a DM, as an invite the person accepts). Invite a friend from your friends list, or make an invite link to
- * copy or have emailed. Below it, the invites still open, which the DM can cancel.
- */
 export function CampaignInvites({ cid, members, players }: { cid: number; members: Member[]; players: Player[] }) {
-  const [role, setRole] = useState<'player' | 'dm'>('player');
+  const [open, setOpen] = useState(false);
+  const [group, setGroup] = useState<{ id: number; link: string } | null>(null);
+  const [groupCopied, setGroupCopied] = useState(false);
   const [pc, setPc] = useState(''); // '' = they choose a free character
   const [friend, setFriend] = useState('');
   const [email, setEmail] = useState('');
@@ -26,8 +24,15 @@ export function CampaignInvites({ cid, members, players }: { cid: number; member
   const free = players.filter((p) => !taken.has(p.id));
   const inCampaign = new Set(members.map((x) => x.user_id));
   const invitable = friends.filter((f) => !inCampaign.has(f.user_id));
-  const access = role === 'dm' ? { role: 'dm' } : { role: 'player', player_id: pc ? Number(pc) : null };
-  const accessText = role === 'dm' ? 'as a DM' : pc ? `as the player of ${players.find((p) => String(p.id) === pc)?.name}` : 'as a player who picks a free character';
+  const active = invites.data?.find(i => i.reusable);
+  const personal = invites.data?.filter(i => !i.reusable) ?? [];
+  const later = pc === 'later' || !free.length;
+  const access = { role: 'player', player_id: later || !pc ? null : Number(pc), assign_later: later };
+  async function makeGroup() {
+    if (active && !confirm('Reset the campaign link? The old link will stop working.')) return;
+    const result = await m.run(() => post<{ id: number; link: string }>(`/api/campaigns/${cid}/invites/link`, { role: 'player', reusable: true }));
+    if (result) { setGroup(result); setGroupCopied(false); }
+  }
 
   async function copy(link: string) {
     try { await navigator.clipboard.writeText(link); setCopied(true); } catch { setCopied(false); }
@@ -44,31 +49,45 @@ export function CampaignInvites({ cid, members, players }: { cid: number; member
 
   return (
     <>
-      <Section title="Add people">
-        <div role="radiogroup" aria-label="What to add" className="flex flex-wrap gap-2">
-          {(['player', 'dm'] as const).map((r) => (
-            <button key={r} type="button" role="radio" aria-checked={role === r} className={`btn ${role === r ? 'btn-primary' : ''}`}
-              onClick={() => { setRole(r); setMade(null); }}>
-              <Icon name={r === 'dm' ? 'shield' : 'users'} size={18} /> {r === 'dm' ? 'Add a DM' : 'Add a player'}
-            </button>
-          ))}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <button type="button" className="btn btn-primary" onClick={() => {
+          setPc(''); setFriend(''); setEmail(''); setMade(null); m.clearError(); setOpen(true);
+        }}><Icon name="users" size={18} /> Add player</button>
+        <span className="text-sm text-ink-soft">{members.length} {members.length === 1 ? 'member' : 'members'}</span>
+      </div>
+      <div className="mb-3 space-y-2 rounded-xl border border-rule bg-paper-2 p-3">
+        <h3 className="font-semibold">Campaign invite link</h3>
+        <p className="text-sm text-ink-soft">Share one link with your group. Anyone with it can sign in or create an account and join as a player. Assign characters below.</p>
+        {active && group?.id === active.id && <div className="flex flex-wrap gap-2">
+          <input readOnly className="field min-w-0 flex-1 text-sm" value={group.link} aria-label="Campaign invite link" onFocus={e => e.target.select()} />
+          <button className="btn" onClick={async () => {
+            try { await navigator.clipboard.writeText(group.link); setGroupCopied(true); }
+            catch { window.prompt('Copy this campaign link', group.link); }
+          }}><Icon name="copy" size={18} /> {groupCopied ? 'Copied' : 'Copy link'}</button>
+        </div>}
+        {active && <p className="text-sm">Expires {DATE.format(new Date(active.expires_at))}. {group?.id === active.id ? 'Copy it before leaving this page.' : 'Reset to get a new link if you lost the original.'}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button className="btn" disabled={m.busy || !invites.data} onClick={() => void makeGroup()}>{active ? 'Reset invite link' : 'Create invite link'}</button>
+          {active && <button className="btn btn-ghost" disabled={m.busy} onClick={() => {
+            if (confirm('Stop new players from joining with this link?')) void m.run(() => del(`/api/campaigns/${cid}/invites/${active.id}`));
+          }}>Revoke link</button>}
         </div>
-        {role === 'player' && (
+      </div>
+      <ErrorText>{invites.error || (!open ? m.error : '')}</ErrorText>
+      <BottomSheet open={open} title="Add player" onClose={() => setOpen(false)} wide>
           <div className="mt-3 max-w-sm">
             <label className="label" htmlFor="invite-pc">Character</label>
-            <select id="invite-pc" className="field mt-1" value={pc} onChange={(e) => { setPc(e.target.value); setMade(null); }}>
-              <option value="">They choose a free character</option>
+            <select id="invite-pc" className="field mt-1" value={free.length ? pc : 'later'} onChange={(e) => { setPc(e.target.value); setMade(null); }}>
+              {free.length > 0 && <option value="">They choose a free character</option>}
+              <option value="later">Assign after joining</option>
               {free.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
-            {!free.length && <p className="mt-1 text-sm text-bad">Every character already has a player. Add a character first.</p>}
           </div>
-        )}
-        <p className="mt-2 text-sm text-ink-soft">They join {accessText} once they accept.</p>
-
+        <p className="mt-2 text-sm text-ink-soft">Players can be granted DM access after they join.</p>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <form className="space-y-2" onSubmit={(e) => {
             e.preventDefault();
-            void m.run(() => post(`/api/campaigns/${cid}/invites/friend`, { ...access, user_id: Number(friend) })).then((r) => { if (r) setFriend(''); });
+            void m.run(() => post(`/api/campaigns/${cid}/invites/friend`, { ...access, user_id: Number(friend) })).then((r) => { if (r) setOpen(false); });
           }}>
             <h3 className="font-bold">From your friends</h3>
             {!friends.length ? (
@@ -80,7 +99,7 @@ export function CampaignInvites({ cid, members, players }: { cid: number; member
                   <option value="">Choose…</option>
                   {invitable.map((f) => <option key={f.user_id} value={f.user_id}>{f.username}{f.display_name && f.display_name !== f.username ? ` (${f.display_name})` : ''}</option>)}
                 </select>
-                <button className="btn btn-primary" disabled={m.busy || !friend || (role === 'player' && !free.length)}>Send invite</button>
+                <button className="btn btn-primary" disabled={m.busy || !friend}>Send invite</button>
                 <p className="text-sm text-ink-soft">They get a notification and accept it under Account settings › Friends.</p>
               </>
             )}
@@ -91,8 +110,8 @@ export function CampaignInvites({ cid, members, players }: { cid: number; member
             <input id="invite-email" type="email" autoCapitalize="none" spellCheck={false} className="field" value={email}
               onChange={(e) => setEmail(e.target.value)} />
             <div className="flex flex-wrap gap-2">
-              <button className="btn btn-primary" disabled={m.busy || !email.trim() || (role === 'player' && !free.length)}>Email the link</button>
-              <button type="button" className="btn" disabled={m.busy || (role === 'player' && !free.length)} onClick={() => makeLink(false)}>
+              <button className="btn btn-primary" disabled={m.busy || !email.trim()}>Email the link</button>
+              <button type="button" className="btn" disabled={m.busy} onClick={() => makeLink(false)}>
                 <Icon name="copy" size={18} /> Copy a link
               </button>
             </div>
@@ -114,11 +133,11 @@ export function CampaignInvites({ cid, members, players }: { cid: number; member
           </div>
         )}
         <ErrorText>{m.error}</ErrorText>
-      </Section>
-      <Section title="Open invites">
-        {!invites.data?.length ? <p className="text-ink-soft">No invites waiting.</p> : (
+      </BottomSheet>
+      {personal.length > 0 && <div className="mb-3 border-b border-rule pb-2">
+        <h3 className="font-semibold">Open invites</h3>
           <ul className="divide-y divide-rule" aria-label="Open invites">
-            {invites.data.map((i) => (
+            {personal.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div className="min-w-0">
                   <p className="truncate font-semibold">
@@ -133,8 +152,7 @@ export function CampaignInvites({ cid, members, players }: { cid: number; member
               </li>
             ))}
           </ul>
-        )}
-      </Section>
+      </div>}
     </>
   );
 }

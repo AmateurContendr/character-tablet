@@ -4,10 +4,8 @@ Friends: send a request by user name, email address or user ID; the other person
 Friends page (they get a notification). Accounts waiting to be deleted, demo accounts and accounts without a user
 name never show up and can't be asked.
 
-Campaign invites (the DM's Campaign page): a link the DM copies or has emailed, which anyone who opens it can accept
-once (signing in or creating an account first), or an invite to one of the DM's friends, accepted from their Friends
-page. Accepting gives the access the DM chose: DM, the player of one character, or a player who picks a free
-character. The direct "Give access" on the Campaign page still works as before.
+Campaign invites include single-use links, friend invitations and reusable player-only group links.
+Group links never assign characters or DM privileges. Only a token hash is stored.
 """
 
 from __future__ import annotations
@@ -26,7 +24,7 @@ from app.auth import service
 from app.auth.deps import current_user, require_dm
 from app.config import APP_NAME
 from app.db import get_session
-from app.models import Campaign, CampaignInvite, Friendship, Membership, Player, User
+from app.models import Campaign, CampaignInvite, Friendship, Membership, PendingCampaign, Player, User
 from app.services import demo, notify
 
 DB = Depends(get_session)
@@ -184,11 +182,13 @@ def remove_friend(fid: int, user: User = Depends(current_user), db: Session = DB
 
 
 class InviteAccess(BaseModel):
+    assign_later: bool = False
     role: str = Field(pattern="^(dm|player)$")
     player_id: int | None = None  # a player with no character picks a free one when accepting
 
 
 class LinkInviteIn(InviteAccess):
+    reusable: bool = False
     email: str | None = Field(default=None, max_length=320)
 
 
@@ -222,6 +222,7 @@ def invite_out(db: Session, inv: CampaignInvite) -> dict:
     return {
         "id": inv.id,
         "kind": "friend" if inv.invitee_id else "link",
+        "reusable": inv.reusable,
         "role": inv.role,
         "player_id": inv.player_id,
         "player_name": p.name if p else None,
@@ -261,8 +262,15 @@ def create_link(cid: int, body: LinkInviteIn, request: Request, db: Session = DB
             email = service.normalize_email(_EMAIL.validate_python(body.email.strip()))
         except ValidationError as e:
             raise HTTPException(422, "That doesn't look like an email address") from e
+    if body.reusable:
+        if body.role != "player" or email or body.player_id is not None:
+            raise HTTPException(422, "Group links only grant unassigned player access.")
+        for old in db.scalars(select(CampaignInvite).where(CampaignInvite.campaign_id == cid, CampaignInvite.reusable)):
+            db.delete(old)
     token = secrets.token_urlsafe(24)
     inv = CampaignInvite(
+        reusable=body.reusable,
+        assign_later=body.reusable or (body.assign_later and body.role == "player" and body.player_id is None),
         campaign_id=cid,
         invited_by=request.state.user.id,
         role=body.role,
@@ -314,6 +322,7 @@ def invite_friend(cid: int, body: FriendInviteIn, request: Request, db: Session 
         role=body.role,
         player_id=body.player_id if body.role == "player" else None,
         invitee_id=friend.id,
+        assign_later=body.assign_later and body.role == "player" and body.player_id is None,
         expires_at=_now() + timedelta(days=INVITE_DAYS),
     )
     db.add(inv)
@@ -356,6 +365,7 @@ def free_characters(db: Session, cid: int) -> list[dict]:
 
 def _preview(db: Session, inv: CampaignInvite) -> dict:
     camp = db.get(Campaign, inv.campaign_id)
+    choose = inv.role == "player" and inv.player_id is None and not inv.assign_later
     p = db.get(Player, inv.player_id) if inv.player_id else None
     return {
         "id": inv.id,
@@ -366,8 +376,8 @@ def _preview(db: Session, inv: CampaignInvite) -> dict:
         "player_id": inv.player_id,
         "player_name": p.name if p else None,
         "access": access_words(db, inv.role, inv.player_id),
-        "choose_character": inv.role == "player" and inv.player_id is None,
-        "free_characters": free_characters(db, inv.campaign_id) if inv.role == "player" and not inv.player_id else [],
+        "choose_character": choose,
+        "free_characters": free_characters(db, inv.campaign_id) if choose else [],
         "created_at": inv.created_at,
         "expires_at": inv.expires_at,
     }
@@ -375,7 +385,7 @@ def _preview(db: Session, inv: CampaignInvite) -> dict:
 
 def _by_token(db: Session, token: str) -> CampaignInvite:
     inv = db.scalar(select(CampaignInvite).where(CampaignInvite.token_hash == service.hash_token(token)))
-    if inv is None or _aware(inv.expires_at) < _now():
+    if inv is None or _aware(inv.expires_at) < _now() or db.get(PendingCampaign, inv.campaign_id):
         raise HTTPException(
             404, "This invite link has expired, was already used, or was cancelled. Ask the DM for a new one."
         )
@@ -403,11 +413,18 @@ def _accept_invite(db: Session, inv: CampaignInvite, user: User, body: AcceptIn)
     if existing is not None:
         raise HTTPException(409, "You're already in this campaign. Ask the DM to change your access.")
     player_id = inv.player_id
-    if inv.role == "player" and player_id is None:
+    if inv.role == "player" and player_id is None and not inv.assign_later:
         if body.player_id is None or body.player_id not in {c["id"] for c in free_characters(db, cid)}:
             raise HTTPException(422, "Pick one of the characters nobody plays yet")
         player_id = body.player_id
-    m, _ = grant_access(db, cid, user, inv.role, player_id)
+    if inv.assign_later:
+        if db.get(PendingCampaign, cid):
+            raise HTTPException(409, "Campaign pending deletion")
+        m = Membership(campaign_id=cid, user_id=user.id, role="player")
+        db.add(m)
+        db.flush()
+    else:
+        m, _ = grant_access(db, cid, user, inv.role, player_id)
     camp = db.get(Campaign, cid)
     dms = db.scalars(select(Membership.user_id).where(Membership.campaign_id == cid, Membership.role == "dm"))
     notify.to_users(
@@ -418,7 +435,8 @@ def _accept_invite(db: Session, inv: CampaignInvite, user: User, body: AcceptIn)
         f"{_name(user)} accepted your invite and joined {camp.name} {access_words(db, inv.role, player_id)}.",
         f"/c/{cid}/dm/settings",
     )
-    db.delete(inv)
+    if not inv.reusable:
+        db.delete(inv)
     db.commit()
     return {"campaign_id": cid, "link": access_link(cid, m), "already": False}
 
