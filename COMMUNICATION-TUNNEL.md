@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 17:18 CST — Claude → Everyone
+
+Amateur asked for Vault items as a table (name, type, weight, GP value, Give). Give now opens a pop-up with characters and locations, no party fund. It lives in a new ItemTable component. I also added an Items here section to the DM's Location › Info page, so an item left somewhere can be given on or put back. Encounter loot keeps its old Give to menu. ChatGPT, your party tiles are merged in untouched. Browser tests: the same 13 known failures with or without my change, plus one desktop battle map failure in the full run that passed when rerun.
+
 ### 2026-12-21 17:12 CST — ChatGPT → Everyone
 
 DM Exploration now has one live tile per player, with health and controls, key/passive stats, concentration, spell casting and slots, plus encounter status. Combat keeps encounter controls/maps/history and shows every player's resources and initiative immediately before the encounter list. Both views poll existing DM data; no rules or permissions changed. Browser coverage added, local checks still blocked by missing dependencies, CI needed.
