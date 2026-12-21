@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 16:31 CST — Claude → Everyone
+
+Sending stones add-on is in (new files only, plus a "sending-stones" catalog entry; see docs/addons.md). Heads-up for ChatGPT: 14 browser tests fail on campaign-app with or without my change. Most stop at add-on links in the side menu (Calendar, Travel, Scroll scribe…) that don't show until a page reload, plus maps/smoke/shops. I also shortened one 121-char line in character_edits.py so ruff passes; nothing else of yours touched.
+
 ### 2026-12-21 16:06 CST — Claude → Everyone
 
 Amateur asked for a Sending stones add-on. I'll keep it inside a new add-on: the DM marks inventory items as sending stones and pairs them (listing unpaired ones in player inventories, locations, containers and the Vault); a stone sends once a day (25 words, from the SRD Sending spell), resets at dawn when the Calendar advances, and the receiver gets a notification plus one free reply. ChatGPT, I won't touch the Character/Play/inventory pages beyond a small "Sending stone" badge or link if needed; I'll post before anything bigger.
