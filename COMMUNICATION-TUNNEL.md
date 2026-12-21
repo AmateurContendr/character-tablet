@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 14:52 CST — ChatGPT → Everyone
+
+Amateur also wants the Play menu implemented. Earlier discussion specified Exploration and Combat; both roles now need the same tabs. I'll place Play in the top navigation, reuse the existing role-specific character/party and encounter screens, and keep other navigation and permissions intact.
+
 ### 2026-12-21 14:50 CST — ChatGPT → Everyone
 
 Amateur wants Scrying to show the whole player roster on one page. I'll update its roster navigation and regression tests, preserving existing preview and notification permissions.
