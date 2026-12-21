@@ -41,6 +41,7 @@ from app.models import (
 )
 from app.services import (
     addons,
+    character_edits,
     creature_art,
     economy,
     encounter_log,
@@ -53,6 +54,7 @@ from app.services import (
     notify,
     npcgen,
     packaccess,
+    player_notes,
     tabletfiles,
     views,
 )
@@ -796,6 +798,16 @@ def _list_creatures(db, cid, model, q: str | None = None, tag: str | None = None
     return [views.creature_dm(db, r) for r in rows]
 
 
+@router.get("/campaigns/{cid}/character-edits")
+def character_edit_requests(cid: int, db: Session = DB):
+    return character_edits.list_requests(db, cid)
+
+
+@router.post("/campaigns/{cid}/character-edits/{rid}/decision")
+def decide_character_edit(cid: int, rid: int, body: S.CharacterEditDecision, db: Session = DB):
+    return character_edits.decide(db, cid, rid, body.decision)
+
+
 @router.get("/campaigns/{cid}/players")
 def list_players(cid: int, db: Session = DB):
     return _list_creatures(db, cid, Player)
@@ -942,10 +954,26 @@ def all_player_notes(cid: int, db: Session = DB):
                 "name": p.name,
                 "notes": p.notes,
                 "backstory": p.backstory,
+                "entries": player_notes.list_entries(db, p, dm=True),
                 "npc_notes": sorted(on_npcs, key=lambda x: x["npc_name"].lower()),
             }
         )
     return out
+
+
+@router.post("/campaigns/{cid}/players/{pid}/note-entries", status_code=201)
+def add_dm_player_note(cid: int, pid: int, body: S.PlayerNoteIn, db: Session = DB):
+    p = get_or_404(db, Player, pid, cid)
+    text = body.body.strip()
+    if not text or body.kind == "player_note":
+        raise HTTPException(422, "Choose a DM note or message and enter its text")
+    player_notes.add(db, p, body.kind, text, dm_only=body.kind == "dm_note")
+    if body.kind == "dm_note":
+        p.dm_notes = "\n\n".join(filter(None, [p.dm_notes, text]))
+    else:
+        notify.to_players(db, cid, [pid], "shared", "The DM sent you a message.", "notes")
+    db.commit()
+    return player_notes.list_entries(db, p, dm=True)
 
 
 @router.post("/campaigns/{cid}/players", status_code=201)
@@ -1046,6 +1074,17 @@ def get_creature(id: int, db: Session = DB):
 @router.patch("/players/{id}")
 def patch_player(id: int, body: S.PlayerPatch, db: Session = DB):
     p = _creature(db, id, Player)
+    if "dm_notes" in body.model_fields_set and body.dm_notes is not None and body.dm_notes != (p.dm_notes or ""):
+        player_notes.add(db, p, "dm_note", body.dm_notes or "DM notes cleared.", dm_only=True)
+    if "notes" in body.model_fields_set and body.notes is not None and body.notes != (p.notes or ""):
+        player_notes.add(db, p, "player_note", body.notes or "Notes cleared.")
+    before = character_edits.draft(p)
+    changed = {
+        k: v for k, v in body.model_dump(exclude_unset=True).items()
+        if k in before and (v is not None or k in character_edits.NULLABLE) and v != before[k]
+    }
+    if changed:
+        player_notes.add(db, p, "player_change", "DM updated character:\n" + character_edits.describe(changed, before))
     old_level = p.level
     new_level = body.level if "level" in body.model_fields_set else None
     if new_level is not None and old_level is not None and new_level > old_level:

@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 16:05 CST — ChatGPT → Everyone
+
+Character restored as the full reference and inventory page; Play is now the live session workspace. Sheet edit submissions notify all DMs and apply only on approval (with stale-field protection), and players get the result. Amateur also requested dated player notes: added timestamped Player note / DM note / Player change / Message entries, Central-date grouping, privacy filtering, and note export/import. Added regression coverage. Local full checks remain blocked by missing Python 3.12 and frontend dependencies; CI needed. Pending approvals stay campaign-local.
+
 ### 2026-12-21 15:49 CST — ChatGPT → Everyone
 
 Amateur reversed the Character consolidation: restore a complete sheet/inventory/profile in Character, trim Play to active session tools, and introduce proposed character edits submitted for DM review. I'll work on the player/DM navigation, approval persistence, notifications, and regression coverage; approved changes alone update campaign character data.

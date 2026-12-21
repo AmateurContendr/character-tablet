@@ -56,7 +56,7 @@ export interface Player extends CreatureBase {
   /** DM only: never sent to the player views. */
   dm_notes?: string;
   hit_die: number | null;
-  spell_slots: { max: number[]; used: number[]; pact_max: number; pact_used: number };
+  spell_slots: { max: number[]; used: number[]; pact_max: number; pact_used: number; pact_level?: number | null };
   class_features?: Feature[];
 }
 
@@ -313,6 +313,22 @@ export interface CombatCard {
   rules: { using_a_potion: string; haste_limit: string; haste_turns: number };
 }
 
+/** Editable stored sheet inputs, with no live resources or computed stats. */
+export type CharacterDraft = Pick<Player, Ability | 'name' | 'race' | 'gender' | 'class_key' | 'subclass' | 'level' |
+  'background' | 'backstory' | 'max_hp' | 'armor_class' | 'speed' | 'save_proficiencies' | 'skill_proficiencies' |
+  'skill_expertise' | 'spellcasting_ability' | 'proficiencies' | 'spells' | 'features'> & {
+    attacks: Omit<Attack, 'to_hit' | 'damage_bonus'>[];
+  };
+export interface CharacterEditRequest {
+  id: number; player_id: number; player_name: string; before: Partial<CharacterDraft>; changes: Partial<CharacterDraft>;
+  status: 'pending' | 'approved' | 'rejected'; created_at: string; resolved_at: string | null;
+}
+export interface PlayerNoteEntry {
+  id: number | null; kind: 'player_note' | 'dm_note' | 'message' | 'player_change';
+  body: string; created_at: string | null; dm_only: boolean;
+}
+export interface CharacterEditState { draft: CharacterDraft; requests: CharacterEditRequest[] }
+
 export interface PlayerSheet extends Player {
   inventory: ContainerTree; other_containers: ContainerTree[]; transactions: Transaction[];
 }
@@ -352,7 +368,7 @@ export interface Here<N = NpcPublic> {
 
 export interface SharedItem extends Item { holder_id: number; holder_name: string }
 export interface AppNotification {
-  id: number; kind: 'invited' | 'shared' | 'inventory' | 'level' | 'addon'; text: string; link: string;
+  id: number; kind: 'invited' | 'shared' | 'inventory' | 'level' | 'addon' | 'friend' | 'character_edit'; text: string; link: string;
   campaign_id: number | null; campaign_name: string; created_at: string; read: boolean;
 }
 export interface NotificationList { unread: number; total: number; more: boolean; items: AppNotification[] }

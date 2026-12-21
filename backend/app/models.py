@@ -204,6 +204,33 @@ class Player(Creature):
     __mapper_args__ = {"polymorphic_identity": "player"}
 
 
+class PlayerNoteEntry(Base):
+    """Timestamped notes about a player character; private DM notes never appear in player views."""
+
+    __tablename__ = "player_note_entries"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    body: Mapped[str] = mapped_column(Text)
+    dm_only: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CharacterEditRequest(Base):
+    """A player-proposed sheet change, kept separate from the live character until a DM approves."""
+
+    __tablename__ = "character_edit_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"), index=True)
+    before: Mapped[dict[str, Any]] = mapped_column(JSON)
+    changes: Mapped[dict[str, Any]] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class NPC(Creature):
     disposition: Mapped[str | None] = mapped_column(String(10), nullable=True, default="neutral")
     statblock_key: Mapped[str | None] = mapped_column(String(120), nullable=True)

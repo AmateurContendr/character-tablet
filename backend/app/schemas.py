@@ -263,6 +263,26 @@ PlayerPatch = patch_of(PlayerIn, "PlayerPatch")
 NpcPatch = patch_of(NpcIn, "NpcPatch")
 
 
+class CharacterEditIn(Model):
+    before: dict[str, Any]
+    changes: dict[str, Any]
+
+
+class CharacterEditDecision(Model):
+    decision: Literal["approved", "rejected"]
+
+
+class PlayerNoteIn(Model):
+    kind: Literal["player_note", "dm_note", "message"]
+    body: str = Field(min_length=1, max_length=20000)
+
+
+class CastSpellIn(Model):
+    spell_index: int = Field(ge=0)
+    slot_level: int = Field(default=0, ge=0, le=9)
+    pact: bool = False
+
+
 class ContainerIn(Model):
     name: str = Field(min_length=1, max_length=200)
     type: ContainerType = "bag"

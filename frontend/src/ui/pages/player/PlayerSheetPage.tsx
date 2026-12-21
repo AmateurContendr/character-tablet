@@ -5,8 +5,8 @@ import { BottomSheet } from '@/ui/components/BottomSheet';
 import { Icon } from '@/ui/components/Icon';
 import { PlayerLoreSection, ShareWith } from '@/ui/components/Lore';
 import { ImagePicker, LabelsToggle, MapCanvas, PIN_TYPE_LABELS, PinGlyph, useShowLabels } from '@/ui/components/MapCanvas';
-import { patch, post, put, useMutation, useQuery } from '@/api/client';
-import type { Ability, Currency, Here, Item, MapT, NpcPublic, PlayerSheet, SharedItem } from '@/api/types';
+import { post, put, useMutation, useQuery } from '@/api/client';
+import type { Ability, Currency, Here, Item, MapT, NpcPublic, PlayerNoteEntry, PlayerSheet, SharedItem } from '@/api/types';
 import { ABILITIES } from '@/api/types';
 import { ContainerView, ErrorText, Loading, Section, Stat, Tabs, TextArea, TransactionList, formatCoins, signed } from '@/ui/components/common';
 import { BookmarksList } from '@/ui/pages/CompendiumPage';
@@ -15,6 +15,9 @@ import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader, PlayHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 import { SharedItemList } from '@/ui/components/SharedItemList';
+import { CharacterEditForm, CharacterEditStatus } from '@/ui/pages/CharacterEditsPage';
+import { ExplorationActions } from './PlayerPlayActions';
+import { AddPlayerNote, PlayerNotesLog } from '@/ui/components/PlayerNotesLog';
 
 export type PlayerSection = 'exploration' | 'edit' | 'notes' | 'sheet' | 'inventory' | 'shared' | 'personal' | 'here' | 'npcs' | 'places' | 'map';
 
@@ -30,7 +33,6 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
   const base = `/api/campaigns/${cid}/as-player/${pid}`;
   const q = useQuery<PlayerSheet>(`${base}/sheet`);
   const currencies = useQuery<Currency[]>(`/api/campaigns/${cid}/currencies`).data;
-  const [tab, setTab] = useState<'sheet' | 'wallet'>('sheet');
   if (!q.data) return q.error ? <ErrorText>{q.error}</ErrorText> : <Loading />;
   const p = q.data;
   const sub = [p.race, p.class_name && `${p.class_name} ${p.level}`, p.subclass, p.background].filter(Boolean).join(' · ');
@@ -38,11 +40,33 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
     <div>
       {section === 'exploration' ? <PlayHeader title="Exploration" subtitle={p.name} location={<HereSection base={base} current />} /> : (
         <PageHeader title={section === 'sheet' ? p.name : TITLES[section]} subtitle={section === 'sheet' ? sub : p.name}
-          actions={section === 'edit' ? <Link className="btn" to={`/c/${cid}/p/${pid}/play/exploration`}>Back to Play</Link> : undefined} />
+          actions={section === 'sheet' ? <Link className="btn btn-primary" to={`/c/${cid}/p/${pid}/sheet/edit`}>Edit character</Link>
+            : section === 'edit' ? <Link className="btn" to={`/c/${cid}/p/${pid}/sheet`}>Back to Character</Link> : undefined} />
       )}
-      {section === 'exploration' && (
+      {section === 'exploration' && <ExplorationActions p={p} base={base} combatPath={`/c/${cid}/p/${pid}/combat`} />}
+      {section === 'edit' && <CharacterEditForm key={p.id} base={base} returnPath={`/c/${cid}/p/${pid}/sheet`} />}
+      {section === 'notes' && <NotesSection p={p} base={base} />}
+      {section === 'sheet' && (
         <div className="space-y-3">
-          <SheetTab p={p} exploration />
+          <CharacterEditStatus base={base} />
+          <Section title="Character profile">
+            <dl className="grid gap-2 sm:grid-cols-2">
+              <div><dt className="text-sm text-ink-soft">Species</dt><dd>{p.race || '—'}</dd></div>
+              <div><dt className="text-sm text-ink-soft">Class</dt><dd>{p.class_name || '—'} {p.level}</dd></div>
+              <div><dt className="text-sm text-ink-soft">Subclass</dt><dd>{p.subclass || '—'}</dd></div>
+              <div><dt className="text-sm text-ink-soft">Gender</dt><dd>{p.gender || '—'}</dd></div>
+              <div><dt className="text-sm text-ink-soft">Background</dt><dd>{p.background || '—'}</dd></div>
+              <div><dt className="text-sm text-ink-soft">Hit die</dt><dd>{p.hit_die ? `d${p.hit_die}` : '—'}</dd></div>
+            </dl>
+            <h3 className="mt-3 font-semibold">Backstory</h3>
+            {p.backstory ? <Markdown text={p.backstory} /> : <p className="text-ink-soft">No backstory yet.</p>}
+          </Section>
+          <SheetTab p={p} />
+          <Section title="Attacks">
+            {p.attacks.length ? <ul className="divide-y divide-rule">{p.attacks.map((a, i) => <li key={i} className="py-2">
+              <strong>{a.name}</strong> · {signed(a.to_hit)} to hit · {a.damage_dice}{a.damage_bonus ? signed(a.damage_bonus) : ''} {a.damage_type}
+              {a.notes && <p className="text-sm text-ink-soft">{a.notes}</p>}</li>)}</ul> : <p className="text-ink-soft">No attacks listed.</p>}
+          </Section>
           <Section title="Wallet">
             <p className="text-xl font-bold">{formatCoins(p.wallet, currencies)}</p>
             <details className="mt-2">
@@ -52,33 +76,7 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
           </Section>
           <PersonalSection p={p} base={base} currencies={currencies} />
           <SharedSection base={base} />
-          <Section title="Character profile">
-            <details>
-              <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold">Background and backstory</summary>
-              <dl className="grid gap-2 sm:grid-cols-2">
-                <div><dt className="text-sm text-ink-soft">Species</dt><dd>{p.race || '—'}</dd></div>
-                <div><dt className="text-sm text-ink-soft">Class</dt><dd>{p.class_name || '—'} {p.level}</dd></div>
-                <div><dt className="text-sm text-ink-soft">Background</dt><dd>{p.background || '—'}</dd></div>
-                <div><dt className="text-sm text-ink-soft">Gender</dt><dd>{p.gender || '—'}</dd></div>
-              </dl>
-              <h3 className="mt-3 font-semibold">Backstory</h3>
-              {p.backstory ? <Markdown text={p.backstory} /> : <p className="text-ink-soft">No backstory yet.</p>}
-            </details>
-          </Section>
         </div>
-      )}
-      {section === 'edit' && <CharacterSheetEditor key={p.id} p={p} base={base} />}
-      {section === 'notes' && <NotesSection p={p} base={base} />}
-      {section === 'sheet' && (
-        <>
-          <Tabs label="Character sections" value={tab} onChange={setTab} tabs={[{ id: 'sheet', label: 'Sheet' }, { id: 'wallet', label: 'Wallet' }]} />
-          {tab === 'sheet' ? <SheetTab p={p} /> : (
-            <div className="space-y-3">
-              <Section title="Wallet"><p className="text-xl font-bold">{formatCoins(p.wallet, currencies)}</p></Section>
-              <Section title="Transaction history"><TransactionList items={p.transactions} /></Section>
-            </div>
-          )}
-        </>
       )}
       {(section === 'inventory' || section === 'shared') && <SharedSection base={base} />}
       {(section === 'inventory' || section === 'personal') && <PersonalSection p={p} base={base} currencies={currencies} />}
@@ -90,21 +88,6 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
   );
 }
 
-/** Only the character fields the existing player-sheet endpoint permits may be edited here. */
-function CharacterSheetEditor({ p, base }: { p: PlayerSheet; base: string }) {
-  const { run, error } = useMutation();
-  return (
-    <Section title="Character details">
-      <p className="mb-3 text-sm text-ink-soft">You can edit your backstory and notes. Your DM manages character stats.</p>
-      <div className="space-y-4">
-        <TextArea label="Backstory" value={p.backstory} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { backstory: v }))} />
-        <TextArea label="Notes (you and the DM can read these)" value={p.notes} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { notes: v }))} />
-      </div>
-      <ErrorText>{error}</ErrorText>
-    </Section>
-  );
-}
-
 type NotesTabId = 'notes' | 'shared' | 'lore' | 'bookmarks' | 'quests';
 const NOTES_TABS: { id: NotesTabId; label: string }[] = [
   { id: 'notes', label: 'Notes' }, { id: 'quests', label: 'Quests' }, { id: 'shared', label: 'Shared notes' }, { id: 'lore', label: 'Lore' }, { id: 'bookmarks', label: 'Bookmarks' },
@@ -113,7 +96,7 @@ const NOTES_TABS: { id: NotesTabId; label: string }[] = [
 /** Notes: your own notes (the DM can read them, and you can share them with other players), notes other players
  * shared with you, lore documents from the DM, and your compendium bookmarks. */
 function NotesSection({ p, base }: { p: PlayerSheet; base: string }) {
-  const { run, error } = useMutation();
+  const entries = useQuery<PlayerNoteEntry[]>(`${base}/note-entries`, { pollMs: 5000 });
   const [params, setParams] = useSearchParams();
   const tab: NotesTabId = NOTES_TABS.find((t) => t.id === params.get('tab'))?.id ?? 'notes';
   const setTab = (t: NotesTabId) => setParams(t === 'notes' ? {} : { tab: t }, { replace: true });
@@ -123,10 +106,10 @@ function NotesSection({ p, base }: { p: PlayerSheet; base: string }) {
       {tab === 'quests' ? <QuestJournal base={base} /> : tab === 'bookmarks' ? <BookmarksList /> : tab === 'lore' ? <PlayerLoreSection base={base} /> : tab === 'shared' ? <SharedWithMe base={base} /> : (
         <div className="grid gap-3 lg:grid-cols-2">
           <Section title="My notes" actions={<ShareNotesButton base={base} />}>
-            <TextArea label="Notes (you and the DM can read these)" value={p.notes} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { notes: v }))} />
-            <ErrorText>{error}</ErrorText>
+            {entries.error ? <ErrorText>{entries.error}</ErrorText> : entries.data ? <PlayerNotesLog entries={entries.data} /> : <Loading />}
+            <AddPlayerNote endpoint={`${base}/note-entries`} />
           </Section>
-          <Section title="Backstory"><TextArea label="Backstory" value={p.backstory} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { backstory: v }))} /></Section>
+          <Section title="Backstory">{p.backstory ? <Markdown text={p.backstory} /> : <p className="text-ink-soft">No backstory yet.</p>}</Section>
         </div>
       )}
     </>
@@ -185,20 +168,6 @@ function SharedSection({ base }: { base: string }) {
       <p className="mb-2 text-sm text-ink-soft">Items someone in the party holds and has shared. Everyone can see them; only the holder can move them.</p>
       <SharedItemList items={items} />
     </Section>
-  );
-}
-
-/** Inventory and current location stay accessible in combat without leaving Play. */
-export function PlayerCombatContext({ base, cid }: { base: string; cid: number | null }) {
-  const sheet = useQuery<PlayerSheet>(`${base}/sheet`);
-  const currencies = useQuery<Currency[]>(`/api/campaigns/${cid}/currencies`).data;
-  return (
-    <div className="space-y-3">
-      {sheet.error ? <ErrorText>{sheet.error}</ErrorText> : !sheet.data ? <Loading /> : (
-        <PersonalSection p={sheet.data} base={base} currencies={currencies} />
-      )}
-      <SharedSection base={base} />
-    </div>
   );
 }
 
@@ -322,7 +291,7 @@ export type SheetData = Pick<PlayerSheet,
   Ability | 'derived' | 'class_features' | 'features' | 'armor_class' | 'current_hp' | 'max_hp' | 'speed'
   | 'save_proficiencies' | 'skill_expertise' | 'skill_proficiencies' | 'spells' | 'proficiencies'>;
 
-export function SheetTab({ p, whose = 'your', exploration = false }: { p: SheetData; whose?: string; exploration?: boolean }) {
+export function SheetTab({ p, whose = 'your' }: { p: SheetData; whose?: string }) {
   const skills = useSkills();
   const d = p.derived;
   const features = [...(p.class_features ?? []), ...p.features];
@@ -372,12 +341,12 @@ export function SheetTab({ p, whose = 'your', exploration = false }: { p: SheetD
         {p.spells.length ? (
           <ul className="divide-y divide-rule">
             {[...p.spells].sort((a, b) => a.level - b.level).map((s) => (
-              <li key={s.name} className="flex justify-between py-1"><span>{s.name}{s.concentration && <span className="ml-1 text-xs text-ink-soft">(C)</span>}</span><span className="text-ink-soft">{s.level === 0 ? 'Cantrip' : `Level ${s.level}`}</span></li>
+              <li key={s.name} className="flex justify-between py-1"><span>{s.name}{s.concentration && <span className="ml-1 text-xs text-ink-soft">(C)</span>}</span><span className="text-ink-soft">{s.level === 0 ? 'Cantrip' : `Level ${s.level}${s.prepared ? ' · Prepared' : ''}`}</span></li>
             ))}
           </ul>
         ) : <p className="text-ink-soft">No spells.</p>}
       </Section>
-      <Section title={exploration ? "Proficiencies & languages" : "Proficiencies"}>
+      <Section title="Proficiencies & languages">
         <p>{p.proficiencies.join(', ') || '—'}</p>
       </Section>
       <Section title="Features" className="lg:col-span-2">

@@ -13,8 +13,22 @@ from app.api import dm
 from app.api.deps import get_or_404
 from app.auth.deps import require_player_view
 from app.db import get_session
-from app.models import NPC, Campaign, Encounter, Item, Location, LoreDocument, Map, Participant, Player, PlayerNpcNote
-from app.services import economy, encounter_log, moves, notify, views
+from app.domain import rules
+from app.models import (
+    NPC,
+    Campaign,
+    Encounter,
+    Item,
+    Location,
+    LoreDocument,
+    Map,
+    Membership,
+    Participant,
+    Player,
+    PlayerNpcNote,
+)
+from app.services import character_edits, economy, encounter_log, moves, notify, player_notes, views
+from app.srd import catalog
 
 router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}", dependencies=[Depends(require_player_view)])
 DB = Depends(get_session)
@@ -50,16 +64,50 @@ def sheet(cid: int, pid: int, db: Session = DB):
 
 @router.patch("/sheet")
 def edit_sheet(cid: int, pid: int, body: dict, db: Session = DB):
-    """Players may edit their own notes and backstory."""
+    """Players may edit their own notes; backstory changes go through character edit approval."""
     p = me(db, cid, pid)
-    allowed = {"notes", "backstory"}
+    allowed = {"notes"}
     bad = set(body) - allowed
     if bad:
         raise HTTPException(403, f"Players can't edit {sorted(bad)} here")
     for k, v in body.items():
+        if str(v) != (p.notes or ""):
+            player_notes.add(db, p, "player_note", str(v) or "Notes cleared.")
         setattr(p, k, str(v))
     db.commit()
     return views.player_sheet(db, p)
+
+
+@router.get("/note-entries")
+def my_note_entries(cid: int, pid: int, db: Session = DB):
+    return player_notes.list_entries(db, me(db, cid, pid))
+
+
+@router.post("/note-entries", status_code=201)
+def add_my_note(cid: int, pid: int, body: S.PlayerNoteIn, db: Session = DB):
+    p = me(db, cid, pid)
+    text = body.body.strip()
+    if not text or body.kind == "dm_note":
+        raise HTTPException(422, "Choose a player note or message and enter its text")
+    player_notes.add(db, p, body.kind, text)
+    if body.kind == "player_note":
+        p.notes = "\n\n".join(filter(None, [p.notes, text]))
+    else:
+        users = db.scalars(select(Membership.user_id).where(Membership.campaign_id == cid, Membership.role == "dm"))
+        notify.to_users(db, users, cid, "shared", f"{p.name} sent a message.", f"/c/{cid}/dm/notes/players")
+    db.commit()
+    return player_notes.list_entries(db, p)
+
+
+@router.get("/character-edits")
+def character_edit_state(cid: int, pid: int, db: Session = DB):
+    p = me(db, cid, pid)
+    return {"draft": character_edits.draft(p), "requests": character_edits.list_requests(db, cid, pid)}
+
+
+@router.post("/character-edits", status_code=201)
+def submit_character_edit(cid: int, pid: int, body: S.CharacterEditIn, db: Session = DB):
+    return character_edits.submit(db, me(db, cid, pid), body)
 
 
 @router.get("/party")
@@ -237,37 +285,83 @@ def share_item(cid: int, pid: int, iid: int, body: S.ShareIn, db: Session = DB):
 
 @router.post("/damage")
 def damage(cid: int, pid: int, body: S.Amount, db: Session = DB):
-    return dm.damage_creature(db, me(db, cid, pid), body.amount)
+    p = me(db, cid, pid)
+    dm.damage_creature(db, p, body.amount)
+    return views.own_character(db, p)
 
 
 @router.post("/heal")
 def heal(cid: int, pid: int, body: S.Amount, db: Session = DB):
-    return dm.heal_creature(db, me(db, cid, pid), body.amount)
+    p = me(db, cid, pid)
+    dm.heal_creature(db, p, body.amount)
+    return views.own_character(db, p)
 
 
 @router.post("/temp-hp")
 def temp(cid: int, pid: int, body: S.TempHp, db: Session = DB):
-    return dm.temp_hp_creature(db, me(db, cid, pid), body)
+    p = me(db, cid, pid)
+    dm.temp_hp_creature(db, p, body)
+    return views.own_character(db, p)
 
 
 @router.post("/conditions")
 def conditions(cid: int, pid: int, body: S.ConditionChange, db: Session = DB):
-    return dm.conditions_creature(db, me(db, cid, pid), body)
+    p = me(db, cid, pid)
+    dm.conditions_creature(db, p, body)
+    return views.own_character(db, p)
 
 
 @router.post("/concentration")
 def concentration(cid: int, pid: int, body: S.Concentration, db: Session = DB):
-    return dm.concentration_creature(db, me(db, cid, pid), body)
+    p = me(db, cid, pid)
+    dm.concentration_creature(db, p, body)
+    return views.own_character(db, p)
+
+
+@router.post("/cast-spell")
+def cast_spell(cid: int, pid: int, body: S.CastSpellIn, db: Session = DB):
+    """Record casting outside an encounter. Combat uses its existing action economy and slot controls."""
+    p = me(db, cid, pid)
+    active = db.scalar(select(Encounter.id).join(Participant).where(
+        Encounter.campaign_id == cid, Encounter.status == "active", Participant.creature_id == pid
+    ))
+    if active is not None:
+        raise HTTPException(409, "Use the Combat tab to cast during an encounter")
+    spells = p.spells or []
+    if body.spell_index >= len(spells):
+        raise HTTPException(404, "Spell not found")
+    spell = spells[body.spell_index]
+    reference = catalog.spells().get(spell.get("srd_key") or "")
+    level = (reference or spell).get("level", 0)
+    if level and not spell.get("prepared", True):
+        raise HTTPException(409, "This spell is not prepared")
+    if level == 0:
+        if body.pact or body.slot_level:
+            raise HTTPException(422, "Cantrips do not spend spell slots")
+    elif body.pact:
+        pact_level = rules.pact_slot_level(p.class_key or "", p.level or 1)
+        if pact_level is None or pact_level < level or body.slot_level != pact_level:
+            raise HTTPException(422, "Pact slot is not high enough for this spell")
+        dm.change_pact_slot(db, p, 1)
+    else:
+        if body.slot_level < level:
+            raise HTTPException(422, "Choose a slot at least as high as the spell")
+        dm.change_slot(db, p, S.SlotChange(level=body.slot_level, delta=1))
+    return views.own_character(db, p)
 
 
 @router.post("/slots")
 def slots(cid: int, pid: int, body: S.SlotChange, db: Session = DB):
-    return dm.change_slot(db, me(db, cid, pid), body)
+    p = me(db, cid, pid)
+    dm.change_slot(db, p, body)
+    return views.own_character(db, p)
 
 
 @router.post("/pact-slots")
 def pact(cid: int, pid: int, body: S.PactSlotChange, db: Session = DB):
-    return dm.change_pact_slot(db, me(db, cid, pid), body.delta)
+    p = me(db, cid, pid)
+    dm.change_pact_slot(db, p, body.delta)
+    return views.own_character(db, p)
 
 
 @router.get("/maps/{mid}/image")

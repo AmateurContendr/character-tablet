@@ -24,7 +24,7 @@ const PUBLIC = ['/about', '/legal', '/privacy', '/auth/verify', '/auth/google', 
 type NavItem = { to: string; label: string; icon?: IconName; active: boolean };
 /** A top-menu section with the pages inside it (shown as tabs under the menu when the section is open). */
 /** `sideMenu`: reached from the vertical menu, not shown in the top menu, but its pages are still tabs under it. */
-type Section = NavItem & { sub: NavItem[]; sideMenu?: boolean; action?: NavItem };
+type Section = NavItem & { sub: NavItem[]; sideMenu?: boolean };
 
 /**
  * Navigation. Every section is in the horizontal menu across the top; the pages inside a section are tabs under it.
@@ -32,7 +32,7 @@ type Section = NavItem & { sub: NavItem[]; sideMenu?: boolean; action?: NavItem 
  *   DM view:     Home · [Vault, in the vertical menu] (Items, Lore documents, NPCs, Encounters) · Notes (DM notes, Player notes,
  *                Library bookmarks) · Party (Overview, each character, Party inventory) · Location (Info, NPCs,
  *                Points of interest, Map) · Library. Play has Exploration and Combat in both views.
- *   Player view: Home · Play (Exploration, Combat; Character sheet action) · Journal · Location
+ *   Player view: Home · Play (Exploration, Combat) · Character · Journal · Location
  *                (Overview, NPCs, Points of interest, Map) · Library.
  * Which one you get comes from your sign-in: DMs get the DM view (and can open any player's view from the home page);
  * players only ever get their own player view.
@@ -57,8 +57,8 @@ function useSections(): Section[] {
     const b = `/c/${cid}/p/${viewing}`;
     return [
       section(`${b}/home`, 'Home', 'home', path === '/' || path === `${b}/home`),
-      { ...play(b), active: under(`${b}/play`, `${b}/combat`, `${b}/sheet`, `${b}/inventory`),
-        action: page(`${b}/play/character-sheet`, 'Character sheet') },
+      play(b),
+      section(`${b}/sheet`, 'Character', 'scroll', under(`${b}/sheet`, `${b}/inventory`)),
       section(`${b}/notes`, 'Journal', 'edit', under(`${b}/notes`)),
       section(`${b}/here`, 'Location', 'pin', under(`${b}/here`, `${b}/map`), [
         page(`${b}/here`, 'Overview'), page(`${b}/here/npcs`, 'NPCs'), page(`${b}/here/places`, 'Points of interest'), page(`${b}/map`, 'Map'),
@@ -89,6 +89,7 @@ function useSections(): Section[] {
         page(`${b}/party`, 'Overview'),
         ...players.map((p) => page(`${b}/party/${p.id}`, p.name)),
         page(`${b}/party/inventory`, 'Party inventory'),
+        page(`${b}/party/character-edits`, 'Character edits'),
       ]),
       section(`${b}/location`, 'Location', 'pin', under(`${b}/location`, `${b}/map`), [
         locPage(`${b}/location`, 'Info'), locPage(`${b}/location/npcs`, 'NPCs'), locPage(`${b}/location/places`, 'Points of interest'),
@@ -147,18 +148,20 @@ export function Shell() {
   // Scrying is an add-on: with it switched off, a DM can't open a player's view and any scrying in that campaign stops.
   const dmHere = mine?.role === 'dm';
   const scryingOn = useScryingOn(cid ?? null, dmHere);
+  const reviewingEdits = dmHere && loc.pathname === `/c/${cid}/dm/party/character-edits`;
   useEffect(() => {
-    if (cid && dmHere && scryingOn === false && scry?.cid === cid) stopScrying();
+    if (reviewingEdits && scry) stopScrying();
+    else if (cid && dmHere && scryingOn === false && scry?.cid === cid) stopScrying();
     else if (cid && dmHere && pid && scryingOn) startScrying(cid, pid);
     else if (cid && scry && cid !== scry.cid) stopScrying();
-  }, [cid, pid, dmHere, scry, scryingOn]);
+  }, [cid, pid, dmHere, scry, scryingOn, reviewingEdits]);
   if (me && cid && dmHere && pid && scryingOn === false) {
     return <Navigate to={`/c/${cid}/dm/scrying`} replace />;
   }
 
   // While scrying, a DM page of that campaign (a link, a notification) opens the player's matching page instead;
   // only the Scrying page stays reachable, because that's where scrying stops.
-  if (me && scry && dmHere && isDm && cid === scry.cid && scryingOn !== false && !loc.pathname.startsWith(`/c/${cid}/dm/scrying`) && loc.pathname !== `/c/${cid}/dm/addons/scrying`) {
+  if (me && scry && dmHere && isDm && !reviewingEdits && cid === scry.cid && scryingOn !== false && !loc.pathname.startsWith(`/c/${cid}/dm/scrying`) && loc.pathname !== `/c/${cid}/dm/addons/scrying`) {
     return <Navigate to={playerPathFor(loc.pathname, scry.cid, scry.pid)} replace />;
   }
 
@@ -215,7 +218,6 @@ export function Shell() {
                     <Link key={n.to} to={n.to} aria-current={n.active ? 'page' : undefined} className={`btn shrink-0 ${n.active ? 'btn-primary' : ''}`}>{n.label}</Link>
                   ))}
                 </nav>
-                {open.action && <Link className="btn shrink-0" to={open.action.to} aria-current={open.action.active ? 'page' : undefined}><Icon name="scroll" size={18} />{open.action.label}</Link>}
               </div>
             )}
             <div>

@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DmLoreSection } from '@/ui/components/Lore';
 import { api, del, patch, post, put, useMutation, useQuery } from '@/api/client';
-import type { Campaign, CampaignPack, Currency, Location, MapT, Member, Npc, Player, PlayerSheet, SharedItem, Transaction } from '@/api/types';
+import type { Campaign, CampaignPack, Currency, Location, MapT, Member, Npc, Player, PlayerNoteEntry, PlayerSheet, SharedItem, Transaction } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { BottomSheet } from '@/ui/components/BottomSheet';
 import { ContainerView, ErrorText, FileButton, HpBar, KeyStats, Loading, Section, TextArea, TransactionList, formatCoins } from '@/ui/components/common';
 import { BookmarksList } from '@/ui/pages/CompendiumPage';
 import { Markdown } from '@/ui/components/Markdown';
 import { SharedItemList } from '@/ui/components/SharedItemList';
+import { AddPlayerNote, PlayerNotesLog } from '@/ui/components/PlayerNotesLog';
 import { NpcDetail, PlayerEditor } from '@/ui/components/editors';
 import { AddMapSheet, MapView } from '@/ui/components/MapView';
 import { Icon } from '@/ui/components/Icon';
@@ -48,8 +49,7 @@ export default function DmCampaignPage({ section }: { section: DmSection }) {
       {section === 'lore' && <DmLoreSection cid={cid} />}
       {section === 'party' && <PartyTab cid={cid} />}
       {section === 'exploration' && <div className="space-y-3">
-        <PartyTab cid={cid} />
-        <InventorySection cid={cid} campaign={campaign.data} />
+        <Section title="Party status"><PlayPartyStatus cid={cid} /></Section>
       </div>}
       {section === 'inventory' && <InventorySection cid={cid} campaign={campaign.data} />}
       {section === 'player' && <DmPlayerSection cid={cid} />}
@@ -71,6 +71,14 @@ export function DmCurrentLocation({ cid, campaign }: { cid: number; campaign: Ca
       ) : <p className="text-ink-soft">No current location selected.</p>}
     </Section>
   );
+}
+
+function PlayPartyStatus({ cid }: { cid: number }) {
+  const q = useQuery<Player[]>(`/api/campaigns/${cid}/players`, { pollMs: 4000 });
+  if (!q.data) return q.error ? <ErrorText>{q.error}</ErrorText> : <Loading />;
+  return <ul className="grid gap-2 sm:grid-cols-2">{q.data.map(p => <li key={p.id} className="rounded-lg border border-rule p-3">
+    <h3 className="font-semibold">{p.name}</h3><HpBar c={p} /><p className="text-sm">{p.conditions.join(', ') || 'No conditions'}</p>
+  </li>)}</ul>;
 }
 
 /** Party › Overview: every character at a glance (who plays them, picture, class, species, gender, HP, AC, senses). */
@@ -95,7 +103,6 @@ function PartyTab({ cid }: { cid: number }) {
                 <h3 className="font-display text-lg font-semibold"><Link className="underline-offset-2 hover:underline" to={`/c/${cid}/dm/party/${p.id}`}>{p.name}</Link></h3>
                 <p className="text-sm text-ink-soft">{playedBy(p, members)}</p>
               </div>
-              <button className="btn btn-ghost text-sm" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}>Edit</button>
             </div>
             <dl className="mt-2 grid grid-cols-3 gap-x-2 gap-y-1 text-sm">
               <div><dt className="text-ink-soft">Class</dt><dd className="font-semibold">{p.class_name ? `${p.class_name} ${p.level}` : '—'}</dd></div>
@@ -216,7 +223,7 @@ function DmNotesSection({ campaign }: { campaign: Campaign }) {
   );
 }
 
-type PlayerNotes = { id: number; name: string; notes: string; backstory: string; npc_notes: { npc_id: number; npc_name: string; text: string }[] };
+type PlayerNotes = { id: number; name: string; notes: string; backstory: string; entries: PlayerNoteEntry[]; npc_notes: { npc_id: number; npc_name: string; text: string }[] };
 
 /** Every player's own notes, backstory and notes on NPCs (read only: they're the players' words), one player at a time
  * or all of them. */
@@ -236,8 +243,8 @@ function PlayerNotesList({ cid }: { cid: number }) {
       </div>
       {shown.map((p) => (
         <Section key={p.id} title={p.name}>
-          <h3 className="label">Notes</h3>
-          {p.notes.trim() ? <Markdown text={p.notes} /> : <p className="text-ink-soft">No notes yet.</p>}
+          <PlayerNotesLog entries={p.entries} />
+          <AddPlayerNote endpoint={`/api/campaigns/${cid}/players/${p.id}/note-entries`} dm />
           {p.backstory.trim() && <><h3 className="label mt-3">Backstory</h3><Markdown text={p.backstory} /></>}
           {p.npc_notes.length > 0 && (
             <>
@@ -358,6 +365,7 @@ function DmPlayerSection({ cid }: { cid: number }) {
   const sheet = useQuery<PlayerSheet>(pid ? `/api/campaigns/${cid}/as-player/${pid}/sheet` : null).data;
   const currencies = useQuery<Currency[]>(`/api/campaigns/${cid}/currencies`).data;
   const members = useQuery<Member[]>(`/api/campaigns/${cid}/members`).data ?? [];
+  const notes = useQuery<PlayerNotes[]>(`/api/campaigns/${cid}/player-notes`).data?.find(x => x.id === pid);
   const [editing, setEditing] = useState(false);
   const { run, error, busy } = useMutation();
   const p = players.data?.find((x) => x.id === pid);
@@ -377,17 +385,17 @@ function DmPlayerSection({ cid }: { cid: number }) {
           <button className="btn mt-2" disabled={busy} onClick={() => { if (confirm(`Apply a long rest to ${p.name}?`)) void run(() => post(`/api/players/${p.id}/long-rest`)); }}>Long rest</button>
           <p className="mt-2">Wallet: <strong>{formatCoins(p.wallet, currencies)}</strong></p>
         </Section>
-        <Section title="DM notes (only DMs see these)">
-          <TextArea label="DM notes" rows={6} value={p.dm_notes ?? ''} onSave={(v) => run(() => patch(`/api/players/${p.id}`, { dm_notes: v }))} />
+        <Section title="Player notes">
+          {notes ? <PlayerNotesLog entries={notes.entries} /> : <Loading />}
+          <AddPlayerNote endpoint={`/api/campaigns/${cid}/players/${p.id}/note-entries`} dm />
           <ErrorText>{error}</ErrorText>
         </Section>
         <Section title="Inventory">
           {sheet ? <ContainerView c={sheet.inventory} currencies={currencies} /> : <Loading />}
           {sheet?.other_containers.map((c) => <div key={c.id} className="mt-3"><ContainerView c={c} currencies={currencies} /></div>)}
         </Section>
-        <Section title="Their notes">
-          {p.notes ? <Markdown text={p.notes} /> : <p className="text-ink-soft">No notes yet.</p>}
-          {p.backstory && <><h3 className="mt-3 font-semibold">Backstory</h3><Markdown text={p.backstory} /></>}
+        <Section title="Backstory">
+          {p.backstory ? <Markdown text={p.backstory} /> : <p className="text-ink-soft">No backstory yet.</p>}
         </Section>
       </div>
       <BottomSheet open={editing} onClose={() => setEditing(false)} title={`Edit ${p.name}`} wide>

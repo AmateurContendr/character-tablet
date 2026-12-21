@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -18,7 +18,18 @@ from sqlalchemy.orm import Session
 
 from app import schemas as S
 from app.content.packs import PackFile
-from app.models import NPC, Campaign, Currency, Item, Location, LoreDocument, Membership, Player, User
+from app.models import (
+    NPC,
+    Campaign,
+    Currency,
+    Item,
+    Location,
+    LoreDocument,
+    Membership,
+    Player,
+    PlayerNoteEntry,
+    User,
+)
 from app.services import money, packaccess
 from app.services import timekeeping as tk
 
@@ -39,7 +50,15 @@ class ImportLocation(_Entry):
     population_stats: str = ""
 
 
+class ImportedPlayerNote(_Entry):
+    kind: Literal["player_note", "dm_note", "message", "player_change"]
+    body: str
+    dm_only: bool = False
+    created_at: datetime | None = None
+
+
 class ImportPlayer(S.PlayerIn):
+    note_entries: list[ImportedPlayerNote] = []
     location: str | None = None
     coins: dict[str, int] = {}
     # In a .tablet file: the character's picture, a file under portraits/ next to campaign.json. A bare campaign
@@ -360,7 +379,7 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
         creatures: dict[str, Any] = {}
         coins: list[tuple[Any, dict[str, int]]] = []
         for p in data.players:
-            player_data = p.model_dump(exclude={"location", "coins", "portrait"})
+            player_data = p.model_dump(exclude={"location", "coins", "portrait", "note_entries"})
             for spell in player_data["spells"]:
                 if spell["srd_key"] in remapped:
                     spell["srd_key"] = remapped[spell["srd_key"]]
@@ -375,6 +394,15 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
                 fields["notes"] = ""
             row = Player(campaign_id=cid, **fields)
             db.add(row)
+            db.flush()
+            for entry in p.note_entries:
+                created = entry.created_at
+                if created is not None and created.tzinfo is not None:
+                    created = created.astimezone(UTC)
+                db.add(PlayerNoteEntry(
+                    campaign_id=cid, player_id=row.id, kind=entry.kind, body=entry.body,
+                    dm_only=entry.dm_only or entry.kind == "dm_note", created_at=created,
+                ))
             creatures[p.name.lower()] = row
             coins.append((row, p.coins))
         for n in data.npcs:

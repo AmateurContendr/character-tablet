@@ -115,6 +115,7 @@ def slots(p: Player) -> dict[str, Any]:
         "max": maximum,
         "used": used,
         "pact_max": rules.pact_slots(p.class_key or "", p.level or 1),
+        "pact_level": rules.pact_slot_level(p.class_key or "", p.level or 1),
         "pact_used": p.pact_slots_used or 0,
     }
 

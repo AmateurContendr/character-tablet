@@ -184,3 +184,6 @@
 - [x] Inventory source labels with User-created provenance in item details and exact-name SRD reference metadata; Library displays named sources rather than generic origin badges.
 
 - [x] Consolidate player Character navigation into Play; add a Character sheet edit action, preserve inventory and wallet history, and retain the legacy routes.
+
+- [x] Restore Character as full reference sheet, profile and inventory; Play is limited to active session resources and encounters. Player character changes require DM review and notify all campaign DMs.
+- [x] Timestamped player-note log with grouped Central dates, typed notes/messages, change events and DM-only privacy; note histories travel in campaign exports.

@@ -379,7 +379,7 @@ def test_player_views_never_leak_dm_secrets(seeded, client, db):
         client.put(f"/api/campaigns/{cid}/as-player/{p1.id}/npcs/{unmet.id}/note", json={"text": "x"}).status_code
         == 404
     )
-    # players may only edit notes/backstory, and only their own sheet within their campaign
+    # players may directly edit only their own notes; sheet edits go through approval
     assert client.patch(f"/api/campaigns/{cid}/as-player/{p1.id}/sheet", json={"max_hp": 99}).status_code == 403
     assert client.get(f"/api/campaigns/{cid}/as-player/{npcs[0].id}/sheet").status_code == 404
 

@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 
 from app import schemas as S
 from app.models import AccountCharacter, Campaign, HomebrewEntry, Map, Membership, Player, User
-from app.services import importer, mappack, money, packaccess, views
+from app.services import importer, mappack, money, packaccess, player_notes, views
 from app.services.exporter import export_campaign, location_names
 from app.services.importer import EXPORT_FORMAT
 
@@ -76,7 +76,8 @@ def _character_campaign(db: Session, p: Player, campaign: Campaign) -> dict[str,
     return {
         "format": EXPORT_FORMAT,
         "campaign": {"name": f"{p.name} ({campaign.name})"[:200], "description": "", "notes": ""},
-        "players": [{**fields, "coins": {k: v for k, v in coins.items() if v}}],
+        "players": [{**fields, "coins": {k: v for k, v in coins.items() if v},
+                     "note_entries": player_notes.export_entries(db, p)}],
         "items": items,
     }
 

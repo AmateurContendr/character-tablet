@@ -155,7 +155,7 @@ function MoveRow({ m, disabled, onUse }: { m: Move; disabled: boolean; onUse: ()
         <button type="button" className="btn btn-ghost min-h-[44px] flex-1 justify-start rounded-r-none text-left" disabled={disabled} onClick={onUse}
           aria-label={`${m.name}${m.multiattack ? ' (Multiattack)' : ''}${m.detail ? `: ${m.detail}` : ''}`}>
           <span className="flex flex-col">
-            <span className="font-semibold">{m.name}</span>
+            <span className="font-semibold">{m.group === 'Spells' ? 'Cast ' : ''}{m.name}</span>
             {m.multiattack && <span className="text-xs font-semibold uppercase tracking-wide text-accent">Multiattack</span>}
             {m.detail && <span className="text-sm font-normal text-ink-soft">{m.detail}</span>}
           </span>

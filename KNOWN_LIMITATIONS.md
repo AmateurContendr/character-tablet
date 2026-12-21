@@ -160,3 +160,5 @@
   remain listed as exportable without an inferred import date.
 
 - Play uses existing character fields. Languages can be entered with proficiencies; there are not yet separate structured player-language, appearance, personality or characteristics fields.
+
+- Character edit requests are campaign-local and are not carried to newly imported campaign copies; resolved change events remain in the exported note history. Spell casting in Exploration records the selected slot (or cantrip); it does not automate spell effects or concentration, and encounter action/slot tracking remains manual in Combat. Existing free-text notes without timestamps are shown as Undated.

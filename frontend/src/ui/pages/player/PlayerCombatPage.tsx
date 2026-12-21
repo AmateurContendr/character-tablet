@@ -10,40 +10,8 @@ import { PlayHeader } from '@/ui/components/PageHeader';
 import { PlayerTabletop } from '@/ui/pages/player/PlayerTabletop';
 import { BATTLE_MAP, useAddonOn } from '@/ui/pages/addons/api';
 import { useRole } from '@/ui/role';
-import { HereSection, PlayerCombatContext } from '@/ui/pages/player/PlayerSheetPage';
-
-const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
-
-export function SpellSlots({ p, base }: { p: Player; base: string }) {
-  const { run, error } = useMutation();
-  const s = p.spell_slots;
-  const levels = s.max.map((m, i) => ({ level: i + 1, max: m, used: s.used[i] ?? 0 })).filter((x) => x.max > 0);
-  if (!levels.length && !s.pact_max) return <p className="text-ink-soft">No spell slots.</p>;
-  return (
-    <div className="space-y-1.5">
-      {levels.map((l) => (
-        <div key={l.level} className="flex flex-wrap items-center gap-2">
-          <span className="w-10 font-semibold">{ORD[l.level - 1]}</span>
-          <div className="flex gap-1" aria-label={`${ORD[l.level - 1]} level: ${l.max - l.used} of ${l.max} left`}>
-            {Array.from({ length: l.max }, (_, i) => (
-              <span key={i} aria-hidden className={`inline-block h-5 w-5 rounded-full border-2 border-accent ${i < l.max - l.used ? 'bg-accent' : ''}`} />
-            ))}
-          </div>
-          <button className="btn text-sm" disabled={l.used >= l.max} onClick={() => run(() => post(`${base}/slots`, { level: l.level, delta: 1 }))}>Use</button>
-          <button className="btn btn-ghost text-sm" disabled={l.used <= 0} onClick={() => run(() => post(`${base}/slots`, { level: l.level, delta: -1 }))}>Restore</button>
-        </div>
-      ))}
-      {s.pact_max > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold">Pact slots</span><span>{s.pact_max - s.pact_used} / {s.pact_max}</span>
-          <button className="btn text-sm" disabled={s.pact_used >= s.pact_max} onClick={() => run(() => post(`${base}/pact-slots`, { delta: 1 }))}>Use</button>
-          <button className="btn btn-ghost text-sm" disabled={s.pact_used <= 0} onClick={() => run(() => post(`${base}/pact-slots`, { delta: -1 }))}>Restore</button>
-        </div>
-      )}
-      <ErrorText>{error}</ErrorText>
-    </div>
-  );
-}
+import { HereSection } from '@/ui/pages/player/PlayerSheetPage';
+import { SpellSlots } from './PlayerPlayActions';
 
 /** Ends your own turn (the DM can also move the turn on). */
 export function EndTurnButton({ path }: { path: string }) {
@@ -135,7 +103,6 @@ export default function PlayerCombatPage() {
           ) : <p className="text-ink-soft">Encounters you’ve fought in are listed here once they end.</p>}
         </Section>
       </div>
-      <PlayerCombatContext base={base} cid={cid} />
     </div>
   );
 }

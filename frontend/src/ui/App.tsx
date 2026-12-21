@@ -28,6 +28,7 @@ const DmMapPage = lazy(() => import('./pages/dm/DmMapPage'));
 const PresentScenePage = lazy(() => import('./pages/PresentScenePage'));
 const PlayerCombatPage = lazy(() => import('./pages/player/PlayerCombatPage'));
 const PlayerSheetPage = lazy(() => import('./pages/player/PlayerSheetPage'));
+const CharacterEditReviewPage = lazy(() => import('./pages/CharacterEditsPage').then(m => ({ default: m.CharacterEditReviewPage })));
 const VerifyPage = lazy(() => import('./pages/VerifyPage'));
 const GoogleDonePage = lazy(() => import('./pages/VerifyPage').then((m) => ({ default: m.GoogleDonePage })));
 const CompendiumPage = lazy(() => import('./pages/CompendiumPage'));
@@ -105,6 +106,7 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/notes/bookmarks', element: <DmCampaignPage section="bookmarks" /> },
       { path: 'c/:cid/dm/party', element: <DmCampaignPage section="party" /> },
       { path: 'c/:cid/dm/party/inventory', element: <DmCampaignPage section="inventory" /> },
+      { path: 'c/:cid/dm/party/character-edits', element: <CharacterEditReviewPage /> },
       { path: 'c/:cid/dm/party/:pid', element: <DmCampaignPage section="player" /> },
       { path: 'c/:cid/dm/location', element: <DmLocationPage tab="info" /> },
       { path: 'c/:cid/dm/location/npcs', element: <DmLocationPage tab="npcs" /> },
@@ -171,7 +173,8 @@ const router = createHashRouter([
       { path: 'c/:cid/p/:pid/addons/item-commission/order/:step', element: <CommissionsPage tab="order" /> },
       { path: 'c/:cid/p/:pid/play', element: <Navigate to="exploration" replace /> },
       { path: 'c/:cid/p/:pid/play/exploration', element: <PlayerSheetPage section="exploration" /> },
-      { path: 'c/:cid/p/:pid/play/character-sheet', element: <PlayerSheetPage section="edit" /> },
+      { path: 'c/:cid/p/:pid/play/character-sheet', element: <OldCharacterEditor /> },
+      { path: 'c/:cid/p/:pid/sheet/edit', element: <PlayerSheetPage section="edit" /> },
       { path: 'c/:cid/p/:pid/combat', element: <PlayerCombatPage /> },
       { path: 'c/:cid/p/:pid/notes', element: <PlayerSheetPage section="notes" /> },
       { path: 'c/:cid/p/:pid/sheet', element: <PlayerSheetPage section="sheet" /> },
@@ -186,6 +189,11 @@ const router = createHashRouter([
     ],
   },
 ]);
+
+function OldCharacterEditor() {
+  const { cid, pid } = useParams();
+  return <Navigate to={`/c/${cid}/p/${pid}/sheet/edit`} replace />;
+}
 
 /** Sends an old DM address to its new place ("party/:pid" fills in the player). */
 function Moved({ to }: { to: string }) {
