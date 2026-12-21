@@ -105,10 +105,11 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/notes/quests', element: <QuestsPage /> },
       { path: 'c/:cid/dm/notes/players', element: <DmCampaignPage section="player-notes" /> },
       { path: 'c/:cid/dm/notes/bookmarks', element: <DmCampaignPage section="bookmarks" /> },
-      { path: 'c/:cid/dm/party', element: <DmCampaignPage section="party" /> },
-      { path: 'c/:cid/dm/party/inventory', element: <DmCampaignPage section="inventory" /> },
-      { path: 'c/:cid/dm/party/character-edits', element: <CharacterEditReviewPage /> },
-      { path: 'c/:cid/dm/party/:pid', element: <DmCampaignPage section="player" /> },
+      // Old Party links and already-sent notifications still open their equivalent pages in Play.
+      { path: 'c/:cid/dm/party', element: <Moved to="play/exploration" /> },
+      { path: 'c/:cid/dm/party/inventory', element: <Moved to="play/exploration/inventory" /> },
+      { path: 'c/:cid/dm/party/character-edits', element: <Moved to="play/exploration/character-edits" /> },
+      { path: 'c/:cid/dm/party/:pid', element: <Moved to="play/exploration/characters/:pid" /> },
       { path: 'c/:cid/dm/location', element: <DmLocationPage tab="info" /> },
       { path: 'c/:cid/dm/location/npcs', element: <DmLocationPage tab="npcs" /> },
       { path: 'c/:cid/dm/location/places', element: <DmLocationPage tab="places" /> },
@@ -124,10 +125,13 @@ const router = createHashRouter([
       { path: 'c/:cid/dm/places', element: <Moved to="location/places" /> },
       { path: 'c/:cid/dm/npcs', element: <Moved to="vault/npcs" /> },
       { path: 'c/:cid/dm/npcs/new', element: <Moved to="vault/npcs/new" /> },
-      { path: 'c/:cid/dm/inventory', element: <Moved to="party/inventory" /> },
-      { path: 'c/:cid/dm/players/:pid', element: <Moved to="party/:pid" /> },
+      { path: 'c/:cid/dm/inventory', element: <Moved to="play/exploration/inventory" /> },
+      { path: 'c/:cid/dm/players/:pid', element: <Moved to="play/exploration/characters/:pid" /> },
       { path: 'c/:cid/dm/play', element: <Navigate to="exploration" replace /> },
       { path: 'c/:cid/dm/play/exploration', element: <DmCampaignPage section="exploration" /> },
+      { path: 'c/:cid/dm/play/exploration/inventory', element: <DmCampaignPage section="inventory" /> },
+      { path: 'c/:cid/dm/play/exploration/character-edits', element: <CharacterEditReviewPage /> },
+      { path: 'c/:cid/dm/play/exploration/characters/:pid', element: <DmCampaignPage section="player" /> },
       { path: 'c/:cid/dm/combat', element: <DmCombatPage /> },
       { path: 'c/:cid/dm/combat/new', element: <DmEncounterBuilderPage key="new" /> },
       { path: 'c/:cid/dm/combat/:eid/edit', element: <DmEncounterBuilderPage /> },
@@ -198,7 +202,7 @@ function OldCharacterEditor() {
   return <Navigate to={`/c/${cid}/p/${pid}/sheet/edit`} replace />;
 }
 
-/** Sends an old DM address to its new place ("party/:pid" fills in the player). */
+/** Sends an old DM address to its new place (":pid" fills in the character). */
 function Moved({ to }: { to: string }) {
   const { cid, pid } = useParams();
   return <Navigate to={`/c/${cid}/dm/${to.replace(':pid', pid ?? '')}`} replace />;

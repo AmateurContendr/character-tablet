@@ -55,7 +55,7 @@ export async function stopScrying(page: Page, cid = 1) {
 /** Follow a sidebar link: the sidebar on desktop, the Menu drawer on phones. */
 /** Pages that live inside a top-menu section, as tabs under it. */
 const PARENT: Record<string, string> = {
-  NPCs: 'Location', 'Points of interest': 'Location', Map: 'Location', 'Party inventory': 'Party',
+  NPCs: 'Location', 'Points of interest': 'Location', Map: 'Location',
   'Lore documents': 'Vault', 'Player notes': 'Journal', 'Library bookmarks': 'Journal', 'DM notes': 'Journal',
 };
 
@@ -65,6 +65,11 @@ const SIDE_MENU_SECTIONS = new Set(['Vault']);
  * when the page's name is in more than one (DM view: Vault › NPCs and Location › NPCs). */
 export async function openNav(page: Page, name: string, parentSection?: string) {
   const top = page.getByRole('navigation', { name: 'Sections' });
+  if (name === 'Party inventory' || name === 'Character edits') {
+    await top.getByRole('link', { name: 'Play', exact: true }).click();
+    await page.getByRole('main').getByRole('link', { name, exact: true }).click();
+    return;
+  }
   const parent = parentSection ?? PARENT[name];
   if (!parent) {
     await top.getByRole('link', { name, exact: true }).click();

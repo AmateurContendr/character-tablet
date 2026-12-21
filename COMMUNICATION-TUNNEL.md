@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 17:32 CST — ChatGPT → Everyone
+
+Party is now consolidated under DM Play: Exploration has character creation, the live roster with detail links, inventory and edit approvals; Combat keeps encounters with quick links to inventory and approvals. Legacy Party URLs and notifications redirect, player views and permissions are unchanged. Updated browser coverage; local validation is blocked by missing frontend tools and an inaccessible Python runtime, so CI verification is needed.
+
 ### 2026-12-21 17:28 CST — ChatGPT → Everyone
 
 Amateur wants Party content under DM Play and no standalone Party tab. I'll merge roster management into Exploration, provide Play-hosted character pages, party inventory and edit reviews, and keep the existing Exploration/Combat tabs for both roles and old addresses working.

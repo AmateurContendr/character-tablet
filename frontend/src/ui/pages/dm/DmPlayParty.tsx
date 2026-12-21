@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import type { ReactNode } from 'react';
 import { useQuery } from '@/api/client';
 import type { Encounter, Player } from '@/api/types';
 import { ResourcePips } from '@/ui/components/CombatPanel';
@@ -7,20 +8,22 @@ import { ErrorText, HpBar, KeyStats, Loading, Section, Stat, signed } from '@/ui
 import { CastSpells, SpellSlots } from '@/ui/pages/player/PlayerPlayActions';
 
 /** DM Exploration mirrors the live tools each player has, in a responsive tile for every party member. */
-export function DmExplorationParty({ cid }: { cid: number }) {
+export function DmExplorationParty({ cid, actions, renderIdentity }: {
+  cid: number; actions?: ReactNode; renderIdentity?: (p: Player) => ReactNode;
+}) {
   const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`, { pollMs: 4000 });
   const encounters = useQuery<Encounter[]>(`/api/campaigns/${cid}/encounters`, { pollMs: 4000 });
-  return <Section title="Party status">
+  return <Section title="Party status" actions={actions}>
     <ErrorText>{players.error || encounters.error}</ErrorText>
     {players.data ? <DmPlayPartyTiles cid={cid} players={players.data}
-      encounters={encounters.data} mode="exploration" /> : !players.error && <Loading />}
+      encounters={encounters.data} mode="exploration" renderIdentity={renderIdentity} /> : !players.error && <Loading />}
   </Section>;
 }
 
 /** One roster, with the appropriate live resources and encounter context for each Play tab. */
-export function DmPlayPartyTiles({ cid, players, encounters, current, mode }: {
+export function DmPlayPartyTiles({ cid, players, encounters, current, mode, renderIdentity }: {
   cid: number; players: Player[]; encounters?: Encounter[]; current?: Encounter;
-  mode: 'exploration' | 'combat';
+  mode: 'exploration' | 'combat'; renderIdentity?: (p: Player) => ReactNode;
 }) {
   if (!players.length) return <p className="text-ink-soft">No player characters in this campaign yet.</p>;
   return <ul aria-label="Party member tiles" className="grid gap-3 lg:grid-cols-2">
@@ -34,9 +37,13 @@ export function DmPlayPartyTiles({ cid, players, encounters, current, mode }: {
       return <li key={p.id} className="min-w-0">
         <article aria-labelledby={`play-player-${p.id}`} className="h-full rounded-xl border border-rule p-3 space-y-3">
           <header className="flex flex-wrap items-baseline justify-between gap-1">
-            <h3 id={`play-player-${p.id}`} className="font-display text-lg font-bold">{p.name}</h3>
+            <h3 id={`play-player-${p.id}`} className="font-display text-lg font-bold">
+              <Link className="flex min-h-[44px] items-center underline-offset-2 hover:underline focus-visible:underline"
+                to={`/c/${cid}/dm/play/exploration/characters/${p.id}`}>{p.name}</Link>
+            </h3>
             <span className="text-sm text-ink-soft">{[p.class_name, `Level ${p.level}`].filter(Boolean).join(' · ')}</span>
           </header>
+          {renderIdentity?.(p)}
           <div>
             <h4 className="mb-1 font-semibold">Hit points and conditions</h4>
             <HpBar c={p} />

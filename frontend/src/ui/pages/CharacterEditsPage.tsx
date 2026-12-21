@@ -70,7 +70,8 @@ export function CharacterEditReviewPage() {
     }
   };
   return <div className="space-y-3">
-    <PageHeader title="Character edits" subtitle="Review changes proposed by your players." />
+    <PageHeader title="Character edits" subtitle="Review changes proposed by your players."
+      actions={<Link className="btn" to={`/c/${cid}/dm/play/exploration`}>Back to Exploration</Link>} />
     <ErrorText>{m.error || q.error}</ErrorText>
     {!q.data ? q.error ? null : <Loading /> : <>
       <Section title="Awaiting approval">

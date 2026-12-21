@@ -97,7 +97,7 @@ def submit(db: Session, p: Player, body: S.CharacterEditIn) -> dict:
         select(Membership.user_id).where(Membership.campaign_id == p.campaign_id, Membership.role == "dm")
     )
     notify.to_users(db, users, p.campaign_id, "character_edit", f"{p.name} submitted character changes for approval.",
-                    f"/c/{p.campaign_id}/dm/party/character-edits")
+                    f"/c/{p.campaign_id}/dm/play/exploration/character-edits")
     db.commit()
     return out(r, p)
 

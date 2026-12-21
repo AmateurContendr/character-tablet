@@ -74,7 +74,10 @@ export default function DmCombatPage() {
           <div className="min-w-0">{board}</div>
         </div>
       )}
-      <Section title="Party">
+      <Section title="Party" actions={<>
+        <Link className="btn" to={`/c/${cid}/dm/play/exploration/inventory`}>Party inventory</Link>
+        <Link className="btn" to={`/c/${cid}/dm/play/exploration/character-edits`}>Character edits</Link>
+      </>}>
         <ErrorText>{players.error}</ErrorText>
         {players.data ? <DmPlayPartyTiles cid={cid} players={players.data} current={current}
           mode="combat" /> : !players.error && <Loading />}

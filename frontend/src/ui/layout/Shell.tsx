@@ -1,6 +1,4 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useQuery } from '@/api/client';
-import type { Player } from '@/api/types';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { APP_NAME } from '@/config';
 import { Icon, type IconName } from '@/ui/components/Icon';
@@ -30,8 +28,8 @@ type Section = NavItem & { sub: NavItem[]; sideMenu?: boolean };
  * Navigation. Every section is in the horizontal menu across the top; the pages inside a section are tabs under it.
  * The vertical menu (the Menu button on phones) holds your account, the campaign and its add-ons.
  *   DM view:     Home · [Vault, in the vertical menu] (Items, Lore documents, NPCs, Encounters) · Notes (DM notes, Player notes,
- *                Library bookmarks) · Party (Overview, each character, Party inventory) · Location (Info, NPCs,
- *                Points of interest, Map) · Library. Play has Exploration and Combat in both views.
+ *                Library bookmarks) · Location (Info, NPCs,
+ *                Points of interest, Map) · Library. Play has Exploration and Combat in both views; DM party management is in Exploration.
  *   Player view: Home · Play (Exploration, Combat) · Character · Journal · Location
  *                (Overview, NPCs, Points of interest, Map) · Library.
  * Which one you get comes from your sign-in: DMs get the DM view (and can open any player's view from the home page);
@@ -41,7 +39,6 @@ function useSections(): Section[] {
   const { cid, pid, isPlayer, mine } = useCurrentCampaign();
   const { pathname: path, search } = useLocation();
   const isDmOf = mine?.role === 'dm';
-  const players = useQuery<Player[]>(cid && isDmOf ? `/api/campaigns/${cid}/players` : null).data ?? [];
   const lootDrops = useMenuAddons(cid ?? null, null, isDmOf).some((a) => a.key === LOOT);
   const page = (to: string, label: string): NavItem => ({ to, label, active: path === to });
   const under = (...prefixes: string[]) => prefixes.some((x) => path === x || path.startsWith(x + '/'));
@@ -84,12 +81,6 @@ function useSections(): Section[] {
       ]), sideMenu: true },
       section(`${b}/notes`, 'Journal', 'edit', under(`${b}/notes`), [
         page(`${b}/notes`, 'DM notes'), page(`${b}/notes/quests`, 'Quests'), page(`${b}/notes/players`, 'Player notes'), page(`${b}/notes/bookmarks`, 'Library bookmarks'),
-      ]),
-      section(`${b}/party`, 'Party', 'heart', under(`${b}/party`), [
-        page(`${b}/party`, 'Overview'),
-        ...players.map((p) => page(`${b}/party/${p.id}`, p.name)),
-        page(`${b}/party/inventory`, 'Party inventory'),
-        page(`${b}/party/character-edits`, 'Character edits'),
       ]),
       section(`${b}/location`, 'Location', 'pin', under(`${b}/location`, `${b}/map`), [
         locPage(`${b}/location`, 'Info'), locPage(`${b}/location/npcs`, 'NPCs'), locPage(`${b}/location/places`, 'Points of interest'),
@@ -148,7 +139,9 @@ export function Shell() {
   // Scrying is an add-on: with it switched off, a DM can't open a player's view and any scrying in that campaign stops.
   const dmHere = mine?.role === 'dm';
   const scryingOn = useScryingOn(cid ?? null, dmHere);
-  const reviewingEdits = dmHere && loc.pathname === `/c/${cid}/dm/party/character-edits`;
+  const reviewingEdits = dmHere && [
+    `/c/${cid}/dm/party/character-edits`, `/c/${cid}/dm/play/exploration/character-edits`,
+  ].includes(loc.pathname);
   useEffect(() => {
     if (reviewingEdits && scry) stopScrying();
     else if (cid && dmHere && scryingOn === false && scry?.cid === cid) stopScrying();

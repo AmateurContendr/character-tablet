@@ -26,7 +26,7 @@ export function PartyRoster({ cid, pid, exclude }: { cid: number; pid: number | 
     <ul aria-label={exclude ? 'Other characters' : 'Players'} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {rows.map(p => {
         const own = p.id === pid;
-        const to = !pid ? `/c/${cid}/dm/party/${p.id}` : own ? `/c/${cid}/p/${pid}/sheet`
+        const to = !pid ? `/c/${cid}/dm/play/exploration/characters/${p.id}` : own ? `/c/${cid}/p/${pid}/sheet`
           : canView ? `/c/${cid}/p/${pid}/addons/scrying/${p.id}` : null;
         return (
           <li key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-rule bg-card p-3">

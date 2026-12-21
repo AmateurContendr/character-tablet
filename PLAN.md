@@ -190,3 +190,5 @@
 - [x] Sending stones add-on: linked pairs, once a day with a free reply, dawn from the Calendar or a DM button, 25-word messages (SRD Sending), notifications to the holder.
 
 - [x] DM Play: full live Exploration tiles for every party member; Combat shows encounter controls and the entire party's live stats, spell slots and participation/turn resources.
+
+- [x] DM Party consolidated into Play › Exploration; roster identity, character creation and details, party inventory and edit approvals remain available. Combat retains encounter tools and links to inventory and approvals. Old Party URLs redirect. Player navigation is unchanged.

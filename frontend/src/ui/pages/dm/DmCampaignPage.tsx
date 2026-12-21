@@ -22,16 +22,16 @@ import { PageHeader, PlayHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 import { DmExplorationParty } from './DmPlayParty';
 
-export type DmSection = 'exploration' | 'notes' | 'player-notes' | 'bookmarks' | 'lore' | 'party' | 'inventory' | 'player' | 'npcs' | 'npc-new' | 'settings';
+export type DmSection = 'exploration' | 'notes' | 'player-notes' | 'bookmarks' | 'lore' | 'inventory' | 'player' | 'npcs' | 'npc-new' | 'settings';
 
 const TITLES: Record<DmSection, string> = {
   exploration: 'Exploration',
   notes: 'DM notes', 'player-notes': 'Player notes', bookmarks: 'Library bookmarks', lore: 'Lore documents',
-  party: 'Party overview', inventory: 'Party inventory', player: 'Character', npcs: 'NPCs', 'npc-new': 'Create NPC',
+  inventory: 'Party inventory', player: 'Character', npcs: 'NPCs', 'npc-new': 'Create NPC',
   settings: 'Campaign',
 };
 
-/** DM pages reached from the top menu and its tabs (see Shell.tsx): Vault, Notes, Party and the Campaign page (settings). */
+/** DM pages reached from the top menu and its tabs (see Shell.tsx): Vault, Journal, Play and the Campaign page (settings). */
 export default function DmCampaignPage({ section }: { section: DmSection }) {
   const { cid } = useRole();
   const campaign = useQuery<Campaign>(cid ? `/api/campaigns/${cid}` : null);
@@ -43,13 +43,13 @@ export default function DmCampaignPage({ section }: { section: DmSection }) {
         ? <PageHeader title={campaign.data.name} subtitle="Campaign" actions={<Link className="btn" to="/campaigns/all">View All Campaigns</Link>} />
         : section === 'exploration'
           ? <PlayHeader title="Exploration" subtitle={`DM · ${campaign.data.name}`} location={<DmCurrentLocation cid={cid} campaign={campaign.data} />} />
-          : section !== 'player' && <PageHeader title={TITLES[section]} subtitle={`DM · ${campaign.data.name}`} />}
+          : section !== 'player' && <PageHeader title={TITLES[section]} subtitle={`DM · ${campaign.data.name}`}
+            actions={section === 'inventory' ? <Link className="btn" to={`/c/${cid}/dm/play/exploration`}>Back to Exploration</Link> : undefined} />}
       {section === 'notes' && <DmNotesSection campaign={campaign.data} />}
       {section === 'player-notes' && <PlayerNotesList cid={cid} />}
       {section === 'bookmarks' && <BookmarksList />}
       {section === 'lore' && <DmLoreSection cid={cid} />}
-      {section === 'party' && <PartyTab cid={cid} />}
-      {section === 'exploration' && <DmExplorationParty cid={cid} />}
+      {section === 'exploration' && <PartyExploration cid={cid} />}
       {section === 'inventory' && <InventorySection cid={cid} campaign={campaign.data} />}
       {section === 'player' && <DmPlayerSection cid={cid} />}
       {section === 'npcs' && <NpcsSection cid={cid} />}
@@ -72,51 +72,32 @@ export function DmCurrentLocation({ cid, campaign }: { cid: number; campaign: Ca
   );
 }
 
-/** Party › Overview: every character at a glance (who plays them, picture, class, species, gender, HP, AC, senses). */
-function PartyTab({ cid }: { cid: number }) {
-  const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`);
+/** Play › Exploration is the DM's one party roster, with the former Party management actions. */
+function PartyExploration({ cid }: { cid: number }) {
   const members = useQuery<Member[]>(`/api/campaigns/${cid}/members`).data ?? [];
-  const [editing, setEditing] = useState<Player | 'new' | null>(null);
+  const [adding, setAdding] = useState(false);
   const [picking, setPicking] = useState(false);
-  return (
-    <Section title="Party roster" actions={<>
+  const base = `/c/${cid}/dm/play/exploration`;
+  return <>
+    <DmExplorationParty cid={cid} actions={<>
+      <Link className="btn" to={`${base}/inventory`}>Party inventory</Link>
+      <Link className="btn" to={`${base}/character-edits`}>Character edits</Link>
       <button className="btn" onClick={() => setPicking(true)}>Add a premade character</button>
-      <button className="btn btn-primary" onClick={() => setEditing('new')}>Add player</button>
-    </>}>
-      {!players.data && <Loading />}
-      {players.data && !players.data.length && <p className="text-ink-soft">No characters yet. Add a player or a premade character.</p>}
-      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {players.data?.map((p) => (
-          <li key={p.id} className="rounded-lg border border-rule p-3">
-            <div className="flex items-start gap-3">
-              <Portrait player={p} size={64} />
-              <div className="min-w-0 flex-1">
-                <h3 className="font-display text-lg font-semibold"><Link className="underline-offset-2 hover:underline" to={`/c/${cid}/dm/party/${p.id}`}>{p.name}</Link></h3>
-                <p className="text-sm text-ink-soft">{playedBy(p, members)}</p>
-              </div>
-            </div>
-            <dl className="mt-2 grid grid-cols-3 gap-x-2 gap-y-1 text-sm">
-              <div><dt className="text-ink-soft">Class</dt><dd className="font-semibold">{p.class_name ? `${p.class_name} ${p.level}` : '—'}</dd></div>
-              <div><dt className="text-ink-soft">Species</dt><dd className="font-semibold">{p.race || '—'}</dd></div>
-              <div><dt className="text-ink-soft">Gender</dt><dd className="font-semibold">{p.gender || '—'}</dd></div>
-            </dl>
-            <div className="mt-2"><HpBar c={p} compact /></div>
-            <div className="mt-2 grid grid-cols-2 gap-1.5 text-center">
-              <div className="rounded-lg bg-paper-2 p-1.5"><div className="text-xs text-ink-soft">AC</div><div className="text-xl font-bold">{p.armor_class}</div></div>
-              <div className="rounded-lg bg-paper-2 p-1.5" title="Passive Wisdom (Perception), computed"><div className="text-xs text-ink-soft">Passive Perception</div><div className="text-xl font-bold">{p.derived.passive_perception}</div></div>
-            </div>
-            {p.conditions.length > 0 && <p className="mt-1 text-sm text-warn">{p.conditions.join(', ')}</p>}
-          </li>
-        ))}
-      </ul>
-      <BottomSheet open={!!editing} onClose={() => setEditing(null)} title={editing === 'new' ? 'New player' : `Edit ${editing?.name ?? ''}`} wide>
-        {editing && <PlayerEditor cid={cid} player={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
-      </BottomSheet>
-      <BottomSheet open={picking} onClose={() => setPicking(false)} title="Premade characters" wide>
-        {picking && <PremadePicker cid={cid} onDone={() => setPicking(false)} />}
-      </BottomSheet>
-    </Section>
-  );
+      <button className="btn btn-primary" onClick={() => setAdding(true)}>Add player</button>
+    </>} renderIdentity={p => <div className="flex items-center gap-3">
+      <Portrait player={p} size={48} />
+      <div className="min-w-0 text-sm">
+        <p>{playedBy(p, members)}</p>
+        <p className="text-ink-soft">{[p.race, p.gender].filter(Boolean).join(' · ') || 'Species and gender not set'}</p>
+      </div>
+    </div>} />
+    <BottomSheet open={adding} onClose={() => setAdding(false)} title="New player" wide>
+      {adding && <PlayerEditor cid={cid} onDone={() => setAdding(false)} />}
+    </BottomSheet>
+    <BottomSheet open={picking} onClose={() => setPicking(false)} title="Premade characters" wide>
+      {picking && <PremadePicker cid={cid} onDone={() => setPicking(false)} />}
+    </BottomSheet>
+  </>;
 }
 
 /** "User name: …" for the account that plays this character, else the "played by" name the DM typed. */
@@ -364,7 +345,8 @@ function DmPlayerSection({ cid }: { cid: number }) {
   if (!p) return <ErrorText>That character isn’t in this campaign.</ErrorText>;
   return (
     <div>
-      <PageHeader title={p.name} subtitle={['DM', p.race, p.class_name && `${p.class_name} ${p.level}`, playedBy(p, members)].filter(Boolean).join(' · ')} />
+      <PageHeader title={p.name} subtitle={['DM', p.race, p.class_name && `${p.class_name} ${p.level}`, playedBy(p, members)].filter(Boolean).join(' · ')}
+        actions={<Link className="btn" to={`/c/${cid}/dm/play/exploration`}>Back to Exploration</Link>} />
       <div className="grid gap-3 lg:grid-cols-2">
         <Section title="At a glance" actions={<button className="btn" onClick={() => setEditing(true)}>Edit character</button>}>
           <PortraitEditor player={p} />

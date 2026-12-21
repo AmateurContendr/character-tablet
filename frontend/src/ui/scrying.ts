@@ -44,13 +44,15 @@ export function playerPathFor(dmPath: string, cid: number, pid: number): string 
   const rest = dmPath.replace(new RegExp(`^/c/${cid}/dm/?`), '');
   const b = `/c/${cid}/p/${pid}`;
   if (rest.startsWith('notes')) return `${b}/notes`;
-  if (rest.startsWith('play')) return `${b}/play/exploration`;
+  if (rest.startsWith('play/exploration/inventory') || rest.startsWith('party/inventory')) return `${b}/inventory`;
+  if (rest.startsWith('play/exploration/characters')) return `${b}/sheet`;
+  if (rest.startsWith('play') || rest === 'party') return `${b}/play/exploration`;
   if (rest.startsWith('combat')) return `${b}/combat`;
   if (rest.startsWith('map')) return `${b}/map`;
   if (rest.startsWith('location/npcs')) return `${b}/here/npcs`;
   if (rest.startsWith('location/places')) return `${b}/here/places`;
   if (rest.startsWith('location')) return `${b}/here`;
-  if (rest.startsWith('party/inventory') || rest.startsWith('vault')) return `${b}/inventory`;
+  if (rest.startsWith('vault')) return `${b}/inventory`;
   const addon = /^addons\/([\w-]+)/.exec(rest);
   if (addon) return `${b}/addons/${addon[1]}`;
   return `${b}/sheet`;

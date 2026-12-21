@@ -81,7 +81,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await page.goto('/#/c/1/dm');
   const sections = page.getByRole('navigation', { name: 'Sections' });
   // Home, then the main pages, in this order. The campaign title is centered in the top bar and opens the Campaign page.
-  await expect(sections.getByRole('link')).toHaveText(['Home', 'Play', 'Journal', 'Party', 'Location', 'Library']);
+  await expect(sections.getByRole('link')).toHaveText(['Home', 'Play', 'Journal', 'Location', 'Library']);
   // Home: title with a settings gear, notifications, players, current location.
   await expect(page.getByRole('heading', { level: 1, name: 'The Gullwater Reach' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Campaign', exact: true })).toBeVisible();
@@ -90,13 +90,24 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await sections.getByRole('link', { name: 'Home', exact: true }).click();
   for (const h of ['Notifications', 'Current location', 'Players']) await expect(page.getByRole('heading', { name: h, exact: true })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Players' }).getByRole('link', { name: /Hollis Underbough/ })).toBeVisible();
-  // Party's pages are tabs inside Party.
-  await sections.getByRole('link', { name: 'Party', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Party overview' })).toBeVisible();
-  const partyTabs = page.getByRole('navigation', { name: 'Party pages' });
-  await expect(partyTabs.getByRole('link', { name: 'Party inventory' })).toBeVisible();
-  await expect(partyTabs.getByRole('link', { name: 'Hollis Underbough' })).toBeVisible();
-  await expect(page.getByText('Passive Perception').first()).toBeVisible();
+  // Party management lives within Exploration; the shared Play tabs stay the same.
+  await sections.getByRole('link', { name: 'Play', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Exploration' })).toBeVisible();
+  const playTabs = page.getByRole('navigation', { name: 'Play pages' });
+  await expect(playTabs.getByRole('link')).toHaveText(['Exploration', 'Combat']);
+  await expect(page.getByRole('button', { name: 'Add player', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add a premade character' })).toBeVisible();
+  await page.getByRole('list', { name: 'Party member tiles' }).getByRole('link', { name: 'Hollis Underbough' }).click();
+  await expect(page).toHaveURL(/\/dm\/play\/exploration\/characters\/\d+$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Hollis Underbough' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to Exploration' }).click();
+  await page.getByRole('link', { name: 'Party inventory', exact: true }).click();
+  await expect(page).toHaveURL(/\/dm\/play\/exploration\/inventory$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Party inventory' })).toBeVisible();
+  await playTabs.getByRole('link', { name: 'Exploration' }).click();
+  await page.getByRole('link', { name: 'Character edits', exact: true }).click();
+  await expect(page).toHaveURL(/\/dm\/play\/exploration\/character-edits$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Character edits' })).toBeVisible();
   // Vault's and Notes' pages.
   await (await openSideMenu(page)).getByRole('link', { name: 'Vault', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Vault pages' }).getByRole('link')).toHaveText(['Items', 'Lore documents', 'NPCs', 'Encounters']);

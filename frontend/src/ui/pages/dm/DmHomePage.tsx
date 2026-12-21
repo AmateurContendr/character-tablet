@@ -84,12 +84,12 @@ function PlayersQuickView({ cid }: { cid: number }) {
   const { data: players, error } = useQuery<Player[]>(`/api/campaigns/${cid}/players`, { pollMs: 30000 });
   const members = useQuery<Member[]>(`/api/campaigns/${cid}/members`).data ?? [];
   return (
-    <Section title="Players" actions={<Link className="btn" to={`/c/${cid}/dm/party`}>Party overview</Link>}>
-      {error ? <ErrorText>{error}</ErrorText> : !players ? <Loading /> : !players.length ? <p className="text-ink-soft">No characters yet. Add them under Party.</p> : (
+    <Section title="Players" actions={<Link className="btn" to={`/c/${cid}/dm/play/exploration`}>Party overview</Link>}>
+      {error ? <ErrorText>{error}</ErrorText> : !players ? <Loading /> : !players.length ? <p className="text-ink-soft">No characters yet. Add them under Play › Exploration.</p> : (
         <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label="Players">
           {players.map((p) => (
             <li key={p.id}>
-              <Link to={`/c/${cid}/dm/party/${p.id}`} className="flex min-h-[44px] items-center gap-3 rounded-lg border border-rule p-2 hover:bg-paper-2">
+              <Link to={`/c/${cid}/dm/play/exploration/characters/${p.id}`} className="flex min-h-[44px] items-center gap-3 rounded-lg border border-rule p-2 hover:bg-paper-2">
                 <Portrait player={p} size={56} />
                 <span className="min-w-0">
                   <span className="block truncate font-display text-lg font-semibold">{p.name}</span>
