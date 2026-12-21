@@ -307,7 +307,7 @@ export default function HomebrewEditorPage() {
   const from = params.get('from') ?? '';
   const src = params.get('src') ?? '';
   const pick = (key: string, sourceKind: string) => setParams({ kind, from: key, ...(sourceKind !== kind ? { src: sourceKind } : {}) });
-  return <NewEntry kind={kind} from={from} src={src} onKind={(k) => setParams({ kind: k })} onPick={pick} onBlank={() => setParams({ kind })} />;
+  return <NewEntry key={`${kind}:${src}:${from}`} kind={kind} from={from} src={src} onKind={(k) => setParams({ kind: k })} onPick={pick} onBlank={() => setParams({ kind })} />;
 }
 
 function NewEntry({ kind, from, src, onKind, onPick, onBlank }: {
@@ -333,7 +333,7 @@ function NewEntry({ kind, from, src, onKind, onPick, onBlank }: {
       </Section>
       <Section title={q.data?.based_on_name ? `${cap(one)} from ${q.data.based_on_name}` : `Blank ${one}`}>
         {q.error ? <ErrorText>{q.error}</ErrorText> : !q.data ? <Loading /> : (
-          <Editor key={`${kind}:${from}`} kind={kind} initial={q.data.data} basedOn={q.data.based_on} basedOnName={q.data.based_on_name} />
+          <Editor kind={kind} initial={q.data.data} basedOn={q.data.based_on} basedOnName={q.data.based_on_name} />
         )}
       </Section>
     </div>

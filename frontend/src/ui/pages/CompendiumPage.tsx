@@ -1,7 +1,7 @@
 import { createContext, Fragment, type ReactNode, useContext, useDeferredValue, useId, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { del, post, useMutation, useQuery } from '@/api/client';
-import type { Bookmark, BookmarkKind, CompendiumFilters, HomebrewEntry, ConditionRow, CreatureDetail, CreatureRow, ItemDetail, ItemKind, ItemRow, Npc, PacksStatus, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
+import type { Bookmark, BookmarkKind, CompendiumFilters, HomebrewEntry, ConditionRow, CreatureDetail, CreatureRow, ItemDetail, ItemKind, ItemRow, PacksStatus, PotionRow, StatblockEntry, SpellDetail, SpellRow, WeaponDetail, WeaponRow } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { cap, ErrorText, Loading, Section, Tabs } from '@/ui/components/common';
 import { API_BASE } from '@/config';
@@ -136,7 +136,7 @@ function MyHomebrew() {
       <Link key={k.id} className="btn" to={`/compendium/homebrew/new?kind=${k.id}`}>New {k.one}</Link>
     ))}>
       <p className="mb-3 text-sm text-ink-soft">
-        Make your own creatures, spells, weapons and items, blank or by copying any Library entry (open an entry and press “Copy as homebrew”).
+        Create creatures, spells, weapons and items from scratch or choose a template in the homebrew editor.
         Homebrew is labelled User-created. You, the people in your campaigns (your DM and fellow players) and your friends see it in the Library; only you can change it.
         It stays in this app’s database on the computer running it.
       </p>
@@ -494,40 +494,6 @@ function StatblockView({ d }: { d: CreatureDetail }) {
   );
 }
 
-/** DMs can drop a compendium creature into one of their campaigns as an NPC (hostile by default). */
-function AddToCampaign({ c }: { c: CreatureDetail }) {
-  const { me } = useAuth();
-  const campaigns = (me?.campaigns ?? []).filter((x) => x.role === 'dm');
-  const [cid, setCid] = useState('');
-  const [added, setAdded] = useState('');
-  const m = useMutation();
-  const id = useId();
-  const first = campaigns[0];
-  if (!first) return null;
-  const target = cid || String(first.id);
-  const add = async () => {
-    const npc = await m.run(() => post<Npc>(`/api/campaigns/${target}/npcs/from-statblock`, { statblock_key: c.key }));
-    if (npc) setAdded(`Added ${npc.name} to ${campaigns.find((x) => String(x.id) === target)?.name ?? 'the campaign'} as an NPC.`);
-  };
-  return (
-    <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-rule pt-3">
-      {campaigns.length > 1 && (
-        <div className="min-w-[10rem]">
-          <label className="label" htmlFor={id}>Campaign</label>
-          <select id={id} className="field mt-1" value={target} onChange={(e) => { setCid(e.target.value); setAdded(''); }}>
-            {campaigns.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
-        </div>
-      )}
-      <button className="btn" disabled={m.busy} onClick={() => void add()}>
-        Add to {campaigns.length > 1 ? 'campaign' : first.name} as NPC
-      </button>
-      <p role="status" className="text-sm">{added}</p>
-      <ErrorText>{m.error}</ErrorText>
-    </div>
-  );
-}
-
 const KIND_SHORT: Record<ItemKind, string> = { mundane: 'Mundane', wondrous: 'Wondrous', magic: 'Magic' };
 const ITEM_COLS: Col<ItemRow>[] = [
   { id: 'kind', label: 'Kind', cell: (i) => KIND_SHORT[i.kind] },
@@ -706,31 +672,28 @@ function Source({ d }: { d: { source: string; user_created?: boolean } }) {
   return <><dt className="font-semibold">Source</dt><dd>{d.user_created ? `User-created (${d.source})` : d.source}</dd></>;
 }
 
-/** "Copy as homebrew" on every entry (but conditions), and "Edit" on your own homebrew. */
-function HomebrewActions({ kind, k, d }: { kind: BookmarkKind; k: string; d: { mine?: boolean; homebrew_id?: number | null } }) {
-  if (kind === 'conditions') return null;
-  const target = kind === 'potions' ? 'items' : kind;
-  const src = kind === 'potions' ? '&src=potions' : '';
-  return (
-    <div className="mt-3 flex flex-wrap gap-2 border-t border-rule pt-3">
-      <Link className="btn" to={`/compendium/homebrew/new?kind=${target}&from=${encodeURIComponent(k)}${src}`}>Copy as homebrew</Link>
-      {d.mine && d.homebrew_id != null && <Link className="btn btn-primary" to={`/compendium/homebrew/${d.homebrew_id}`}>Edit</Link>}
-    </div>
-  );
-}
+type EntryData = SpellDetail & WeaponDetail & CreatureDetail & ItemDetail & ConditionRow & {
+  mine?: boolean;
+  homebrew_id?: number | null;
+};
 
-/** The full text of one entry, fetched when opened, with the homebrew buttons under it. */
 function EntryDetail({ kind, k }: { kind: BookmarkKind; k: string }) {
-  const q = useQuery<{ mine?: boolean; homebrew_id?: number | null }>(`/api/compendium/${kind}/${encodeURIComponent(k)}`);
-  return <><EntryText kind={kind} k={k} />{q.data && <HomebrewActions kind={kind} k={k} d={q.data} />}</>;
-}
-
-function EntryText({ kind, k }: { kind: BookmarkKind; k: string }) {
-  const q = useQuery<SpellDetail & WeaponDetail & CreatureDetail & ItemDetail & ConditionRow>(`/api/compendium/${kind}/${encodeURIComponent(k)}`);
+  const q = useQuery<EntryData>(`/api/compendium/${kind}/${encodeURIComponent(k)}`);
   const d = q.data;
   if (q.error) return <ErrorText>{q.error}</ErrorText>;
   if (!d) return <Loading />;
-  if (kind === 'creatures') return <><StatblockView d={d} /><AddToCampaign c={d} /></>;
+  return (
+    <>
+      <EntryText kind={kind} d={d} />
+      {d.mine && d.homebrew_id != null && (
+        <Link className="btn btn-primary mt-3" to={`/compendium/homebrew/${d.homebrew_id}`}>Edit</Link>
+      )}
+    </>
+  );
+}
+
+function EntryText({ kind, d }: { kind: BookmarkKind; d: EntryData }) {
+  if (kind === 'creatures') return <StatblockView d={d} />;
   if (kind === 'conditions') return <><Markdown text={d.description} /><p className="mt-2 text-ink-soft">Source: {d.source}</p></>;
   if (kind === 'spells') return (
     <>

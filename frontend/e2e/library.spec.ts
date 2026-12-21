@@ -51,5 +51,5 @@ test('Library: attribute columns, sort by name, weight and value, and App-made a
   await page.getByLabel('Search items').fill('rope');
   const items = page.getByRole('table', { name: 'Items' });
   await items.getByRole('button', { name: /^Rope/ }).first().click();
-  await expect(items.getByRole('button', { name: 'Copy as homebrew' }).or(items.getByRole('link', { name: 'Copy as homebrew' }))).toBeVisible();
+  await expect(items.getByRole('button', { name: 'Copy as homebrew' }).or(items.getByRole('link', { name: 'Copy as homebrew' }))).toHaveCount(0);
 });
