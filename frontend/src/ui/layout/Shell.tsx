@@ -24,7 +24,7 @@ const PUBLIC = ['/about', '/legal', '/privacy', '/auth/verify', '/auth/google', 
 type NavItem = { to: string; label: string; icon?: IconName; active: boolean };
 /** A top-menu section with the pages inside it (shown as tabs under the menu when the section is open). */
 /** `sideMenu`: reached from the vertical menu, not shown in the top menu, but its pages are still tabs under it. */
-type Section = NavItem & { sub: NavItem[]; sideMenu?: boolean };
+type Section = NavItem & { sub: NavItem[]; sideMenu?: boolean; action?: NavItem };
 
 /**
  * Navigation. Every section is in the horizontal menu across the top; the pages inside a section are tabs under it.
@@ -32,7 +32,7 @@ type Section = NavItem & { sub: NavItem[]; sideMenu?: boolean };
  *   DM view:     Home · [Vault, in the vertical menu] (Items, Lore documents, NPCs, Encounters) · Notes (DM notes, Player notes,
  *                Library bookmarks) · Party (Overview, each character, Party inventory) · Location (Info, NPCs,
  *                Points of interest, Map) · Library. Play has Exploration and Combat in both views.
- *   Player view: Character (Character sheet, All items, Shared items, Personal items) · Notes · Location
+ *   Player view: Home · Play (Exploration, Combat; Character sheet action) · Journal · Location
  *                (Overview, NPCs, Points of interest, Map) · Library.
  * Which one you get comes from your sign-in: DMs get the DM view (and can open any player's view from the home page);
  * players only ever get their own player view.
@@ -57,12 +57,8 @@ function useSections(): Section[] {
     const b = `/c/${cid}/p/${viewing}`;
     return [
       section(`${b}/home`, 'Home', 'home', path === '/' || path === `${b}/home`),
-      play(b),
-      // Character management remains available outside Play.
-      section(`${b}/sheet`, 'Character', 'scroll', under(`${b}/sheet`, `${b}/inventory`), [
-        page(`${b}/sheet`, 'Character sheet'),
-        page(`${b}/inventory`, 'All items'), page(`${b}/inventory/shared`, 'Shared items'), page(`${b}/inventory/personal`, 'Personal items'),
-      ]),
+      { ...play(b), active: under(`${b}/play`, `${b}/combat`, `${b}/sheet`, `${b}/inventory`),
+        action: page(`${b}/play/character-sheet`, 'Character sheet') },
       section(`${b}/notes`, 'Journal', 'edit', under(`${b}/notes`)),
       section(`${b}/here`, 'Location', 'pin', under(`${b}/here`, `${b}/map`), [
         page(`${b}/here`, 'Overview'), page(`${b}/here/npcs`, 'NPCs'), page(`${b}/here/places`, 'Points of interest'), page(`${b}/map`, 'Map'),
@@ -213,11 +209,14 @@ export function Shell() {
         <div className="flex min-w-0 flex-1 flex-col">
           <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-3 pt-3 pb-8 md:px-6 md:pt-6" tabIndex={-1}>
             {signedIn && open && (
-              <nav aria-label={`${open.label} pages`} className="no-print -mx-1 mb-3 flex gap-1 overflow-x-auto px-1 pb-1">
-                {open.sub.map((n) => (
-                  <Link key={n.to} to={n.to} aria-current={n.active ? 'page' : undefined} className={`btn shrink-0 ${n.active ? 'btn-primary' : ''}`}>{n.label}</Link>
-                ))}
-              </nav>
+              <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-2">
+                <nav aria-label={`${open.label} pages`} className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 pb-1">
+                  {open.sub.map((n) => (
+                    <Link key={n.to} to={n.to} aria-current={n.active ? 'page' : undefined} className={`btn shrink-0 ${n.active ? 'btn-primary' : ''}`}>{n.label}</Link>
+                  ))}
+                </nav>
+                {open.action && <Link className="btn shrink-0" to={open.action.to} aria-current={open.action.active ? 'page' : undefined}><Icon name="scroll" size={18} />{open.action.label}</Link>}
+              </div>
             )}
             <div>
               <Suspense fallback={<p className="p-6 text-ink-soft" role="status">Loading…</p>}>

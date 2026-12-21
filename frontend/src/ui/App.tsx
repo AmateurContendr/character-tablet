@@ -171,6 +171,7 @@ const router = createHashRouter([
       { path: 'c/:cid/p/:pid/addons/item-commission/order/:step', element: <CommissionsPage tab="order" /> },
       { path: 'c/:cid/p/:pid/play', element: <Navigate to="exploration" replace /> },
       { path: 'c/:cid/p/:pid/play/exploration', element: <PlayerSheetPage section="exploration" /> },
+      { path: 'c/:cid/p/:pid/play/character-sheet', element: <PlayerSheetPage section="edit" /> },
       { path: 'c/:cid/p/:pid/combat', element: <PlayerCombatPage /> },
       { path: 'c/:cid/p/:pid/notes', element: <PlayerSheetPage section="notes" /> },
       { path: 'c/:cid/p/:pid/sheet', element: <PlayerSheetPage section="sheet" /> },

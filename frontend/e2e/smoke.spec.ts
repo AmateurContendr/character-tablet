@@ -313,7 +313,7 @@ test('Player views: DM opens a player view from the home page and never sees unm
 
   await openNav(page, 'NPCs');
   // Player view top menu order, and NPCs as a table.
-  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText(['Home', 'Play', 'Character', 'Journal', 'Location', 'Library']);
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText(['Home', 'Play', 'Journal', 'Location', 'Library']);
   const npcTable = page.getByRole('table', { name: 'NPCs' });
   await expect(npcTable.getByRole('button', { name: 'Odile Brightwater' })).toBeVisible();
   await npcTable.getByRole('button', { name: 'Odile Brightwater' }).click();
@@ -322,12 +322,10 @@ test('Player views: DM opens a player view from the home page and never sees unm
   await expect(page.getByText('Veshra')).toHaveCount(0);
   await expect(page.getByText(/paying the cult/)).toHaveCount(0);
 
-  await openNav(page, 'Personal items');
+  await openNav(page, 'Play');
   await page.getByRole('button', { name: /^Share / }).first().click();
   await expect(page.getByRole('button', { name: /^Stop sharing / }).first()).toBeVisible();
-  await openNav(page, 'Shared items');
   await expect(page.getByText('Held by').first()).toBeVisible();
-  await openNav(page, 'Personal items');
   await page.getByRole('button', { name: /^Stop sharing / }).first().click();
   await expect(page.getByRole('button', { name: /^Stop sharing / })).toHaveCount(0);
 
@@ -390,7 +388,31 @@ test('Play has the same Exploration and Combat tabs for DM and player', async ({
     await expect(page.getByRole('heading', { name: 'Wallet', exact: true })).toBeVisible();
     await locationInHeader();
     await expect(page.getByRole('heading', { name: 'Party roster' })).toHaveCount(0);
+    await expect(navigation.getByRole('link', { name: 'Character', exact: true })).toHaveCount(0);
+    await page.getByText('Transaction history', { exact: true }).click();
+    await expect(page.getByText('Starting money').first()).toBeVisible();
+    const characterSheet = page.getByRole('link', { name: 'Character sheet', exact: true });
+    await characterSheet.click();
+    await expect(page).toHaveURL(/\/play\/character-sheet$/);
+    await expect(page.getByRole('heading', { name: 'Edit character sheet' })).toBeVisible();
+    const backstory = page.getByLabel('Backstory');
+    await expect(backstory).toBeEditable();
+    await expect(page.getByLabel('Notes (you and the DM can read these)')).toBeEditable();
+    const original = await backstory.inputValue();
+    const updated = original + ' (Play editor regression test)';
+    const base = page.url().match(/\/c\/(\d+)\/p\/(\d+)\/play\//)!;
+    const sheetPath = `/api/campaigns/${base[1]}/as-player/${base[2]}/sheet`;
+    try {
+      await backstory.fill(updated);
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect.poll(async () => (await apiCall<{ backstory: string }>(page, 'GET', sheetPath)).backstory).toBe(updated);
+    } finally {
+      await apiCall(page, 'PATCH', sheetPath, { backstory: original });
+    }
+    await expect(tabs.getByRole('link')).toHaveText(['Exploration', 'Combat']);
+    await page.getByRole('link', { name: 'Back to Play' }).click();
     await tabs.getByRole('link', { name: 'Combat' }).click();
+    await expect(characterSheet).toBeVisible();
     await expect(tabs.getByRole('link', { name: 'Combat' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { name: 'Hit points and conditions' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Personal items' })).toBeVisible();

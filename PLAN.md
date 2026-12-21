@@ -182,3 +182,5 @@
 - [x] Current location at the top right of both Play tabs; vertical saving-throw and skill lists.
 
 - [x] Inventory source labels with User-created provenance in item details and exact-name SRD reference metadata; Library displays named sources rather than generic origin badges.
+
+- [x] Consolidate player Character navigation into Play; add a Character sheet edit action, preserve inventory and wallet history, and retain the legacy routes.

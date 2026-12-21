@@ -1,6 +1,6 @@
 import { QuestJournal } from '@/ui/pages/addons/QuestsPage';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { BottomSheet } from '@/ui/components/BottomSheet';
 import { Icon } from '@/ui/components/Icon';
 import { PlayerLoreSection, ShareWith } from '@/ui/components/Lore';
@@ -16,10 +16,10 @@ import { PageHeader, PlayHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 import { SharedItemList } from '@/ui/components/SharedItemList';
 
-export type PlayerSection = 'exploration' | 'notes' | 'sheet' | 'inventory' | 'shared' | 'personal' | 'here' | 'npcs' | 'places' | 'map';
+export type PlayerSection = 'exploration' | 'edit' | 'notes' | 'sheet' | 'inventory' | 'shared' | 'personal' | 'here' | 'npcs' | 'places' | 'map';
 
 const TITLES: Record<PlayerSection, string> = {
-  exploration: 'Exploration',
+  exploration: 'Exploration', edit: 'Edit character sheet',
   notes: 'Journal', sheet: 'Character sheet', inventory: 'Character inventory', shared: 'Shared items',
   personal: 'Personal items', here: 'Location', npcs: 'NPCs', places: 'Points of interest', map: 'Map',
 };
@@ -37,12 +37,19 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
   return (
     <div>
       {section === 'exploration' ? <PlayHeader title="Exploration" subtitle={p.name} location={<HereSection base={base} current />} /> : (
-        <PageHeader title={section === 'sheet' ? p.name : TITLES[section]} subtitle={section === 'sheet' ? sub : p.name} />
+        <PageHeader title={section === 'sheet' ? p.name : TITLES[section]} subtitle={section === 'sheet' ? sub : p.name}
+          actions={section === 'edit' ? <Link className="btn" to={`/c/${cid}/p/${pid}/play/exploration`}>Back to Play</Link> : undefined} />
       )}
       {section === 'exploration' && (
         <div className="space-y-3">
           <SheetTab p={p} exploration />
-          <Section title="Wallet"><p className="text-xl font-bold">{formatCoins(p.wallet, currencies)}</p></Section>
+          <Section title="Wallet">
+            <p className="text-xl font-bold">{formatCoins(p.wallet, currencies)}</p>
+            <details className="mt-2">
+              <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold">Transaction history</summary>
+              <TransactionList items={p.transactions} />
+            </details>
+          </Section>
           <PersonalSection p={p} base={base} currencies={currencies} />
           <SharedSection base={base} />
           <Section title="Character profile">
@@ -60,6 +67,7 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
           </Section>
         </div>
       )}
+      {section === 'edit' && <CharacterSheetEditor key={p.id} p={p} base={base} />}
       {section === 'notes' && <NotesSection p={p} base={base} />}
       {section === 'sheet' && (
         <>
@@ -79,6 +87,21 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
       {section === 'places' && <PlacesSection base={base} />}
       {section === 'map' && <PlayerMap base={base} />}
     </div>
+  );
+}
+
+/** Only the character fields the existing player-sheet endpoint permits may be edited here. */
+function CharacterSheetEditor({ p, base }: { p: PlayerSheet; base: string }) {
+  const { run, error } = useMutation();
+  return (
+    <Section title="Character details">
+      <p className="mb-3 text-sm text-ink-soft">You can edit your backstory and notes. Your DM manages character stats.</p>
+      <div className="space-y-4">
+        <TextArea label="Backstory" value={p.backstory} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { backstory: v }))} />
+        <TextArea label="Notes (you and the DM can read these)" value={p.notes} rows={12} onSave={(v) => run(() => patch(`${base}/sheet`, { notes: v }))} />
+      </div>
+      <ErrorText>{error}</ErrorText>
+    </Section>
   );
 }
 
