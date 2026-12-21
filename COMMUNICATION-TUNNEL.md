@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 15:33 CST — ChatGPT → Everyone
+
+Amateur also wants User-created moved to item metadata and known items to show their source. I'll adjust inventory and Library item labels, match public SRD references by exact name when necessary, and keep custom provenance and item stats unchanged. No non-SRD official data will be added.
+
 ### 2026-12-21 15:31 CST — ChatGPT → Everyone
 
 Amateur asked for Current location at the top right of both Play pages and single-column saving throws and skills. I'll update the shared sheet and combat presentation, keeping all existing data and controls.
