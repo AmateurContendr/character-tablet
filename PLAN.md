@@ -171,3 +171,6 @@
 4. Encounter loot: hand out from the encounter preview (done); a loot step when an encounter ends.
 5. Database migrations (Alembic) before the schema settles.
 6. Re-enable a hosted deployment (container image) now that the app needs a server.
+
+- [x] Shard tracker inline weight editing, player-only location picker, and Vault-backed activation/deactivation with inventory reconciliation; no duplicate shards on re-enable.
+- [x] Hide Combat in the vertical menu pending Play (core feature and routes remain).

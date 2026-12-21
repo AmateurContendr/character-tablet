@@ -66,6 +66,7 @@ class ImportItem(_Entry):
     shared: bool = False
     owner: str | None = None  # a player or NPC name; otherwise read from the description, else the party fund
     location: str | None = None  # or lying at this location (not carried by anyone)
+    in_vault: bool = False  # unrecovered shard items stay hidden on round trips
 
 
 class LedgerEntry(_Entry):
@@ -293,6 +294,8 @@ def _switch_on_addons(db: Session, cid: int, rows: list[ImportAddon]) -> None:
         a.enabled = True
         a.visible_to_players = row.visible_to_players
         db.flush()
+        if row.key == "shard-tracker":
+            addons.reconcile_shards(db, a)
 
 
 def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool = True) -> Campaign:
@@ -409,12 +412,23 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
             if loss:
                 money.transfer_coins(db, cid, ref, "world", loss, reason="Imported", allow_change=False)
         for it in data.items:
+            if it.in_vault:
+                item = Item(
+                    campaign_id=cid,
+                    source="custom",
+                    container_id=money.vault(db, cid).id,
+                    **it.model_dump(exclude={"owner", "location", "in_vault"}),
+                )
+                db.add(item)
+                db.flush()
+                _log_item_arrival(db, item, "Imported")
+                continue
             if it.location and it.owner is None:
                 item = Item(
                     campaign_id=cid,
                     source="custom",
                     location_id=loc_id(it.location, f"Item {it.name!r}"),
-                    **it.model_dump(exclude={"owner", "location"}),
+                    **it.model_dump(exclude={"owner", "location", "in_vault"}),
                 )
                 db.add(item)
                 db.flush()
@@ -431,7 +445,7 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
                 campaign_id=cid,
                 source="custom",
                 container_id=container.id,
-                **it.model_dump(exclude={"owner", "location"}),
+                **it.model_dump(exclude={"owner", "location", "in_vault"}),
             )
             db.add(item)
             db.flush()

@@ -260,7 +260,11 @@ def test_shard_tracker_shards_are_items(party, db):
     assert t["builtin"] and t["total"] == 7 and t["weight_range"] == [20, 40]
     assert all(p["weight"] == 30 for p in t["pieces"])  # until the DM sets each one
     places = _places(dm, cid)
-    brisa_inv = places["Brisa Tamsworth: Inventory"]
+    brisa_inv = places["Brisa Tamsworth"]
+    assert "Vault" not in places and "Party fund" not in places
+    assert all(p["where"]["label"] == "Vault" and not p["found"] for p in t["pieces"])
+    vault_id = t["pieces"][0]["where"]["container_id"]
+    assert db.query(Item).filter_by(campaign_id=cid, container_id=vault_id, type="shard").count() == 7
     # Found needs a place to put it.
     assert dm.put(f"{url}/pieces/Shard-02", json={"found": True}).status_code == 422
     assert dm.put(f"{url}/pieces/Shard-02/weight", json={"weight": 41}).status_code == 422
@@ -287,23 +291,25 @@ def test_shard_tracker_shards_are_items(party, db):
     dm.put(f"{url}/pieces/Shard-02/weight", json={"weight": 22})
     db.expire_all()
     assert db.get(Item, it.id).weight == 22
-    fund = places["Party fund"]
-    r = dm.put(f"{url}/pieces/Shard-02", json={"found": True, "container_id": fund}).json()
-    assert next(p for p in r["pieces"] if p["id"] == "Shard-02")["where"]["label"] == "Party fund"
+    from app.services import money
+
+    fund = money.party_fund(db, cid).id
+    for box in (fund, vault_id):
+        assert dm.put(f"{url}/pieces/Shard-02", json={"found": True, "container_id": box}).status_code == 422
     db.expire_all()
-    assert db.get(Item, it.id).container_id == fund
+    assert db.get(Item, it.id).container_id == brisa_inv
 
     # The item leaving play (sold, deleted...) means the party no longer has the shard.
     assert dm.delete(f"/api/items/{it.id}").status_code == 204
     assert dm.get(url).json()["found_count"] == 0
     assert player.get(f"{pv}/images/Shard-02").status_code == 404
 
-    # Found again, then lost: the item goes.
+    # Found again, then lost: the same item returns to the Vault.
     r = dm.put(f"{url}/pieces/Shard-05", json={"found": True, "container_id": brisa_inv}).json()
     iid = next(p for p in r["pieces"] if p["id"] == "Shard-05")["item_id"]
     dm.put(f"{url}/pieces/Shard-05", json={"found": False})
     db.expire_all()
-    assert db.get(Item, iid) is None and dm.get(url).json()["found_count"] == 0
+    assert db.get(Item, iid).container_id == vault_id and dm.get(url).json()["found_count"] == 0
     # Players can't change pieces; there is no upload any more.
     assert player.put(f"{url}/pieces/Shard-01", json={"found": True, "container_id": brisa_inv}).status_code == 403
     assert dm.post(f"{url}/pack", files={"file": ("t.zip", tracker_zip(3))}).status_code in (404, 405)
@@ -497,11 +503,38 @@ def test_builtin_menu_orders_and_edits(party):
     assert next(o for o in addons.builtin_menu()["steps"][0]["options"] if o["id"] == "longsword")["cost"] == 15
 
 
+def test_shard_tracker_reenable_preserves_player_items(party, db):
+    from app.models import CampaignAddon, Item
+
+    dm, _, cid, _ = party
+    enable(dm, cid, TRACKER)
+    url = f"/api/campaigns/{cid}/addons/{TRACKER}"
+    t = dm.get(url).json()
+    vault = t["pieces"][0]["where"]["container_id"]
+    box = _places(dm, cid)["Brisa Tamsworth"]
+    row = dm.put(f"{url}/pieces/Shard-02", json={"found": True, "container_id": box, "weight": 37}).json()["pieces"][1]
+    iid = row["item_id"]
+    assert dm.patch(url, json={"enabled": False}).status_code == 200
+    db.expire_all()
+    assert db.query(Item).filter_by(campaign_id=cid, container_id=vault, type="shard").count() == 0
+    assert db.get(Item, iid).container_id == box
+    # An imported or legacy tracker can have items without saved links.
+    a = db.query(CampaignAddon).filter_by(campaign_id=cid, key=TRACKER).one()
+    a.settings = {**a.settings, "shards": {}}
+    db.commit()
+    enable(dm, cid, TRACKER)
+    t = dm.get(url).json()
+    assert t["found_count"] == 1 and t["pieces"][1]["item_id"] == iid and t["pieces"][1]["weight"] == 37
+    assert db.query(Item).filter_by(campaign_id=cid, type="shard").count() == 7
+    assert dm.patch(url, json={"enabled": True}).status_code == 200
+    assert db.query(Item).filter_by(campaign_id=cid, type="shard").count() == 7
+
+
 def test_scrambled_tracker_hides_the_count(party):
     dm, player, cid, pid = party
     enable(dm, cid, TRACKER)
     url = f"/api/campaigns/{cid}/addons/{TRACKER}"
-    box = _places(dm, cid)["Brisa Tamsworth: Inventory"]
+    box = _places(dm, cid)["Brisa Tamsworth"]
     for i in ("Shard-02", "Shard-06"):
         dm.put(f"{url}/pieces/{i}", json={"found": True, "container_id": box})
     assert dm.put(f"{url}/scrambled", json={"scrambled": True}).json()["scrambled"] is True

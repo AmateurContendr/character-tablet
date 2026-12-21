@@ -50,7 +50,6 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
     <>
       {mine && base && (
         <nav aria-label="Campaign tools" className={`mt-2 flex flex-col gap-1 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
-          <MenuLink to={`${base}/combat`} icon="flame" label="Combat" wide={wide} tone={tone} onGo={onGo} active={active(`${base}/combat`)} />
           {groupAddons(entries).map(({ category, entries: group }) => (
             <section key={category} aria-label={category} className="flex flex-col gap-1 pt-2">
               {wide && <h2 className={`px-3 text-sm font-bold uppercase tracking-wide ${soft}`}>{category}</h2>}

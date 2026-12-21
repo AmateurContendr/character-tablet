@@ -8,8 +8,7 @@ test('Battle map add-on: a scene with tokens, the ruler, ranges, the turn order,
   await signIn(page);
   // Off: Combat is the tracker alone.
   await apiCall(page, 'PATCH', '/api/campaigns/1/addons/battle-map', { enabled: false, visible_to_players: false });
-  await page.goto('/#/c/1/dm');
-  await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
+  await page.goto('/#/c/1/dm/combat');
   await expect(page.getByRole('heading', { name: 'Combat', level: 1 })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Battle map' })).toHaveCount(0);
 
@@ -32,7 +31,7 @@ test('Battle map add-on: a scene with tokens, the ruler, ranges, the turn order,
     await expect(page.getByRole('heading', { name: 'The Gullwater Reach', level: 1 })).toBeVisible();
     await (await openSideMenu(page)).getByRole('link', { name: /Battle map/ }).click();
     await expect(page.getByRole('heading', { name: 'Battle map', level: 1 })).toBeVisible();
-    await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
+    await page.goto('/#/c/1/dm/combat');
     await page.getByRole('radio', { name: 'Battle map' }).click();
     await page.getByLabel('Scene', { exact: true }).selectOption({ label: 'E2E ford' });
     const board = page.getByRole('group', { name: 'Scene E2E ford' });

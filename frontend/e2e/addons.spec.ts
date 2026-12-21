@@ -75,8 +75,15 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
   await page.reload();
   await expect(page.getByText('0 / 7 shards found').last()).toBeVisible();
   const shard = page.getByRole('table', { name: 'Shard list' }).getByRole('row').filter({ has: page.getByText('Shard 02', { exact: true }) });
+  await expect(shard.getByLabel('Weight (lb)')).toHaveCount(0);
+  await shard.getByRole('button', { name: 'Override weight' }).click();
   await shard.getByLabel('Weight (lb)').fill('33');
-  await shard.getByLabel('Found by / put in').selectOption({ label: 'Hollis Underbough: Inventory' });
+  await shard.getByLabel('Weight (lb)').press('Enter');
+  await expect(shard.getByRole('button', { name: 'Override weight' })).toHaveText('33');
+  const location = shard.getByLabel('Found by / put in');
+  await expect(location.locator('optgroup')).toHaveAttribute('label', 'Player inventories');
+  await expect(location.locator('option').filter({ hasText: /Vault|Party fund/ })).toHaveCount(0);
+  await location.selectOption({ label: 'Hollis Underbough' });
   await shard.getByRole('button', { name: 'Mark found' }).click();
   await expect(page.getByText('1 / 7 shards found').last()).toBeVisible();
   await expect(shard.getByText('with Hollis Underbough: Inventory')).toBeVisible();
@@ -104,10 +111,10 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
 
   await previewPlayer(page, 'Hollis Underbough');
   menu = await openSideMenu(page);
-  await expect(menu.getByRole('link', { name: 'Combat', exact: true })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Combat', exact: true })).toHaveCount(0);
   await menu.getByRole('region', { name: 'Notes & Trackers' }).getByRole('link', { name: 'Shard tracker' }).click();
   await expect(page.getByText('1 / 7 shards found').last()).toBeVisible();
-  await expect(page.getByText('33 lb')).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Shard list' }).getByText('33', { exact: true })).toBeVisible();
   await expect(page.getByText('Hollis Underbough: Inventory')).toBeVisible();
 });
 

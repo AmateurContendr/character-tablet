@@ -785,3 +785,6 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   is replaced by Assemble (with confirmation), an eye-only DM preview, and Shatter. The preview shows the current
   assembled layout without saving any state. Both modes keep shard inventory controls; the saved scrambled state,
   player-safe visibility, notifications and shard item ownership are unchanged.
+
+- **Shard tracker inventory lifecycle (2026-12-21):** activating the tracker reconciles existing shard items by linked ID or canonical name and type, preferring items outside the Vault; missing shards start in the hidden Vault. Deactivation removes only tracker shards in the Vault, not player-held items. Mark found moves a shard to a player inventory; Mark lost returns it to the Vault. The location picker lists player character names only, grouped as Player inventories; weight is a number until clicked. Vault shard locations survive campaign export/import.
+- **Combat navigation (2026-12-21):** Combat is core, but its vertical-menu link is removed pending the future Play section. Keep the routes, permissions and encounter actions unchanged.

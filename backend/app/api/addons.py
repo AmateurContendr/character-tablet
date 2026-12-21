@@ -55,8 +55,7 @@ class AddonPatch(BaseModel):
 
 class FoundIn(BaseModel):
     found: bool
-    # Where a found shard is (a container id: a character's inventory, a chest...). Needed when it is first found;
-    # given later, the shard's item moves there.
+    # A player inventory container ID. Needed when first recovered; later the shard moves there.
     container_id: int | None = None
     weight: float | None = Field(default=None, ge=addons.SHARD_MIN_LB, le=addons.SHARD_MAX_LB)
 
@@ -296,6 +295,12 @@ def patch_addon(cid: int, key: str, body: AddonPatch, db: Session = DB):
         a.visible_to_players = body.visible_to_players
     if body.title is not None:
         addons.set_settings(a, title=body.title.strip())
+    if key == TRACKER and body.enabled is not None:
+        db.flush()
+        if a.enabled:
+            addons.reconcile_shards(db, a)
+        else:
+            addons.remove_vault_shards(db, a)
     if not was_open and a.enabled and a.visible_to_players and entry["for_players"]:
         # It appears in each player's menu by itself; tell them it is there.
         title = (a.settings or {}).get("title") or entry["name"]
@@ -322,6 +327,8 @@ def _tracker_base(cid: int) -> str:
 @dm_router.get(f"/addons/{TRACKER}")
 def dm_tracker(cid: int, db: Session = DB):
     a = addons.enabled_addon(db, cid, TRACKER)
+    if not (a.settings or {}).get("vault_initialized"):
+        addons.reconcile_shards(db, a)
     out = addons.tracker_out(a, _tracker_base(cid), for_player=False, db=db)
     out["places"] = [{k: x[k] for k in ("container_id", "label", "player")} for x in addons.shard_places(db, cid)]
     db.commit()  # shard_places makes missing character inventories
@@ -335,20 +342,17 @@ def _tracker_reply(db: Session, cid: int, a: CampaignAddon) -> dict[str, Any]:
 
 def _place(db: Session, cid: int, container_id: int | None) -> Container:
     c = db.get(Container, container_id) if container_id else None
-    if c is None or c.campaign_id != cid or c.type == "shop":
-        raise HTTPException(422, "Choose where the shard is: a character's inventory or a container such as a chest")
+    if c is None or c.id not in {p["container_id"] for p in addons.shard_places(db, cid)}:
+        raise HTTPException(422, "Choose a player inventory")
     return c
-
-
-def _shard_item_name(a: CampaignAddon, piece: dict[str, Any]) -> str:
-    return f"Obelisk shard ({piece['label']})" if (a.settings or {}).get("builtin", True) else piece["label"]
 
 
 @dm_router.put(f"/addons/{TRACKER}/pieces/{{piece}}")
 def set_piece(cid: int, piece: str, body: FoundIn, db: Session = DB):
-    """Mark a shard found (it becomes an item, of its weight, in the container chosen) or lost (the item leaves
-    play). Both are written to the ledger."""
+    """Move a shard between the Vault and a player inventory, with ledger entries."""
     a = addons.enabled_addon(db, cid, TRACKER)
+    if not (a.settings or {}).get("vault_initialized"):
+        addons.reconcile_shards(db, a)
     s = addons.tracker_settings(a)
     pieces = {p["id"]: p for p in s.get("pieces") or []}
     if piece not in pieces:
@@ -359,35 +363,19 @@ def set_piece(cid: int, piece: str, body: FoundIn, db: Session = DB):
         addons.set_shard(a, piece, weight=body.weight)
     it = addons.shard_item(db, a, piece)
     if body.found:
+        box = _place(db, cid, body.container_id) if body.container_id or not was else None
         if it is None:
-            box = _place(db, cid, body.container_id)
-            it = Item(
-                campaign_id=cid,
-                name=_shard_item_name(a, pieces[piece]),
-                type=addons.SHARD_ITEM_TYPE,
-                quantity=1,
-                weight=addons.shard_weight(a, piece),
-                description="A piece of the broken obelisk. Kept on the Shard tracker.",
-                container_id=box.id,
-                source="custom",
-            )
-            db.add(it)
-            db.flush()
-            from app.api.dm import _log_item_arrival
-
-            _log_item_arrival(db, it, "Shard found")
-            addons.set_shard(a, piece, item_id=it.id)
-        elif body.container_id and body.container_id != it.container_id:
-            money.move_item(db, cid, it, _place(db, cid, body.container_id).id, reason="Shard moved")
+            it = addons.create_vault_shard(db, a, pieces[piece])
+        if box is not None and box.id != it.container_id:
+            money.move_item(db, cid, it, box.id, reason="Shard moved" if was else "Shard found")
         if not was:
             found.append(piece)
     else:
-        if it is not None:
-            money.use_up_item(db, cid, it, 1, reason="Shard lost")
-        addons.set_shard(a, piece, item_id=None)
+        if it is not None and not addons.shard_in_vault(db, it):
+            money.move_item(db, cid, it, money.vault(db, cid).id, reason="Shard lost")
         if was:
             found.remove(piece)
-    if it is not None and body.found:
+    if it is not None:
         it.weight = addons.shard_weight(a, piece)
     addons.set_settings(a, found=found)
     if was != body.found and a.visible_to_players:

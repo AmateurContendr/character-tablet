@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { openSideMenu, signIn } from './helpers';
+import { signIn } from './helpers';
 
 // Create Encounter (T chart of sides, noncombatants, XP counter), the SRD 5.2.1 difficulty, the encounter list (filter, sort, preview, options), Play.
 test('Create Encounter: players’ side, enemies from the Library, difficulty, location; then list, edit, play, delete', async ({ page }, info) => {
   const name = `Goblin raid ${info.project.name}`;
   await signIn(page);
-  await page.goto('/#/c/1/dm');
-  await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
+  await page.goto('/#/c/1/dm/combat');
   await page.getByRole('link', { name: '+ Create Encounter' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Create Encounter' })).toBeVisible();
 

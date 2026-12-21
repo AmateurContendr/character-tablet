@@ -224,8 +224,7 @@ test('DM combat: start the current encounter, apply damage, end it and find it i
   const encs = await apiCall<{ id: number; name: string; status: string }[]>(page, 'GET', '/api/campaigns/1/encounters');
   const sample = encs.find((e) => e.name === 'Ambush at the Hollow Well');
   if (sample?.status === 'ended') await apiCall(page, 'POST', `/api/encounters/${sample.id}/start`);
-  await page.goto('/#/c/1/dm');
-  await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
+  await page.goto('/#/c/1/dm/combat');
   await expect(page.getByRole('heading', { name: 'Current encounter' })).toBeVisible();
   // Run the sample encounter with its Play button in the encounter list.
   await page.getByRole('button', { name: 'Play Ambush at the Hollow Well' }).click();
@@ -256,7 +255,7 @@ test('DM combat: start the current encounter, apply damage, end it and find it i
 test('Initiative: enter rolls for the party, one roll for all NPCs, drag a combatant out of order', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/c/1/dm');
-  await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
+  await page.goto('/#/c/1/dm/combat');
   await expect(page.getByRole('heading', { name: 'Current encounter' })).toBeVisible();
   // Run the sample encounter with its Play button in the encounter list.
   await page.getByRole('button', { name: 'Play Ambush at the Hollow Well' }).click();
@@ -302,11 +301,13 @@ test('Player views: DM opens a player view from the home page and never sees unm
   await expect(page.getByRole('banner').getByText('Scrying', { exact: true })).toBeVisible();
   await expect(page.getByRole('banner').getByRole('link', { name: 'Scrying', exact: true })).toBeVisible();
   await expect(page.getByRole('banner').getByText('Hollis Underbough', { exact: true })).toBeVisible();
-  // Combat is in the vertical menu for players too, not the top menu.
+  // Combat stays core but is hidden from the menus pending Play.
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Combat' })).toHaveCount(0);
-  await (await openSideMenu(page)).getByRole('link', { name: 'Combat' }).click();
+  await expect((await openSideMenu(page)).getByRole('link', { name: 'Combat' })).toHaveCount(0);
+  const sheetUrl = page.url();
+  await page.goto(sheetUrl.replace(/\/sheet$/, '/combat'));
   await expect(page).toHaveURL(/#\/c\/1\/p\/\d+\/combat/);
-  await page.goBack();
+  await page.goto(sheetUrl);
   await page.getByRole('tab', { name: 'Wallet' }).click();
   await expect(page.getByText('Starting money').first()).toBeVisible();
 

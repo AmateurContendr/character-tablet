@@ -52,6 +52,7 @@ async def lifespan(_: FastAPI):
     _switch_on_battle_map()
     _switch_on_scrying()
     _switch_on_currency()
+    _initialize_shards()
     _adopt_unowned_packs()
     _purge_deleted_accounts()
     from app.db import DATABASE_URL
@@ -98,6 +99,22 @@ def _switch_on_currency() -> None:
 
     with SessionLocal() as db:
         addons.switch_on_currency_where_used(db)
+
+
+def _initialize_shards() -> None:
+    from sqlalchemy import select
+
+    from app.models import CampaignAddon
+    from app.services import addons
+
+    with SessionLocal() as db:
+        rows = db.scalars(select(CampaignAddon).where(
+            CampaignAddon.key == "shard-tracker", CampaignAddon.enabled.is_(True)
+        ))
+        for a in rows:
+            if not (a.settings or {}).get("vault_initialized"):
+                addons.reconcile_shards(db, a)
+        db.commit()
 
 
 def _adopt_unowned_packs() -> None:

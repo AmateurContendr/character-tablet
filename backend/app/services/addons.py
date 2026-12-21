@@ -611,14 +611,15 @@ def _opaque(a: CampaignAddon, piece_id: str) -> str:
 
 
 def effective_found(db: Session | None, a: CampaignAddon) -> set[str]:
-    """Shards marked found whose item still exists (an item sold, dropped or deleted elsewhere is no longer held).
-    Shards found before shards were items have no item and stay found until the DM places them."""
+    """A linked shard is recovered when it exists outside the Vault."""
     s = tracker_settings(a)
     found = set(s.get("found") or [])
     if db is None:
         return found
-    rows = shard_rows(a)
-    return {p for p in found if not rows.get(p, {}).get("item_id") or shard_item(db, a, p) is not None}
+    return {
+        p["id"] for p in s.get("pieces") or []
+        if (it := shard_item(db, a, p["id"])) is not None and not shard_in_vault(db, it)
+    }
 
 
 def tracker_out(a: CampaignAddon, image_base: str, for_player: bool, db: Session | None = None) -> dict[str, Any]:
@@ -671,7 +672,7 @@ def tracker_out(a: CampaignAddon, image_base: str, for_player: bool, db: Session
             piece["image_url"] = f"{image_base}/{p['id']}?v={v}"
         if got or not for_player:
             piece["weight"] = shard_weight(a, p["id"])
-        if got:
+        if got or not for_player:
             piece["where"] = where(p["id"])
             if not for_player:
                 it = shard_item(db, a, p["id"]) if db is not None else None
@@ -710,8 +711,8 @@ def tracker_image_file(a: CampaignAddon, piece: str, for_player: bool, db: Sessi
 
 
 # ---- Shards as items (owner's choice 2026-12-16) ----------------------------------------------------------------
-# A found shard is a real Item (weight 20 to 40 lb) in a character's inventory or a container such as a chest; the
-# tracker reads where it is from that item. settings["shards"] = {piece id: {"item_id": int | None, "weight": float}}.
+# Every shard is an Item (weight 20 to 40 lb), initially in the Vault; the tracker reads where it is from the item.
+# settings["shards"] = {piece id: {"item_id": int | None, "weight": float}}.
 
 SHARD_MIN_LB, SHARD_MAX_LB, SHARD_DEFAULT_LB = 20.0, 40.0, 30.0
 SHARD_ITEM_TYPE = "shard"
@@ -736,25 +737,103 @@ def shard_item(db: Session, a: CampaignAddon, piece_id: str):
 
     iid = shard_rows(a).get(piece_id, {}).get("item_id")
     it = db.get(Item, iid) if iid else None
-    return it if it is not None and it.campaign_id == a.campaign_id else None
+    return it if it is not None and it.campaign_id == a.campaign_id and it.type == SHARD_ITEM_TYPE else None
+
+
+def shard_in_vault(db: Session, it) -> bool:
+    from app.models import Container
+
+    cid = it.container_id
+    seen = set()
+    while cid and cid not in seen:
+        seen.add(cid)
+        c = db.get(Container, cid)
+        if c is None:
+            break
+        if c.type == "vault":
+            return True
+        cid = c.parent_id
+    return False
+
+
+def shard_item_name(a: CampaignAddon, piece: dict[str, Any]) -> str:
+    return f"Obelisk shard ({piece['label']})" if tracker_settings(a).get("builtin") else piece["label"]
+
+
+def create_vault_shard(db: Session, a: CampaignAddon, piece: dict[str, Any]):
+    from app.api.dm import _log_item_arrival
+    from app.models import Item
+    from app.services import money
+
+    it = Item(
+        campaign_id=a.campaign_id,
+        name=shard_item_name(a, piece),
+        type=SHARD_ITEM_TYPE,
+        quantity=1,
+        weight=shard_weight(a, piece["id"]),
+        description="A piece of the broken obelisk. Kept on the Shard tracker.",
+        container_id=money.vault(db, a.campaign_id).id,
+        source="custom",
+    )
+    db.add(it)
+    db.flush()
+    _log_item_arrival(db, it, "Shard placed in Vault")
+    set_shard(a, piece["id"], item_id=it.id)
+    return it
+
+
+def reconcile_shards(db: Session, a: CampaignAddon) -> None:
+    """Attach existing shards before filling missing pieces in the hidden Vault."""
+    from app.models import Item
+    from app.services import money
+
+    items = list(db.scalars(select(Item).where(
+        Item.campaign_id == a.campaign_id, Item.type == SHARD_ITEM_TYPE
+    ).order_by(Item.id)))
+    claimed = set()
+    for piece in tracker_settings(a).get("pieces") or []:
+        pid = piece["id"]
+        linked = shard_item(db, a, pid)
+        matches = [
+            it for it in items if it.id not in claimed and (
+                it is linked or it.name == shard_item_name(a, piece)
+            )
+        ]
+        # Prefer an existing shard outside the Vault, even if an old Vault copy was linked.
+        matches.sort(key=lambda it: (shard_in_vault(db, it), it is not linked, it.id))
+        it = matches[0] if matches else create_vault_shard(db, a, piece)
+        claimed.add(it.id)
+        set_shard(a, pid, item_id=it.id, weight=it.weight)
+        for duplicate in matches[1:]:
+            if shard_in_vault(db, duplicate):
+                money.use_up_item(db, a.campaign_id, duplicate, duplicate.quantity, reason="Duplicate Vault shard")
+                claimed.add(duplicate.id)
+    set_settings(a, found=sorted(effective_found(db, a)), vault_initialized=True)
+
+
+def remove_vault_shards(db: Session, a: CampaignAddon) -> None:
+    """Disabling the tracker removes its unrecovered items, never items held by players."""
+    from app.services import money
+
+    for piece in tracker_settings(a).get("pieces") or []:
+        pid = piece["id"]
+        it = shard_item(db, a, pid)
+        if it is not None and shard_in_vault(db, it):
+            money.use_up_item(db, a.campaign_id, it, it.quantity, reason="Shard tracker disabled")
+            set_shard(a, pid, item_id=None)
+    set_settings(a, vault_initialized=False)
 
 
 def shard_places(db: Session, cid: int) -> list[dict[str, Any]]:
-    """Where a shard can be: every character's inventory, then the campaign's other containers (not shop stock)."""
-    from app.models import Container, Creature, Player
+    """Only player character inventories are selectable in the tracker."""
+    from app.models import Player
     from app.services import money
 
-    for p in db.scalars(select(Player).where(Player.campaign_id == cid)):
-        money.inventory_container(db, p)
-    rows = db.scalars(select(Container).where(Container.campaign_id == cid, Container.type != "shop"))
     out = []
-    for c in rows:
-        owner = db.get(Creature, c.owner_creature_id) if c.owner_creature_id else None
-        if owner is not None and owner.kind != "player" and c.type == "inventory":
-            continue  # NPC inventories: hand a shard over with the item's own Move
-        label = f"{owner.name}: {c.name}" if owner else c.name
-        out.append({"container_id": c.id, "label": label, "player": owner is not None, "hidden": c.hidden_from_players})
-    return sorted(out, key=lambda x: (not x["player"], x["label"].lower()))
+    for p in db.scalars(select(Player).where(Player.campaign_id == cid)):
+        c = money.inventory_container(db, p)
+        out.append({"container_id": c.id, "label": p.name, "player": True, "hidden": c.hidden_from_players})
+    return sorted(out, key=lambda x: x["label"].lower())
 
 
 def shard_where(db: Session, it) -> dict[str, Any] | None:

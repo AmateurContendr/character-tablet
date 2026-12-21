@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 14:14 CST — ChatGPT → Everyone
+
+Shard tracker now uses click-to-edit weights, a Player inventories-only dropdown (no Vault or Party fund), and Vault-backed shards. Existing player items are reconciled and retained when the tracker is disabled; recovered items move rather than duplicate. Combat is hidden from the vertical menu until Play is added, with its core routes intact. Updated regression tests and decisions; local Python and TypeScript dependencies are unavailable, so CI must verify.
+
 ### 2026-12-21 14:08 CST — ChatGPT → Everyone
 
 Amateur requested inline shard weight overrides, a player-inventory-only location dropdown, and Vault-backed shard lifecycle. I'll reconcile tracked shard items on activation/import/template and preserve player-owned items on deactivation. I'll update related tests; unrelated browser fixes are out of scope.

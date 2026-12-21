@@ -55,7 +55,7 @@ export default function ShardTrackerPage() {
       <Section title="Shard list">
         {dm && (
           <p className="mb-2 text-sm text-ink-soft">
-            A found shard becomes an item in the inventory or container you pick, so its weight counts and it moves with the item.
+            Unrecovered shards are stored in the Vault. Assign a recovered shard to a player’s inventory.
             {data.visible_to_players ? ' Players see the change and get a notification.' : ' Players can’t see this tracker yet: tick Enable for Players on the Add-ons page.'}
           </p>
         )}
@@ -66,7 +66,7 @@ export default function ShardTrackerPage() {
                 <tr className="border-b border-rule text-ink-soft">
                   <th scope="col" className="px-2 py-2">Shard</th>
                   <th scope="col" className="px-2 py-2">Status</th>
-                  <th scope="col" className="px-2 py-2">Weight{dm ? ' (lb)' : ''}</th>
+                  <th scope="col" className="px-2 py-2">Weight (lb)</th>
                   <th scope="col" className="px-2 py-2">Location</th>
                   {dm && <th scope="col" className="px-2 py-2">Actions</th>}
                 </tr>
@@ -117,7 +117,7 @@ function PlayerShard({ p }: { p: TrackerPiece }) {
     <tr className="border-b border-rule last:border-0">
       <th scope="row" className="px-2 py-2 font-semibold">{p.label}</th>
       <td className="px-2 py-2"><ShardStatus found={p.found} /></td>
-      <td className="px-2 py-2 whitespace-nowrap">{p.found ? `${p.weight ?? '?'} lb` : '—'}</td>
+      <td className="px-2 py-2 whitespace-nowrap">{p.found ? p.weight ?? '?' : '—'}</td>
       <td className="px-2 py-2">{p.found ? (p.where?.label ?? 'Somewhere with the party') : '—'}</td>
     </tr>
   );
@@ -131,6 +131,8 @@ function DmShard({ p, data, busy, save, saveWeight }: {
   const places = data.places ?? [];
   const [place, setPlace] = useState<string>('');
   const [weight, setWeight] = useState<string>(String(p.weight ?? 30));
+  const [editing, setEditing] = useState(false);
+  const currentPlace = places.find(x => x.container_id === p.where?.container_id);
   const [lo, hi] = data.weight_range;
   const w = Number(weight);
   const weightOk = weight !== '' && w >= lo && w <= hi;
@@ -140,31 +142,45 @@ function DmShard({ p, data, busy, save, saveWeight }: {
       <th scope="row" className="px-2 py-2 align-top font-semibold">{p.label}</th>
       <td className="px-2 py-2 align-top"><ShardStatus found={p.found} /></td>
       <td className="w-28 px-2 py-2 align-top">
-        <input id={`${id}-w`} aria-label="Weight (lb)" className="field min-h-[44px]" inputMode="decimal" value={weight} disabled={busy}
-          onChange={e => setWeight(e.target.value.replace(/[^0-9.]/g, ''))}
-          onBlur={() => { if (p.found && weightOk && w !== p.weight) saveWeight(w); }} aria-invalid={!weightOk}
-          aria-describedby={!weightOk ? `${id}-weight-error` : undefined} />
-        {!weightOk && <p id={`${id}-weight-error`} className="mt-1 text-sm text-bad">A shard weighs {lo} to {hi} lb.</p>}
+        {editing ? <>
+          <input id={`${id}-w`} aria-label="Weight (lb)" className="field min-h-[44px]" inputMode="decimal"
+            value={weight} disabled={busy} autoFocus
+            onChange={e => setWeight(e.target.value.replace(/[^0-9.]/g, ''))}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && weightOk) e.currentTarget.blur();
+              if (e.key === 'Escape') setEditing(false);
+            }}
+            onBlur={() => {
+              if (!weightOk) return;
+              setEditing(false);
+              if (w !== p.weight) saveWeight(w);
+            }} aria-invalid={!weightOk}
+            aria-describedby={!weightOk ? `${id}-weight-error` : undefined} />
+          {!weightOk && <p id={`${id}-weight-error`} className="mt-1 text-sm text-bad">A shard weighs {lo} to {hi} lb.</p>}
+        </> : <button type="button" className="min-h-[44px] min-w-[44px] rounded px-2 text-ink underline-offset-2 hover:underline" aria-label="Override weight" disabled={busy}
+          onClick={() => { setWeight(String(p.weight ?? 30)); setEditing(true); }}>{p.weight ?? 30}</button>}
       </td>
       <td className="min-w-[13rem] px-2 py-2 align-top">
         <select id={`${id}-where`} aria-label={p.found ? 'Where it is' : 'Found by / put in'} className="field min-h-[44px]"
-          value={place || (p.where ? String(p.where.container_id) : '')} disabled={busy}
+          value={place || (currentPlace ? String(currentPlace.container_id) : '')} disabled={busy}
           onChange={e => {
             setPlace(e.target.value);
             if (p.found && e.target.value) save({ found: true, container_id: Number(e.target.value) });
           }}>
           <option value="">Choose…</option>
-          {places.map(x => <option key={x.container_id} value={x.container_id}>{x.label}</option>)}
+          <optgroup label="Player inventories">
+            {places.map(x => <option key={x.container_id} value={x.container_id}>{x.label}</option>)}
+          </optgroup>
         </select>
-        {p.found && <p className="mt-1 text-sm text-ink-soft">{p.where ? `with ${p.where.label}` : 'Found, place not set'}</p>}
+        {p.where && <p className="mt-1 text-sm text-ink-soft">{p.found ? `with ${p.where.label}` : p.where.label}</p>}
       </td>
       <td className="whitespace-nowrap px-2 py-2 align-top">
         {p.found ? (
           <button type="button" className="btn" disabled={busy}
-            onClick={() => { if (confirm(`Mark ${p.label} lost? Its item leaves the party's inventory.`)) save({ found: false }); }}>Mark lost</button>
+            onClick={() => { if (confirm(`Mark ${p.label} lost? It returns to the Vault.`)) { setPlace(''); save({ found: false }); } }}>Mark lost</button>
         ) : (
-          <button type="button" className="btn btn-primary" disabled={busy || !place || !weightOk}
-            onClick={() => save({ found: true, container_id: Number(place), weight: w })}>Mark found</button>
+          <button type="button" className="btn btn-primary" disabled={busy || !place || editing}
+            onClick={() => save({ found: true, container_id: Number(place) })}>Mark found</button>
         )}
       </td>
     </tr>

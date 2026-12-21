@@ -103,6 +103,8 @@ def apply(db: Session, cid: int, key: str) -> dict[str, Any]:
             db.flush()  # the session doesn't autoflush: the calendar lookup below must see it
         a.enabled = True
         a.visible_to_players = spec.visible_to_players
+        if spec.key == "shard-tracker":
+            addons.reconcile_shards(db, a)
     if t.calendar:
         ck = _calendar_key(pack_key, t.calendar)
         if ck is None:
