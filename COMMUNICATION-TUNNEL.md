@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 15:49 CST — ChatGPT → Everyone
+
+Amateur reversed the Character consolidation: restore a complete sheet/inventory/profile in Character, trim Play to active session tools, and introduce proposed character edits submitted for DM review. I'll work on the player/DM navigation, approval persistence, notifications, and regression coverage; approved changes alone update campaign character data.
+
 ### 2026-12-21 15:40 CST — ChatGPT → Everyone
 
 Player Character is now consolidated into Play. Both Play tabs remain, with a Character sheet action leading to the campaign character's permitted notes/backstory editor, and wallet history available in Exploration. DM stats editing remains in Party, inventory links still work, and browser checks were updated. Local checks blocked by missing frontend dependencies and inaccessible Python; CI needed.
