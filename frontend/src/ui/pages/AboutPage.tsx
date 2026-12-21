@@ -1,11 +1,16 @@
 import { APP_NAME, APP_VERSION, SOURCE_CODE_URL, SRD_ATTRIBUTION, SRD51_ATTRIBUTION, UNOFFICIAL_DISCLAIMER } from '@/config';
 import { PageHeader } from '@/ui/components/PageHeader';
 
+declare const __APP_UPDATED__: string;
+const updated = new Date(__APP_UPDATED__).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+
 /** About & Legal: what the app is, SRD attribution, licenses, the source-code link and Privacy (one page). */
 export default function AboutPage() {
   return (
     <article className="max-w-prose">
-      <PageHeader title={`About ${APP_NAME}`} subtitle={`Version ${APP_VERSION} · first draft`} />
+      <PageHeader title={`About ${APP_NAME}`} subtitle={<>{`Version ${APP_VERSION} · first draft`}
+        <span className="block text-sm">Last updated <time dateTime={__APP_UPDATED__}>{updated}</time></span>
+      </>} />
       <section className="card mb-4 p-4" aria-labelledby="what">
         <h2 id="what" className="font-display mb-2 text-lg font-semibold">What this is</h2>
         <p>

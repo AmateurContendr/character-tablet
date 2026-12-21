@@ -3,6 +3,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath, URL } from 'node:url';
 import { APP_NAME, APP_SHORT_NAME, APP_DESCRIPTION, THEME_COLOR, BACKGROUND_COLOR } from './src/config.ts';
 
@@ -21,7 +22,15 @@ function preloadFonts(names: string[]): Plugin {
   };
 }
 
+// Tunnel check-ins and documentation edits don't change the installed app.
+const revision = spawnSync('git', ['log', '-1', '--format=%cs', '--', 'frontend', 'backend'], {
+  cwd: fileURLToPath(new URL('../', import.meta.url)),
+  encoding: 'utf8',
+});
+const updated = revision.stdout?.trim() || new Date().toISOString().slice(0, 10);
+
 export default defineConfig({
+  define: { __APP_UPDATED__: JSON.stringify(updated) },
   base: './',
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   plugins: [
