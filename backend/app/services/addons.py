@@ -13,6 +13,7 @@ tracker images and the commission menu come from the DM.
 - shop: shops with stock, coins on hand, staff, a location and a buy list (app.services.shops, app.api.shops).
 - calendar, travel: the campaign's date and journey times (app.services.timekeeping, app.api.timekeeping).
 - scrying: the DM's look at what a player sees; for players, read-only Teammates pages (app.services.scrying).
+- sending-stones: linked pairs of items that carry a message once a day (app.services.sending, app.api.sending).
 - battle-map: the virtual tabletop (scenes with a grid, tokens and fog of war) in Combat and on its own page
   (app.services.tabletop, app.api.tabletop).
 """
@@ -229,6 +230,22 @@ CATALOG: list[dict[str, Any]] = [
             "them, and owners can give their facilities orders."
         ),
         "icon": "castle",
+        "for_players": True,
+    },
+    {
+        "key": "sending-stones",
+        "category": "Items",
+        "name": "Sending stones",
+        "summary": "Linked pairs of stones that carry a short message once a day, with one free reply.",
+        "description": (
+            "Make any single item a sending stone, or add a new pair to your Vault, and link stones in pairs; "
+            "linking lists every unlinked stone, wherever it is. A stone sends one message a day of up to the "
+            "Sending spell's word limit, and receiving a message also uses it, with one free reply before the next "
+            "dawn. Dawn comes when the Calendar add-on moves to a new day, or when you press Dawn. Whoever holds "
+            "the other stone is notified: the player carrying it, or you. Players see the stones they carry, can "
+            "name and describe them, and see their own messages."
+        ),
+        "icon": "gem",
         "for_players": True,
     },
     {

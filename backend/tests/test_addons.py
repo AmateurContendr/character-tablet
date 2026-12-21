@@ -162,6 +162,7 @@ def test_addons_page_and_player_menu(party, db):
         "factions",
         "relationships",
         "bastion",
+        "sending-stones",
         "battle-map",
         "scrying",
         "currency",
@@ -189,6 +190,7 @@ def test_addons_page_and_player_menu(party, db):
         "battle-map": "World & Exploration",
         "currency": "World & Exploration",
         "item-commission": "Items",
+        "sending-stones": "Items",
     }
     assert {a["key"] for a in listed if a["enabled"]} == {"vault"}
     assert next(a["name"] for a in listed if a["key"] == "random-encounters") == "Encounters"

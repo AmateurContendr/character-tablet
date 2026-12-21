@@ -29,6 +29,7 @@ from app.api import (
     relationships,
     scrolls,
     scrying,
+    sending,
     shops,
     social,
     srd,
@@ -173,6 +174,8 @@ app.include_router(factions.player_router)
 app.include_router(factions.dm_router)
 app.include_router(relationships.player_router)
 app.include_router(relationships.dm_router)
+app.include_router(sending.player_router)
+app.include_router(sending.dm_router)
 app.include_router(bastions.player_router)
 app.include_router(bastions.dm_router)
 app.include_router(tabletop.dm_router)

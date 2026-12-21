@@ -53,6 +53,7 @@ const ScrollScribePage = lazy(() => import('./pages/addons/ScrollScribePage'));
 const FactionsPage = lazy(() => import('./pages/addons/FactionsPage'));
 const RelationshipsPage = lazy(() => import('./pages/addons/RelationshipsPage'));
 const BastionPage = lazy(() => import('./pages/addons/BastionPage'));
+const SendingStonesPage = lazy(() => import('./pages/addons/SendingStonesPage'));
 const BattleMapPage = lazy(() => import('./pages/addons/BattleMapPage'));
 const TeammatesPage = lazy(() => import('./pages/addons/TeammatesPage'));
 
@@ -161,6 +162,8 @@ const router = createHashRouter([
       { path: 'c/:cid/p/:pid/addons/relationships', element: <RelationshipsPage /> },
       { path: 'c/:cid/dm/addons/bastion', element: <BastionPage /> },
       { path: 'c/:cid/p/:pid/addons/bastion', element: <BastionPage /> },
+      { path: 'c/:cid/dm/addons/sending-stones', element: <SendingStonesPage /> },
+      { path: 'c/:cid/p/:pid/addons/sending-stones', element: <SendingStonesPage /> },
       { path: 'c/:cid/dm/addons/battle-map', element: <BattleMapPage /> },
       { path: 'c/:cid/dm/addons/battle-map/:scene', element: <BattleMapPage /> },
       { path: 'c/:cid/p/:pid/addons/battle-map', element: <BattleMapPage /> },

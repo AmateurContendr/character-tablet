@@ -187,3 +187,4 @@
 
 - [x] Restore Character as full reference sheet, profile and inventory; Play is limited to active session resources and encounters. Player character changes require DM review and notify all campaign DMs.
 - [x] Timestamped player-note log with grouped Central dates, typed notes/messages, change events and DM-only privacy; note histories travel in campaign exports.
+- [x] Sending stones add-on: linked pairs, once a day with a free reply, dawn from the Calendar or a DM button, 25-word messages (SRD Sending), notifications to the holder.

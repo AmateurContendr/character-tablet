@@ -404,6 +404,17 @@ class TravelPace:
 
 
 @cache
+def sending_word_limit() -> int:
+    """The longest message the Sending spell carries, in words (the Sending stones add-on uses it)."""
+    # SRD 5.2.1 › Spells › Sending (spell srd-2024_sending): "You send a short message of 25 words or fewer…"
+    spell = next((s for s in raw("spells") if s["key"] == f"{DOC_KEY}_sending"), None)
+    m = re.search(r"message of (\d+) words or fewer", (spell or {}).get("desc", ""))
+    if not m:
+        raise ValueError("Sending spell text changed")
+    return int(m.group(1))
+
+
+@cache
 def travel_paces() -> tuple[TravelPace, ...]:
     text = _rule("srd-2024_exploration_travel")
     rows = _table_rows(text)

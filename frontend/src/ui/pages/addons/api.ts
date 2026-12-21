@@ -232,3 +232,24 @@ export function useMenuAddons(cid: number | null, pid: number | null, isDmOf: bo
 
 export const money = (n: number, currency: string) => `${Number.isInteger(n) ? n.toLocaleString() : n.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`;
 export const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+
+export const SENDING = 'sending-stones';
+export type StonePlace = { kind: 'player' | 'npc' | 'vault' | 'location' | 'container' | 'nowhere'; label: string; player_id: number | null };
+export type SendingStone = {
+  id: number; item_id: number; item_name: string; name: string; label: string; note: string;
+  linked: boolean; used_today: boolean; free_reply: boolean; can_send: boolean;
+  /** DM only. */
+  place?: StonePlace;
+  partner?: { id: number; name: string; place: StonePlace | null } | null;
+};
+export type SendingMessage = {
+  id: number; text: string; reply: boolean; when: string; at: string;
+  /** DM only. */
+  from_name?: string; to_name?: string;
+  /** Players: which of their stones, and whether they sent or received it. */
+  direction?: 'sent' | 'received'; stone?: string;
+};
+export type SendingView = {
+  title: string; today: string | null; word_limit: number; calendar?: boolean;
+  stones: SendingStone[]; messages: SendingMessage[];
+};

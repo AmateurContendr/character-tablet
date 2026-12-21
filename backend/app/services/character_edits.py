@@ -49,7 +49,8 @@ def describe(changes: dict, before: dict) -> str:
             lines.append(f"{title} updated")
         else:
             previous = before.get(key)
-            lines.append(f"{title}: {previous if previous is not None else '—'} → {value if value is not None else '—'}")
+            was = previous if previous is not None else "—"
+            lines.append(f"{title}: {was} → {value if value is not None else '—'}")
     return "\n".join(lines)
 
 

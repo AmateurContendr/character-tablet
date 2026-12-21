@@ -1050,3 +1050,45 @@ class DowntimePlan(Base):
     overtime: Mapped[str] = mapped_column(String(40), default="")
     note: Mapped[str] = mapped_column(Text, default="")
     exhaustion_after: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+# --- Sending stones add-on -------------------------------------------------------------------------------------
+
+
+class SendingStone(Base):
+    """An inventory item the DM made a sending stone (the Sending stones add-on). Stones come in linked pairs:
+    `partner_id` is the other stone (NULL: not linked yet). A stone sends once a day: `used_on` is the add-on's day
+    key of its last use (sending or receiving), and `reply_on` the day key on which it may still send one free reply.
+    `label` and `note` are the holder's own name and description for it."""
+
+    __tablename__ = "sending_stones"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("items.id", ondelete="CASCADE"), unique=True)
+    partner_id: Mapped[int | None] = mapped_column(ForeignKey("sending_stones.id", ondelete="SET NULL"), nullable=True)
+    label: Mapped[str] = mapped_column(String(120), default="")
+    note: Mapped[str] = mapped_column(Text, default="")
+    used_on: Mapped[str] = mapped_column(String(80), default="")
+    reply_on: Mapped[str] = mapped_column(String(80), default="")
+
+
+class SendingMessage(Base):
+    """A message sent through a pair of sending stones. The `*_player_id` columns are the player characters who held
+    the stones then (NULL: the DM); players see only messages they sent or received. `when` is the Calendar
+    add-on's date as written (or "")."""
+
+    __tablename__ = "sending_messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    from_stone_id: Mapped[int | None] = mapped_column(
+        ForeignKey("sending_stones.id", ondelete="SET NULL"), nullable=True
+    )
+    to_stone_id: Mapped[int | None] = mapped_column(ForeignKey("sending_stones.id", ondelete="SET NULL"), nullable=True)
+    from_player_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="SET NULL"), nullable=True)
+    to_player_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="SET NULL"), nullable=True)
+    from_name: Mapped[str] = mapped_column(String(200), default="")
+    to_name: Mapped[str] = mapped_column(String(200), default="")
+    text: Mapped[str] = mapped_column(Text)
+    reply: Mapped[bool] = mapped_column(Boolean, default=False)
+    when: Mapped[str] = mapped_column(String(120), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

@@ -20,7 +20,7 @@ The Add-ons page and side menu group the tools by category. These labels do not 
 | Time | Calendar, Downtime Manager |
 | World & Exploration | Travel, Bastion, Battle map, Loot Drops, Shops, Faction reputation, Currency |
 | Notes & Trackers | Journal (core), Shard tracker, Relationship map |
-| Items | Item commissions, Scroll scribe |
+| Items | Item commissions, Scroll scribe, Sending stones |
 | DM Tools | Dice Roller, Encounters, Scrying, Vault |
 | Misc. | Future uncategorized add-ons |
 
@@ -309,6 +309,29 @@ A pack carries rules like this (original placeholder content):
   }]
 }
 ```
+
+## Sending stones
+
+Linked pairs of items that carry a short message once a day.
+
+- **Making stones (DM).** **Add a linked pair to the Vault** makes two new items called "Sending stone", already
+  linked. **Make an item a stone** turns any single item (not a stack) into one. **Link** lists every unlinked stone,
+  grouped by where it is: player inventories, locations, containers (and NPCs), and the DM Vault. **Unlink** frees
+  both stones; **No longer a sending stone** leaves the item where it is. Deleting the item removes the stone.
+- **Once a day.** A stone sends one message a day. Receiving a message is automatic and also uses the day; the stone
+  that received it may send **one free reply** before the next dawn. A reply doesn't earn another free reply, so a
+  day's exchange is a message and an answer.
+- **Dawn.** With the Calendar add-on on, every stone resets when the calendar moves to a new day. The DM's **Dawn**
+  button resets them too (for a campaign without the calendar, or a dawn the calendar doesn't show). The DM can also
+  mark one stone used, or give back its use.
+- **Messages.** Up to 25 words, the limit of the SRD 5.2.1 Sending spell (read from the snapshot by
+  `catalog.sending_word_limit`). Whoever holds the other stone gets a notification with the message: the player
+  whose inventory (or a bag they carry) holds it, or every DM when it is anywhere else. The DM sends with stones no
+  player carries. Messages are stamped with the calendar date when the Calendar add-on is on.
+- **Players** (with Enable for Players) see only the stones they carry, can give each a name and description, send,
+  and see the messages they sent or received. They never see where the other stone is or who holds it.
+
+The once-a-day use and the free reply are the owner's rules for these stones: the SRD 5.2.1 has no sending stone item.
 
 ## Scrying
 

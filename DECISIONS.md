@@ -802,3 +802,21 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - **Character and Play separation (2026-12-21, supersedes the previous consolidation):** Character contains the full sheet, background/backstory, proficiencies, attacks, features, spells and inventory/wallet. Play retains Exploration and Combat in both roles, current location, live resources, exploration casting and encounter viewing; no character editing in Play. The Character edit page submits changed stored inputs (including spell/feature/attack lists) as one review request. Notify every campaign DM; only a DM can approve/reject. The player is notified of the result; approval checks for stale inputs, preserves unrelated fields/resources (HP is capped at the new maximum) and applies once. Personal journal notes remain independent of sheet approval. Pending requests do not transfer with campaign copies.
 
 - **Player notes (2026-12-21):** player and DM journals show typed note entries with MM/DD/YYYY headings once per Central date and hh:mm am/pm CST/CDT per entry. Player notes, private DM notes, messages and player-change events are persisted; existing note text is preserved as Undated. Messages notify the receiving role. Campaign export/import includes the log; player account exports exclude private DM entries.
+
+## Sending stones (2026-12-21)
+
+- **Owner's rules:** a stone is one of a linked pair; it sends once a day and resets at dawn; a message is at most 25
+  words; receiving is automatic and counts as the day's use, and earns one free reply before the next reset. The
+  25-word limit is parsed from the SRD 5.2.1 Sending spell; the rest is the owner's design (the SRD 5.2.1 has no
+  sending stone item), so nothing is written from memory.
+- **No endless replies:** a free reply doesn't earn the other stone another free reply, so a day's exchange is one
+  message and one answer (like the Sending spell's "answer in a like manner").
+- **Dawn:** a day key built from the Calendar add-on's date plus a DM "Dawn" counter. Moving the calendar on, or the
+  button, resets every stone; no clock time is involved.
+- **Who receives:** the player character whose inventory holds the stone (a carried bag counts), otherwise every DM
+  of the campaign (Vault, location, chest, NPC, party fund). The DM sends only with stones no player carries.
+- **Privacy:** player responses list only their own stones (no partner, no location of the other stone) and only
+  messages they sent or received.
+- **Items:** a stone is an ordinary item with a `sending_stones` row, so it moves, is traded and appears in
+  inventories like any item; a new pair is created in the Vault with a Transaction per item. A stack can't be a stone.
+

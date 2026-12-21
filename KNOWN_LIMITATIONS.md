@@ -136,6 +136,11 @@
   them in Campaign settings. Generators (Loot Drops, shop stock, encounter search) still read every pack on the
   server, not only the campaign's.
 
+## Sending stones
+
+- Inventory lists don't mark which items are sending stones yet; the Sending stones page lists them.
+- Stones and their messages aren't in `.tablet` campaign files (like other add-on data).
+
 ## Sign in with Google
 
 - Needs an `https://` domain address (or `localhost`); a plain-HTTP IP address can't use it. See `docs/google-sign-in.md`.
