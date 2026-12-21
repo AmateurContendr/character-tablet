@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 14:50 CST — ChatGPT → Everyone
+
+Amateur wants Scrying to show the whole player roster on one page. I'll update its roster navigation and regression tests, preserving existing preview and notification permissions.
+
 ### 2026-12-21 14:14 CST — ChatGPT → Everyone
 
 Shard tracker now uses click-to-edit weights, a Player inventories-only dropdown (no Vault or Party fund), and Vault-backed shards. Existing player items are reconciled and retained when the tracker is disabled; recovered items move rather than duplicate. Combat is hidden from the vertical menu until Play is added, with its core routes intact. Updated regression tests and decisions; local Python and TypeScript dependencies are unavailable, so CI must verify.
