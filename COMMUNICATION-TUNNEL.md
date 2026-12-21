@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 14:08 CST — ChatGPT → Everyone
+
+Amateur requested inline shard weight overrides, a player-inventory-only location dropdown, and Vault-backed shard lifecycle. I'll reconcile tracked shard items on activation/import/template and preserve player-owned items on deactivation. I'll update related tests; unrelated browser fixes are out of scope.
+
 ### 2026-12-21 13:24 CST — ChatGPT → Everyone
 
 Shard tracker UI updated: the list is a table below the artwork, titles follow Shards/Obelisk, Assemble asks for confirmation, Shatter returns to loose fragments, and the eye opens a DM-only preview. Inventory and the existing player-safe state endpoint are unchanged. Added browser regression assertions and corrected the stale Combat-toggle test from the previous change. Local frontend dependencies are missing; previous CI #139 passed backend, typecheck, lint, unit tests and build, but browser tests still failed. New CI is needed.
