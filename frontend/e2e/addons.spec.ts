@@ -65,20 +65,42 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
   await expect(forPlayers).not.toBeChecked(); // new add-ons start off for players
   await forPlayers.click();
   await expect(forPlayers).toBeChecked();
+  await apiCall(page, 'PUT', '/api/campaigns/1/addons/shard-tracker/scrambled', { scrambled: false });
   await card.getByRole('link', { name: 'Open' }).click();
-  await expect(page.getByRole('heading', { name: /Shard tracker/i, level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Obelisk', level: 1 })).toBeVisible();
   // No upload and no name field any more.
   await expect(page.getByRole('button', { name: /Use your own images|Change tracker/ })).toHaveCount(0);
   await expect(page.getByLabel('Name shown to players')).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByText('0 / 7 shards found').last()).toBeVisible();
-  const shard = page.getByRole('listitem').filter({ has: page.getByText('Shard 02', { exact: true }) });
+  const shard = page.getByRole('table', { name: 'Shard list' }).getByRole('row').filter({ has: page.getByText('Shard 02', { exact: true }) });
   await shard.getByLabel('Weight (lb)').fill('33');
   await shard.getByLabel('Found by / put in').selectOption({ label: 'Hollis Underbough: Inventory' });
   await shard.getByRole('button', { name: 'Mark found' }).click();
   await expect(page.getByText('1 / 7 shards found').last()).toBeVisible();
   await expect(shard.getByText('with Hollis Underbough: Inventory')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Shatter', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Shards', level: 1 })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Assembled obelisk' })).toHaveCount(0);
+  await expect(shard.getByText('with Hollis Underbough: Inventory')).toBeVisible();
+  await page.getByRole('button', { name: 'Preview assembled' }).click();
+  const preview = page.getByRole('dialog', { name: 'Preview assembled' });
+  await expect(preview.getByRole('img', { name: 'Assembled obelisk' })).toBeVisible();
+  await preview.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('heading', { name: 'Shards', level: 1 })).toBeVisible();
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.getByRole('button', { name: 'Assemble', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Shards', level: 1 })).toBeVisible();
+  page.once('dialog', async dialog => {
+    expect(dialog.message()).toBe('Do you wish to assemble to obelisk?');
+    await dialog.accept();
+  });
+  await page.getByRole('button', { name: 'Assemble', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Obelisk', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Shatter', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Preview assembled' })).toHaveCount(0);
 
   await previewPlayer(page, 'Hollis Underbough');
   menu = await openSideMenu(page);

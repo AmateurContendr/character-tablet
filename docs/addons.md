@@ -61,10 +61,15 @@ Or add a `manifest.json`:
 Replacing the pack keeps "found" for pieces whose ids are unchanged. "Use the built-in obelisk" goes back to it
 and removes the uploaded images.
 
-**Scrambled** (a checkbox on the DM page) is for before the players know how many pieces there are. Players then see
-only the pieces they hold, as loose, tilted fragments labelled "Shard 1", "Shard 2"… in the order found: no base, no
-outline, no total ("3 shards recovered"). The server hides the count too: it sends no base, no total and opaque piece
-ids, and notifications say "recovered a shard (N found)". Untick it to show the whole artifact again.
+The display is titled **Shards** when scattered and **Obelisk** when assembled. Both views have a table of shards
+below the artwork, with the DM's existing inventory, weight, found and lost controls. **Assemble** asks for
+confirmation; the eye button opens a DM-only **Preview assembled** without changing the campaign. **Shatter**
+returns to loose recovered fragments without changing the found items. The buttons sit at the artwork's bottom right.
+
+While scattered, players see only pieces they hold, with loose, tilted images and labels "Shard 1", "Shard 2"…
+and no base, outline or total ("3 shards recovered"). The server hides the count too: it sends no base, no total
+and opaque piece ids, and notifications say "recovered a shard (N found)". The DM retains a full inventory table;
+the preview and assembly use the same artwork and missing-piece treatment as before.
 
 ## Item commissions
 

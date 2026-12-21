@@ -778,3 +778,10 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   core, with an additional categorized side-menu link. Combat is now inherent: no toggle, always accessible
   to authorized campaign members. Legacy Combat add-on settings and imports are ignored, old links still work;
   Battle map remains optional. No other add-on visibility changes.
+
+## Shard tracker presentation (2026-12-21)
+
+- Owner requested a shard table below the artwork, and Shards / Obelisk mode titles. The former Scrambled checkbox
+  is replaced by Assemble (with confirmation), an eye-only DM preview, and Shatter. The preview shows the current
+  assembled layout without saving any state. Both modes keep shard inventory controls; the saved scrambled state,
+  player-safe visibility, notifications and shard item ownership are unchanged.

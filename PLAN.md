@@ -160,6 +160,9 @@
       Notes & Trackers, Items, DM Tools and Misc. (fallback). Combat is inherent and always available to campaign
       members; legacy Combat add-on settings are ignored. Journal remains core.
 
+- [x] Shard tracker: table beneath the artwork, Shards/Obelisk modes, Assemble confirmation, DM-only assembled
+      preview and Shatter; retained existing inventory and visibility rules.
+
 ## Next (suggested)
 
 1. Live updates (server-sent events) instead of polling in combat.

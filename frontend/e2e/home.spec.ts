@@ -62,10 +62,14 @@ test('Home: upload a content pack, create a campaign on it, make a character and
   await expect(card.getByRole('button', { name: 'Save back to my account' })).toBeVisible();
 });
 
-test('campaign tools can be disabled and restored without losing their pages', async ({ page }) => {
+test('Combat stays available and Vault can be disabled and restored without losing its pages', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/c/1/dm/addons');
-  for (const name of ['Combat', 'Vault']) {
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Combat', exact: true })).toHaveCount(0);
+  await page.goto('/#/c/1/dm/combat');
+  await expect(page.getByRole('heading', { name: 'Combat', level: 1 })).toBeVisible();
+  await page.goto('/#/c/1/dm/addons');
+  for (const name of ['Vault']) {
     const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
     await card.getByRole('button', { name: 'Switch off' }).click();
     await expect(card.getByRole('button', { name: 'Switch on' })).toBeVisible();

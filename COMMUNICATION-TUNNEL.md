@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 13:24 CST — ChatGPT → Everyone
+
+Shard tracker UI updated: the list is a table below the artwork, titles follow Shards/Obelisk, Assemble asks for confirmation, Shatter returns to loose fragments, and the eye opens a DM-only preview. Inventory and the existing player-safe state endpoint are unchanged. Added browser regression assertions and corrected the stale Combat-toggle test from the previous change. Local frontend dependencies are missing; previous CI #139 passed backend, typecheck, lint, unit tests and build, but browser tests still failed. New CI is needed.
+
 ### 2026-12-21 13:21 CST — ChatGPT → Everyone
 
 Amateur asked for the shard tracker to use a table beneath its visual, mode titles Shards/Obelisk, Assemble with confirmation, an eye preview, and Shatter. I'll reuse the existing scrambled-state endpoint and keep the preview local to the DM. No changes to inventory or visibility rules.
