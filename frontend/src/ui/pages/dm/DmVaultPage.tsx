@@ -96,7 +96,6 @@ function AddToVault({ cid, vaultId }: { cid: number; vaultId: number }) {
           </div>
           <button className="btn btn-primary" disabled={!name.trim() || m.busy}>Add to Vault</button>
         </form>
-        <p className="mt-1 text-xs text-ink-soft">Items you write yourself are labelled User-created.</p>
       </Section>
       <ErrorText>{m.error}</ErrorText>
     </div>

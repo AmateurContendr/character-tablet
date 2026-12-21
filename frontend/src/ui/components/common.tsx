@@ -146,6 +146,29 @@ export function TransactionList({ items, empty = 'No transactions yet.' }: { ite
   );
 }
 
+/** An item's name; tapping it shows where it comes from. An item with no known source gets no "User-created" note
+ * (owner's choice), so there is nothing to open. */
+function ItemName({ i }: { i: Item }) {
+  const name = (
+    <>
+      {i.quantity > 1 && <strong>{i.quantity}× </strong>}{i.name}
+      {i.source_label && <span className="chip ml-1 text-xs">{i.source_label}</span>}
+      {i.rarity && <span className="ml-1 text-ink-soft">· {i.rarity}</span>}
+      {i.requires_attunement && <span className="ml-1 text-ink-soft">· attunement</span>}
+    </>
+  );
+  if (i.source === 'custom' && !i.source_label) return <div className="min-h-[44px] min-w-0 flex-1 py-2">{name}</div>;
+  return (
+    <details className="min-w-0 flex-1">
+      <summary className="min-h-[44px] cursor-pointer py-2">{name}</summary>
+      <dl className="mb-1 ml-3 grid grid-cols-[auto_1fr] gap-x-2 text-xs text-ink-soft">
+        {i.source !== 'custom' && <><dt className="font-semibold">Origin</dt><dd>{i.source === 'app' ? 'App-made' : 'SRD 5.2.1'}</dd></>}
+        {i.source_label && <><dt className="font-semibold">{i.source_is_reference ? 'Reference source' : 'Source'}</dt><dd>{i.source_label}</dd></>}
+      </dl>
+    </details>
+  );
+}
+
 export function ContainerView({ c, currencies, depth = 0, onItem }: { c: ContainerTree; currencies?: Currency[]; depth?: number; onItem?: (item: Item) => ReactNode }) {
   return (
     <div className={depth ? 'mt-2 border-l-2 border-rule pl-3' : ''}>
@@ -157,19 +180,7 @@ export function ContainerView({ c, currencies, depth = 0, onItem }: { c: Contain
         <ul className="mt-1 space-y-1">
           {c.items.map((i) => (
             <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <details className="min-w-0 flex-1">
-                <summary className="min-h-[44px] cursor-pointer py-2">
-                  {i.quantity > 1 && <strong>{i.quantity}× </strong>}{i.name}
-                  {i.source_label && <span className="chip ml-1 text-xs">{i.source_label}</span>}
-                  {i.rarity && <span className="ml-1 text-ink-soft">· {i.rarity}</span>}
-                  {i.requires_attunement && <span className="ml-1 text-ink-soft">· attunement</span>}
-                </summary>
-                <dl className="mb-1 ml-3 grid grid-cols-[auto_1fr] gap-x-2 text-xs text-ink-soft">
-                  <dt className="font-semibold">Origin</dt>
-                  <dd>{i.source === 'custom' ? 'User-created' : i.source === 'app' ? 'App-made' : 'SRD 5.2.1'}</dd>
-                  {i.source_label && <><dt className="font-semibold">{i.source_is_reference ? 'Reference source' : 'Source'}</dt><dd>{i.source_label}</dd></>}
-                </dl>
-              </details>
+              <ItemName i={i} />
               <span className="flex items-center gap-2 text-ink-soft">{formatCp(i.value_cp)}{i.shared && <span className="chip">Shared</span>}{onItem?.(i)}</span>
             </li>
           ))}
