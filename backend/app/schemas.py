@@ -25,6 +25,10 @@ class CampaignIn(Model):
     notes: str = ""
 
 
+class CampaignDeletion(Model):
+    name: str
+
+
 class CampaignNew(CampaignIn):
     """Create campaign: which of your installed content packs the campaign runs on (pack keys, "pack-<name>")."""
 

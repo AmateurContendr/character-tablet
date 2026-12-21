@@ -51,6 +51,12 @@ class Campaign(Base):
     currencies: Mapped[list[Currency]] = relationship(back_populates="campaign", cascade="all, delete-orphan")
 
 
+class PendingCampaign(Base):
+    __tablename__ = "pending_campaigns"
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), primary_key=True)
+    token: Mapped[str] = mapped_column(String(32))
+
+
 class CampaignBackup(Base):
     __tablename__ = "campaign_backups"
     __table_args__ = (UniqueConstraint("campaign_id", "activity_at"),)

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@/api/client';
+import { del, post, useMutation, useQuery } from '@/api/client';
+import { useAuth } from '@/ui/auth';
 import type { Campaign, Player } from '@/api/types';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { ErrorText, Loading } from '@/ui/components/common';
@@ -98,7 +99,43 @@ function CampaignCard({ c }: { c: CampaignPreview }) {
   );
 }
 
+type Pending = { id: number; name: string; token: string };
+
+function PendingRow({ campaign }: { campaign: Pending }) {
+  const { refresh } = useAuth();
+  const [open, setOpen] = useState(false);
+  const m = useMutation();
+  const url = `/api/campaigns/${campaign.id}/pending/${campaign.token}`;
+  async function act(recover: boolean) {
+    if (!recover && !window.confirm(`Permanently delete “${campaign.name}” and its backups? This cannot be undone.`)) return;
+    await m.run(async () => {
+      if (recover) await post(url + '/recover');
+      else await del(url);
+      await refresh();
+    });
+  }
+  return (
+    <li className="card p-3" onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}>
+      <div className="flex items-center justify-between gap-3">
+        <strong className="min-w-0 break-words">{campaign.name}</strong>
+        <button type="button" className="btn size-11 shrink-0" aria-label={'Actions for ' + campaign.name}
+          aria-expanded={open} onClick={() => setOpen(!open)}>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20">
+            <path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+      {open && <div className="mt-2 flex flex-wrap justify-end gap-2 border-t border-rule pt-2">
+        <button className="btn" disabled={m.busy} onClick={() => void act(true)}>Recover</button>
+        <button className="btn btn-danger" disabled={m.busy} onClick={() => void act(false)}>Delete now</button>
+      </div>}
+      <ErrorText>{m.error}</ErrorText>
+    </li>
+  );
+}
+
 export default function CampaignsPage() {
+  const pending = useQuery<Pending[]>('/api/pending-campaigns');
   const { data, error, loading } = useQuery<CampaignPreview[]>('/api/campaigns?previews=true');
   const rows = [...(data ?? [])].sort((a, b) => (b.last_updated ?? '').localeCompare(a.last_updated ?? ''));
   return (
@@ -114,6 +151,11 @@ export default function CampaignsPage() {
         <ul className="grid gap-3 md:grid-cols-2">{rows.map((c) => <CampaignCard key={c.id} c={c} />)}</ul>
         {data && !data.length && <p className="text-ink-soft">No campaigns yet. Use <strong>Create New Campaign</strong> to start or import one. If a DM invited you, ask them to check they used this email address.</p>}
       </section>
+      <ErrorText>{pending.error}</ErrorText>
+      {!!pending.data?.length && <section className="space-y-3" aria-labelledby="pending-heading">
+        <h2 id="pending-heading" className="font-display text-xl font-semibold">Pending deletion</h2>
+        <ul className="space-y-2">{pending.data.map(c => <PendingRow key={c.token} campaign={c} />)}</ul>
+      </section>}
     </div>
   );
 }

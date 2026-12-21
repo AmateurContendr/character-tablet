@@ -30,6 +30,7 @@ from app.models import (
     Map,
     Membership,
     Participant,
+    PendingCampaign,
     Pin,
     Scene,
     Token,
@@ -110,6 +111,8 @@ def require_dm(request: Request, user: User = Depends(current_user), db: Session
     m = membership(db, user, cid)
     if m is None:
         raise HTTPException(404, "Not found")
+    if "pending_token" not in request.path_params and db.get(PendingCampaign, cid):
+        raise HTTPException(404, "Campaign unavailable")
     if m.role != "dm":
         raise HTTPException(403, "Only the DM can do that")
 
@@ -120,6 +123,8 @@ def require_player_view(
     m = membership(db, user, cid)
     if m is None:
         raise HTTPException(404, "Not found")
+    if db.get(PendingCampaign, cid):
+        raise HTTPException(404, "Campaign unavailable")
     if m.role == "dm":
         return
     if m.player_id != pid:

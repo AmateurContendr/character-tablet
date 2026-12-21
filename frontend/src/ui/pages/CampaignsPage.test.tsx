@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import CampaignsPage from './CampaignsPage';
 
+vi.mock('@/ui/auth', () => ({ useAuth: () => ({ refresh: vi.fn() }) }));
+
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it('pages through character previews and hides navigation when the party fits', async () => {
@@ -11,7 +13,7 @@ it('pages through character previews and hides navigation when the party fits', 
   }));
   const campaign = { id: 7, name: 'Journey', role: 'player', player_id: 2, characters,
     description: 'A long journey', created_at: '2026-01-02T12:00:00', last_updated: '2026-02-03T12:00:00' };
-  vi.stubGlobal('fetch', async () => Response.json([campaign, { ...campaign, id: 8, role: 'dm', name: 'Solo', characters: characters.slice(0, 1) }]));
+  vi.stubGlobal('fetch', async (url: string) => Response.json(url.endsWith('/pending-campaigns') ? [] : [campaign, { ...campaign, id: 8, role: 'dm', name: 'Solo', characters: characters.slice(0, 1) }]));
   vi.stubGlobal('ResizeObserver', class {
     constructor(private callback: (entries: unknown[]) => void) {}
     observe() { this.callback([{ contentRect: { width: 270 } }]); }
@@ -37,4 +39,21 @@ it('pages through character previews and hides navigation when the party fits', 
   expect(screen.getByLabelText('Previous characters').closest('li')).toBe(screen.getByRole('list', { name: 'Journey characters' }).children[0]);
   fireEvent.click(screen.getByLabelText('Previous characters'));
   expect(screen.queryByText('Bo')).toBeNull();
+});
+
+it('shows pending actions, cancels permanent deletion and recovers the campaign', async () => {
+  let pending = true;
+  vi.stubGlobal('confirm', () => false);
+  const fetch = vi.fn(async (url: string) => {
+    if (url.endsWith('/recover')) pending = false;
+    return Response.json(pending && url.endsWith('/pending-campaigns') ? [{ id: 3, name: 'Harbor', token: 'abc' }] : []);
+  });
+  vi.stubGlobal('fetch', fetch);
+  render(<MemoryRouter><CampaignsPage /></MemoryRouter>);
+  fireEvent.click(await screen.findByLabelText('Actions for Harbor'));
+  fireEvent.click(screen.getByText('Delete now'));
+  expect(fetch.mock.calls.some(([url]) => url.endsWith('/pending/abc'))).toBe(false);
+  fireEvent.click(screen.getByText('Recover'));
+  await waitFor(() => expect(screen.queryByText('Pending deletion')).toBeNull());
+  expect(fetch.mock.calls.some(([url]) => url.endsWith('/campaigns/3/pending/abc/recover'))).toBe(true);
 });

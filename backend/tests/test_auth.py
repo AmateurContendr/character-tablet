@@ -162,3 +162,23 @@ def test_new_campaign_makes_creator_dm(client):
     c = client.post("/api/campaigns", json={"name": "Fresh"}).json()
     assert c["role"] == "dm"
     assert [x["name"] for x in client.get("/api/campaigns").json()] == ["Fresh"]
+
+
+def test_pending_campaign_access(party):
+    dm, player, cid, brisa, _ = party
+    url = f"/api/campaigns/{cid}"
+    body = {"name": dm.get(url).json()["name"]}
+    assert player.request("DELETE", url, json=body).status_code == 403
+    assert dm.request("DELETE", url, json=body).status_code == 204
+    assert player.get("/api/pending-campaigns").json() == []
+    sheet = f"{url}/as-player/{brisa}/sheet"
+    assert player.get(sheet).status_code == 404
+    token = dm.get("/api/pending-campaigns").json()[0]["token"]
+    action = f"{url}/pending/{token}"
+    assert player.post(action + "/recover").status_code == 403
+    assert player.delete(action).status_code == 403
+    assert dm.post(action + "/recover").status_code == 200
+    assert player.get(sheet).status_code == 200
+    assert dm.request("DELETE", url, json=body).status_code == 204
+    token = dm.get("/api/pending-campaigns").json()[0]["token"]
+    assert dm.delete(f"{url}/pending/{token}").status_code == 204

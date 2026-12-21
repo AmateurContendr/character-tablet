@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import random
+import secrets
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app import schemas as S
@@ -31,6 +32,7 @@ from app.models import (
     Map,
     Membership,
     Participant,
+    PendingCampaign,
     Pin,
     Player,
     PlayerNpcNote,
@@ -292,7 +294,48 @@ def campaign_shared_items(cid: int, db: Session = DB):
 
 
 @router.delete("/campaigns/{cid}", status_code=204)
-def delete_campaign(cid: int, db: Session = DB):
+def delete_campaign(cid: int, body: S.CampaignDeletion, db: Session = DB):
+    campaign = campaign_or_404(db, cid)
+    if body.name != campaign.name:
+        raise HTTPException(422, "Enter the exact campaign name.")
+    db.add(PendingCampaign(campaign_id=cid, token=secrets.token_hex(16)))
+    commit(db)
+
+
+@router.get("/pending-campaigns")
+def pending_campaigns(request: Request, db: Session = DB):
+    rows = db.execute(
+        select(Campaign.id, Campaign.name, PendingCampaign.token)
+        .join(PendingCampaign, PendingCampaign.campaign_id == Campaign.id)
+        .join(Membership, Membership.campaign_id == Campaign.id)
+        .where(Membership.user_id == request.state.user.id, Membership.role == "dm")
+        .order_by(Campaign.name, Campaign.id)
+    )
+    return [dict(r._mapping) for r in rows]
+
+
+def _claim_pending(db: Session, cid: int, token: str):
+    # A stale menu must never delete a recovered or re-queued campaign.
+    result = db.execute(delete(PendingCampaign).where(
+        PendingCampaign.campaign_id == cid, PendingCampaign.token == token
+    ))
+    if result.rowcount != 1:
+        raise HTTPException(409, "This campaign is no longer pending deletion. Refresh the list.")
+
+
+@router.post("/campaigns/{cid}/pending/{pending_token}/recover")
+def recover_campaign(cid: int, pending_token: str, db: Session = DB):
+    _claim_pending(db, cid, pending_token)
+    commit(db)
+    return {"recovered": True}
+
+
+@router.delete("/campaigns/{cid}/pending/{pending_token}", status_code=204)
+def permanently_delete_campaign(cid: int, pending_token: str, db: Session = DB):
+    _claim_pending(db, cid, pending_token)
+    folder = (mappack.UPLOAD_DIR / f"campaign_{cid}").resolve()
+    if folder.parent == mappack.UPLOAD_DIR.resolve() and folder.is_dir():
+        delete_after_commit(db, [p for p in folder.rglob("*") if p.is_file()])
     db.delete(campaign_or_404(db, cid))
     commit(db)
 

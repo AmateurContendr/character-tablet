@@ -520,7 +520,36 @@ function SettingsSection({ campaign }: { campaign: Campaign }) {
       <ExportSection campaign={campaign} />
       <CampaignBackups cid={campaign.id} />
       <RecoveryKeySection cid={campaign.id} />
+      <DeleteCampaign campaign={campaign} />
     </div>
+  );
+}
+
+function DeleteCampaign({ campaign }: { campaign: Campaign }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const { refresh } = useAuth();
+  const navigate = useNavigate();
+  const m = useMutation();
+  return (
+    <Section title="Delete campaign">
+      <p className="mb-3 text-sm text-ink-soft">Move this campaign to Pending deletion. A DM can recover it from Campaigns.</p>
+      <button className="btn btn-danger" onClick={() => { setTyped(''); m.clearError(); setOpen(true); }}>Delete campaign</button>
+      <BottomSheet title="Delete campaign?" open={open} onClose={() => setOpen(false)}>
+        <p className="mb-3">Everyone will lose access until a DM recovers this campaign.</p>
+        <label className="label" htmlFor="delete-name">Type <strong className="break-words whitespace-pre-wrap">{campaign.name}</strong> to confirm.</label>
+        <input id="delete-name" autoComplete="off" className="field mt-2" value={typed} onChange={e => setTyped(e.target.value)} />
+        <ErrorText>{m.error}</ErrorText>
+        <div className="mt-4 flex justify-end gap-2">
+          <button className="btn" disabled={m.busy} onClick={() => setOpen(false)}>Cancel</button>
+          <button className="btn btn-danger" disabled={m.busy || !typed || typed !== campaign.name} onClick={() => void m.run(async () => {
+            await api(`/api/campaigns/${campaign.id}`, { method: 'DELETE', json: { name: typed } });
+            navigate('/campaigns', { replace: true });
+            await refresh();
+          })}>Confirm</button>
+        </div>
+      </BottomSheet>
+    </Section>
   );
 }
 

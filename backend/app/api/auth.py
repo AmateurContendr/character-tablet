@@ -16,7 +16,7 @@ from app.auth import settings as cfg
 from app.auth.deps import check_csrf, current_user, require_dm, signed_in_user
 from app.config import APP_NAME
 from app.db import get_session
-from app.models import Campaign, CampaignRecoveryKey, Creature, Membership, Player, User
+from app.models import Campaign, CampaignRecoveryKey, Creature, Membership, PendingCampaign, Player, User
 from app.services import account_delete, demo, mappack, notify, views
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -269,7 +269,7 @@ def change_email(body: EmailIn, request: Request, user: User = Depends(current_u
 def recover_campaign(body: KeyIn, user: User = Depends(current_user), db: Session = DB):
     """Enter a campaign's DM recovery key to become one of its DMs (for a DM locked out of their old account)."""
     campaign = service.redeem_recovery_key(db, user, body.key)
-    if campaign is None:
+    if campaign is None or db.get(PendingCampaign, campaign.id):
         raise HTTPException(404, "That recovery key doesn't match any campaign (keys work once).")
     db.commit()
     return {"id": campaign.id, "name": campaign.name, "role": "dm", "player_id": None}
@@ -287,7 +287,7 @@ def me_out(db: Session, user: User) -> dict:
     rows = db.execute(
         select(Membership, Campaign)
         .join(Campaign, Campaign.id == Membership.campaign_id)
-        .where(Membership.user_id == user.id)
+        .where(Membership.user_id == user.id, Campaign.id.not_in(select(PendingCampaign.campaign_id)))
     ).all()
     campaigns = []
     for m, c in sorted(rows, key=lambda r: r[1].id):
@@ -427,6 +427,8 @@ def _dm_count(db: Session, cid: int) -> int:
 def grant_access(db: Session, cid: int, user: User, role: str, player_id: int | None) -> tuple[Membership, bool]:
     """Make `user` a DM of the campaign, or the player of one of its characters. Returns the membership and whether
     anything changed. Used by "Give access" and by accepted invites."""
+    if db.get(PendingCampaign, cid):
+        raise HTTPException(409, "Campaign pending deletion")
     p = None
     if role == "player":
         p = db.get(Player, player_id) if player_id else None
@@ -516,7 +518,7 @@ def campaigns_for(db: Session, user: User) -> list[dict]:
     rows = db.execute(
         select(Campaign, Membership)
         .join(Membership, Membership.campaign_id == Campaign.id)
-        .where(Membership.user_id == user.id)
+        .where(Membership.user_id == user.id, Campaign.id.not_in(select(PendingCampaign.campaign_id)))
         .order_by(Campaign.id)
     ).all()
     counts = dict(

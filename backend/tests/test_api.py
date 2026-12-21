@@ -19,7 +19,23 @@ def test_campaign_crud_seeds_srd_coins_and_party_fund(client):
     assert [x["abbreviation"] for x in c["currencies"] if x["active"]] == ["gp"]
     assert c["party_fund"]["type"] == "party_fund"
     assert client.patch(f"/api/campaigns/{cid}", json={"notes": "hi"}).json()["notes"] == "hi"
-    assert client.delete(f"/api/campaigns/{cid}").status_code == 204
+    url = f"/api/campaigns/{cid}"
+    assert client.request("DELETE", url, json={"name": "test"}).status_code == 422
+    assert client.delete(url).status_code == 422
+    assert client.request("DELETE", url, json={"name": "Test"}).status_code == 204
+    assert client.get(url).status_code == 404
+    assert not any(c["id"] == cid for c in client.get("/api/campaigns").json())
+    assert not any(c["id"] == cid for c in client.get("/api/auth/me").json()["campaigns"])
+    pending = client.get("/api/pending-campaigns").json()[0]
+    assert pending["name"] == "Test"
+    action = f"{url}/pending/{pending['token']}"
+    assert client.post(action + "/recover").status_code == 200
+    assert client.get(url).json()["notes"] == "hi"
+    assert client.request("DELETE", url, json={"name": "Test"}).status_code == 204
+    assert client.delete(action).status_code == 409
+    token = client.get("/api/pending-campaigns").json()[0]["token"]
+    assert client.delete(f"{url}/pending/{token}").status_code == 204
+    assert client.get("/api/pending-campaigns").json() == []
     assert client.get(f"/api/campaigns/{cid}").status_code == 404
 
 

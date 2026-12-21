@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app import schemas as S
 from app.auth.deps import current_user
 from app.db import get_session
-from app.models import AccountCharacter, Campaign, Membership, Player, User
+from app.models import AccountCharacter, Campaign, Membership, PendingCampaign, Player, User
 from app.services import money, packaccess, views
 from app.srd import catalog
 
@@ -110,12 +110,12 @@ def _out(db: Session, user: User, ch: AccountCharacter) -> dict[str, Any]:
     copies = db.execute(
         select(Player, Campaign)
         .join(Campaign, Campaign.id == Player.campaign_id)
-        .where(Player.account_character_id == ch.id)
+        .where(Player.account_character_id == ch.id, Campaign.id.not_in(select(PendingCampaign.campaign_id)))
     ).all()
     member = db.execute(
         select(Membership, Campaign)
         .join(Campaign, Campaign.id == Membership.campaign_id)
-        .where(Membership.user_id == user.id)
+        .where(Membership.user_id == user.id, Campaign.id.not_in(select(PendingCampaign.campaign_id)))
     ).all()
     campaigns = []
     for m, c in member:
@@ -208,7 +208,7 @@ def delete_character(id: int, user: User = Depends(current_user), db: Session = 
 def _can_use_player(db: Session, user: User, p: Player) -> bool:
     """Your own character in a campaign (you play it), or any character in a campaign you DM."""
     m = db.scalar(select(Membership).where(Membership.user_id == user.id, Membership.campaign_id == p.campaign_id))
-    return m is not None and (m.role == "dm" or m.player_id == p.id)
+    return not db.get(PendingCampaign, p.campaign_id) and m is not None and (m.role == "dm" or m.player_id == p.id)
 
 
 @router.post("/from-player", status_code=201)
@@ -250,7 +250,7 @@ def bring_into_campaign(id: int, body: BringIn, user: User = Depends(current_use
     the one they play now, which stays in the party); a DM adds it to the party."""
     ch = _mine(db, user, id)
     m = db.scalar(select(Membership).where(Membership.user_id == user.id, Membership.campaign_id == body.campaign_id))
-    if m is None:
+    if m is None or db.get(PendingCampaign, body.campaign_id):
         raise HTTPException(404, "You aren't in that campaign")
     missing = required_packs(ch) - packaccess.of_campaign(db, body.campaign_id)
     if missing:
