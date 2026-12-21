@@ -31,7 +31,7 @@ it('pages through character previews and hides navigation when the party fits', 
   expect(first?.classList.contains('border-accent')).toBe(true);
   fireEvent.click(screen.getByText('Solo').closest('li')!.querySelector('button')!);
   expect(screen.getByText('Active').closest('li')).toBe(screen.getByText('Solo').closest('li'));
-  expect(screen.getByRole('link', { name: 'Open campaign' }).getAttribute('href')).toBe('/c/8/dm');
+  expect(screen.queryByRole('link', { name: 'Open campaign' })).toBeNull();
   expect(screen.getByRole('link', { name: 'Manage' }).getAttribute('href')).toBe('/c/8/dm/settings');
   expect(screen.queryByText(/Scrying/)).toBeNull();
   expect(screen.queryByText('Bo')).toBeNull();

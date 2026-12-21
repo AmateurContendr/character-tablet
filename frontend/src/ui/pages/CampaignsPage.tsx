@@ -83,8 +83,10 @@ function CampaignCard({ c, active }: { c: CampaignPreview; active: boolean }) {
   const isDm = c.role === 'dm';
   return (
     <li aria-current={active ? 'true' : undefined} className={`card flex min-w-0 flex-col p-4 [overflow-wrap:anywhere] ${active ? 'ring-2 ring-accent' : ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-display text-xl font-semibold">{c.name}</h3>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="min-w-0 font-display text-xl font-semibold">{c.name}</h3>
+        {!active && (isDm || !!c.player_id) && <button className="btn btn-primary shrink-0"
+          onClick={() => me && setActiveCampaign(me.id, c.id)}>Set Active</button>}
         {active && <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-ink">Active</span>}
       </div>
       <p className="text-sm text-ink-soft">{isDm ? 'You are a DM' : 'You are a player'}</p>
@@ -94,12 +96,8 @@ function CampaignCard({ c, active }: { c: CampaignPreview; active: boolean }) {
       </dl>
       <p className="text-sm">{c.description || 'No summary yet.'}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {!active && (isDm || !!c.player_id) && <button className="btn btn-primary"
-          onClick={() => me && setActiveCampaign(me.id, c.id)}>Set Active</button>}
-        {isDm && active && <Link className="btn btn-primary" to={`/c/${c.id}/dm`}>Open campaign</Link>}
         {(isDm || !!c.player_id) && <Link className="btn" to={`/campaigns/${c.id}/summary`}>View</Link>}
         {isDm && <Link className="btn" to={`/c/${c.id}/dm/settings`}>Manage</Link>}
-        {!isDm && active && c.player_id && <Link className="btn btn-primary" to={`/c/${c.id}/p/${c.player_id}/home`}>Open campaign</Link>}
       </div>
       <div className="h-4" />
       {!isDm && !c.player_id ? <p className="text-sm text-ink-soft">You joined this campaign. Ask a DM to assign your character or bring one from Characters.</p> : <CharacterStrip c={c} />}
