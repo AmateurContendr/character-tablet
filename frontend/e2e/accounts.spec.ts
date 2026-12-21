@@ -360,3 +360,26 @@ test('compendium: sort creatures by type, grouped under a heading per type', asy
   await page.getByLabel('Sort by').selectOption('-type');
   await expect(groups.first()).toHaveText(/^Undead \(\d+\)$/);
 });
+
+test('creature portraits sit to the right of the stats without a frame', async ({ page }) => {
+  await signIn(page);
+  await page.route('**/api/compendium/creatures/*', async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), portrait: '/test-portrait.svg' } });
+  });
+  await page.route('**/test-portrait.svg', route => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"/>',
+  }));
+  await page.goto('/#/compendium/creatures');
+  await page.getByRole('button', { name: /^Allosaurus/ }).click();
+  const block = page.getByRole('article', { name: 'Allosaurus stat block' });
+  const image = block.getByRole('img');
+  await expect(image).toHaveJSProperty('naturalWidth', 600);
+  await expect(image).toHaveCSS('border-top-width', '0px');
+  const picture = (await image.boundingBox())!;
+  const ac = (await block.getByText('AC', { exact: true }).boundingBox())!;
+  expect(picture.x).toBeGreaterThan(ac.x + ac.width);
+  expect(picture.y).toBeLessThanOrEqual(ac.y);
+  expect(picture.y + picture.height).toBeGreaterThan(ac.y);
+  expect(await block.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});

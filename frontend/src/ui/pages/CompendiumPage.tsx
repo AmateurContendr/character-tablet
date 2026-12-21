@@ -288,7 +288,7 @@ function TableRow<R extends LibRow>({ kind, r, cols, hide, mark }: { kind: Bookm
       {open && (
         <tr className="border-b border-rule">
           <td colSpan={cols.length + 2} className="pb-3">
-            <div className="rounded-lg border border-rule bg-paper-2/40 p-3 text-sm"><EntryDetail kind={kind} k={r.key} /></div>
+            <div className={kind === 'creatures' ? 'py-2 text-sm' : 'rounded-lg border border-rule bg-paper-2/40 p-3 text-sm'}><EntryDetail kind={kind} k={r.key} /></div>
           </td>
         </tr>
       )}
@@ -442,7 +442,7 @@ function Entries({ title, items }: { title: string; items: StatblockEntry[] }) {
 }
 
 /** A full stat block, laid out like the SRD 5.2.1 ones. All numbers come from the back end. */
-/** A picture from a content pack (an item's picture or a creature's portrait). */
+/** Item artwork from a content pack. */
 function PackPicture({ src, alt }: { src: string; alt: string }) {
   return <img src={`${API_BASE}${src}`} alt={alt} loading="lazy" className="mb-2 max-h-64 max-w-full rounded-lg border border-rule object-contain" />;
 }
@@ -451,15 +451,18 @@ function StatblockView({ d }: { d: CreatureDetail }) {
   const xp = d.experience_points != null ? `XP ${d.experience_points.toLocaleString()}; ` : '';
   const senses = [d.senses, d.passive_perception != null && `Passive Perception ${d.passive_perception}`].filter(Boolean).join('; ');
   return (
-    <article aria-label={`${d.name} stat block`}>
-      {d.portrait && <PackPicture src={d.portrait} alt={`Portrait of ${d.name}`} />}
+    <article className="flow-root" aria-label={`${d.name} stat block`}>
+      {d.portrait && (
+        <img src={`${API_BASE}${d.portrait}`} alt={`Portrait of ${d.name}`} loading="lazy"
+          className="float-right mb-2 ml-[4%] max-h-36 w-[38%] object-contain sm:max-h-80 sm:w-[46%]" />
+      )}
       <p className="italic">{[`${d.size} ${d.type}`, d.alignment && cap(d.alignment)].filter(Boolean).join(', ')}</p>
       <div className="mt-2 space-y-0.5">
         <p><strong>AC</strong> {d.armor_class}{d.armor_detail && ` (${d.armor_detail})`} <strong className="ml-3">Initiative</strong> {d.initiative}</p>
         <p><strong>HP</strong> {d.hit_points}{d.hit_dice && ` (${d.hit_dice})`}</p>
         <p><strong>Speed</strong> {d.speed}</p>
       </div>
-      <table className="mt-2 w-full max-w-md text-center tabular-nums">
+      <table className={`mt-2 w-full max-w-md text-center tabular-nums ${d.portrait ? 'clear-right sm:clear-none sm:w-1/2' : ''}`}>
         <caption className="sr-only">Ability scores, modifiers and saving throws</caption>
         <thead><tr className="text-xs text-ink-soft"><th scope="col" className="text-left">Ability</th><th scope="col">Score</th><th scope="col">Mod</th><th scope="col">Save</th></tr></thead>
         <tbody>
@@ -481,6 +484,7 @@ function StatblockView({ d }: { d: CreatureDetail }) {
         <Line label="CR" value={`${d.cr} (${xp}PB ${d.proficiency_bonus})`} />
         <Line label="Source" value={d.user_created ? `User-created (${d.source})` : d.source} />
       </div>
+      <div className="clear-right" />
       <Entries title="Traits" items={d.traits} />
       <Entries title="Actions" items={d.actions} />
       <Entries title="Bonus Actions" items={d.bonus_actions} />
