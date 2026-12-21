@@ -44,6 +44,7 @@ export function playerPathFor(dmPath: string, cid: number, pid: number): string 
   const rest = dmPath.replace(new RegExp(`^/c/${cid}/dm/?`), '');
   const b = `/c/${cid}/p/${pid}`;
   if (rest.startsWith('notes')) return `${b}/notes`;
+  if (rest.startsWith('play')) return `${b}/play/exploration`;
   if (rest.startsWith('combat')) return `${b}/combat`;
   if (rest.startsWith('map')) return `${b}/map`;
   if (rest.startsWith('location/npcs')) return `${b}/here/npcs`;

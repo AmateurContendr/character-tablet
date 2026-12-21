@@ -10,6 +10,7 @@ import { PageHeader } from '@/ui/components/PageHeader';
 import { PlayerTabletop } from '@/ui/pages/player/PlayerTabletop';
 import { BATTLE_MAP, useAddonOn } from '@/ui/pages/addons/api';
 import { useRole } from '@/ui/role';
+import { PlayerCombatContext } from '@/ui/pages/player/PlayerSheetPage';
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 
@@ -72,9 +73,9 @@ export default function PlayerCombatPage() {
           <EndTurnButton path={`${base}/encounters/${encounter.id}/end-turn`} />
         </div>
       )}
-      {/* Initiative order on the left; your numbers and moves on the right (stacked on phones). */}
-      <div className="grid gap-3 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
-        <Section title={encounter ? `Initiative · Round ${encounter.round}` : 'Initiative'} className="lg:self-start">
+      {/* Your numbers and moves on the left; the encounter on the right (stacked on phones). */}
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+        <Section title={encounter ? `Initiative · Round ${encounter.round}` : 'Initiative'} className="lg:col-start-2 lg:row-start-1 lg:self-start">
           {encounter ? (
             <ol className="space-y-1" aria-label="Initiative order">
               {encounter.order.map((o) => (
@@ -94,7 +95,7 @@ export default function PlayerCombatPage() {
             </ol>
           ) : <p className="text-ink-soft">You’re not in a fight right now.</p>}
         </Section>
-        <Section title={card ? 'Your moves' : 'You'}>
+        <Section title={card ? 'Your moves' : 'You'} className="lg:col-start-1 lg:row-start-1">
           {card && encounter ? <CombatPanel card={card} base={`${base}/encounters/${encounter.id}`} /> : (
             <>
               <HpBar c={me} />
@@ -134,6 +135,7 @@ export default function PlayerCombatPage() {
           ) : <p className="text-ink-soft">Encounters you’ve fought in are listed here once they end.</p>}
         </Section>
       </div>
+      <PlayerCombatContext base={base} cid={cid} />
     </div>
   );
 }

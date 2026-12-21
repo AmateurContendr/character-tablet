@@ -25,11 +25,20 @@ test('profile picture menu, demo players, and Scrying a player to delete a notif
   const menu = await openSideMenu(page);
   await menu.getByRole('link', { name: /^Scrying/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Scrying' })).toBeVisible();
-  const log = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Demo notification' });
+  const players = await apiCall<{ id: number; name: string }[]>(page, 'GET', `/api/campaigns/${cid}/players`);
+  expect(players.length).toBeGreaterThan(1);
+  const roster = page.getByRole('region', { name: 'Players', exact: true });
+  for (const player of players) {
+    const card = roster.getByRole('region', { name: player.name, exact: true });
+    await expect(card.getByRole('heading', { level: 2, name: player.name })).toBeVisible();
+    await expect(card.getByRole('link', { name: /^Scry .*'s view$/ })).toBeVisible();
+  }
+  const first = roster.getByRole('region', { name: players[0]!.name, exact: true });
+  const log = first.getByRole('listitem').filter({ hasText: 'Demo notification' });
   await expect(log).toHaveCount(1);
   await log.getByRole('button', { name: /^Delete/ }).click();
   await expect(log).toHaveCount(0);
-  await page.getByRole('link', { name: /^Scry .*'s view$/ }).click();
+  await first.getByRole('link', { name: /^Scry .*'s view$/ }).click();
   const badge = page.getByRole('banner').getByText('Scrying', { exact: true });
   await expect(badge).toBeVisible();
 
@@ -45,6 +54,7 @@ test('profile picture menu, demo players, and Scrying a player to delete a notif
   // The Scrying status at the top opens the Scrying page.
   await badge.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Scrying' })).toBeVisible();
+  for (const player of players) await expect(roster.getByRole('heading', { level: 2, name: player.name, exact: true })).toBeVisible();
   await stopScrying(page, cid);
   await apiCall(page, 'DELETE', `/api/campaigns/${cid}`, { name: 'The Gullwater Reach (Demo)' });
   const pending = await apiCall<{ id: number; token: string }[]>(page, 'GET', '/api/pending-campaigns');

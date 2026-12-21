@@ -16,9 +16,10 @@ import { PageHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 import { SharedItemList } from '@/ui/components/SharedItemList';
 
-export type PlayerSection = 'notes' | 'sheet' | 'inventory' | 'shared' | 'personal' | 'here' | 'npcs' | 'places' | 'map';
+export type PlayerSection = 'exploration' | 'notes' | 'sheet' | 'inventory' | 'shared' | 'personal' | 'here' | 'npcs' | 'places' | 'map';
 
 const TITLES: Record<PlayerSection, string> = {
+  exploration: 'Exploration',
   notes: 'Journal', sheet: 'Character sheet', inventory: 'Character inventory', shared: 'Shared items',
   personal: 'Personal items', here: 'Location', npcs: 'NPCs', places: 'Points of interest', map: 'Map',
 };
@@ -36,6 +37,28 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
   return (
     <div>
       <PageHeader title={section === 'sheet' ? p.name : TITLES[section]} subtitle={section === 'sheet' ? sub : p.name} />
+      {section === 'exploration' && (
+        <div className="space-y-3">
+          <HereSection base={base} current />
+          <SheetTab p={p} exploration />
+          <Section title="Wallet"><p className="text-xl font-bold">{formatCoins(p.wallet, currencies)}</p></Section>
+          <PersonalSection p={p} base={base} currencies={currencies} />
+          <SharedSection base={base} />
+          <Section title="Character profile">
+            <details>
+              <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold">Background and backstory</summary>
+              <dl className="grid gap-2 sm:grid-cols-2">
+                <div><dt className="text-sm text-ink-soft">Species</dt><dd>{p.race || '—'}</dd></div>
+                <div><dt className="text-sm text-ink-soft">Class</dt><dd>{p.class_name || '—'} {p.level}</dd></div>
+                <div><dt className="text-sm text-ink-soft">Background</dt><dd>{p.background || '—'}</dd></div>
+                <div><dt className="text-sm text-ink-soft">Gender</dt><dd>{p.gender || '—'}</dd></div>
+              </dl>
+              <h3 className="mt-3 font-semibold">Backstory</h3>
+              {p.backstory ? <Markdown text={p.backstory} /> : <p className="text-ink-soft">No backstory yet.</p>}
+            </details>
+          </Section>
+        </div>
+      )}
       {section === 'notes' && <NotesSection p={p} base={base} />}
       {section === 'sheet' && (
         <>
@@ -141,6 +164,21 @@ function SharedSection({ base }: { base: string }) {
   );
 }
 
+/** Inventory and current location stay accessible in combat without leaving Play. */
+export function PlayerCombatContext({ base, cid }: { base: string; cid: number | null }) {
+  const sheet = useQuery<PlayerSheet>(`${base}/sheet`);
+  const currencies = useQuery<Currency[]>(`/api/campaigns/${cid}/currencies`).data;
+  return (
+    <div className="space-y-3">
+      <HereSection base={base} current />
+      {sheet.error ? <ErrorText>{sheet.error}</ErrorText> : !sheet.data ? <Loading /> : (
+        <PersonalSection p={sheet.data} base={base} currencies={currencies} />
+      )}
+      <SharedSection base={base} />
+    </div>
+  );
+}
+
 function PersonalSection({ p, base, currencies }: { p: PlayerSheet; base: string; currencies?: Currency[] }) {
   const { run, error } = useMutation();
   const toggle = (i: Item) => (
@@ -165,13 +203,14 @@ function NotRevealed() {
   return <p className="text-ink-soft">The DM hasn’t shared where the party is yet.</p>;
 }
 
-function HereSection({ base }: { base: string }) {
+export function HereSection({ base, current = false }: { base: string; current?: boolean }) {
   const here = useQuery<Here>(`${base}/here`).data;
   if (!here) return <Loading />;
   const loc = here.location;
-  if (!loc) return <Section title="Where are we?"><NotRevealed /></Section>;
+  if (!loc) return <Section title={current ? 'Current location' : 'Where are we?'}><NotRevealed /></Section>;
   return (
-    <Section title={loc.name}>
+    <Section title={current ? 'Current location' : loc.name}>
+      {current && <h3 className="font-semibold">{loc.name}</h3>}
       {loc.trail.length > 0 && <p className="text-sm text-ink-soft">{loc.trail.join(' › ')} › {loc.name}</p>}
       {loc.details ? <Markdown text={loc.details} className="mt-2" /> : <p className="mt-2 text-ink-soft">No description yet.</p>}
       <p className="mt-2 text-sm text-ink-soft">{here.npcs.length} NPC{here.npcs.length === 1 ? '' : 's'} here · {here.places.length} point{here.places.length === 1 ? '' : 's'} of interest</p>
@@ -260,7 +299,7 @@ export type SheetData = Pick<PlayerSheet,
   Ability | 'derived' | 'class_features' | 'features' | 'armor_class' | 'current_hp' | 'max_hp' | 'speed'
   | 'save_proficiencies' | 'skill_expertise' | 'skill_proficiencies' | 'spells' | 'proficiencies'>;
 
-export function SheetTab({ p, whose = 'your' }: { p: SheetData; whose?: string }) {
+export function SheetTab({ p, whose = 'your', exploration = false }: { p: SheetData; whose?: string; exploration?: boolean }) {
   const skills = useSkills();
   const d = p.derived;
   const features = [...(p.class_features ?? []), ...p.features];
@@ -313,7 +352,7 @@ export function SheetTab({ p, whose = 'your' }: { p: SheetData; whose?: string }
           </ul>
         ) : <p className="text-ink-soft">No spells.</p>}
       </Section>
-      <Section title="Proficiencies">
+      <Section title={exploration ? "Proficiencies & languages" : "Proficiencies"}>
         <p>{p.proficiencies.join(', ') || '—'}</p>
       </Section>
       <Section title="Features" className="lg:col-span-2">

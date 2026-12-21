@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { del, patch, post, useMutation, useQuery } from '@/api/client';
-import type { CombatCard, Creature, Encounter, EncounterLog, Npc, Player } from '@/api/types';
+import type { Campaign, CombatCard, Creature, Encounter, EncounterLog, Npc, Player } from '@/api/types';
 import { CombatPanel, ResourcePips } from '@/ui/components/CombatPanel';
 import { ConcentrationControl, ConditionPicker, HpControls, StatblockView } from '@/ui/components/combat';
 import { ErrorText, HpBar, KeyStats, Loading, Section } from '@/ui/components/common';
@@ -11,9 +11,11 @@ import { EncounterList } from '@/ui/pages/dm/EncounterList';
 import { DmTabletop } from '@/ui/pages/dm/DmTabletop';
 import { BATTLE_MAP, useAddonOn } from '@/ui/pages/addons/api';
 import { useRole } from '@/ui/role';
+import { DmCurrentLocation } from './DmCampaignPage';
 
 export default function DmCombatPage() {
   const { cid } = useRole();
+  const campaign = useQuery<Campaign>(cid ? `/api/campaigns/${cid}` : null).data;
   const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`);
   const encounters = useQuery<Encounter[]>(`/api/campaigns/${cid}/encounters`);
   const [params, setParams] = useSearchParams();
@@ -64,7 +66,7 @@ export default function DmCombatPage() {
         </div>
       )}
       <EncounterList cid={cid} encounters={open} currentId={current?.id ?? null} loading={!encounters.data} onPlay={runIt} />
-      <Section title="Party">
+      <Section title="Party" actions={<Link className="btn" to={`/c/${cid}/dm/party/inventory`}>Party inventory</Link>}>
         {!players.data && <Loading />}
         <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {players.data?.map((p) => (
@@ -79,6 +81,7 @@ export default function DmCombatPage() {
           ))}
         </ul>
       </Section>
+      {campaign && <DmCurrentLocation cid={cid} campaign={campaign} />}
       <Section title="Encounter history">
         {history.length ? (
           <ul className="space-y-2" aria-label="Past encounters">

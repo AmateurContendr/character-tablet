@@ -158,3 +158,5 @@
 
 - Campaign import provenance is tracked only for imports made after the Content page update; older campaigns
   remain listed as exportable without an inferred import date.
+
+- Play uses existing character fields. Languages can be entered with proficiencies; there are not yet separate structured player-language, appearance, personality or characteristics fields.

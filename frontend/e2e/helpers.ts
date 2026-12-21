@@ -42,8 +42,7 @@ export async function apiCall<T>(page: Page, method: string, path: string, body?
 
 export async function previewPlayer(page: Page, name: string, cid = 1) {
   await page.goto(`/#/c/${cid}/dm/scrying`);
-  await page.getByRole('navigation', { name: 'Characters' }).getByRole('link', { name }).click();
-  await page.getByRole('region', { name }).getByRole('link', { name: /^Scry / }).click();
+  await page.getByRole('region', { name, exact: true }).getByRole('link', { name: /^Scry / }).click();
 }
 
 /** End Scrying from the Scrying page (the only place it stops, apart from opening another campaign). */

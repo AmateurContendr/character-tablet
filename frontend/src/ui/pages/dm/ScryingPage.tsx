@@ -1,7 +1,7 @@
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@/api/client';
 import type { Member, Player } from '@/api/types';
-import { Loading, Section } from '@/ui/components/common';
+import { Loading } from '@/ui/components/common';
 import { Icon } from '@/ui/components/Icon';
 import { NotificationLog } from '@/ui/components/Notifications';
 import { PageHeader } from '@/ui/components/PageHeader';
@@ -15,7 +15,7 @@ import { Portrait, playedBy } from './DmCampaignPage';
  * opens another campaign. It shows only this campaign: never the player's other campaigns.
  */
 export default function ScryingPage() {
-  const { cid: c, pid: p } = useParams();
+  const { cid: c } = useParams();
   const cid = Number(c);
   const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`).data;
   const scry = useScrying();
@@ -33,9 +33,6 @@ export default function ScryingPage() {
   }
   if (!players || on === undefined) return <Loading what="Loading characters" />;
   const scried = scry?.cid === cid ? players.find((x) => x.id === scry.pid) : undefined;
-  if (!p && players.length) return <Navigate to={`/c/${cid}/dm/scrying/${players[0]!.id}`} replace />;
-  const pick = players.find((x) => x.id === Number(p));
-  const member = pick && members.find((m) => m.role === 'player' && m.player_id === pick.id);
   return (
     <div className="space-y-3">
       <PageHeader title="Scrying" subtitle="See what a player sees, and manage the notifications they get." />
@@ -47,35 +44,36 @@ export default function ScryingPage() {
         </section>
       )}
       {!players.length ? <p className="text-ink-soft">No characters in this campaign yet.</p> : (
-        <nav aria-label="Characters" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-          {players.map((x) => (
-            <Link key={x.id} to={`/c/${cid}/dm/scrying/${x.id}`} aria-current={x.id === pick?.id ? 'page' : undefined}
-              className={`btn shrink-0 ${x.id === pick?.id ? 'btn-primary' : ''}`}>{x.name}</Link>
-          ))}
-        </nav>
+        <div className="grid items-start gap-3 xl:grid-cols-2" role="region" aria-label="Players">
+          {players.map((player) => {
+            const member = members.find((m) => m.role === 'player' && m.player_id === player.id);
+            const first = player.name.split(' ')[0];
+            return (
+              <section key={player.id} className="card min-w-0 space-y-3 p-3 md:p-4" aria-label={player.name}>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Portrait player={player} size={64} />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="break-words font-display text-xl font-bold">{player.name}</h2>
+                    <p className="text-sm text-ink-soft">{playedBy(player, members)}{member?.demo ? ' · Demo player' : ''}</p>
+                  </div>
+                  <Link to={`/c/${cid}/p/${player.id}/sheet`} className="btn btn-primary"><Icon name="orb" size={18} /> Scry {first}'s view</Link>
+                </div>
+                <div className="border-t border-rule pt-3">
+                  <h3 className="mb-2 font-semibold">{first}'s notifications</h3>
+                  {!member ? (
+                    <p className="text-ink-soft">Nobody plays {player.name} yet, so nobody gets notifications for this character. Add a player in <Link className="underline" to={`/c/${cid}/dm/settings`}>Campaign settings</Link>.</p>
+                  ) : (
+                    <NotificationLog base={`/api/campaigns/${cid}/scrying/players/${player.id}/notifications`}
+                      itemUrl={(id) => `/api/campaigns/${cid}/scrying/players/${player.id}/notifications/${id}`}
+                      emptyText={`${member.username ?? 'Their player'} has no notifications from this campaign.`} />
+                  )}
+                </div>
+              </section>
+            );
+          })}
+        </div>
       )}
-      {pick && (
-        <>
-          <section className="card flex flex-wrap items-center gap-3 p-4" aria-label={pick.name}>
-            <Portrait player={pick} size={64} />
-            <div className="min-w-0 flex-1">
-              <h2 className="truncate font-display text-xl font-bold">{pick.name}</h2>
-              <p className="text-sm text-ink-soft">{playedBy(pick, members)}{member?.demo ? ' · Demo player' : ''}</p>
-            </div>
-            <Link to={`/c/${cid}/p/${pick.id}/sheet`} className="btn btn-primary"><Icon name="orb" size={18} /> Scry {pick.name.split(' ')[0]}'s view</Link>
-          </section>
-          <Section title={`${pick.name.split(' ')[0]}'s notifications`}>
-            {!member ? (
-              <p className="text-ink-soft">Nobody plays {pick.name} yet, so nobody gets notifications for this character. Add a player in <Link className="underline" to={`/c/${cid}/dm/settings`}>Campaign settings</Link>.</p>
-            ) : (
-              <NotificationLog key={pick.id} base={`/api/campaigns/${cid}/scrying/players/${pick.id}/notifications`}
-                itemUrl={(id) => `/api/campaigns/${cid}/scrying/players/${pick.id}/notifications/${id}`}
-                emptyText={`${member.username ?? 'Their player'} has no notifications from this campaign.`} />
-            )}
-            <p className="mt-2 text-sm text-ink-soft">Only this campaign is shown: scrying never shows a player's other campaigns or their notifications from them. Deleting a notification removes it from the player's Notification History too.</p>
-          </Section>
-        </>
-      )}
+      {players.length > 0 && <p className="text-sm text-ink-soft">Only this campaign is shown. Deleting a notification removes it from the player's Notification History too.</p>}
     </div>
   );
 }

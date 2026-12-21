@@ -31,9 +31,9 @@ type Section = NavItem & { sub: NavItem[]; sideMenu?: boolean };
  * The vertical menu (the Menu button on phones) holds your account, the campaign and its add-ons.
  *   DM view:     Home · [Vault, in the vertical menu] (Items, Lore documents, NPCs, Encounters) · Notes (DM notes, Player notes,
  *                Library bookmarks) · Party (Overview, each character, Party inventory) · Location (Info, NPCs,
- *                Points of interest, Map) · Library. Combat is in the vertical menu.
+ *                Points of interest, Map) · Library. Play has Exploration and Combat in both views.
  *   Player view: Character (Character sheet, All items, Shared items, Personal items) · Notes · Location
- *                (Overview, NPCs, Points of interest, Map) · Library. Combat is in the vertical menu.
+ *                (Overview, NPCs, Points of interest, Map) · Library.
  * Which one you get comes from your sign-in: DMs get the DM view (and can open any player's view from the home page);
  * players only ever get their own player view.
  */
@@ -47,13 +47,18 @@ function useSections(): Section[] {
   const under = (...prefixes: string[]) => prefixes.some((x) => path === x || path.startsWith(x + '/'));
   const section = (to: string, label: string, icon: IconName | undefined, active: boolean, sub: NavItem[] = []): Section => ({ to, label, icon, active, sub });
   const library = section('/compendium/creatures', 'Library', 'search', under('/compendium'));
+  const play = (b: string) => section(`${b}/play/exploration`, 'Play', 'play', under(`${b}/play`, `${b}/combat`), [
+    { ...page(`${b}/play/exploration`, 'Exploration'), active: under(`${b}/play/exploration`) || path === `${b}/play` },
+    { ...page(`${b}/combat`, 'Combat'), active: under(`${b}/combat`) },
+  ]);
 
   const viewing = isPlayer && pid ? pid : mine?.role === 'player' ? mine.player_id : null;
   if (cid && viewing && (mine?.role === 'player' || isDmOf)) {
     const b = `/c/${cid}/p/${viewing}`;
     return [
       section(`${b}/home`, 'Home', 'home', path === '/' || path === `${b}/home`),
-      // Order (owner, 2026-12-16): Character · Notes · Location · Library.
+      play(b),
+      // Character management remains available outside Play.
       section(`${b}/sheet`, 'Character', 'scroll', under(`${b}/sheet`, `${b}/inventory`), [
         page(`${b}/sheet`, 'Character sheet'),
         page(`${b}/inventory`, 'All items'), page(`${b}/inventory/shared`, 'Shared items'), page(`${b}/inventory/personal`, 'Personal items'),
@@ -73,6 +78,7 @@ function useSections(): Section[] {
     const locPage = (to: string, label: string): NavItem => ({ to: to + keep, label, active: path === to });
     return [
       section(b, 'Home', 'home', path === b || path === '/'),
+      play(b),
       // Vault is in the vertical menu (owner, 2026-12-16); its pages are still tabs here.
       { ...section(`${b}/vault`, 'Vault', 'vault', under(`${b}/vault`), [
         page(`${b}/vault`, 'Items'), page(`${b}/vault/lore`, 'Lore documents'), { ...page(`${b}/vault/npcs`, 'NPCs'), active: under(`${b}/vault/npcs`) },

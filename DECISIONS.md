@@ -788,3 +788,7 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 
 - **Shard tracker inventory lifecycle (2026-12-21):** activating the tracker reconciles existing shard items by linked ID or canonical name and type, preferring items outside the Vault; missing shards start in the hidden Vault. Deactivation removes only tracker shards in the Vault, not player-held items. Mark found moves a shard to a player inventory; Mark lost returns it to the Vault. The location picker lists player character names only, grouped as Player inventories; weight is a number until clicked. Vault shard locations survive campaign export/import.
 - **Combat navigation (2026-12-21):** Combat is core, but its vertical-menu link is removed pending the future Play section. Keep the routes, permissions and encounter actions unchanged.
+
+- **DM Scrying roster (2026-12-21):** all campaign player characters appear on one page with their own Scry action and notification history; no character tabs or automatic first-character selection. Old character-specific URLs still open the roster. Player-side teammate privacy and all permissions are unchanged.
+
+- **Play menu (2026-12-21):** DM and player have the same horizontal Play section tabs, Exploration and Combat. Exploration combines currently available character/party stats, inventory and current location; the player's own profile and wallet are included. Combat uses existing role-specific endpoints and controls. Existing Character, Party, Journal, Location and Library navigation remains; Combat routes stay compatible.

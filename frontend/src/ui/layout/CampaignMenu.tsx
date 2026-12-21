@@ -73,7 +73,7 @@ export function ViewBadge() {
         ? <span className="whitespace-nowrap rounded-full bg-accent px-3 py-1 font-bold text-accent-ink">DM view</span>
         : previewing
           ? (
-            <Link to={`/c/${cid}/dm/scrying/${pid}`} title="Open the Scrying page"
+            <Link to={`/c/${cid}/dm/scrying`} title="Open the Scrying page"
               className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-accent px-3 font-bold text-accent-ink hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2">
               Scrying
             </Link>

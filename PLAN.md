@@ -174,3 +174,7 @@
 
 - [x] Shard tracker inline weight editing, player-only location picker, and Vault-backed activation/deactivation with inventory reconciliation; no duplicate shards on re-enable.
 - [x] Hide Combat in the vertical menu pending Play (core feature and routes remain).
+
+- [x] DM Scrying: show the full roster on one page with per-character Scry actions and notification histories.
+
+- [x] Shared DM and player Play section: Exploration and Combat tabs with role-specific dashboards, existing combat routes and visibility intact.

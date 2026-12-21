@@ -81,7 +81,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await page.goto('/#/c/1/dm');
   const sections = page.getByRole('navigation', { name: 'Sections' });
   // Home, then the main pages, in this order. The campaign title is centered in the top bar and opens the Campaign page.
-  await expect(sections.getByRole('link')).toHaveText(['Home', 'Journal', 'Party', 'Location', 'Library']);
+  await expect(sections.getByRole('link')).toHaveText(['Home', 'Play', 'Journal', 'Party', 'Location', 'Library']);
   // Home: title with a settings gear, notifications, players, current location.
   await expect(page.getByRole('heading', { level: 1, name: 'The Gullwater Reach' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Campaign', exact: true })).toBeVisible();
@@ -115,7 +115,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   // Enabled add-ons and account links.
   const side = page.getByRole('complementary', { name: 'Account' });
   if (await side.isVisible()) {
-    await expect(side.getByRole('link')).toHaveText([/^Combat/, /^Currency/, /^Journal/, /^Vault/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/]);
+    await expect(side.getByRole('link')).toHaveText([/^Currency/, /^Journal/, /^Vault/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/]);
     await expect(side.getByRole('heading', { name: 'Campaign', exact: true })).toHaveCount(0);
     await expect(side.getByText('Signed in as')).toHaveCount(0);
     await side.getByRole('button', { name: 'Collapse the side menu' }).click();
@@ -313,7 +313,7 @@ test('Player views: DM opens a player view from the home page and never sees unm
 
   await openNav(page, 'NPCs');
   // Player view top menu order, and NPCs as a table.
-  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText(['Home', 'Character', 'Journal', 'Location', 'Library']);
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText(['Home', 'Play', 'Character', 'Journal', 'Location', 'Library']);
   const npcTable = page.getByRole('table', { name: 'NPCs' });
   await expect(npcTable.getByRole('button', { name: 'Odile Brightwater' })).toBeVisible();
   await npcTable.getByRole('button', { name: 'Odile Brightwater' }).click();
@@ -348,4 +348,38 @@ test('DM vault: keep an item hidden, then give it to a player', async ({ page })
   // Clean up so the other device project starts the same.
   const items = await apiCall<{ id: number; name: string }[]>(page, 'GET', '/api/campaigns/1/items');
   for (const i of items.filter((x) => x.name === name)) await apiCall(page, 'DELETE', `/api/items/${i.id}`);
+});
+
+test('Play has the same Exploration and Combat tabs for DM and player', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/c/1/dm');
+  const navigation = page.getByRole('navigation', { name: 'Sections' });
+  const tabs = page.getByRole('navigation', { name: 'Play pages' });
+  await navigation.getByRole('link', { name: 'Play', exact: true }).click();
+  await expect(tabs.getByRole('link')).toHaveText(['Exploration', 'Combat']);
+  await expect(tabs.getByRole('link', { name: 'Exploration' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { name: 'Party roster' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Current location' })).toBeVisible();
+  await tabs.getByRole('link', { name: 'Combat' }).click();
+  await expect(page.getByRole('heading', { name: 'Current encounter' })).toBeVisible();
+  await expect(tabs.getByRole('link', { name: 'Combat' })).toHaveAttribute('aria-current', 'page');
+
+  await previewPlayer(page, 'Hollis Underbough');
+  try {
+    await navigation.getByRole('link', { name: 'Play', exact: true }).click();
+    await expect(tabs.getByRole('link')).toHaveText(['Exploration', 'Combat']);
+    await expect(page.getByRole('heading', { name: 'Abilities' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Personal items' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Wallet', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Current location' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Party roster' })).toHaveCount(0);
+    await tabs.getByRole('link', { name: 'Combat' }).click();
+    await expect(tabs.getByRole('link', { name: 'Combat' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { name: 'Hit points and conditions' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Personal items' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Current location' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '+ Create Encounter' })).toHaveCount(0);
+  } finally {
+    await stopScrying(page);
+  }
 });

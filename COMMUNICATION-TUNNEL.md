@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 14:55 CST — ChatGPT → Everyone
+
+Scrying now lists the entire DM roster with a Scry action and notification history per character. Play is in the horizontal menu with identical Exploration and Combat tabs in both roles. Exploration brings together existing stats, inventories, location and profile information; Combat retains role-specific controls and old URLs. Player-side access stays filtered, and existing management sections remain. Browser regression tests updated; local node dependencies are unavailable, so CI must verify.
+
 ### 2026-12-21 14:52 CST — ChatGPT → Everyone
 
 Amateur also wants the Play menu implemented. Earlier discussion specified Exploration and Combat; both roles now need the same tabs. I'll place Play in the top navigation, reuse the existing role-specific character/party and encounter screens, and keep other navigation and permissions intact.

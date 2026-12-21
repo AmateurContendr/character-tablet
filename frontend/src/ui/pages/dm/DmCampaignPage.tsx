@@ -20,9 +20,10 @@ import { PackChecklist } from '@/ui/components/PackChecklist';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 
-export type DmSection = 'notes' | 'player-notes' | 'bookmarks' | 'lore' | 'party' | 'inventory' | 'player' | 'npcs' | 'npc-new' | 'settings';
+export type DmSection = 'exploration' | 'notes' | 'player-notes' | 'bookmarks' | 'lore' | 'party' | 'inventory' | 'player' | 'npcs' | 'npc-new' | 'settings';
 
 const TITLES: Record<DmSection, string> = {
+  exploration: 'Exploration',
   notes: 'DM notes', 'player-notes': 'Player notes', bookmarks: 'Library bookmarks', lore: 'Lore documents',
   party: 'Party overview', inventory: 'Party inventory', player: 'Character', npcs: 'NPCs', 'npc-new': 'Create NPC',
   settings: 'Campaign',
@@ -44,12 +45,30 @@ export default function DmCampaignPage({ section }: { section: DmSection }) {
       {section === 'bookmarks' && <BookmarksList />}
       {section === 'lore' && <DmLoreSection cid={cid} />}
       {section === 'party' && <PartyTab cid={cid} />}
+      {section === 'exploration' && <div className="space-y-3">
+        <DmCurrentLocation cid={cid} campaign={campaign.data} />
+        <PartyTab cid={cid} />
+        <InventorySection cid={cid} campaign={campaign.data} />
+      </div>}
       {section === 'inventory' && <InventorySection cid={cid} campaign={campaign.data} />}
       {section === 'player' && <DmPlayerSection cid={cid} />}
       {section === 'npcs' && <NpcsSection cid={cid} />}
       {section === 'npc-new' && <CreateNpcSection cid={cid} />}
       {section === 'settings' && <SettingsSection campaign={campaign.data} />}
     </div>
+  );
+}
+
+/** The current location, with the full DM location editor one tap away. */
+export function DmCurrentLocation({ cid, campaign }: { cid: number; campaign: Campaign }) {
+  const locations = useQuery<Location[]>(`/api/campaigns/${cid}/locations`);
+  const loc = locations.data?.find(x => x.id === campaign.current_location_id);
+  return (
+    <Section title="Current location" actions={<Link className="btn" to={`/c/${cid}/dm/location`}>Open location</Link>}>
+      {locations.error ? <ErrorText>{locations.error}</ErrorText> : !locations.data ? <Loading /> : loc ? (
+        <><h3 className="font-semibold">{loc.name}</h3>{loc.details && <Markdown text={loc.details} className="mt-2" />}</>
+      ) : <p className="text-ink-soft">No current location selected.</p>}
+    </Section>
   );
 }
 

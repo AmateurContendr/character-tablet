@@ -55,7 +55,7 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
               {wide && <h2 className={`px-3 text-sm font-bold uppercase tracking-wide ${soft}`}>{category}</h2>}
               {group.map(a => {
                 const to = a.key === SCRYING && isDmOf
-                  ? `/c/${mine.id}/dm/scrying${scrying && pid ? '/' + pid : ''}`
+                  ? `/c/${mine.id}/dm/scrying`
                   : a.key === 'notes' || a.key === 'vault' ? `${base}/${a.key}` : `${base}/addons/${a.key}`;
                 return <MenuLink key={a.key} to={to} icon={a.icon} label={a.title} wide={wide} tone={tone} onGo={onGo} active={active(to)} />;
               })}
