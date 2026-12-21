@@ -94,6 +94,8 @@ def apply(db: Session, cid: int, key: str) -> dict[str, Any]:
 
     pack_key, t = find(key)
     for spec in t.addons:
+        if spec.key == "combat":  # Legacy templates; Combat is always available now.
+            continue
         a = addons.get_addon(db, cid, spec.key)
         if a is None:
             a = CampaignAddon(campaign_id=cid, key=spec.key, settings={})

@@ -12,18 +12,21 @@ artwork, price lists or other third-party material; keep it as your private uplo
 
 ## Categories
 
-The DM's Add-ons page groups available tools by category. These labels do not govern permissions or enablement.
+The Add-ons page and side menu group the tools by category. These labels do not govern permissions or enablement.
 
 | Category | Tools |
 | --- | --- |
-| Session Management | Session Manager |
-| World & Exploration | Calendar, Travel, Bastion, Random Encounters, Battle map, Loot Drops, Shops, Faction reputation |
-| Notes & Trackers | Downtime Manager, Shard tracker, Relationship map |
-| DM Tools | Dice Roller, Scrying, Vault, Scroll scribe |
-| Misc. | Combat, Currency, Item commissions and future uncategorized add-ons |
+| Scheduling | Session Manager |
+| Time | Calendar, Downtime Manager |
+| World & Exploration | Travel, Bastion, Battle map, Loot Drops, Shops, Faction reputation, Currency |
+| Notes & Trackers | Journal (core), Shard tracker, Relationship map |
+| Items | Item commissions, Scroll scribe |
+| DM Tools | Dice Roller, Encounters, Scrying, Vault |
+| Misc. | Future uncategorized add-ons |
 
-Journal (Notes) belongs conceptually to Notes & Trackers but stays a core feature outside the Add-ons page.
-Vault stays on by default and DM-only. Pack-only add-ons continue to appear only when available to the campaign.
+Combat is a permanent campaign feature, outside the add-on catalog. Old Combat settings are ignored.
+Journal remains core and is also linked in the side menu. Vault stays on by default and DM-only.
+Pack-only add-ons continue to appear only when available to the campaign. Empty categories are hidden.
 
 ## Shard tracker
 

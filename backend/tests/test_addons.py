@@ -144,13 +144,15 @@ def enable(dm, cid, key, players=True):
     return r.json()
 
 
-def test_addons_page_and_player_menu(party):
+def test_addons_page_and_player_menu(party, db):
+    from app.models import CampaignAddon
+    from app.services import addons, exporter
+
     dm, player, cid, pid = party
     listed = dm.get(f"/api/campaigns/{cid}/addons").json()
     assert {a["key"] for a in listed} == {
         TRACKER,
         COMMISSION,
-        "combat",
         "vault",
         "loot-drops",
         "scroll-scribe",
@@ -169,32 +171,41 @@ def test_addons_page_and_player_menu(party):
         "random-encounters",
     }
     assert {a["key"]: a["category"] for a in listed} == {
-        "random-encounters": "World & Exploration",
-        "sessions": "Session Management",
-        "downtime": "Notes & Trackers",
+        "random-encounters": "DM Tools",
+        "sessions": "Scheduling",
+        "downtime": "Time",
         "dice-roller": "DM Tools",
         "vault": "DM Tools",
         "shard-tracker": "Notes & Trackers",
         "loot-drops": "World & Exploration",
-        "scroll-scribe": "DM Tools",
+        "scroll-scribe": "Items",
         "shop": "World & Exploration",
-        "calendar": "World & Exploration",
+        "calendar": "Time",
         "travel": "World & Exploration",
         "factions": "World & Exploration",
         "relationships": "Notes & Trackers",
         "bastion": "World & Exploration",
         "scrying": "DM Tools",
         "battle-map": "World & Exploration",
-        "combat": "Misc.",
-        "currency": "Misc.",
-        "item-commission": "Misc.",
+        "currency": "World & Exploration",
+        "item-commission": "Items",
     }
-    assert {a["key"] for a in listed if a["enabled"]} == {"combat", "vault"}
-    player_menu = player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json()
-    assert [(a["key"], a["category"]) for a in player_menu] == [("combat", "Misc.")]
-    dm.patch(f"/api/campaigns/{cid}/addons/combat", json={"enabled": False})
+    assert {a["key"] for a in listed if a["enabled"]} == {"vault"}
+    assert next(a["name"] for a in listed if a["key"] == "random-encounters") == "Encounters"
+    # Legacy saved settings cannot disable core Combat.
+    old = addons.get_addon(db, cid, "combat")
+    if old is None:
+        old = CampaignAddon(campaign_id=cid, key="combat", settings={})
+        db.add(old)
+    old.enabled = old.visible_to_players = False
+    db.commit()
+    assert dm.patch(f"/api/campaigns/{cid}/addons/combat", json={"enabled": False}).status_code == 404
     assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []
-    assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/combat").status_code == 404
+    assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/combat").status_code == 200
+    old.enabled = old.visible_to_players = True
+    db.commit()
+    assert "combat" not in {a["key"] for a in exporter._addons(db, cid)}
+    assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []
     # Players can't switch add-ons on.
     assert player.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"enabled": True}).status_code == 403
     out = enable(dm, cid, TRACKER, players=False)

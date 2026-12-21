@@ -45,14 +45,20 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
   await menu.getByRole('link', { name: /^Add-ons/ }).click();
   await expect(page.getByRole('heading', { name: 'Add-ons', level: 1 })).toBeVisible();
   for (const [category, name] of [
-    ['Session Management', 'Session Manager'],
+    ['Scheduling', 'Session Manager'],
+    ['Time', 'Calendar'],
+    ['Time', 'Downtime Manager'],
     ['World & Exploration', 'Battle map'],
     ['Notes & Trackers', 'Shard tracker'],
     ['DM Tools', 'Vault'],
-    ['Misc.', 'Currency'],
+    ['World & Exploration', 'Currency'],
+    ['Items', 'Item commissions'],
+    ['Items', 'Scroll scribe'],
+    ['DM Tools', 'Encounters'],
   ]) {
-    await expect(page.getByRole('region', { name: category }).getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('region', { name: category }).getByRole('heading', { name, exact: true })).toBeVisible();
   }
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Combat', exact: true })).toHaveCount(0);
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Shard tracker' }) });
   await card.getByRole('button', { name: 'Switch on' }).click();
   const forPlayers = card.getByLabel('Enable for Players');
@@ -76,7 +82,8 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
 
   await previewPlayer(page, 'Hollis Underbough');
   menu = await openSideMenu(page);
-  await menu.getByRole('link', { name: 'Shard tracker' }).click();
+  await expect(menu.getByRole('link', { name: 'Combat', exact: true })).toBeVisible();
+  await menu.getByRole('region', { name: 'Notes & Trackers' }).getByRole('link', { name: 'Shard tracker' }).click();
   await expect(page.getByText('1 / 7 shards found').last()).toBeVisible();
   await expect(page.getByText('33 lb')).toBeVisible();
   await expect(page.getByText('Hollis Underbough: Inventory')).toBeVisible();

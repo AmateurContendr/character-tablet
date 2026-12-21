@@ -41,8 +41,8 @@ from app.storage import write_atomic
 CATALOG: list[dict[str, Any]] = [
     {
         "key": "random-encounters",
-        "category": "World & Exploration",
-        "name": "Random Encounters",
+        "category": "DM Tools",
+        "name": "Encounters",
         "summary": "Generate combat or social encounters using creature and environment filters.",
         "description": "Choose a habitat (App-made suggestions), creature, type, CR and party difficulty. "
         "Name the encounter's creatures and save them to the campaign or Combat.",
@@ -51,7 +51,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "sessions",
-        "category": "Session Management",
+        "category": "Scheduling",
         "name": "Session Manager",
         "summary": "Schedule sessions, track attendance, prepare and recap.",
         "description": "The DM manages session dates, attendance, private preparation and shared summaries.",
@@ -60,7 +60,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "downtime",
-        "category": "Notes & Trackers",
+        "category": "Time",
         "name": "Downtime Manager",
         "summary": "Schedule downtime days with work, leisure, overtime and long rests.",
         "description": "User-created rules: each day has a work action, bonus action and long rest. "
@@ -77,14 +77,6 @@ CATALOG: list[dict[str, Any]] = [
         "description": "Roll dice for tedious world events, including Bastion events. Manual rolls remain the default.",
         "icon": "star",
         "for_players": False,
-    },
-    {
-        "key": "combat",
-        "name": "Combat",
-        "summary": "Build encounters and run combat.",
-        "description": "Track turns and initiative. Enable for players to let them follow the fight.",
-        "icon": "flame",
-        "for_players": True,
     },
     {
         "key": "vault",
@@ -111,6 +103,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "item-commission",
+        "category": "Items",
         "name": "Item commissions",
         "summary": "Players order custom-made items from a commission menu; you approve them.",
         "description": (
@@ -139,7 +132,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "scroll-scribe",
-        "category": "DM Tools",
+        "category": "Items",
         "name": "Scroll scribe",
         "summary": "Turn any Library spell into a Spell Scroll item, priced from the spell's level.",
         "description": (
@@ -168,7 +161,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "calendar",
-        "category": "World & Exploration",
+        "category": "Time",
         "name": "Calendar",
         "summary": "Keep the campaign's date on a real-world, custom or content-pack calendar.",
         "description": (
@@ -271,6 +264,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "currency",
+        "category": "World & Exploration",
         "name": "Currency",
         "summary": "Choose the coins in use, add your own currencies with exchange rates, and convert between them.",
         "description": (
@@ -312,8 +306,8 @@ def addon_out(entry: dict[str, Any], a: CampaignAddon | None, unlocked: bool = T
         "category": entry.get("category") or "Misc.",
         "needs_pack": bool(entry.get("needs_pack")),
         "locked": not unlocked,
-        "enabled": a.enabled if a else entry["key"] in {"combat", "vault"},
-        "visible_to_players": a.visible_to_players if a else entry["key"] == "combat",
+        "enabled": a.enabled if a else entry["key"] == "vault",
+        "visible_to_players": a.visible_to_players if a else False,
         "title": settings.get("title") or entry["name"],
         "ready": _ready(entry["key"], settings),
     }

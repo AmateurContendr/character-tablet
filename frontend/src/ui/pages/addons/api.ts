@@ -3,8 +3,16 @@ import type { IconName } from '@/ui/components/Icon';
 import type { Item, Player } from '@/api/types';
 
 /** An add-on as the DM's Add-ons page lists it. */
-export const ADDON_CATEGORIES = ['Session Management', 'World & Exploration', 'Notes & Trackers', 'DM Tools', 'Misc.'] as const;
+export const ADDON_CATEGORIES = ['Scheduling', 'Time', 'World & Exploration', 'Notes & Trackers', 'Items', 'DM Tools', 'Misc.'] as const;
 export type AddonCategory = typeof ADDON_CATEGORIES[number];
+
+/** Keep the marketplace and both menus in the same category order. */
+export function groupAddons<T extends { category: AddonCategory }>(entries: T[]) {
+  return ADDON_CATEGORIES.map(category => ({
+    category,
+    entries: entries.filter(a => (ADDON_CATEGORIES.includes(a.category) ? a.category : 'Misc.') === category),
+  })).filter(group => group.entries.length > 0);
+}
 
 export type Addon = {
   key: string; name: string; title: string; summary: string; description: string; icon: IconName;

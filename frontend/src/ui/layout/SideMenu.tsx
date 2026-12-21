@@ -4,7 +4,7 @@ import { BottomSheet } from '@/ui/components/BottomSheet';
 import { Icon, type IconName } from '@/ui/components/Icon';
 import { useAuth } from '@/ui/auth';
 import { useCurrentCampaign } from './CampaignMenu';
-import { SCRYING, useMenuAddons, useScryingOn } from '@/ui/pages/addons/api';
+import { groupAddons, SCRYING, useMenuAddons, useScryingOn, type AddonCategory } from '@/ui/pages/addons/api';
 
 type Tone = 'chrome' | 'card';
 
@@ -37,22 +37,31 @@ export function SideMenu({ wide, tone = 'chrome', onGo }: { wide: boolean; tone?
   const tools = useMenuAddons(mine?.id ?? null, viewPid, isDmOf);
   const scryingOn = useScryingOn(mine?.id ?? null, isDmOf && !!viewPid);
   const addons = isDmOf && viewPid && (scryingOn || scrying)
-    ? [...tools.filter(a => a.key !== SCRYING), { key: SCRYING, title: 'Scrying', icon: 'orb' as const }]
+    ? [...tools.filter(a => a.key !== SCRYING), { key: SCRYING, title: 'Scrying', icon: 'orb' as const, category: 'DM Tools' as const }]
     : tools;
+  const base = mine && (viewPid || isDmOf) ? (viewPid ? `/c/${mine.id}/p/${viewPid}` : `/c/${mine.id}/dm`) : null;
+  const active = (to: string) => path === to || path.startsWith(`${to}/`);
+  const entries: { key: string; title: string; icon: IconName; category: AddonCategory }[] = base
+    ? [{ key: 'notes', title: 'Journal', icon: 'edit', category: 'Notes & Trackers' }, ...addons.filter(a => a.key !== 'combat')]
+    : [];
   if (!me) return null;
   const soft = tone === 'chrome' ? 'text-chrome-soft' : 'text-ink-soft';
   return (
     <>
-      {mine && addons.length > 0 && (
-        <nav aria-label="Add-ons" className={`mt-2 flex flex-col gap-1 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
-          {wide && <h2 className={`px-3 text-sm font-bold uppercase tracking-wide ${soft}`}>Add-ons</h2>}
-          {addons.map((a) => {
-            const base = viewPid ? `/c/${mine.id}/p/${viewPid}` : `/c/${mine.id}/dm`;
-            const to = a.key === SCRYING && isDmOf
-              ? `/c/${mine.id}/dm/scrying${scrying && pid ? '/' + pid : ''}`
-              : a.key === 'combat' || a.key === 'vault' ? `${base}/${a.key}` : `${base}/addons/${a.key}`;
-            return <MenuLink key={a.key} to={to} icon={a.icon} label={a.title} wide={wide} tone={tone} onGo={onGo} active={path === to || path.startsWith(`${to}/`)} />;
-          })}
+      {mine && base && (
+        <nav aria-label="Campaign tools" className={`mt-2 flex flex-col gap-1 border-t pt-2 ${tone === 'chrome' ? 'border-chrome-2' : 'border-rule'}`}>
+          <MenuLink to={`${base}/combat`} icon="flame" label="Combat" wide={wide} tone={tone} onGo={onGo} active={active(`${base}/combat`)} />
+          {groupAddons(entries).map(({ category, entries: group }) => (
+            <section key={category} aria-label={category} className="flex flex-col gap-1 pt-2">
+              {wide && <h2 className={`px-3 text-sm font-bold uppercase tracking-wide ${soft}`}>{category}</h2>}
+              {group.map(a => {
+                const to = a.key === SCRYING && isDmOf
+                  ? `/c/${mine.id}/dm/scrying${scrying && pid ? '/' + pid : ''}`
+                  : a.key === 'notes' || a.key === 'vault' ? `${base}/${a.key}` : `${base}/addons/${a.key}`;
+                return <MenuLink key={a.key} to={to} icon={a.icon} label={a.title} wide={wide} tone={tone} onGo={onGo} active={active(to)} />;
+              })}
+            </section>
+          ))}
         </nav>
       )}
       {/* Pinned to the bottom (the app has no page footer): the DM's Add-ons page, then a divider, Account settings,

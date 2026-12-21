@@ -284,8 +284,8 @@ def patch_addon(cid: int, key: str, body: AddonPatch, db: Session = DB):
         a = CampaignAddon(
             campaign_id=cid,
             key=key,
-            enabled=key in {"combat", "vault"},
-            visible_to_players=key == "combat",
+            enabled=key == "vault",
+            visible_to_players=False,
             settings={},
         )
         db.add(a)
@@ -306,7 +306,7 @@ def patch_addon(cid: int, key: str, body: AddonPatch, db: Session = DB):
             pids,
             "addon",
             f"The DM enabled the {title} add-on for you.",
-            "combat" if key == "combat" else f"addons/{key}",
+            f"addons/{key}",
         )
     _commit(db)
     return addons.addon_out(entry, a, addons.is_unlocked(db, cid, key))

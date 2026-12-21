@@ -17,7 +17,7 @@ export function CampaignOverview() {
   );
 }
 
-export function ToolRoute({ tool, children }: { tool: 'combat' | 'vault'; children: ReactNode }) {
+export function ToolRoute({ tool, children }: { tool: 'vault'; children: ReactNode }) {
   const { cid, pid } = useParams();
   const base = `/api/campaigns/${cid}${pid ? '/as-player/' + pid : ''}`;
   const { data, error } = useQuery<Pick<Addon, 'key' | 'enabled'>[]>(`${base}/addons`, { pollMs: 30000 });
@@ -26,7 +26,7 @@ export function ToolRoute({ tool, children }: { tool: 'combat' | 'vault'; childr
   if (data.some(a => a.key === tool && (pid || a.enabled))) return children;
   return (
     <div className="card space-y-3 p-4">
-      <p>{tool === 'combat' ? 'Combat' : 'Vault'} is turned off for this view.</p>
+      <p>Vault is turned off for this view.</p>
       <Link className="btn" to={pid ? `/c/${cid}/p/${pid}/sheet` : `/c/${cid}/dm/addons`}>{pid ? 'Character sheet' : 'Manage add-ons'}</Link>
     </div>
   );

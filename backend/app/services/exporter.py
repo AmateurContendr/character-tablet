@@ -152,7 +152,7 @@ def _addons(db: Session, cid: int) -> list[dict[str, Any]]:
     return [
         {"key": a.key, "visible_to_players": bool(a.visible_to_players)}
         for a in sorted(rows, key=lambda a: a.key)
-        if a.key != "calendar"
+        if a.key not in {"calendar", "combat"}
     ]
 
 

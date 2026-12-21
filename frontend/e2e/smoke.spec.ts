@@ -115,7 +115,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   // Enabled add-ons and account links.
   const side = page.getByRole('complementary', { name: 'Account' });
   if (await side.isVisible()) {
-    await expect(side.getByRole('link')).toHaveText([/^Combat/, /^Vault/, /^Scrying/, /^Currency/, /^Add-ons/, /Account settings/, /About & Legal/]);
+    await expect(side.getByRole('link')).toHaveText([/^Combat/, /^Currency/, /^Journal/, /^Vault/, /^Scrying/, /^Add-ons/, /Account settings/, /About & Legal/]);
     await expect(side.getByRole('heading', { name: 'Campaign', exact: true })).toHaveCount(0);
     await expect(side.getByText('Signed in as')).toHaveCount(0);
     await side.getByRole('button', { name: 'Collapse the side menu' }).click();

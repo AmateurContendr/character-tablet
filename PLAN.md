@@ -156,8 +156,9 @@
 - [x] Content page (formerly Content Packs): upload both kinds of files, view imported and other DM campaigns,
       and export them directly.
 
-- [x] Add-on category metadata and grouped Add-ons page: Session Management, World & Exploration, Notes & Trackers,
-      DM Tools and Misc. (fallback). Existing visibility, defaults and navigation unchanged.
+- [x] Add-on category metadata and grouped Add-ons page and side menu: Scheduling, Time, World & Exploration,
+      Notes & Trackers, Items, DM Tools and Misc. (fallback). Combat is inherent and always available to campaign
+      members; legacy Combat add-on settings are ignored. Journal remains core.
 
 ## Next (suggested)
 

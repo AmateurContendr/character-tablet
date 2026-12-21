@@ -366,7 +366,8 @@ class PackFile(_Strict):
         for where, keys in [("addons", self.addons)] + [
             (f"template {t.name!r} addons", [a.key for a in t.addons]) for t in self.templates
         ]:
-            bad = sorted(set(keys) - addons.KEYS)
+            # Accept legacy packs that listed Combat before it became a core feature.
+            bad = sorted(set(keys) - addons.KEYS - {"combat"})
             if bad:
                 raise ValueError(f"{where}: unknown add-on {bad}; use {', '.join(sorted(addons.KEYS))}")
         for where, keys in [("coins", self.coins)] + [(f"template {t.name!r} coins", t.coins) for t in self.templates]:

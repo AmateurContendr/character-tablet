@@ -19,7 +19,7 @@ export default function RandomEncountersPage() {
   if (!q.data) return <Loading />;
   const o = q.data;
   return <div className="space-y-3">
-    <PageHeader title="Random Encounters" />
+    <PageHeader title="Encounters" />
     <Section title="Generate an encounter">
       <form className="grid gap-2 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); void m.run(() => post<Draft>(`${base}/generate`, filters)).then(r => { if (r) { setDraft(r); setSaved(null); } }); }}>
         <label className="label">Encounter type<select className="field" value={filters.combat ? 'combat':'social'} onChange={e => setFilters({ ...filters, combat:e.target.value==='combat' })}><option value="combat">Combat</option><option value="social">Noncombat</option></select></label>

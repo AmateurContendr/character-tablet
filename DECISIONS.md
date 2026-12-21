@@ -771,3 +771,10 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   category labels. The Add-ons page groups existing tools by these labels (see `docs/addons.md`); unassigned
   and future add-ons default to Misc. Journal is a core Notes & Trackers feature, not an add-on.
   Vault stays DM-only and enabled by default. No permission, enablement, route or player navigation changes.
+
+- Follow-up: Owner renamed Session Management to Scheduling, restored Time for Calendar and Downtime Manager,
+  renamed Random Encounters to Encounters (DM Tools), added Items for Item commissions and Scroll scribe,
+  moved Currency to World & Exploration, and applied the same categories to the side menu. Journal remains
+  core, with an additional categorized side-menu link. Combat is now inherent: no toggle, always accessible
+  to authorized campaign members. Legacy Combat add-on settings and imports are ignored, old links still work;
+  Battle map remains optional. No other add-on visibility changes.

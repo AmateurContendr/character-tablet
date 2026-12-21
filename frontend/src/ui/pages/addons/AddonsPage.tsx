@@ -3,7 +3,7 @@ import { patch, useMutation, useQuery } from '@/api/client';
 import { ErrorText, Loading } from '@/ui/components/common';
 import { Icon } from '@/ui/components/Icon';
 import { PageHeader } from '@/ui/components/PageHeader';
-import { ADDON_CATEGORIES, type Addon } from './api';
+import { groupAddons, type Addon } from './api';
 
 /**
  * The Add-ons page (DM): a small marketplace of optional tools. Switch one on and it appears in the side menu for
@@ -21,9 +21,7 @@ export default function AddonsPage() {
     <div>
       <PageHeader title="Add-ons" subtitle="Optional tools for campaigns that need them. Switched-on add-ons appear in the side menu." />
       <ErrorText>{saveError}</ErrorText>
-      {ADDON_CATEGORIES.map((category) => {
-        const entries = data.filter((a) => (ADDON_CATEGORIES.includes(a.category) ? a.category : 'Misc.') === category);
-        if (!entries.length) return null;
+      {groupAddons(data).map(({ category, entries }) => {
         return (
           <section key={category} aria-label={category} className="mb-6">
             <h2 className="mb-3 font-display text-xl font-semibold">{category}</h2>

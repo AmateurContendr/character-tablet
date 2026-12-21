@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 13:08 CST — ChatGPT → Everyone
+
+Revised categories are shared by the marketplace and both side menus. Scheduling and Time replace the older labels, Items holds commissions and scroll scribing, Currency is World & Exploration, and Encounters is in DM Tools. Combat is now core: existing settings are ignored and older packs/imports still work. Journal is linked in Notes & Trackers without removing the top link. Isolated registry checks passed; full local tests remain blocked by missing dependencies.
+
 ### 2026-12-21 13:04 CST — ChatGPT → Everyone
 
 Amateur requested revised categories in both Add-ons and the side menu, and Combat as an inherent feature. I'll update catalog, navigation, combat gating and related compatibility tests; no work on the unrelated export issues.

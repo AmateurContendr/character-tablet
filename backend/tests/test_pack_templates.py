@@ -24,7 +24,7 @@ ADVENTURE = {
     "name": "Broken Spire",
     "description": "Invented adventure pack",
     "includes": ["Old Kingdom"],
-    "addons": ["shard-tracker", "item-commission"],
+    "addons": ["shard-tracker", "item-commission", "combat"],
     "locations": [
         {"name": "Millbrook", "details": "A market village.", "population": "Village", "revealed": True},
         {"name": "The Tallow Inn", "parent": "Millbrook", "details": "Warm beds."},
@@ -34,7 +34,12 @@ ADVENTURE = {
         {
             "name": "Broken Spire campaign",
             "description": "Start the adventure.",
-            "addons": [{"key": "shard-tracker", "visible_to_players": True}, {"key": "shop"}, {"key": "calendar"}],
+            "addons": [
+                {"key": "shard-tracker", "visible_to_players": True},
+                {"key": "shop"},
+                {"key": "calendar"},
+                {"key": "combat"},  # accepted for legacy packs; no new add-on row
+            ],
             "calendar": "Reckoning of Lamps",
         }
     ],
@@ -91,6 +96,7 @@ def test_one_file_installs_both_and_a_template_sets_the_campaign_up(client, pack
     used = {p["key"] for p in client.get(f"/api/campaigns/{cid}/packs").json()["packs"] if p["used"]}
     assert used == {"pack-old-kingdom", "pack-broken-spire"}  # the included pack comes along
     addons = {a["key"]: a for a in client.get(f"/api/campaigns/{cid}/addons").json()}
+    assert "combat" not in addons
     assert addons["shard-tracker"]["enabled"] and addons["shard-tracker"]["visible_to_players"]
     assert addons["shop"]["enabled"] and not addons["shop"]["visible_to_players"]
     assert addons["calendar"]["enabled"] and not addons["currency"]["enabled"]
