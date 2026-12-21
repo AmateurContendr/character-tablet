@@ -233,6 +233,12 @@ test('DM combat: start the current encounter, apply damage, end it and find it i
   const start = page.getByRole('button', { name: /^(Start|Restart)$/ });
   if (await start.isVisible()) await start.click();
   await expect(page.getByText(/^Round \d+$/)).toBeVisible();
+  const active = await apiCall<{ name: string; participants: { kind: string; creature: { name: string } }[] }>(page, 'GET', `/api/encounters/${sample!.id}`);
+  for (const part of active.participants.filter(p => p.kind === 'player')) {
+    const tile = page.getByRole('list', { name: 'Party member tiles' }).getByRole('article', { name: part.creature.name, exact: true });
+    await expect(tile.getByText(/Initiative:/)).toBeVisible();
+    await expect(tile.getByRole('img', { name: /Action.*Reaction/ })).toBeVisible();
+  }
   const row = page.getByRole('list', { name: 'Initiative order' }).getByRole('listitem').filter({ hasText: 'Snikka Knifeear' });
   const hpBefore = await row.getByRole('meter').getAttribute('aria-valuenow');
   await row.getByLabel(/Amount for Snikka/).fill('2');
@@ -366,9 +372,30 @@ test('Play has the same Exploration and Combat tabs for DM and player', async ({
   await expect(tabs.getByRole('link')).toHaveText(['Exploration', 'Combat']);
   await expect(tabs.getByRole('link', { name: 'Exploration' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: 'Party status' })).toBeVisible();
+  const party = await apiCall<{ id: number; name: string }[]>(page, 'GET', '/api/campaigns/1/players');
+  const tiles = page.getByRole('list', { name: 'Party member tiles' });
+  await expect(tiles.getByRole('article')).toHaveCount(party.length);
+  for (const p of party) {
+    const tile = tiles.getByRole('article', { name: p.name, exact: true });
+    await expect(tile.getByRole('heading', { name: 'Hit points and conditions' })).toBeVisible();
+    await expect(tile.getByRole('meter', { name: 'Hit points' })).toBeVisible();
+    await expect(tile.getByRole('button', { name: 'Damage', exact: true })).toBeVisible();
+    await expect(tile.getByRole('heading', { name: 'Cast spells' })).toBeVisible();
+    await expect(tile.getByRole('heading', { name: 'Spell slots' })).toBeVisible();
+    await expect(tile.getByRole('heading', { name: 'Encounter status' })).toBeVisible();
+  }
+  await expect(page.getByRole('button', { name: 'Edit character', exact: true })).toHaveCount(0);
   await locationInHeader();
   await tabs.getByRole('link', { name: 'Combat' }).click();
   await expect(page.getByRole('heading', { name: 'Current encounter' })).toBeVisible();
+  await expect(tiles.getByRole('article')).toHaveCount(party.length);
+  for (const p of party) {
+    const tile = tiles.getByRole('article', { name: p.name, exact: true });
+    await expect(tile.getByRole('meter', { name: 'Hit points' })).toBeVisible();
+    await expect(tile.getByRole('heading', { name: 'Encounter status' })).toBeVisible();
+    await expect(tile.getByRole('heading', { name: 'Spell slots' })).toBeVisible();
+    await expect(tile.getByRole('heading', { name: 'Cast spells' })).toHaveCount(0);
+  }
   await locationInHeader();
   await expect(tabs.getByRole('link', { name: 'Combat' })).toHaveAttribute('aria-current', 'page');
 

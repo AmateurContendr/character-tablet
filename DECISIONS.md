@@ -822,3 +822,5 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - **Items:** a stone is an ordinary item with a `sending_stones` row, so it moves, is traded and appears in
   inventories like any item; a new pair is created in the Vault with a Transaction per item. A stack can't be a stone.
 
+
+- **DM Play tiles (2026-12-21):** Exploration presents every party member in a responsive tile with live health and conditions, key stats/passives, concentration, spell casting and slots, and current encounter links. Combat retains the chosen encounter tracker/map layout and lists every party member's HP, stats, concentration, spell slots and participation/initiative/action resources, including those outside the selected fight. No character editing or inventory management enters Play; existing DM permissions and game rules are unchanged.

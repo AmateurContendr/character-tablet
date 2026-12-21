@@ -60,7 +60,7 @@ export function ExplorationActions({ p, base, combatPath }: { p: Player; base: s
   </div>;
 }
 
-function CastSpells({ p, base }: { p: Player; base: string }) {
+export function CastSpells({ p, base }: { p: Player; base: string }) {
   const [index, setIndex] = useState('');
   const [slot, setSlot] = useState('');
   const [message, setMessage] = useState('');

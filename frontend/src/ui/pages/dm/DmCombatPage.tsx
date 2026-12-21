@@ -4,7 +4,7 @@ import { del, patch, post, useMutation, useQuery } from '@/api/client';
 import type { Campaign, CombatCard, Creature, Encounter, EncounterLog, Npc, Player } from '@/api/types';
 import { CombatPanel, ResourcePips } from '@/ui/components/CombatPanel';
 import { ConcentrationControl, ConditionPicker, HpControls, StatblockView } from '@/ui/components/combat';
-import { ErrorText, HpBar, KeyStats, Loading, Section } from '@/ui/components/common';
+import { ErrorText, HpBar, Loading, Section } from '@/ui/components/common';
 import { InitiativeSetup, OutOfPlaceMark, SidesSummary, TurnOrderList } from '@/ui/components/initiative';
 import { PlayHeader } from '@/ui/components/PageHeader';
 import { EncounterList } from '@/ui/pages/dm/EncounterList';
@@ -12,12 +12,13 @@ import { DmTabletop } from '@/ui/pages/dm/DmTabletop';
 import { BATTLE_MAP, useAddonOn } from '@/ui/pages/addons/api';
 import { useRole } from '@/ui/role';
 import { DmCurrentLocation } from './DmCampaignPage';
+import { DmPlayPartyTiles } from './DmPlayParty';
 
 export default function DmCombatPage() {
   const { cid } = useRole();
   const campaign = useQuery<Campaign>(cid ? `/api/campaigns/${cid}` : null).data;
-  const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`);
-  const encounters = useQuery<Encounter[]>(`/api/campaigns/${cid}/encounters`);
+  const players = useQuery<Player[]>(cid ? `/api/campaigns/${cid}/players` : null, { pollMs: 4000 });
+  const encounters = useQuery<Encounter[]>(cid ? `/api/campaigns/${cid}/encounters` : null, { pollMs: 4000 });
   const [params, setParams] = useSearchParams();
   const top = useRef<HTMLDivElement>(null);
   const [chosen, setLayout] = useCombatLayout();
@@ -35,7 +36,7 @@ export default function DmCombatPage() {
   const runIt = (id: number) => { setParams({ run: String(id) }); top.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }); };
   const tracker = (
     <Section title="Current encounter">
-      {!encounters.data ? <Loading /> : current ? (
+      {encounters.error ? <ErrorText>{encounters.error}</ErrorText> : !encounters.data ? <Loading /> : current ? (
         <>
           <h3 className="mb-2 font-display text-xl font-semibold">{current.name}</h3>
           <Tracker enc={current} />
@@ -59,29 +60,26 @@ export default function DmCombatPage() {
         </div>
       )}
       {layout === 'tracker' && tracker}
-      {layout === 'tabletop' && board}
+      {layout === 'tabletop' && <>
+        <Section title="Current encounter" actions={<button type="button" className="btn" onClick={() => setLayout('tracker')}>Open tracker</button>}>
+          {encounters.error ? <ErrorText>{encounters.error}</ErrorText> : !encounters.data ? <Loading /> : current
+            ? <p>{current.name} · {current.status === 'active' ? `Round ${current.round}` : 'Not started'}</p>
+            : <p className="text-ink-soft">No encounter running.</p>}
+        </Section>
+        {board}
+      </>}
       {layout === 'split' && (
         <div className="grid gap-3 xl:grid-cols-[minmax(22rem,2fr)_3fr]">
           <div className="min-w-0 xl:max-h-[85vh] xl:overflow-y-auto">{tracker}</div>
           <div className="min-w-0">{board}</div>
         </div>
       )}
-      <EncounterList cid={cid} encounters={open} currentId={current?.id ?? null} loading={!encounters.data} onPlay={runIt} />
-      <Section title="Party" actions={<Link className="btn" to={`/c/${cid}/dm/party/inventory`}>Party inventory</Link>}>
-        {!players.data && <Loading />}
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {players.data?.map((p) => (
-            <li key={p.id} className="rounded-lg border border-rule p-2">
-              <div className="flex justify-between gap-2"><strong>{p.name}</strong><span className="text-sm text-ink-soft">{p.class_name} {p.level}</span></div>
-              <HpBar c={p} compact />
-              <div className="mt-1.5"><KeyStats c={p} /></div>
-              {(p.conditions.length > 0 || p.concentrating_on) && (
-                <p className="mt-1 text-sm text-warn">{[...p.conditions, p.concentrating_on && `Concentrating: ${p.concentrating_on}`].filter(Boolean).join(' · ')}</p>
-              )}
-            </li>
-          ))}
-        </ul>
+      <Section title="Party">
+        <ErrorText>{players.error}</ErrorText>
+        {players.data ? <DmPlayPartyTiles cid={cid} players={players.data} current={current}
+          mode="combat" /> : !players.error && <Loading />}
       </Section>
+      <EncounterList cid={cid} encounters={open} currentId={current?.id ?? null} loading={!encounters.data} onPlay={runIt} />
       <Section title="Encounter history">
         {history.length ? (
           <ul className="space-y-2" aria-label="Past encounters">

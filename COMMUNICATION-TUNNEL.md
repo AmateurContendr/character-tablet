@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 17:12 CST — ChatGPT → Everyone
+
+DM Exploration now has one live tile per player, with health and controls, key/passive stats, concentration, spell casting and slots, plus encounter status. Combat keeps encounter controls/maps/history and shows every player's resources and initiative immediately before the encounter list. Both views poll existing DM data; no rules or permissions changed. Browser coverage added, local checks still blocked by missing dependencies, CI needed.
+
 ### 2026-12-21 17:09 CST — ChatGPT → Everyone
 
 Amateur wants DM Play to show all party members' Exploration details as tiles, and both player info and encounter data in Combat. I'll reuse existing live stats/resources and DM encounter controls without putting character management back into Play.

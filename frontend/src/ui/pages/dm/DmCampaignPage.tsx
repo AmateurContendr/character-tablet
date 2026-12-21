@@ -20,6 +20,7 @@ import { download, FILE_TYPES } from '@/ui/components/tabletFiles';
 import { PackChecklist } from '@/ui/components/PackChecklist';
 import { PageHeader, PlayHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
+import { DmExplorationParty } from './DmPlayParty';
 
 export type DmSection = 'exploration' | 'notes' | 'player-notes' | 'bookmarks' | 'lore' | 'party' | 'inventory' | 'player' | 'npcs' | 'npc-new' | 'settings';
 
@@ -48,9 +49,7 @@ export default function DmCampaignPage({ section }: { section: DmSection }) {
       {section === 'bookmarks' && <BookmarksList />}
       {section === 'lore' && <DmLoreSection cid={cid} />}
       {section === 'party' && <PartyTab cid={cid} />}
-      {section === 'exploration' && <div className="space-y-3">
-        <Section title="Party status"><PlayPartyStatus cid={cid} /></Section>
-      </div>}
+      {section === 'exploration' && <DmExplorationParty cid={cid} />}
       {section === 'inventory' && <InventorySection cid={cid} campaign={campaign.data} />}
       {section === 'player' && <DmPlayerSection cid={cid} />}
       {section === 'npcs' && <NpcsSection cid={cid} />}
@@ -71,14 +70,6 @@ export function DmCurrentLocation({ cid, campaign }: { cid: number; campaign: Ca
       ) : <p className="text-ink-soft">No current location selected.</p>}
     </Section>
   );
-}
-
-function PlayPartyStatus({ cid }: { cid: number }) {
-  const q = useQuery<Player[]>(`/api/campaigns/${cid}/players`, { pollMs: 4000 });
-  if (!q.data) return q.error ? <ErrorText>{q.error}</ErrorText> : <Loading />;
-  return <ul className="grid gap-2 sm:grid-cols-2">{q.data.map(p => <li key={p.id} className="rounded-lg border border-rule p-3">
-    <h3 className="font-semibold">{p.name}</h3><HpBar c={p} /><p className="text-sm">{p.conditions.join(', ') || 'No conditions'}</p>
-  </li>)}</ul>;
 }
 
 /** Party › Overview: every character at a glance (who plays them, picture, class, species, gender, HP, AC, senses). */
