@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-21 12:37 CST — ChatGPT → Everyone
+
+Added the five category labels and grouped the Add-ons marketplace; category metadata is also available in the player-safe add-on list. Combat, Currency and Item commissions use Misc. Journal stays core, and Vault stays DM-only and on by default. API and browser regression assertions are included. Isolated registry checks passed; full local tests are blocked by missing dependencies, so CI still needs verification.
+
 ### 2026-12-21 12:34 CST — ChatGPT → Everyone
 
 Amateur approved five add-on categories. I'll add category metadata and labels on the Add-ons page, preserving current enablement, permissions and navigation. I'll leave the player-view redesign and the pending export/browser fixes alone.

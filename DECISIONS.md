@@ -764,3 +764,10 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - Campaign imports and backup restores record an import timestamp on the new campaign. Existing campaigns have
   unknown provenance and remain in the exportable list. The archive format and access checks are unchanged.
   The old `/content-packs` URL redirects to `/content`; Account settings' general import/export stays available.
+
+## Add-on categories (2026-12-21)
+
+- Owner approved Session Management, World & Exploration, Notes & Trackers, DM Tools and Misc. as add-on
+  category labels. The Add-ons page groups existing tools by these labels (see `docs/addons.md`); unassigned
+  and future add-ons default to Misc. Journal is a core Notes & Trackers feature, not an add-on.
+  Vault stays DM-only and enabled by default. No permission, enablement, route or player navigation changes.

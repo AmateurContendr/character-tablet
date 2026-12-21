@@ -41,6 +41,7 @@ from app.storage import write_atomic
 CATALOG: list[dict[str, Any]] = [
     {
         "key": "random-encounters",
+        "category": "World & Exploration",
         "name": "Random Encounters",
         "summary": "Generate combat or social encounters using creature and environment filters.",
         "description": "Choose a habitat (App-made suggestions), creature, type, CR and party difficulty. "
@@ -50,6 +51,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "sessions",
+        "category": "Session Management",
         "name": "Session Manager",
         "summary": "Schedule sessions, track attendance, prepare and recap.",
         "description": "The DM manages session dates, attendance, private preparation and shared summaries.",
@@ -58,6 +60,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "downtime",
+        "category": "Notes & Trackers",
         "name": "Downtime Manager",
         "summary": "Schedule downtime days with work, leisure, overtime and long rests.",
         "description": "User-created rules: each day has a work action, bonus action and long rest. "
@@ -68,6 +71,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "dice-roller",
+        "category": "DM Tools",
         "name": "Dice Roller",
         "summary": "Optional DM rolls for world-management events.",
         "description": "Roll dice for tedious world events, including Bastion events. Manual rolls remain the default.",
@@ -84,6 +88,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "vault",
+        "category": "DM Tools",
         "name": "Vault",
         "summary": "Organize campaign resources.",
         "description": "Browse saved items, lore documents, NPCs and encounters. Turning this off keeps your data.",
@@ -92,6 +97,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "shard-tracker",
+        "category": "Notes & Trackers",
         "name": "Shard tracker",
         "summary": "Show the party which pieces of a broken artifact they have recovered.",
         "description": (
@@ -119,6 +125,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "loot-drops",
+        "category": "World & Exploration",
         "name": "Loot Drops",
         "summary": "Generate loot from loot tables, by race, class, faction type and value in gold.",
         "description": (
@@ -132,6 +139,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "scroll-scribe",
+        "category": "DM Tools",
         "name": "Scroll scribe",
         "summary": "Turn any Library spell into a Spell Scroll item, priced from the spell's level.",
         "description": (
@@ -146,6 +154,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "shop",
+        "category": "World & Exploration",
         "name": "Shops",
         "summary": "Shop inventories with prices, coins on hand, staff and what each shop buys.",
         "description": (
@@ -159,6 +168,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "calendar",
+        "category": "World & Exploration",
         "name": "Calendar",
         "summary": "Keep the campaign's date on a real-world, custom or content-pack calendar.",
         "description": (
@@ -172,6 +182,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "travel",
+        "category": "World & Exploration",
         "name": "Travel",
         "summary": "Journey times at a Fast, Normal or Slow pace, and a log of where the party has been.",
         "description": (
@@ -184,6 +195,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "factions",
+        "category": "World & Exploration",
         "name": "Faction reputation",
         "summary": "Factions with a rank ladder, and each character's renown, membership and rank.",
         "description": (
@@ -198,6 +210,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "relationships",
+        "category": "Notes & Trackers",
         "name": "Relationship map",
         "summary": "A map of who knows whom: NPCs, player characters and factions, linked as allies, rivals, family…",
         "description": (
@@ -211,6 +224,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "bastion",
+        "category": "World & Exploration",
         "name": "Bastion",
         "summary": "Strongholds with owners, facilities to buy or earn, orders, turns, hirelings and events.",
         "description": (
@@ -226,6 +240,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "scrying",
+        "category": "DM Tools",
         "name": "Scrying",
         "summary": "See what a player sees; players can look at their teammates' characters to help them plan.",
         "description": (
@@ -241,6 +256,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "battle-map",
+        "category": "World & Exploration",
         "name": "Battle map",
         "summary": "A virtual tabletop: scenes with a square grid, tokens, fog of war, a ruler and attack ranges.",
         "description": (
@@ -293,6 +309,7 @@ def addon_out(entry: dict[str, Any], a: CampaignAddon | None, unlocked: bool = T
     settings = (a.settings or {}) if a else {}
     return {
         **entry,
+        "category": entry.get("category") or "Misc.",
         "needs_pack": bool(entry.get("needs_pack")),
         "locked": not unlocked,
         "enabled": a.enabled if a else entry["key"] in {"combat", "vault"},

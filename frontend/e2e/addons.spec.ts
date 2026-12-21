@@ -44,6 +44,15 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
   let menu = await openSideMenu(page);
   await menu.getByRole('link', { name: /^Add-ons/ }).click();
   await expect(page.getByRole('heading', { name: 'Add-ons', level: 1 })).toBeVisible();
+  for (const [category, name] of [
+    ['Session Management', 'Session Manager'],
+    ['World & Exploration', 'Battle map'],
+    ['Notes & Trackers', 'Shard tracker'],
+    ['DM Tools', 'Vault'],
+    ['Misc.', 'Currency'],
+  ]) {
+    await expect(page.getByRole('region', { name: category }).getByRole('heading', { name, exact: true })).toBeVisible();
+  }
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Shard tracker' }) });
   await card.getByRole('button', { name: 'Switch on' }).click();
   const forPlayers = card.getByLabel('Enable for Players');

@@ -10,6 +10,21 @@ The add-ons are part of the app. Apart from the shard tracker's built-in obelisk
 `backend/var/uploads/campaign_<id>/addons/` (or in the database), never in this repository. Don't commit adventure
 artwork, price lists or other third-party material; keep it as your private upload.
 
+## Categories
+
+The DM's Add-ons page groups available tools by category. These labels do not govern permissions or enablement.
+
+| Category | Tools |
+| --- | --- |
+| Session Management | Session Manager |
+| World & Exploration | Calendar, Travel, Bastion, Random Encounters, Battle map, Loot Drops, Shops, Faction reputation |
+| Notes & Trackers | Downtime Manager, Shard tracker, Relationship map |
+| DM Tools | Dice Roller, Scrying, Vault, Scroll scribe |
+| Misc. | Combat, Currency, Item commissions and future uncategorized add-ons |
+
+Journal (Notes) belongs conceptually to Notes & Trackers but stays a core feature outside the Add-ons page.
+Vault stays on by default and DM-only. Pack-only add-ons continue to appear only when available to the campaign.
+
 ## Shard tracker
 
 An artifact broken into pieces. The DM marks each piece found or lost; players see the base and the pieces the party

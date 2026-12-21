@@ -765,7 +765,7 @@ def delete_commission(cid: int, coid: int, db: Session = DB):
 
 @player_router.get("/addons")
 def player_addons(cid: int, pid: int, db: Session = DB):
-    fields = ("key", "name", "title", "summary", "icon", "ready")
+    fields = ("key", "name", "title", "summary", "icon", "ready", "category")
     return [
         {k: a[k] for k in fields}
         for a in addons.list_for_campaign(db, cid)

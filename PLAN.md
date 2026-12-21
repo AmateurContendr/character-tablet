@@ -156,6 +156,9 @@
 - [x] Content page (formerly Content Packs): upload both kinds of files, view imported and other DM campaigns,
       and export them directly.
 
+- [x] Add-on category metadata and grouped Add-ons page: Session Management, World & Exploration, Notes & Trackers,
+      DM Tools and Misc. (fallback). Existing visibility, defaults and navigation unchanged.
+
 ## Next (suggested)
 
 1. Live updates (server-sent events) instead of polling in combat.

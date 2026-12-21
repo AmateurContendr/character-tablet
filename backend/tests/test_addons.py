@@ -168,14 +168,37 @@ def test_addons_page_and_player_menu(party):
         "dice-roller",
         "random-encounters",
     }
+    assert {a["key"]: a["category"] for a in listed} == {
+        "random-encounters": "World & Exploration",
+        "sessions": "Session Management",
+        "downtime": "Notes & Trackers",
+        "dice-roller": "DM Tools",
+        "vault": "DM Tools",
+        "shard-tracker": "Notes & Trackers",
+        "loot-drops": "World & Exploration",
+        "scroll-scribe": "DM Tools",
+        "shop": "World & Exploration",
+        "calendar": "World & Exploration",
+        "travel": "World & Exploration",
+        "factions": "World & Exploration",
+        "relationships": "Notes & Trackers",
+        "bastion": "World & Exploration",
+        "scrying": "DM Tools",
+        "battle-map": "World & Exploration",
+        "combat": "Misc.",
+        "currency": "Misc.",
+        "item-commission": "Misc.",
+    }
     assert {a["key"] for a in listed if a["enabled"]} == {"combat", "vault"}
-    assert [a["key"] for a in player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json()] == ["combat"]
+    player_menu = player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json()
+    assert [(a["key"], a["category"]) for a in player_menu] == [("combat", "Misc.")]
     dm.patch(f"/api/campaigns/{cid}/addons/combat", json={"enabled": False})
     assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []
     assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/combat").status_code == 404
     # Players can't switch add-ons on.
     assert player.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"enabled": True}).status_code == 403
     out = enable(dm, cid, TRACKER, players=False)
+    assert out["category"] == "Notes & Trackers"
     assert out["enabled"] and out["ready"]  # the built-in obelisk needs no upload
     assert not out["visible_to_players"]  # new add-ons start off for players
     assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []

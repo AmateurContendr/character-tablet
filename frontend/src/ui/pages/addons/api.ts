@@ -3,8 +3,12 @@ import type { IconName } from '@/ui/components/Icon';
 import type { Item, Player } from '@/api/types';
 
 /** An add-on as the DM's Add-ons page lists it. */
+export const ADDON_CATEGORIES = ['Session Management', 'World & Exploration', 'Notes & Trackers', 'DM Tools', 'Misc.'] as const;
+export type AddonCategory = typeof ADDON_CATEGORIES[number];
+
 export type Addon = {
   key: string; name: string; title: string; summary: string; description: string; icon: IconName;
+  category: AddonCategory;
   enabled: boolean; visible_to_players: boolean; ready: boolean;
   /** False for DM-only add-ons (Loot Drops): players never see them. */
   for_players: boolean;
@@ -12,7 +16,7 @@ export type Addon = {
   needs_pack: boolean; locked: boolean;
 };
 /** An add-on as a player's menu lists it (only switched-on, visible ones). */
-export type PlayerAddon = Pick<Addon, 'key' | 'name' | 'title' | 'summary' | 'icon' | 'ready'>;
+export type PlayerAddon = Pick<Addon, 'key' | 'name' | 'title' | 'summary' | 'icon' | 'ready' | 'category'>;
 
 /** A found shard is an item: `where` is the container holding it (a character's inventory, a chest...). */
 export type TrackerPiece = {
