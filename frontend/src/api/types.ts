@@ -83,6 +83,18 @@ export interface Item {
   source_label?: string | null; source_is_reference?: boolean;
   /** Held by a character and visible to the whole party. */
   shared?: boolean;
+  /** Its location in words: where a player first obtained it, or (not obtained yet) where it is now, or "Vault". */
+  place?: string | null;
+  /** Where a player first obtained it (optional). */
+  found_location_id?: number | null;
+  /** Lying at a location for players there to claim. */
+  claimable?: boolean;
+}
+
+/** Loot a character got at a location: claimed, or given by the DM while the party was there. */
+export interface LootClaim {
+  id: number; name: string; type: string; quantity: number; weight: number; value_cp: number; how: 'claimed' | 'given';
+  player_id: number; player_name: string; created_at: string;
 }
 
 export interface ContainerTree {
@@ -207,7 +219,7 @@ export interface PacksStatus {
 export interface Location {
   id: number; campaign_id: number; name: string; details: string; dm_notes: string; parent_id: number | null;
   revealed: boolean; npcs: { id: number; name: string; disposition: Disposition; role: string }[];
-  players: { id: number; name: string }[]; items_of_interest: Item[]; containers: ContainerTree[];
+  players: { id: number; name: string }[]; items_of_interest: Item[]; loot_claimed: LootClaim[]; containers: ContainerTree[];
   children: { id: number; name: string }[]; sub_map_id: number | null;
   nicknames: string[] | null; population: string | null; population_stats: string | null;
 }
@@ -364,6 +376,8 @@ export interface Place { id: number; name: string; details: string; revealed?: b
 export interface Here<N = NpcPublic> {
   location: (Place & { trail: string[]; parent_id?: number | null }) | null;
   npcs: N[]; places: Place[];
+  /** Loot to claim here, and what was claimed (a player's own; everyone's for the DM). */
+  loot: { available: Item[]; claimed: LootClaim[] };
 }
 
 export interface SharedItem extends Item { holder_id: number; holder_name: string }

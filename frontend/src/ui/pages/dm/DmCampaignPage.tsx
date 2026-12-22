@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DmLoreSection } from '@/ui/components/Lore';
 import { api, del, patch, post, put, useMutation, useQuery } from '@/api/client';
-import type { Campaign, CampaignPack, Currency, Location, MapT, Member, Npc, Player, PlayerNoteEntry, PlayerSheet, SharedItem, Transaction } from '@/api/types';
+import type { Campaign, CampaignPack, ContainerTree, Currency, Location, MapT, Member, Npc, Player, PlayerNoteEntry, SharedItem, Transaction } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { BottomSheet } from '@/ui/components/BottomSheet';
 import { ContainerView, ErrorText, FileButton, HpBar, KeyStats, Loading, Section, TextArea, TransactionList, formatCoins } from '@/ui/components/common';
@@ -11,6 +11,7 @@ import { Markdown } from '@/ui/components/Markdown';
 import { SharedItemList } from '@/ui/components/SharedItemList';
 import { AddPlayerNote, PlayerNotesLog } from '@/ui/components/PlayerNotesLog';
 import { NpcDetail, PlayerEditor } from '@/ui/components/editors';
+import { FoundAt, InventoryTable } from '@/ui/components/ItemTable';
 import { AddMapSheet, MapView } from '@/ui/components/MapView';
 import { Icon } from '@/ui/components/Icon';
 import { CampaignInvites } from '@/ui/components/CampaignInvites';
@@ -334,7 +335,7 @@ function InventorySection({ cid, campaign }: { cid: number; campaign: Campaign }
 function DmPlayerSection({ cid }: { cid: number }) {
   const pid = Number(useParams().pid);
   const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`);
-  const sheet = useQuery<PlayerSheet>(pid ? `/api/campaigns/${cid}/as-player/${pid}/sheet` : null).data;
+  const held = useQuery<ContainerTree[]>(`/api/campaigns/${cid}/containers`).data?.filter((c) => c.owner_creature_id === pid);
   const currencies = useQuery<Currency[]>(`/api/campaigns/${cid}/currencies`).data;
   const members = useQuery<Member[]>(`/api/campaigns/${cid}/members`).data ?? [];
   const notes = useQuery<PlayerNotes[]>(`/api/campaigns/${cid}/player-notes`).data?.find(x => x.id === pid);
@@ -364,8 +365,12 @@ function DmPlayerSection({ cid }: { cid: number }) {
           <ErrorText>{error}</ErrorText>
         </Section>
         <Section title="Inventory">
-          {sheet ? <ContainerView c={sheet.inventory} currencies={currencies} /> : <Loading />}
-          {sheet?.other_containers.map((c) => <div key={c.id} className="mt-3"><ContainerView c={c} currencies={currencies} /></div>)}
+          {!held ? <Loading /> : held.map((c) => (
+            <div key={c.id} className="mb-3">
+              {c.type !== 'inventory' && <h3 className="font-semibold">{c.name}{c.hidden_from_players && <span className="text-sm font-normal text-ink-soft"> · hidden from the player</span>}</h3>}
+              <InventoryTable c={c} currencies={currencies} details={(i) => <FoundAt cid={cid} item={i} />} />
+            </div>
+          ))}
         </Section>
         <Section title="Backstory">
           {p.backstory ? <Markdown text={p.backstory} /> : <p className="text-ink-soft">No backstory yet.</p>}

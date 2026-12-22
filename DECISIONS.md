@@ -808,7 +808,7 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - **Vault items table (owner, 2026-12-21):** Vault items are a table (name, type, weight, GP value, Give). Give opens a
   pop-up asking who it goes to: a character or a location, never the party fund. An item at a location is listed under
   Items here on the DM's Location › Info page, where it can be given on or put back in the Vault; players aren't shown
-  it. Encounter loot keeps its own Give to menu, party fund included.
+  it. Encounter loot keeps its own Give to menu (its party fund option became the current location, see below).
 
 ## Sending stones (2026-12-21)
 
@@ -833,3 +833,19 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - **DM Party moved into Play (owner, 2026-12-21).** Remove the standalone horizontal Party section. DM and player keep the same two Play tabs, Exploration and Combat. DM Exploration is the single roster, with former Party character management, inventory and change approvals accessible within Play. Preserve DM permissions and old URLs; player Character retains its separate sheet and inventory.
 
 - **Journal navigation (owner, 2026-12-21):** Journal stays in the horizontal menu for both roles; no duplicate entry in the vertical add-on menu or phone Menu.
+
+## Loot on the current location (owner, 2026-12-22)
+
+- **Give to › Current location** replaces Party fund for encounter loot items; "Drop all items" does the lot. Dropped
+  loot shows under Location › Loot › Available with a Claim button. The DM decides when to drop it: ending an encounter
+  doesn't. The party fund itself stays for money (loot coins, awards, shops), because a location has no purse.
+- **`Item.claimable`** separates loot from things the DM left at a location, which stay hidden under Items here until
+  the DM offers them. Players can claim only at the party's current location, and only while it is revealed.
+- **Claimed** lists loot a player claimed plus items the DM put in their inventory (Vault, loot, a location or newly
+  made) while the party was there; not purchases, commissions, scrolls or items passed between characters. `LootClaim`
+  rows keep the item's numbers at that moment. A player sees their own list; the DM sees everyone's with names. An item
+  taken back to the Vault or left at a location leaves the list.
+- **Item location** (`found_location_id`, optional): set to the party's current location when a player first obtains the
+  item, by any route; the DM can change or clear it in the item's details. Before that, the item shows where it lies, or
+  "Vault". Items players already held start blank. Players never see an unrevealed location's name.
+- **Inventory is a preview table** (name, type, weight, GP value); opening an item shows the rest, with Share there.

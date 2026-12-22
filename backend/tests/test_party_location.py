@@ -43,7 +43,12 @@ def test_current_location_dm_and_player(client, seeded):
 
     # An unrevealed current location shows nothing to players.
     client.patch(f"/api/campaigns/{cid}", json={"current_location_id": cellar["id"]})
-    assert client.get(base + "/here").json() == {"location": None, "npcs": [], "places": []}
+    assert client.get(base + "/here").json() == {
+        "location": None,
+        "npcs": [],
+        "places": [],
+        "loot": {"available": [], "claimed": []},
+    }
     trail = client.get(f"/api/campaigns/{cid}/here").json()["location"]["trail"]
     assert trail == ["Reedmarsh"]
 

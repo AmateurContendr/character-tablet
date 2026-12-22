@@ -8,8 +8,9 @@ import { ImagePicker, LabelsToggle, MapCanvas, PIN_TYPE_LABELS, PinGlyph, useSho
 import { post, put, useMutation, useQuery } from '@/api/client';
 import type { Ability, Currency, Here, Item, MapT, NpcPublic, PlayerNoteEntry, PlayerSheet, SharedItem } from '@/api/types';
 import { ABILITIES } from '@/api/types';
-import { ContainerView, ErrorText, Loading, Section, Stat, Tabs, TextArea, TransactionList, formatCoins, signed } from '@/ui/components/common';
+import { ErrorText, Loading, Section, Stat, Tabs, TextArea, TransactionList, formatCoins, signed } from '@/ui/components/common';
 import { BookmarksList } from '@/ui/pages/CompendiumPage';
+import { ClaimedTable, InventoryTable, ItemTable } from '@/ui/components/ItemTable';
 import { useSkills } from '@/ui/components/editors';
 import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader, PlayHeader } from '@/ui/components/PageHeader';
@@ -80,7 +81,7 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
       )}
       {(section === 'inventory' || section === 'shared') && <SharedSection base={base} />}
       {(section === 'inventory' || section === 'personal') && <PersonalSection p={p} base={base} currencies={currencies} />}
-      {section === 'here' && <HereSection base={base} />}
+      {section === 'here' && <div className="space-y-3"><HereSection base={base} /><LootSection base={base} /></div>}
       {section === 'npcs' && <NpcsSection base={base} />}
       {section === 'places' && <PlacesSection base={base} />}
       {section === 'map' && <PlayerMap base={base} />}
@@ -174,7 +175,7 @@ function SharedSection({ base }: { base: string }) {
 function PersonalSection({ p, base, currencies }: { p: PlayerSheet; base: string; currencies?: Currency[] }) {
   const { run, error } = useMutation();
   const toggle = (i: Item) => (
-    <button className="btn btn-ghost min-h-[44px] text-sm" aria-pressed={!!i.shared} aria-label={`${i.shared ? 'Stop sharing' : 'Share'} ${i.name}`}
+    <button className="btn mt-3" aria-pressed={!!i.shared} aria-label={`${i.shared ? 'Stop sharing' : 'Share'} ${i.name}`}
       onClick={() => run(() => post(`${base}/items/${i.id}/share`, { shared: !i.shared }))}>
       {i.shared ? 'Stop sharing' : 'Share'}
     </button>
@@ -182,11 +183,11 @@ function PersonalSection({ p, base, currencies }: { p: PlayerSheet; base: string
   return (
     <div className="space-y-3">
       <Section title="Personal items">
-        <p className="mb-2 text-sm text-ink-soft">Your items. Tap “Share” to let the rest of the party see an item; it stays with you.</p>
-        <ContainerView c={p.inventory} currencies={currencies} onItem={toggle} />
+        <p className="mb-2 text-sm text-ink-soft">Your items. Open one to read about it or share it with the party; it stays with you.</p>
+        <InventoryTable c={p.inventory} currencies={currencies} details={toggle} />
         <ErrorText>{error}</ErrorText>
       </Section>
-      {p.other_containers.map((c) => <Section key={c.id} title={c.name}><ContainerView c={c} currencies={currencies} onItem={toggle} /></Section>)}
+      {p.other_containers.map((c) => <Section key={c.id} title={c.name}><InventoryTable c={c} currencies={currencies} details={toggle} /></Section>)}
     </div>
   );
 }
@@ -196,7 +197,7 @@ function NotRevealed() {
 }
 
 export function HereSection({ base, current = false }: { base: string; current?: boolean }) {
-  const here = useQuery<Here>(`${base}/here`).data;
+  const here = useQuery<Here>(`${base}/here`, { pollMs: 5000 }).data;
   if (!here) return <Loading />;
   const loc = here.location;
   if (!loc) return <Section title={current ? 'Current location' : 'Where are we?'}><NotRevealed /></Section>;
@@ -205,8 +206,48 @@ export function HereSection({ base, current = false }: { base: string; current?:
       {current && <h3 className="font-semibold">{loc.name}</h3>}
       {loc.trail.length > 0 && <p className="text-sm text-ink-soft">{loc.trail.join(' › ')} › {loc.name}</p>}
       {loc.details ? <Markdown text={loc.details} className="mt-2" /> : <p className="mt-2 text-ink-soft">No description yet.</p>}
-      <p className="mt-2 text-sm text-ink-soft">{here.npcs.length} NPC{here.npcs.length === 1 ? '' : 's'} here · {here.places.length} point{here.places.length === 1 ? '' : 's'} of interest</p>
+      <p className="mt-2 text-sm text-ink-soft">{here.npcs.length} NPC{here.npcs.length === 1 ? '' : 's'} here · {here.places.length} point{here.places.length === 1 ? '' : 's'} of interest{here.loot.available.length > 0 && ` · ${here.loot.available.length} loot to claim`}</p>
     </Section>
+  );
+}
+
+/** Location › Loot: what lies here for anyone to claim, and what this character claimed or was given here. */
+function LootSection({ base }: { base: string }) {
+  const here = useQuery<Here>(`${base}/here`, { pollMs: 5000 }).data;
+  if (!here?.location) return null;
+  return (
+    <Section title="Loot">
+      <h3 className="font-semibold">Available</h3>
+      {!here.loot.available.length && <p className="text-ink-soft">No loot to claim here.</p>}
+      <ItemTable label="Loot available" groups={[{ key: 'loot', items: here.loot.available }]} actionLabel="Claim" action={(i) => <ClaimButton base={base} item={i} />} />
+      <h3 className="mt-4 font-semibold">Claimed by you</h3>
+      <ClaimedTable claims={here.loot.claimed} />
+    </Section>
+  );
+}
+
+/** Claim one item at once; for a stack, first ask how many. */
+function ClaimButton({ base, item }: { base: string; item: Item }) {
+  const [asking, setAsking] = useState(false);
+  const [count, setCount] = useState(String(item.quantity));
+  const m = useMutation();
+  const n = Number(count);
+  const claim = (quantity: number) => void m.run(() => post(`${base}/loot/${item.id}/claim`, { quantity })).then((r) => { if (r) setAsking(false); });
+  return (
+    <>
+      <button type="button" className="btn btn-primary" aria-label={`Claim ${item.name}`} disabled={m.busy}
+        onClick={() => { if (item.quantity > 1) { setCount(String(item.quantity)); setAsking(true); } else claim(1); }}>Claim</button>
+      {!asking && <ErrorText>{m.error}</ErrorText>}
+      <BottomSheet open={asking} onClose={() => setAsking(false)} title={`Claim ${item.name}`}
+        footer={<>
+          <button type="button" className="btn" onClick={() => setAsking(false)}>Cancel</button>
+          <button type="button" className="btn btn-primary" disabled={m.busy || !Number.isInteger(n) || n < 1 || n > item.quantity} onClick={() => claim(n)}>Claim</button>
+        </>}>
+        <label className="label text-left" htmlFor={`claim-${item.id}`}>How many? ({item.quantity} here)</label>
+        <input id={`claim-${item.id}`} type="number" min={1} max={item.quantity} className="field mt-1" value={count} onChange={(e) => setCount(e.target.value)} />
+        <ErrorText>{m.error}</ErrorText>
+      </BottomSheet>
+    </>
   );
 }
 

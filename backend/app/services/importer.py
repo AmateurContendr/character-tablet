@@ -85,6 +85,8 @@ class ImportItem(_Entry):
     shared: bool = False
     owner: str | None = None  # a player or NPC name; otherwise read from the description, else the party fund
     location: str | None = None  # or lying at this location (not carried by anyone)
+    found_at: str | None = None  # the location a player first obtained it at
+    claimable: bool = False  # with `location`: loot players there may claim
     in_vault: bool = False  # unrecovered shard items stay hidden on round trips
 
 
@@ -440,12 +442,16 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
             if loss:
                 money.transfer_coins(db, cid, ref, "world", loss, reason="Imported", allow_change=False)
         for it in data.items:
+            lying = it.location and it.owner is None and not it.in_vault
+            drop = {"owner", "location", "in_vault", "found_at"} | (set() if lying else {"claimable"})
+            found_id = loc_id(it.found_at, f"Item {it.name!r}")
             if it.in_vault:
                 item = Item(
                     campaign_id=cid,
                     source="custom",
                     container_id=money.vault(db, cid).id,
-                    **it.model_dump(exclude={"owner", "location", "in_vault"}),
+                    found_location_id=found_id,
+                    **it.model_dump(exclude=drop),
                 )
                 db.add(item)
                 db.flush()
@@ -456,7 +462,8 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
                     campaign_id=cid,
                     source="custom",
                     location_id=loc_id(it.location, f"Item {it.name!r}"),
-                    **it.model_dump(exclude={"owner", "location", "in_vault"}),
+                    found_location_id=found_id,
+                    **it.model_dump(exclude=drop),
                 )
                 db.add(item)
                 db.flush()
@@ -473,7 +480,8 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
                 campaign_id=cid,
                 source="custom",
                 container_id=container.id,
-                **it.model_dump(exclude={"owner", "location", "in_vault"}),
+                found_location_id=found_id,
+                **it.model_dump(exclude=drop),
             )
             db.add(item)
             db.flush()

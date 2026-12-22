@@ -29,6 +29,7 @@ REF_FIELDS: dict[str, type] = {
     "loot_container_id": Container,
     "creature_id": Creature,
     "current_location_id": Location,
+    "found_location_id": Location,
 }
 
 
@@ -58,6 +59,7 @@ def check_refs(db: Session, cid: int, data: dict[str, Any], parent_model=None, s
 # Fields a PATCH may clear by sending null. Any other null in a PATCH body is ignored.
 CLEARABLE = {
     "location_id",
+    "found_location_id",
     "parent_id",
     "container_id",
     "owner_creature_id",

@@ -141,6 +141,11 @@
 - Inventory lists don't mark which items are sending stones yet; the Sending stones page lists them.
 - Stones and their messages aren't in `.tablet` campaign files (like other add-on data).
 
+## Loot at a location
+
+- Only items can be dropped at a location; an encounter's coins are given out from its loot as before.
+- The claimed list isn't in campaign files (like the item log); an item's own first location is.
+
 ## Sign in with Google
 
 - Needs an `https://` domain address (or `localhost`); a plain-HTTP IP address can't use it. See `docs/google-sign-in.md`.

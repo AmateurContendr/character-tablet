@@ -69,6 +69,7 @@ def export_campaign(db: Session, campaign: Campaign) -> dict[str, Any]:
         if top is not None and top.type == "shop":
             continue  # shop stock belongs to the Shop add-on, which isn't exported
         d = _fields(it, ImportItem)
+        d["found_at"] = loc_names.get(it.found_location_id) if it.found_location_id else None
         if top is not None and top.type == "vault" and it.type == "shard":
             d["in_vault"] = True
         elif top is not None and top.owner_creature_id in names:

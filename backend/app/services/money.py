@@ -359,8 +359,12 @@ def move_item(
     quantity: int | None = None,
     reason: str = "",
     group_id: str | None = None,
+    loot: str | None = None,
 ) -> Item:
-    """Move (part of) an item stack to a container or to lie at a location. Logs an item Transaction."""
+    """Move (part of) an item stack to a container or to lie at a location. Logs an item Transaction. `loot` ("claimed"
+    or "given") lists it as loot claimed at the current location if it goes from outside the party to a character."""
+    from app.services import loot as loot_service
+
     if item.campaign_id != campaign_id:
         raise MoneyError("Item not in this campaign")
     qty = item.quantity if quantity is None else quantity
@@ -372,6 +376,7 @@ def move_item(
         target = db.get(Container, to_container_id)
         if target is None or target.campaign_id != campaign_id:
             raise MoneyError("Target container not found")
+    was_held = loot_service.player_holding(db, item.container_id) is not None
     moving = item
     if qty < item.quantity:
         item.quantity -= qty
@@ -380,7 +385,12 @@ def move_item(
         db.add(moving)
     moving.container_id = to_container_id
     moving.location_id = to_location_id if not to_container_id else None
+    moving.claimable = False
     db.flush()
+    if not was_held:
+        loot_service.obtained(db, moving, loot)
+    elif moving is item and (to_location_id if not to_container_id else target.type == "vault"):
+        loot_service.returned(db, moving)
     _log(
         db,
         campaign_id,

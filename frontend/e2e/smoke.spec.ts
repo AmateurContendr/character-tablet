@@ -344,11 +344,16 @@ test('Player views: DM opens a player view from the home page and never sees unm
   await expect(page.getByText(/paying the cult/)).toHaveCount(0);
 
   await openNav(page, 'Character');
-  await page.getByRole('button', { name: /^Share / }).first().click();
-  await expect(page.getByRole('button', { name: /^Stop sharing / }).first()).toBeVisible();
-  await expect(page.getByText('Held by').first()).toBeVisible();
-  await page.getByRole('button', { name: /^Stop sharing / }).first().click();
-  await expect(page.getByRole('button', { name: /^Stop sharing / })).toHaveCount(0);
+  // The inventory is a preview table; opening an item shows the rest and the Share button.
+  const inventory = page.getByRole('table', { name: 'Inventory' });
+  await expect(inventory.getByRole('columnheader')).toHaveText(['Name', 'Type', 'Weight', 'GP value']);
+  await inventory.getByRole('row').nth(1).getByRole('button').click();
+  const item = page.getByRole('dialog');
+  await item.getByRole('button', { name: /^Share / }).click();
+  await expect(item.getByRole('button', { name: /^Stop sharing / })).toBeVisible();
+  await expect(page.getByText('Held by').first()).toBeAttached();
+  await item.getByRole('button', { name: /^Stop sharing / }).click();
+  await expect(item.getByRole('button', { name: /^Stop sharing / })).toHaveCount(0);
 
 });
 

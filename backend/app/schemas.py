@@ -310,6 +310,10 @@ class ItemIn(Model):
     attuned_to_id: int | None = None
     container_id: int | None = None
     location_id: int | None = None
+    # Where a player first obtained it (optional).
+    found_location_id: int | None = None
+    # Loot lying at a location that players may claim.
+    claimable: bool = False
 
 
 ItemPatch = patch_of(ItemIn, "ItemPatch")
@@ -503,6 +507,12 @@ class ItemMove(Model):
     to_location_id: int | None = None
     quantity: int | None = Field(default=None, ge=1)
     reason: str = ""
+    # With to_location_id: players there may claim it from the location's Loot section.
+    claimable: bool = False
+
+
+class ClaimIn(Model):
+    quantity: int | None = Field(default=None, ge=1)
 
 
 class GenerateIn(Model):

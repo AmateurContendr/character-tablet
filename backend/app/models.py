@@ -295,6 +295,32 @@ class Item(Base):
     # Shared with the party: other players can see it while a player holds it.
     shared: Mapped[bool] = mapped_column(Boolean, default=False)
     srd_key: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # Where a player character first obtained it (optional; the DM can change or clear it). Until then the item's
+    # shown location is where it lies: see app.services.loot.place.
+    found_location_id: Mapped[int | None] = mapped_column(
+        ForeignKey("locations.id", ondelete="SET NULL"), nullable=True
+    )
+    # Loot lying at a location that players there may claim. Other items at a location are the DM's to hand out.
+    claimable: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class LootClaim(Base):
+    """Loot a character got at a location: claimed by the player, or put in their inventory by the DM. Keeps the item's
+    numbers as they were, so the list stays right after the item is used up, sold or changed."""
+
+    __tablename__ = "loot_claims"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
+    location_id: Mapped[int] = mapped_column(ForeignKey("locations.id", ondelete="CASCADE"), index=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"), index=True)
+    item_id: Mapped[int | None] = mapped_column(ForeignKey("items.id", ondelete="SET NULL"), nullable=True)
+    name: Mapped[str] = mapped_column(String(200))
+    type: Mapped[str] = mapped_column(String(80), default="gear")
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    weight: Mapped[float] = mapped_column(Float, default=0)
+    value_cp: Mapped[int] = mapped_column(Integer, default=0)
+    how: Mapped[str] = mapped_column(String(10))  # "claimed" or "given"
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class CoinBalance(Base):

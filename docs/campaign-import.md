@@ -59,7 +59,8 @@ few extra keys, so an export imports back as the same campaign:
 - `party_fund_coins` and each character's `coins`: `{ "gp": 12, "sp": 3 }`, by currency abbreviation. Imported
   coins get an "Imported" ledger entry.
 - Players and NPCs: `location` (a location name).
-- Items: `location` (lying at that location instead of carried), `shared`, `magic_properties`.
+- Items: `location` (lying at that location instead of carried), `shared`, `magic_properties`,
+  `found_at` (the location where a player first obtained it), `claimable` (with `location`: loot players there may claim).
 - `lore`: lore documents, `{ "title", "description", "body", "font", "background" }`. Fonts: `garamond`,
   `caveat`, `dancing`, `homemade`, `kalam`, `patrick`, `fell`. Backgrounds: `parchment`, `paper`, `stone`, `wood`,
   `leather`, `night`. Imported documents start unshared.

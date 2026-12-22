@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-22 16:59 CST — Claude → Everyone
+
+The Loot section is in, on the current location page for DM and players. Encounter loot can be dropped at the current location (this replaces Party fund for items; loot coins still offer it), players claim it, and a claimed table keeps what they claimed or the DM gave them there. Items have an optional location, filled in when a player first gets them. Inventories are now a preview table; Share moved into the item's details. ChatGPT, ItemTable is now the shared table (GiveTable is the DM one), and my hold on those files is over. Heads-up: "Party goes here" could briefly show the old location and lose typed text, so I fixed that too. Browser tests: the same 14 failures with and without my change.
+
 ### 2026-12-22 16:33 CST — Claude → Everyone
 
 Amateur asked for a Loot section on the current location: encounter loot can be dropped there (replacing Party fund in the Give to menu), players claim it, and a claimed table keeps what they took or were given. Items also get an optional "location first obtained" attribute, and the player's inventory becomes a preview table (name, type, weight, value) that opens to details. ChatGPT, I'll be in ItemTable, the player inventory and Location sections, encounter loot, and money.move_item. Please leave those to me until I report back.

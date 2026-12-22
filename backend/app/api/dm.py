@@ -9,7 +9,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app import schemas as S
@@ -47,6 +47,7 @@ from app.services import (
     encounter_log,
     encounters,
     importer,
+    loot,
     lootdrops,
     mappack,
     money,
@@ -521,7 +522,10 @@ def patch_location(id: int, body: S.LocationPatch, db: Session = DB):
 
 @router.delete("/locations/{id}", status_code=204)
 def delete_location(id: int, db: Session = DB):
-    db.delete(get_or_404(db, Location, id))
+    loc = get_or_404(db, Location, id)
+    # Databases from before this column have it without a foreign key, so clear it by hand.
+    db.execute(update(Item).where(Item.found_location_id == id).values(found_location_id=None))
+    db.delete(loc)
     commit(db)
 
 
@@ -1354,10 +1358,13 @@ def post_item(cid: int, body: S.ItemIn, db: Session = DB):
     campaign_or_404(db, cid)
     data = body.model_dump()
     check_refs(db, cid, data)
+    if data["claimable"] and (data["location_id"] is None or data["container_id"] is not None):
+        raise HTTPException(422, "Only an item lying at a location can be claimed")
     i = Item(campaign_id=cid, source="custom", **data)
     db.add(i)
     db.flush()
     _log_item_arrival(db, i, "Created")
+    loot.obtained(db, i, "given")
     commit(db)
     return views.columns(i)
 
@@ -1419,6 +1426,7 @@ def post_item_from_srd(cid: int, body: S.ItemFromSrd, db: Session = DB):
     db.add(i)
     db.flush()
     _log_item_arrival(db, i, "Added from SRD")
+    loot.obtained(db, i, "given")
     commit(db)
     return views.columns(i)
 
@@ -1436,6 +1444,9 @@ def patch_item(id: int, body: S.ItemPatch, db: Session = DB):
     if "container_id" in data and data["container_id"] != i.container_id:
         raise HTTPException(409, "Use POST /api/items/{id}/move to move items, so the move is logged")
     apply_patch(i, data)
+    if i.claimable and (i.location_id is None or i.container_id is not None):
+        db.rollback()
+        raise HTTPException(409, "Only an item lying at a location can be claimed")
     commit(db)
     return views.columns(i)
 
@@ -1450,10 +1461,22 @@ def delete_item(id: int, db: Session = DB):
 def move_item(id: int, body: S.ItemMove, db: Session = DB):
     i = get_or_404(db, Item, id)
     check_refs(db, i.campaign_id, {"container_id": body.to_container_id, "location_id": body.to_location_id})
+    if body.claimable and (body.to_location_id is None or body.to_container_id is not None):
+        raise HTTPException(422, "Only an item left at a location can be claimed")
     try:
-        moved = money.move_item(
-            db, i.campaign_id, i, body.to_container_id, body.to_location_id, body.quantity, body.reason
-        )
+        if body.claimable:
+            moved = loot.drop_item(db, i, body.to_location_id, body.quantity, body.reason)
+        else:
+            moved = money.move_item(
+                db,
+                i.campaign_id,
+                i,
+                body.to_container_id,
+                body.to_location_id,
+                body.quantity,
+                body.reason,
+                loot="given",
+            )
     except money.MoneyError as e:
         db.rollback()
         raise HTTPException(409, str(e)) from e
@@ -1735,6 +1758,19 @@ def put_encounter(id: int, body: S.EncounterEdit, db: Session = DB):
         _use_loot_drop(db, e, body.loot_drop_id)
     commit(db)
     db.refresh(e)
+    return views.encounter_dm(db, e)
+
+
+@router.post("/encounters/{id}/drop-loot")
+def drop_loot(id: int, db: Session = DB):
+    """Drop the encounter's loot items at the party's current location, where players can claim them."""
+    e = get_or_404(db, Encounter, id)
+    try:
+        loot.drop_encounter(db, e)
+    except money.MoneyError as err:
+        db.rollback()
+        raise HTTPException(409, str(err)) from err
+    commit(db)
     return views.encounter_dm(db, e)
 
 

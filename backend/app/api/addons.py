@@ -367,7 +367,7 @@ def set_piece(cid: int, piece: str, body: FoundIn, db: Session = DB):
         if it is None:
             it = addons.create_vault_shard(db, a, pieces[piece])
         if box is not None and box.id != it.container_id:
-            money.move_item(db, cid, it, box.id, reason="Shard moved" if was else "Shard found")
+            money.move_item(db, cid, it, box.id, reason="Shard moved" if was else "Shard found", loot="given")
         if not was:
             found.append(piece)
     else:

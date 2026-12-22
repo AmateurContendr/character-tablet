@@ -208,10 +208,20 @@ def item_metadata(db: Session, i: Item) -> dict[str, Any]:
     return {"source_label": label, "source_is_reference": reference}
 
 
+def item_row(db: Session, i: Item, for_player: bool = False) -> dict[str, Any]:
+    """An item with its source and its location in words. Players never get an unrevealed location's id or name."""
+    from app.services import loot
+
+    d = {**columns(i), **item_metadata(db, i), "place": loot.place(db, i, for_player)}
+    if for_player and d["place"] is None:
+        d["found_location_id"] = None
+    return d
+
+
 def container_tree(db: Session, root: Container, include_hidden: bool) -> dict[str, Any]:
     d = columns(root)
     d["items"] = [
-        {**columns(i), **item_metadata(db, i)}
+        item_row(db, i, for_player=not include_hidden)
         for i in db.scalars(select(Item).where(Item.container_id == root.id).order_by(Item.name))
     ]
     d["coins"] = money.balances(db, root.campaign_id, f"container:{root.id}")
@@ -261,6 +271,11 @@ def item_public(i: Item) -> dict[str, Any]:
         k: getattr(i, k)
         for k in ("id", "name", "type", "quantity", "weight", "rarity", "description", "requires_attunement", "shared")
     }
+
+
+def loot_public(i: Item) -> dict[str, Any]:
+    """Loot a player can claim: what they'd see on picking it up."""
+    return {**item_public(i), "value_cp": i.value_cp, "magic_properties": i.magic_properties, "source": i.source}
 
 
 def player_sheet(db: Session, p: Player) -> dict[str, Any]:
@@ -510,6 +525,8 @@ def map_out(db: Session, m: Map, for_player: bool = False, base_url: str | None 
 
 
 def location_dm(db: Session, loc: Location) -> dict[str, Any]:
+    from app.services import loot
+
     d = columns(loc)
     d["npcs"] = [
         {"id": n.id, "name": n.name, "disposition": n.disposition, "role": n.role}
@@ -519,8 +536,10 @@ def location_dm(db: Session, loc: Location) -> dict[str, Any]:
         {"id": p.id, "name": p.name} for p in db.scalars(select(Player).where(Player.location_id == loc.id))
     ]
     d["items_of_interest"] = [
-        columns(i) for i in db.scalars(select(Item).where(Item.location_id == loc.id, Item.container_id.is_(None)))
+        item_row(db, i)
+        for i in db.scalars(select(Item).where(Item.location_id == loc.id, Item.container_id.is_(None)))
     ]
+    d["loot_claimed"] = loot.claims(db, loc.id)
     d["containers"] = [
         container_tree(db, c, include_hidden=True)
         for c in db.scalars(
@@ -578,10 +597,12 @@ def shared_items(db: Session, campaign_id: int) -> list[dict[str, Any]]:
 def current_location(db: Session, campaign: Campaign, player_id: int | None = None) -> dict[str, Any]:
     """Where the party is, the NPCs there and the places inside it. With player_id, only what that player may see:
     nothing unless the location is revealed, then only revealed NPCs and revealed places."""
+    from app.services import loot
+
     loc = db.get(Location, campaign.current_location_id) if campaign.current_location_id else None
     for_player = player_id is not None
     if loc is None or (for_player and not loc.revealed):
-        return {"location": None, "npcs": [], "places": []}
+        return {"location": None, "npcs": [], "places": [], "loot": {"available": [], "claimed": []}}
     trail, parent = [], loc.parent_id
     while parent and len(trail) < 20:
         p = db.get(Location, parent)
@@ -601,7 +622,13 @@ def current_location(db: Session, campaign: Campaign, player_id: int | None = No
         place = {**columns(loc), "trail": trail}
         npcs = [creature_dm(db, n, full=False) for n in db.scalars(npc_q)]
         places = [columns(k) for k in db.scalars(kids_q)]
-    return {"location": place, "npcs": npcs, "places": places}
+    # A player sees what they can claim and what they got here themselves, not what others were given.
+    lying = loot.available(db, loc.id)
+    found = {
+        "available": [loot_public(i) if for_player else item_row(db, i) for i in lying],
+        "claimed": loot.claims(db, loc.id, player_id),
+    }
+    return {"location": place, "npcs": npcs, "places": places, "loot": found}
 
 
 def campaign_summary(db: Session, campaign: Campaign, *, dm: bool) -> dict:

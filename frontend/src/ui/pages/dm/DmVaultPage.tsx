@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { post, useMutation, useQuery } from '@/api/client';
-import type { ContainerTree, Currency, Item, Player } from '@/api/types';
+import type { ContainerTree, Currency, Item, Location, Player } from '@/api/types';
 import { ErrorText, Loading, Section, formatCoins } from '@/ui/components/common';
-import { ItemTable, itemGroups } from '@/ui/components/ItemTable';
+import { GiveTable, itemGroups } from '@/ui/components/ItemTable';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useRole } from '@/ui/role';
 
@@ -23,7 +23,7 @@ export default function DmVaultPage() {
             {!vault.data.items.length && !vault.data.containers.length
               ? <p className="text-ink-soft">The Vault is empty. Add items below.</p>
               : <p className="mb-1 text-right text-sm text-ink-soft">{vault.data.total_weight} lb · {formatCoins(vault.data.coins, currencies)}</p>}
-            <ItemTable cid={cid} label="Vault items" groups={itemGroups(vault.data, currencies)} from="vault" reason="Given from the Vault" />
+            <GiveTable cid={cid} label="Vault items" groups={itemGroups(vault.data, currencies)} from="vault" reason="Given from the Vault" />
           </>
         )}
       </Section>
@@ -32,34 +32,26 @@ export default function DmVaultPage() {
   );
 }
 
-/** Where encounter loot can go: each character's inventory and the party fund. */
-function useDestinations(cid: number) {
+/** The Give to menu on encounter loot: a character's inventory, or the party's current location, where the item shows
+ * up as loot players can claim. (Vault items use GiveTable's pop-up instead.) */
+export function GiveTo({ cid, item, reason, here }: { cid: number; item: Item; reason: string; here?: Location }) {
   const containers = useQuery<ContainerTree[]>(`/api/campaigns/${cid}/containers`).data ?? [];
   const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`).data ?? [];
-  const out: { id: number; label: string }[] = [];
-  for (const p of players) {
-    const inv = containers.find((c) => c.type === 'inventory' && c.owner_creature_id === p.id);
-    if (inv) out.push({ id: inv.id, label: p.name });
-  }
-  const fund = containers.find((c) => c.type === 'party_fund');
-  if (fund) out.push({ id: fund.id, label: 'Party fund' });
-  return out;
-}
-
-/** The Give to menu on encounter loot (Vault items use ItemTable's pop-up instead). */
-export function GiveTo({ cid, item, reason }: { cid: number; item: Item; reason: string }) {
-  const to = useDestinations(cid);
   const m = useMutation();
+  const to = players.flatMap((p) => {
+    const inv = containers.find((c) => c.type === 'inventory' && c.owner_creature_id === p.id);
+    return inv ? [{ id: inv.id, label: p.name }] : [];
+  });
   return (
     <>
-      <select aria-label={`Give ${item.name} to`} className="field w-auto py-1 text-sm" value="" disabled={m.busy || !to.length}
+      <select aria-label={`Give ${item.name} to`} className="field w-auto max-w-full py-1 text-sm" value="" disabled={m.busy}
         onChange={(e) => {
-          const id = Number(e.target.value);
-          const dest = to.find((d) => d.id === id);
-          if (dest) void m.run(() => post(`/api/items/${item.id}/move`, { to_container_id: id, quantity: item.quantity, reason }));
+          const target = e.target.value === 'here' ? here && { to_location_id: here.id, claimable: true } : { to_container_id: Number(e.target.value) };
+          if (e.target.value && target) void m.run(() => post(`/api/items/${item.id}/move`, { ...target, quantity: item.quantity, reason }));
         }}>
         <option value="">Give to…</option>
         {to.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+        <option value="here" disabled={!here}>Current location ({here?.name ?? 'not set'})</option>
       </select>
       {m.error && <span role="alert" className="text-sm font-semibold text-bad">{m.error}</span>}
     </>

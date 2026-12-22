@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { del, post, useMutation, useQuery } from '@/api/client';
-import type { ContainerTree, Encounter, Location, Side } from '@/api/types';
+import type { Campaign, ContainerTree, Encounter, Location, Side } from '@/api/types';
 import { BottomSheet } from '@/ui/components/BottomSheet';
 import { ContainerView, ErrorText, Loading, Section } from '@/ui/components/common';
 import { DifficultyChip, DifficultyMeter } from '@/ui/components/encounters';
@@ -143,16 +143,19 @@ function EncounterPreview({ e }: { e: Encounter }) {
       )}
       {e.plan.length > 0 && <p className="text-sm text-ink-soft">Library creatures join the campaign as NPCs when you press Play.</p>}
       <DifficultyMeter d={e.difficulty} />
-      {e.loot && <LootView cid={e.campaign_id} encName={e.name} loot={e.loot} />}
+      {e.loot && <LootView cid={e.campaign_id} encId={e.id} encName={e.name} loot={e.loot} />}
     </div>
   );
 }
 
 /** The encounter's loot, with Give to for each item and for the coins. */
-function LootView({ cid, encName, loot }: { cid: number; encName: string; loot: ContainerTree }) {
+function LootView({ cid, encId, encName, loot }: { cid: number; encId: number; encName: string; loot: ContainerTree }) {
   const currencies = useCurrencies(cid);
   const holders = useHolders(cid, { world: false });
+  const currentId = useQuery<Campaign>(`/api/campaigns/${cid}`).data?.current_location_id;
+  const here = useQuery<Location[]>(`/api/campaigns/${cid}/locations`).data?.find((l) => l.id === currentId);
   const m = useMutation();
+  const hasItems = (c: ContainerTree): boolean => c.items.length > 0 || c.containers.some(hasItems);
   const coins = Object.fromEntries(Object.entries(loot.coins ?? {}).filter(([, n]) => n > 0));
   const empty = !loot.items.length && !loot.containers.length && !Object.keys(coins).length;
   return (
@@ -160,7 +163,15 @@ function LootView({ cid, encName, loot }: { cid: number; encName: string; loot: 
       <h3 className="font-semibold">Loot</h3>
       {empty ? <p className="text-sm text-ink-soft">No loot. Add some with Edit (optional).</p> : (
         <>
-          <ContainerView c={loot} currencies={currencies} onItem={(i) => <GiveTo cid={cid} item={i} reason={`Loot from ${encName}`} />} />
+          <ContainerView c={loot} currencies={currencies} onItem={(i) => <GiveTo cid={cid} item={i} reason={`Loot from ${encName}`} here={here} />} />
+          {hasItems(loot) && (
+            <div className="mt-2">
+              <button type="button" className="btn" disabled={m.busy || !here} onClick={() => void m.run(() => post(`/api/encounters/${encId}/drop-loot`))}>
+                {here ? `Drop all items at ${here.name}` : 'Drop all items at the current location'}
+              </button>
+              <p className="mt-1 text-sm text-ink-soft">{here ? 'Players can then claim them from the location’s Loot section.' : 'Set where the party is on the Location page first.'}</p>
+            </div>
+          )}
           {Object.keys(coins).length > 0 && (
             <select aria-label="Give the loot coins to" className="field mt-2 w-auto py-1 text-sm" value="" disabled={m.busy}
               onChange={(ev) => { const to = ev.target.value; if (to) void m.run(() => post(`/api/campaigns/${cid}/money/transfer`, { from_ref: `container:${loot.id}`, to_ref: to, amounts: coins, reason: `Loot from ${encName}` })); }}>

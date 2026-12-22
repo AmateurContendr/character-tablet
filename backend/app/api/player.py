@@ -27,7 +27,7 @@ from app.models import (
     Player,
     PlayerNpcNote,
 )
-from app.services import character_edits, economy, encounter_log, moves, notify, player_notes, views
+from app.services import character_edits, economy, encounter_log, loot, money, moves, notify, player_notes, views
 from app.srd import catalog
 
 router = APIRouter(prefix="/api/campaigns/{cid}/as-player/{pid}", dependencies=[Depends(require_player_view)])
@@ -276,6 +276,19 @@ def share_item(cid: int, pid: int, iid: int, body: S.ShareIn, db: Session = DB):
             db, cid, others, "shared", f"{holder.name} shared an item with the party: {item.name}.", "inventory/shared"
         )
     item.shared = body.shared
+    db.commit()
+    return views.item_public(item)
+
+
+@router.post("/loot/{iid}/claim")
+def claim_loot(cid: int, pid: int, iid: int, body: S.ClaimIn, db: Session = DB):
+    """Take loot lying at the party's current location into your own inventory."""
+    p = me(db, cid, pid)
+    try:
+        item = loot.claim(db, p, iid, body.quantity)
+    except money.MoneyError as err:
+        db.rollback()
+        raise HTTPException(409, str(err)) from err
     db.commit()
     return views.item_public(item)
 

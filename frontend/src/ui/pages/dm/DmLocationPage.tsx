@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { patch, post, useMutation, useQuery } from '@/api/client';
-import type { Campaign, Location, MapT, Npc } from '@/api/types';
+import type { Campaign, Item, Location, MapT, Npc } from '@/api/types';
 import { BottomSheet } from '@/ui/components/BottomSheet';
 import { ErrorText, Loading, Section, TextArea } from '@/ui/components/common';
 import { NpcDetail } from '@/ui/components/editors';
 import { Icon } from '@/ui/components/Icon';
-import { ItemTable } from '@/ui/components/ItemTable';
+import { ClaimedTable, GiveTable } from '@/ui/components/ItemTable';
 import { Markdown } from '@/ui/components/Markdown';
 import { AddMapSheet, MapView } from '@/ui/components/MapView';
 import { useRole } from '@/ui/role';
@@ -48,13 +48,14 @@ export default function DmLocationPage({ tab }: { tab: LocationTab }) {
           <p className="text-ink-soft">{loc ? (isCurrent ? 'The party is here' : 'The party is somewhere else') : 'Choose where the party is, or add a place.'}</p>
         </div>
         <div className="no-print flex flex-wrap gap-2">
-          {loc && !isCurrent && <button className="btn btn-primary" disabled={m.busy} onClick={() => void m.run(() => patch(`/api/campaigns/${cid}`, { current_location_id: loc.id })).then(() => setParams({}))}>Party goes here</button>}
+          {/* The address keeps ?at= afterwards: dropping it before the campaign reloads would flash the old location. */}
+          {loc && !isCurrent && <button className="btn btn-primary" disabled={m.busy} onClick={() => void m.run(() => patch(`/api/campaigns/${cid}`, { current_location_id: loc.id }))}>Party goes here</button>}
           <button className="btn" onClick={() => setPicking(true)}><Icon name="pin" size={18} /> View other locations</button>
         </div>
       </header>
       <ErrorText>{m.error}</ErrorText>
       {!loc ? <NoLocation cid={cid} all={all} onOpen={open} />
-        : tab === 'info' ? <InfoTab key={loc.id} cid={cid} loc={loc} />
+        : tab === 'info' ? <InfoTab key={loc.id} cid={cid} loc={loc} isCurrent={isCurrent} />
         : tab === 'npcs' ? <NpcsTab cid={cid} loc={loc} />
         : <PlacesTab cid={cid} loc={loc} all={all} onOpen={open} />}
       <BottomSheet open={picking} onClose={() => setPicking(false)} title="Locations">
@@ -124,7 +125,7 @@ function NoLocation({ cid, all, onOpen }: { cid: number; all: Location[]; onOpen
 }
 
 /** Location › Info: name, nicknames, population, population notes, details, DM notes and the place's map. */
-function InfoTab({ cid, loc }: { cid: number; loc: Location }) {
+function InfoTab({ cid, loc, isCurrent }: { cid: number; loc: Location; isCurrent: boolean }) {
   const m = useMutation();
   const save = (body: Partial<Location>) => m.run(() => patch(`/api/locations/${loc.id}`, body));
   const [name, setName] = useState(loc.name);
@@ -159,14 +160,45 @@ function InfoTab({ cid, loc }: { cid: number; loc: Location }) {
         <ErrorText>{m.error}</ErrorText>
       </Section>
       <LocationMap cid={cid} loc={loc} />
-      <div className="lg:col-span-2">
-        <Section title="Items here">
-          {!loc.items_of_interest.length && <p className="text-ink-soft">No items here. Give one from the Vault to leave it here.</p>}
-          <p className="text-sm text-ink-soft">Only you see this list.</p>
-          <ItemTable cid={cid} label={`Items at ${loc.name}`} groups={[{ key: 'here', items: loc.items_of_interest }]} from={loc} reason={`Found at ${loc.name}`} />
-        </Section>
-      </div>
+      <div className="space-y-3 lg:col-span-2"><LootSections cid={cid} loc={loc} isCurrent={isCurrent} /></div>
     </div>
+  );
+}
+
+/** Location › Info › Loot (what players can claim here, what they got here) and the items only the DM sees. */
+function LootSections({ cid, loc, isCurrent }: { cid: number; loc: Location; isCurrent: boolean }) {
+  const m = useMutation();
+  const loot = loc.items_of_interest.filter((i) => i.claimable);
+  const kept = loc.items_of_interest.filter((i) => !i.claimable);
+  const offer = (i: Item) => (
+    <button type="button" className="btn mt-3" disabled={m.busy} onClick={() => void m.run(() => patch(`/api/items/${i.id}`, { claimable: !i.claimable }))}>
+      {i.claimable ? 'Stop offering as loot' : 'Offer as loot'}
+    </button>
+  );
+  const table = (label: string, items: Item[]) => (
+    <GiveTable cid={cid} label={label} groups={[{ key: 'here', items }]} from={loc} reason={`Found at ${loc.name}`} details={offer} />
+  );
+  return (
+    <>
+      <Section title="Loot">
+        <h3 className="font-semibold">Available</h3>
+        {loot.length > 0 && !(isCurrent && loc.revealed) && (
+          <p className="text-sm font-semibold text-warn">
+            {loc.revealed ? 'Players can claim this once the party is here.' : `Players can’t see this until you reveal ${loc.name}.`}
+          </p>
+        )}
+        {!loot.length && <p className="text-ink-soft">No loot to claim. Drop it here from an encounter’s loot.</p>}
+        {table(`Loot available at ${loc.name}`, loot)}
+        <h3 className="mt-4 font-semibold">Claimed</h3>
+        <ClaimedTable claims={loc.loot_claimed} who />
+      </Section>
+      <Section title="Items here">
+        <p className="text-sm text-ink-soft">Only you see this list. Open an item to offer it as loot.</p>
+        {!kept.length && <p className="text-ink-soft">No items here. Give one from the Vault to leave it here.</p>}
+        {table(`Items at ${loc.name}`, kept)}
+      </Section>
+      <ErrorText>{m.error}</ErrorText>
+    </>
   );
 }
 
