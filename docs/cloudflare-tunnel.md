@@ -40,17 +40,10 @@ root only. The script installs `cloudflared` from Cloudflare's package repositor
 If you have no account yet, make it before closing sign-ups: set `ALLOW_SIGNUPS=true`, `systemctl restart
 dragon-tablet`, sign in, then set it back to `false` and restart. (The script warns you.)
 
-## 3. Add the route
+## 3. Cloudflare Access first (a gate in front of the app; the owner's choice for the home server)
 
-Back in Cloudflare, the tunnel should say **Healthy**. Open it › **Routes** › **Add route** › **Published
-application**: subdomain `tablet`, domain `yourdomain.com`, service URL `http://localhost:8000`. Save.
-
-If you already made an `A` record named `tablet` (from the home-network-only HTTPS guide), delete it first, or
-Cloudflare can't create the route's own record.
-
-Open `https://tablet.yourdomain.com` on your phone with Wi-Fi off to check it works from outside.
-
-## 4. Cloudflare Access (a gate in front of the app; the owner's choice for the home server)
+Set this up **before** adding the route, so the app is protected from the moment it goes online (Cloudflare's
+recommended order).
 
 Access makes Cloudflare check who someone is **before** they reach the app, so strangers and bots never touch your
 server. It's free for small groups. Players then sign in twice the first time: Cloudflare's gate, then the app.
@@ -65,6 +58,17 @@ server. It's free for small groups. Players then sign in twice the first time: C
 
 Sign-in links from emails and Google sign-in still work behind the gate: someone without a gate session passes the
 gate first, then lands on the link as usual.
+
+## 4. Add the route
+
+Back in Cloudflare, the tunnel should say **Healthy**. Open it › **Routes** › **Add route** › **Published
+application**: subdomain `tablet`, domain `yourdomain.com`, service URL `http://localhost:8000`. Save.
+
+If you already made an `A` record named `tablet` (from the home-network-only HTTPS guide), delete it first, or
+Cloudflare can't create the route's own record.
+
+Before inviting everyone, test a fresh player invite on your phone with Wi-Fi off: it should pass the Access gate
+(one-time PIN), then the app's invite and sign-in. That checks remote access and the real player experience.
 
 ## Checking and undoing
 

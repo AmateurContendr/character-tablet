@@ -91,7 +91,7 @@ for _ in $(seq 1 30); do
 done
 sleep 3
 if systemctl is-active -q dragon-tablet-tunnel; then
-  say "Tunnel running. In Cloudflare, give it the route $DOMAIN -> http://localhost:$port"
+  say "Tunnel running. Set up Cloudflare Access first (docs/cloudflare-tunnel.md step 3), then add the route $DOMAIN -> http://localhost:$port"
   echo "(Networking > Tunnels > your tunnel > Routes > Add route > Published application), then open"
   echo "https://$DOMAIN from anywhere. Status: systemctl status dragon-tablet-tunnel"
   echo "Google sign-in redirect URI: https://$DOMAIN/api/auth/google/callback"
