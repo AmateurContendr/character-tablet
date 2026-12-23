@@ -244,7 +244,9 @@ def list_invites(cid: int, db: Session = DB):
 
 
 def invite_link(base: str, token: str) -> str:
-    return f"{base}/#/invite/{token}"
+    """Links go through the join page (app/api/join.py): with a Cloudflare Access gate it puts the invited person's
+    email on the gate's allow list first; without one it forwards straight to the app's #/invite page."""
+    return f"{base}/api/join/{token}"
 
 
 @campaign_invites.post("/link", status_code=201)

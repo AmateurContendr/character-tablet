@@ -48,13 +48,36 @@ recommended order).
 Access makes Cloudflare check who someone is **before** they reach the app, so strangers and bots never touch your
 server. It's free for small groups. Players then sign in twice the first time: Cloudflare's gate, then the app.
 
-1. **Zero Trust** › **Access controls** › **Applications** › **Create new application** › **Self-hosted and
-   private** › **Add public hostname**: `tablet` . `yourdomain.com`.
-2. Add a policy: Action **Allow**, rule **Emails**, and list your players' email addresses (the same ones they use
-   in the app).
-3. Login methods: **One-time PIN** (Cloudflare emails a code), and Google if you've set it up in Zero Trust.
-4. **Session Duration**: a long one such as 1 month, so players aren't asked again every day.
-5. Create. To let a new player in, add their email to the policy and invite them in the app.
+The gate lets in everyone on one **email list**, and the app keeps that list up to date: invite links go to a small
+join page (`/api/join/…`, the only part of the site outside the gate) where the invited person types their email,
+and the app adds it to the list. When an account is deleted or removed from its last campaign, the app takes the
+email off again (only emails it added itself, never ones you typed in).
+
+1. **The list.** Zero Trust › **Reusable components** (older layouts: **My Team**) › **Lists** › **Create list**:
+   name `Dragon Tablet players`, type **Emails**, add your own email. Save, open it, and copy its **ID** from the
+   page address (the long code after `/lists/`).
+2. **The gate.** Zero Trust › **Access controls** › **Applications** › **Create new application** › **Self-hosted
+   and private** › **Add public hostname**: `tablet` . `yourdomain.com`.
+   - Policy: Action **Allow**, Include **Email list** › `Dragon Tablet players`.
+   - Login method: **One-time PIN** (Cloudflare emails a code).
+   - **Session Duration**: 1 month, so players aren't asked again every day. Create.
+3. **The join page's door.** Create a second application the same way, for `tablet` . `yourdomain.com` with
+   **path** `api/join`. Policy: Action **Bypass**, Include **Everyone**. Create. (A more specific path wins, so
+   only the join page is outside the gate. It does nothing without a valid, unexpired invite and is rate-limited.)
+4. **A token for the app.** **My Profile** › **API Tokens** › **Create Token** › **Custom token**: permission
+   **Account** › **Zero Trust** › **Edit**, account resources: your account. Create and copy it (shown once).
+5. **Your account ID.** It's the code right after `dash.cloudflare.com/` in the address bar (also on the account
+   overview page).
+6. On the server, add to `/etc/dragon-tablet/env`, then `systemctl restart dragon-tablet`:
+
+   ```
+   CF_ACCOUNT_ID=<account ID>
+   CF_ACCESS_LIST_ID=<list ID>
+   CF_API_TOKEN=<token>
+   ```
+
+To let someone in, just send them an invite link from the app. Without these three settings, invite links skip the
+join page and go straight to the invite (then you'd add emails to the list by hand).
 
 Sign-in links from emails and Google sign-in still work behind the gate: someone without a gate session passes the
 gate first, then lands on the link as usual.

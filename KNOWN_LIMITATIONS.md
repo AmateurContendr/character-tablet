@@ -102,3 +102,9 @@
 - Play uses existing character fields. Languages can be entered with proficiencies; there are not yet separate structured player-language, appearance, personality or characteristics fields.
 
 - Character edit requests are campaign-local and are not carried to newly imported campaign copies; resolved change events remain in the exported note history. Spell casting in Exploration records the selected slot (or cantrip); it does not automate spell effects or concentration, and encounter action/slot tracking remains manual in Combat. Existing free-text notes without timestamps are shown as Undated.
+
+## Cloudflare Access allow list
+
+- If someone changes their account email in the app, the new address isn't added to the gate's list; add it in
+  Cloudflare by hand. Friend invites don't go through the join page (the friend already got past the gate).
+- The join page's rate limit is kept in memory, so it resets when the server restarts.

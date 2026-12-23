@@ -77,7 +77,7 @@ def test_invite_link_for_a_character(client, seeded, db, anon):
     )
     assert r.status_code == 201, r.text
     link = r.json()["link"]
-    assert "/#/invite/" in link and r.json()["delivery"] == "console"
+    assert "/api/join/" in link and r.json()["delivery"] == "console"
     token = link.rsplit("/", 1)[1]
     listed = client.get(f"/api/campaigns/{seeded.id}/invites").json()
     assert [i["kind"] for i in listed] == ["link"] and "link" not in listed[0]

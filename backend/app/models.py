@@ -643,6 +643,16 @@ class CampaignInvite(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class AccessGrant(Base):
+    """An email the app put on the Cloudflare Access allow list (app/services/cf_access.py) when someone used an
+    invite's join page. The app only ever removes emails listed here, so addresses the owner added by hand stay."""
+
+    __tablename__ = "access_grants"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(320), unique=True)  # lower-cased
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class HomebrewEntry(Base):
     """A creature, spell, weapon or item the user made in the Library (blank or copied from an entry as a template).
     It belongs to the account; app/content/homebrew.py merges it into the Library labelled "User-created". `data`

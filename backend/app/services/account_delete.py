@@ -96,6 +96,9 @@ def delete_account(db: Session, user: User) -> dict:
 
     pack_keys = books.pack_keys(db, user.id)
     avatar = mappack.image_path(user.avatar_file) if user.avatar_file else None
+    from app.services import cf_access
+
+    cf_access.revoke(db, [user.email])  # off the Cloudflare gate's allow list, if the app put them there
     db.delete(user)  # memberships, sessions, links, notifications, homebrew, books go too (ON DELETE CASCADE)
     db.commit()
     homebrew.refresh(db)

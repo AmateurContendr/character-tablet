@@ -17,7 +17,7 @@ from app.auth.deps import check_csrf, current_user, require_dm, signed_in_user
 from app.config import APP_NAME
 from app.db import get_session
 from app.models import Campaign, CampaignRecoveryKey, Creature, Membership, PendingCampaign, Player, User
-from app.services import account_delete, demo, mappack, notify, views
+from app.services import account_delete, cf_access, demo, mappack, notify, views
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 members = APIRouter(prefix="/api/campaigns/{cid}/members", tags=["members"], dependencies=[Depends(require_dm)])
@@ -543,7 +543,10 @@ def remove_member(cid: int, mid: int, db: Session = DB):
         raise HTTPException(404, "Not found")
     if m.role == "dm" and _dm_count(db, cid) == 1:
         raise HTTPException(409, "A campaign needs at least one DM")
+    user = db.get(User, m.user_id)
     db.delete(m)
+    db.flush()
+    cf_access.revoke_if_unused(db, user)  # off the Cloudflare gate's list once they're in no campaign
     db.commit()
 
 

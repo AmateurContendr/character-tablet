@@ -31,7 +31,7 @@ test('an invite link signs a new player up, and they see only their own characte
   await page.getByRole('button', { name: 'Email the link' }).click();
   await expect(page.getByText(`the email to ${email} is in the Back end window`)).toBeVisible();
   const link = await page.getByLabel('Invite link').inputValue();
-  expect(link).toContain('#/invite/');
+  expect(link).toContain('/api/join/'); // the join page forwards to #/invite/ (no Cloudflare gate here)
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Open invites' })).toContainText(`Link emailed to ${email}`);
 

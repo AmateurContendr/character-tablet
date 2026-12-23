@@ -932,3 +932,8 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   installs cloudflared from pkg.cloudflare.com and runs it as `dragon-tablet-tunnel` (DynamicUser, token from a
   root-only env file as TUNNEL_TOKEN, so it never appears in the process list). The app binds to 127.0.0.1 and
   sign-ups become invite-only. Optional Cloudflare Access gate documented in `docs/cloudflare-tunnel.md`.
+- Gate allow list (owner chose option B, 2026-12-23): invite links now go to `/api/join/<token>`, a server-made page
+  outside the Access gate (Bypass app on that path) where the invitee types their email; the app appends it to a
+  Zero Trust email list via the API (`services/cf_access.py`, token with only Zero Trust Edit) and removes only
+  emails it added (`access_grants`) when the account is deleted or leaves its last campaign. Without the CF_*
+  settings the join page just forwards to `#/invite/<token>`.

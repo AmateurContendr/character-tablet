@@ -23,6 +23,7 @@ from app.api import (
     dm,
     factions,
     homebrew,
+    join,
     notifications,
     planning,
     player,
@@ -160,6 +161,7 @@ app.include_router(auth.recovery)
 app.include_router(social.friends)
 app.include_router(social.invites)
 app.include_router(social.campaign_invites)
+app.include_router(join.router)
 app.include_router(srd.public)
 app.include_router(srd.router)
 app.include_router(compendium.router)
