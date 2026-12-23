@@ -911,3 +911,6 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   (some browsers restore such cookies when they reopen, so the server's limit is the real guarantee).
 - The choice travels with the sign-in link (`login_tokens.remember`) or the Google state cookie, and an email-change
   link keeps the current session's choice.
+- **One list per category** (owner, same day; replaces the separate Coming soon section): each category on the Add-ons
+  page expands and collapses, and lists active, inactive, then coming soon add-ons, by name. Checkboxes at the top
+  filter by any mix of the three. Closed categories and the filter are remembered in the browser.

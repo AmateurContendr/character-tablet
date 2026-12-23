@@ -14,6 +14,10 @@ artwork, price lists or other third-party material; keep it as your private uplo
 
 The Add-ons page and side menu group the tools by category. These labels do not govern permissions or enablement.
 
+Each category on the page opens and closes. It lists active add-ons (switched on in this campaign) first, then inactive
+ones, then coming soon ones, each by name. The **Active**, **Inactive** and **Coming soon** checkboxes at the top filter
+the page. The browser remembers closed categories and the filter.
+
 | Category | Tools | Coming soon |
 | --- | --- | --- |
 | Scheduling | | Session Manager |
@@ -25,14 +29,14 @@ The Add-ons page and side menu group the tools by category. These labels do not 
 | DM Tools | Encounters, Scrying, Vault | |
 | Misc. | Future uncategorized add-ons | |
 
-**Coming soon** add-ons are listed at the bottom of the page, under their own categories, but disabled: they can't be switched on, and they are off
+**Coming soon** add-ons are listed last in their category, but disabled: they can't be switched on, and they are off
 (menus, Combat, players, API) even in campaigns that used them. What those campaigns made with them is kept. Their sections
 below describe how they work once they are back.
 To bring one back, take its key out of `COMING_SOON` in `backend/app/services/addons.py`.
 
 Combat is a permanent campaign feature, outside the add-on catalog. Old Combat settings are ignored.
 Journal remains core and is also linked in the side menu. Vault stays on by default and DM-only.
-Pack-only add-ons continue to appear only when available to the campaign (or under Coming soon). Empty categories are hidden.
+Pack-only add-ons continue to appear only when available to the campaign (or while they are coming soon). Empty categories are hidden.
 
 ## Shard tracker
 

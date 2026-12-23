@@ -197,3 +197,4 @@
 
 - [x] Add-ons page: Coming soon section, disabled for now (owner, 2026-12-23): Battle map, Relationship map, Session Manager, Travel, Item commissions, Scroll scribe, Sending stones, Bastion, Currency, Faction reputation, Downtime Manager.
 - [ ] Finish the Coming soon add-ons, then take each one out of `COMING_SOON`.
+- [x] Add-ons page: collapsible categories sorted by status then name, with Active / Inactive / Coming soon filter checkboxes (owner, 2026-12-23).

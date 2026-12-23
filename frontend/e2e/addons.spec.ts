@@ -17,14 +17,17 @@ const MENU = {
   ],
 };
 
-const SOON_BY_CATEGORY: Record<string, string[]> = {
-  Scheduling: ['Session Manager'],
-  Time: ['Downtime Manager'],
-  'World & Exploration': ['Travel', 'Faction reputation', 'Bastion', 'Battle map', 'Currency'],
-  'Notes & Trackers': ['Relationship map'],
-  Items: ['Item commissions', 'Scroll scribe', 'Sending stones'],
-};
-const COMING_SOON = Object.values(SOON_BY_CATEGORY).flat();
+/** Every category in order, with its add-ons as the sample campaign first lists them: active, inactive, coming soon. */
+const LISTED: [string, string[]][] = [
+  ['Scheduling', ['Session Manager']],
+  ['Time', ['Calendar', 'Downtime Manager']],
+  ['World & Exploration', ['Loot Drops', 'Shops', 'Bastion', 'Battle map', 'Currency', 'Faction reputation', 'Travel']],
+  ['Story', ['Shard tracker']],
+  ['Notes & Trackers', ['Relationship map']],
+  ['Items', ['Item commissions', 'Scroll scribe', 'Sending stones']],
+  ['DM Tools', ['Scrying', 'Vault', 'Encounters']],
+];
+const COMING_SOON = 11;
 
 async function reset(page: import('@playwright/test').Page) {
   // Found shards are items in someone's inventory: take them out again so other tests see the usual inventories.
@@ -53,26 +56,32 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
   let menu = await openSideMenu(page);
   await menu.getByRole('link', { name: /^Add-ons/ }).click();
   await expect(page.getByRole('heading', { name: 'Add-ons', level: 1 })).toBeVisible();
-  for (const [category, name] of [
-    ['Time', 'Calendar'],
-    ['Story', 'Shard tracker'],
-    ['World & Exploration', 'Shops'],
-    ['DM Tools', 'Vault'],
-    ['DM Tools', 'Encounters'],
-    ...COMING_SOON.map((name) => ['Coming soon', name]),
-  ] as [string, string][]) {
-    await expect(page.getByRole('main').getByRole('region', { name: category }).getByRole('heading', { name, exact: true })).toBeVisible();
-  }
-  await expect(page.getByRole('main').getByRole('heading', { name: 'Combat', exact: true })).toHaveCount(0);
-  const soon = page.getByRole('region', { name: 'Coming soon' });
-  await expect(soon.getByRole('button', { name: 'Coming soon' })).toHaveCount(COMING_SOON.length);
-  for (const b of await soon.getByRole('button').all()) await expect(b).toBeDisabled();
-  // They keep their categories.
-  for (const [category, names] of Object.entries(SOON_BY_CATEGORY)) {
-    await expect(soon.getByRole('list', { name: category }).getByRole('heading')).toHaveText(names);
-  }
-  // Listed there and nowhere else.
-  for (const name of COMING_SOON) await expect(page.getByRole('main').getByRole('heading', { name, exact: true })).toHaveCount(1);
+  const main = page.getByRole('main');
+  const names = (category: string) => main.getByRole('region', { name: category, exact: true }).getByRole('heading', { level: 3 });
+  for (const [category, list] of LISTED) await expect(names(category)).toHaveText(list);
+  const soon = main.getByRole('button', { name: 'Coming soon' });
+  await expect(soon).toHaveCount(COMING_SOON);
+  for (const b of await soon.all()) await expect(b).toBeDisabled();
+
+  // The filter: any mix of active, inactive and coming soon.
+  const show = (name: RegExp) => main.getByRole('group', { name: 'Show' }).getByRole('checkbox', { name });
+  await show(/^Coming soon/).uncheck();
+  await expect(soon).toHaveCount(0);
+  await expect(main.getByRole('region', { name: 'Items', exact: true })).toHaveCount(0);
+  await show(/^Inactive/).uncheck();
+  await expect(main.getByRole('heading', { level: 3 })).toHaveText(['Scrying', 'Vault']);
+  await show(/^Active/).uncheck();
+  await expect(main.getByText('No add-ons to show.')).toBeVisible();
+  for (const s of [/^Active/, /^Inactive/, /^Coming soon/]) await show(s).check();
+
+  // A category closes, stays closed after a reload, and opens again.
+  const story = main.getByRole('region', { name: 'Story', exact: true }).getByRole('button', { name: /^Story/ });
+  await story.click();
+  await expect(names('Story')).toHaveCount(0);
+  await page.reload();
+  await expect(story).toHaveAttribute('aria-expanded', 'false');
+  await story.click();
+  await expect(names('Story')).toHaveText(['Shard tracker']);
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Shard tracker' }) });
   await card.getByRole('button', { name: 'Switch on' }).click();
   const forPlayers = card.getByLabel('Enable for Players');

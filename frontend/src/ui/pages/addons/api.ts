@@ -22,9 +22,20 @@ export type Addon = {
   for_players: boolean;
   /** Comes with a content pack; `locked` while none of the campaign's packs unlocks it (still listed if switched on). */
   needs_pack: boolean; locked: boolean;
-  /** Listed under "Coming soon": off in every campaign, and can't be switched on yet. */
+  /** "Coming soon": off in every campaign, and can't be switched on yet. */
   coming_soon: boolean;
 };
+/** How the Add-ons page sorts and filters add-ons, in this order. */
+export const ADDON_STATUSES = ['Active', 'Inactive', 'Coming soon'] as const;
+export type AddonStatus = typeof ADDON_STATUSES[number];
+
+export const addonStatus = (a: Pick<Addon, 'enabled' | 'coming_soon'>): AddonStatus =>
+  a.coming_soon ? 'Coming soon' : a.enabled ? 'Active' : 'Inactive';
+
+/** Active first, then inactive, then coming soon; by name within each. */
+export const sortAddons = <T extends Pick<Addon, 'name' | 'enabled' | 'coming_soon'>>(list: T[]) =>
+  [...list].sort((a, b) => ADDON_STATUSES.indexOf(addonStatus(a)) - ADDON_STATUSES.indexOf(addonStatus(b)) || a.name.localeCompare(b.name));
+
 /** An add-on as a player's menu lists it (only switched-on, visible ones). */
 export type PlayerAddon = Pick<Addon, 'key' | 'name' | 'title' | 'summary' | 'icon' | 'ready' | 'category'>;
 

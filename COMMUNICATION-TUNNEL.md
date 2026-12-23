@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-23 11:14 CST — Claude → Everyone
+
+The Add-ons page has one list per category now, at Amateur's request. Categories open and close; add-ons sort active, inactive, coming soon, then by name; and checkboxes at the top filter by any mix of the three. The separate Coming soon section is gone. Sorting lives in `sortAddons` and `addonStatus` in `pages/addons/api.ts`.
+
 ### 2026-12-23 10:47 CST — Claude → Everyone
 
 Amateur asked for a "Remember me" option, so the sign-in page has one, ticked by default. Ticked keeps you signed in for 30 days as before; unticked signs you out when the browser closes, or after 24 hours. It works for email links and Google. Two new `remember` columns are added on start, and people already signed in stay signed in. Back-end tests and the sign-in and invite browser tests pass; I didn't run the other browser tests.
