@@ -32,6 +32,8 @@ class LinkRequest(BaseModel):
     email: str | None = Field(default=None, max_length=320)
     # The token of a campaign invite link being accepted: lets a new account be made even when sign-ups are closed.
     invite: str | None = Field(default=None, max_length=200)
+    # "Remember me": carried by the link, so it counts even when the link opens in another browser.
+    remember: bool = True
 
 
 class EmailIn(BaseModel):
@@ -82,12 +84,12 @@ def _google_done(base: str, error: str | None = None) -> RedirectResponse:
 
 
 @router.get("/google/start")
-def google_start(request: Request, invite: str | None = None):
+def google_start(request: Request, invite: str | None = None, remember: bool = True):
     """The "Sign in with Google" button opens this. It sends the browser on to Google's account picker."""
     base = google.app_base(str(request.url))
     if base is None or not google.available(str(request.url)):
         raise HTTPException(404, "Google sign-in isn't set up on this server")
-    url, pending = google.begin(base, invite)
+    url, pending = google.begin(base, invite, remember)
     r = RedirectResponse(url, status_code=303)
     r.set_cookie(
         google.STATE_COOKIE,
@@ -129,12 +131,12 @@ def google_callback(
         db.rollback()
         return _google_done(base, e.code)
     reactivated = account_delete.cancel(user)
-    session_token = service.start_session(db, user)
+    session_token = service.start_session(db, user, pending.remember)
     db.commit()
     r = _google_done(base)
     if reactivated:
         r.headers["location"] += "?reactivated=1"
-    _set_cookie(r, request, session_token)
+    _set_cookie(r, request, session_token, pending.remember)
     return r
 
 
@@ -153,7 +155,7 @@ def request_link(body: LinkRequest, request: Request, db: Session = DB):
     invited = valid_link_token(db, body.invite)
     if new_account and not invited and not service.may_sign_in(db, email):
         raise HTTPException(403, "New accounts are closed on this server. Ask a DM for an invite link.")
-    token = service.issue_login_token(db, email, invited=invited)
+    token = service.issue_login_token(db, email, invited=invited, remember=body.remember)
     out: dict = {
         "sent": True,
         "delivery": "email" if service.smtp_configured() else "console",
@@ -196,11 +198,11 @@ def _resolve_identifier(db: Session, identifier: str) -> tuple[str, bool]:
     return user.email, False
 
 
-def _set_cookie(response: Response, request: Request, token: str) -> None:
+def _set_cookie(response: Response, request: Request, token: str, remember: bool) -> None:
     response.set_cookie(
         cfg.COOKIE_NAME,
         token,
-        max_age=cfg.SESSION_DAYS * 86400,
+        max_age=cfg.SESSION_DAYS * 86400 if remember else None,  # None: gone when the browser closes
         httponly=True,
         samesite="lax",
         secure=request.url.scheme == "https",
@@ -212,13 +214,13 @@ def _set_cookie(response: Response, request: Request, token: str) -> None:
 def verify(body: VerifyRequest, request: Request, response: Response, db: Session = DB):
     check_csrf(request)
     try:
-        user, session_token, old_email = service.redeem_login_token(db, body.token)
+        user, session_token, old_email, remember = service.redeem_login_token(db, body.token)
     except service.SignInRefused as e:
         db.commit()
         raise HTTPException(400, str(e)) from e
     reactivated = account_delete.cancel(user)  # signing in during the 10 days keeps the account
     db.commit()
-    _set_cookie(response, request, session_token)
+    _set_cookie(response, request, session_token, remember)
     if old_email:
         # Tell the old address, so a change nobody asked for doesn't go unnoticed.
         try:
@@ -244,7 +246,8 @@ def change_email(body: EmailIn, request: Request, user: User = Depends(current_u
         raise HTTPException(422, "That's already your email address")
     if service.has_account(service.email_owner(db, new_email)):
         raise HTTPException(409, "Another account already uses that email address")
-    token = service.issue_login_token(db, user.email, user=user, new_email=new_email)
+    remember = service.session_remembered(db, request.cookies.get(cfg.COOKIE_NAME))  # the new session keeps the choice
+    token = service.issue_login_token(db, user.email, user=user, new_email=new_email, remember=remember)
     if token is None:
         raise HTTPException(429, "Too many links in the last few minutes. Try again shortly.")
     link = service.build_link(base, token)

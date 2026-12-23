@@ -6,7 +6,7 @@ import pytest
 from conftest import DM_EMAIL, new_client, sign_in
 from sqlalchemy import select
 
-from app.models import LoginToken, Map, Membership, Pin, Player
+from app.models import AuthSession, LoginToken, Map, Membership, Pin, Player
 
 
 def test_public_and_protected_routes(anon):
@@ -199,3 +199,35 @@ def test_campaign_summary_respects_bastion_visibility(party, db):
     data = player.get(f"{base}/as-player/{pid}/summary").json()
     assert [b["name"] for b in data["bastions"]] == ["Shown"]
     assert data["fund"] is None and "Private" not in str(data)
+
+
+def _link_token(c, **body):
+    r = c.post("/api/auth/request-link", json={"identifier": "ada@example.com", **body})
+    return r.json()["link"].split("token=")[1]
+
+
+def test_remember_me_sets_how_long_the_sign_in_lasts(anon, db):
+    r = anon.post("/api/auth/verify", json={"token": _link_token(anon)})  # remembered unless unticked
+    assert "Max-Age=2592000" in r.headers["set-cookie"]
+    with new_client() as c:
+        r = c.post("/api/auth/verify", json={"token": _link_token(c, remember=False)})
+        cookie = r.headers["set-cookie"].lower()
+        assert "max-age" not in cookie and "expires" not in cookie and "httponly" in cookie
+        assert c.get("/api/auth/me").json()["email"] == "ada@example.com"
+        long, short = db.scalars(select(AuthSession).order_by(AuthSession.id)).all()[-2:]
+        assert (long.remember, short.remember) == (True, False)
+        assert (long.expires_at - long.created_at).days in (29, 30)
+        assert short.expires_at - short.created_at < timedelta(hours=24, minutes=1)
+        # The server ends it too, whatever the browser does with the cookie.
+        short.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+        db.commit()
+        assert c.get("/api/auth/me").json() is None
+
+
+def test_changing_email_keeps_the_remember_me_choice(anon):
+    r = anon.post("/api/auth/verify", json={"token": _link_token(anon, remember=False)})
+    if r.json()["needs_username"]:
+        anon.post("/api/auth/username", json={"username": "ada"})
+    link = anon.post("/api/auth/change-email", json={"email": "ada.new@example.com"}).json()["link"]
+    r = anon.post("/api/auth/verify", json={"token": link.split("token=")[1]})
+    assert r.json()["email_changed"] is True and "max-age" not in r.headers["set-cookie"].lower()

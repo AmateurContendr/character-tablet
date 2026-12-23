@@ -553,6 +553,8 @@ class LoginToken(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # "Remember me" on the sign-in page: the kind of session this link starts (see AuthSession.remember).
+    remember: Mapped[bool] = mapped_column(Boolean, default=True)
     # Set for an email-change link: opening it (sent to this address) moves the account to it.
     new_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
 
@@ -577,6 +579,8 @@ class AuthSession(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    # True: stays signed in for SESSION_DAYS. False: until the browser closes, and SHORT_SESSION_HOURS at most.
+    remember: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
 class Membership(Base):

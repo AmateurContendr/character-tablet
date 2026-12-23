@@ -15,6 +15,7 @@ export default function LoginPage({ invite }: { invite?: string } = {}) {
   const config = useQuery<AuthConfig>('/api/auth/config').data;
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState<{ email: string; delivery: 'email' | 'console'; newAccount: boolean } | null>(null);
+  const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // Just pressed "Delete my account": say when it goes for good (once; reading it forgets it).
@@ -32,7 +33,7 @@ export default function LoginPage({ invite }: { invite?: string } = {}) {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const r = await post<{ delivery: 'email' | 'console'; new_account: boolean }>('/api/auth/request-link', { identifier: email, invite });
+      const r = await post<{ delivery: 'email' | 'console'; new_account: boolean }>('/api/auth/request-link', { identifier: email, invite, remember });
       rememberInvite();
       setSent({ email: email.trim(), delivery: r.delivery, newAccount: r.new_account });
     } catch (err) {
@@ -60,6 +61,16 @@ export default function LoginPage({ invite }: { invite?: string } = {}) {
               onChange={(e) => setEmail(e.target.value)} />
             <p className="mt-1 text-sm text-ink-soft">New here? Enter your email address to create an account.</p>
           </div>
+          <div>
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 font-semibold">
+              <input type="checkbox" className="h-5 w-5" checked={remember} aria-describedby="remember-help"
+                onChange={(e) => setRemember(e.target.checked)} /> Remember me
+            </label>
+            <p id="remember-help" className="text-sm text-ink-soft">
+              {remember ? 'You stay signed in on this device for 30 days.'
+                : 'You are signed out when the browser closes, or after 24 hours. Best on a shared device.'}
+            </p>
+          </div>
           <button className="btn btn-primary w-full" disabled={busy || !email.trim()}>
             {busy ? 'Sending…' : 'Send me a sign-in link'}
           </button>
@@ -68,7 +79,7 @@ export default function LoginPage({ invite }: { invite?: string } = {}) {
             <>
               <p className="text-center text-sm text-ink-soft" aria-hidden="true">or</p>
               {/* A plain link: the server sends the browser to Google and back. No Google script runs in the app. */}
-              <a className="btn w-full" href={`api/auth/google/start${invite ? `?invite=${encodeURIComponent(invite)}` : ''}`}
+              <a className="btn w-full" href={`api/auth/google/start?remember=${remember}${invite ? `&invite=${encodeURIComponent(invite)}` : ''}`}
                 onClick={rememberInvite}>
                 Sign in with Google
               </a>

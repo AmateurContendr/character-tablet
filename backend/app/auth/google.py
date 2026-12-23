@@ -115,22 +115,23 @@ class Pending:
     verifier: str
     nonce: str
     invite: str
+    remember: bool = True
 
     def dump(self) -> str:
-        return ".".join([self.state, self.verifier, self.nonce, self.invite])
+        return ".".join([self.state, self.verifier, self.nonce, self.invite, "1" if self.remember else "0"])
 
     @classmethod
     def load(cls, raw: str | None) -> Pending | None:
         parts = (raw or "").split(".")
-        if len(parts) != 4 or not all(parts[:3]):
+        if len(parts) != 5 or not all(parts[:3]):
             return None
-        return cls(*parts)
+        return cls(*parts[:4], remember=parts[4] == "1")
 
 
-def begin(base: str, invite: str | None) -> tuple[str, Pending]:
+def begin(base: str, invite: str | None, remember: bool = True) -> tuple[str, Pending]:
     """The Google address to send the browser to, and what to remember until it comes back."""
     invite_ok = invite if invite and invite.replace("-", "").replace("_", "").isalnum() else ""
-    p = Pending(secrets.token_urlsafe(24), secrets.token_urlsafe(48), secrets.token_urlsafe(24), invite_ok)
+    p = Pending(secrets.token_urlsafe(24), secrets.token_urlsafe(48), secrets.token_urlsafe(24), invite_ok, remember)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(p.verifier.encode()).digest()).rstrip(b"=").decode()
     query = {
         "client_id": client_id(),

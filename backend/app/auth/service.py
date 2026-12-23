@@ -167,7 +167,8 @@ def get_or_create_user(db: Session, email: str) -> User:
 
 
 def issue_login_token(
-    db: Session, email: str, user: User | None = None, new_email: str | None = None, invited: bool = False
+    db: Session, email: str, user: User | None = None, new_email: str | None = None, invited: bool = False,
+    remember: bool = True,
 ) -> str | None:
     """Create a one-time token for this email, or None if sign-in isn't allowed or the email is rate-limited.
     With user and new_email: an email-change link for that user, to be sent to new_email."""
@@ -189,15 +190,16 @@ def issue_login_token(
             token_hash=hash_token(token),
             expires_at=now() + timedelta(minutes=cfg.LOGIN_TOKEN_MINUTES),
             new_email=new_email,
+            remember=remember,
         )
     )
     db.flush()
     return token
 
 
-def redeem_login_token(db: Session, token: str) -> tuple[User, str, str | None]:
-    """Use a sign-in token once. Returns the user, a new session token, and the old email if this link changed
-    the account's email."""
+def redeem_login_token(db: Session, token: str) -> tuple[User, str, str | None, bool]:
+    """Use a sign-in token once. Returns the user, a new session token, the old email if this link changed the
+    account's email, and whether to remember this browser."""
     lt = db.scalar(select(LoginToken).where(LoginToken.token_hash == hash_token(token)))
     if lt is None or lt.used_at is not None or _aware(lt.expires_at) < now():
         raise SignInRefused("This sign-in link is invalid, already used, or expired. Ask for a new one.")
@@ -208,18 +210,20 @@ def redeem_login_token(db: Session, token: str) -> tuple[User, str, str | None]:
     if lt.new_email:
         old_email = user.email
         move_email(db, user, lt.new_email)
-    return user, start_session(db, user), old_email
+    return user, start_session(db, user, lt.remember), old_email, lt.remember
 
 
-def start_session(db: Session, user: User) -> str:
+def start_session(db: Session, user: User, remember: bool = True) -> str:
     """Sign the user in: a new session (its token goes in the cookie). Used by sign-in links and Google sign-in."""
+    lasts = timedelta(days=cfg.SESSION_DAYS) if remember else timedelta(hours=cfg.SHORT_SESSION_HOURS)
     user.last_login_at = now()
     session_token = secrets.token_urlsafe(32)
     db.add(
         AuthSession(
             user_id=user.id,
             token_hash=hash_token(session_token),
-            expires_at=now() + timedelta(days=cfg.SESSION_DAYS),
+            expires_at=now() + lasts,
+            remember=remember,
         )
     )
     claim_unowned_campaigns(db, user)
@@ -250,6 +254,12 @@ def user_for_session(db: Session, token: str | None) -> User | None:
         s.last_seen_at = now()
         db.commit()
     return db.get(User, s.user_id)
+
+
+def session_remembered(db: Session, token: str | None) -> bool:
+    """Whether this browser signed in with "Remember me"."""
+    s = db.scalar(select(AuthSession).where(AuthSession.token_hash == hash_token(token or "")))
+    return s is not None and s.remember
 
 
 def end_session(db: Session, token: str | None) -> None:

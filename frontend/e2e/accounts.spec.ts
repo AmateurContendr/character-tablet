@@ -379,3 +379,22 @@ test('creature portraits sit to the right of the stats without a frame', async (
   expect(picture.y + picture.height).toBeGreaterThan(ac.y);
   expect(await block.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
+
+test('remember me: unticked signs in with a cookie that ends with the browser', async ({ browser }) => {
+  for (const remember of [true, false]) {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await page.getByLabel('Email or user name').fill('dm@example.com');
+    const box = page.getByRole('checkbox', { name: 'Remember me' });
+    await expect(box).toBeChecked();
+    if (!remember) await box.uncheck();
+    const answer = page.waitForResponse('**/api/auth/request-link');
+    await page.getByRole('button', { name: 'Send me a sign-in link' }).click();
+    await page.goto((await (await answer).json()).link as string);
+    await expect(page.getByRole('heading', { level: 1, name: 'Home', exact: true })).toBeVisible();
+    const cookie = (await ctx.cookies()).find((c) => c.name === 'ct_session')!;
+    expect(cookie.expires > 0).toBe(remember); // -1: a session cookie
+    await ctx.close();
+  }
+});

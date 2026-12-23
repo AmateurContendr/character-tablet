@@ -37,8 +37,9 @@ def google_on(monkeypatch):
     return who, seen
 
 
-def _round_trip(c, seen, invite: str | None = None, tamper_state: bool = False):
-    r = c.get("/api/auth/google/start", params={"invite": invite} if invite else None, follow_redirects=False)
+def _round_trip(c, seen, invite: str | None = None, tamper_state: bool = False, remember: bool = True):
+    params = {"remember": remember, **({"invite": invite} if invite else {})}
+    r = c.get("/api/auth/google/start", params=params, follow_redirects=False)
     assert r.status_code == 303, r.text
     q = parse_qs(urlsplit(r.headers["location"]).query)
     assert q["client_id"] == [CLIENT_ID] and q["code_challenge_method"] == ["S256"]
@@ -139,3 +140,14 @@ def test_setup_state_explains_a_hidden_button(google_on, monkeypatch, anon):
     assert anon.get("/api/auth/config").json()["google_setup"] == "needs_https"
     monkeypatch.delenv("GOOGLE_CLIENT_ID")
     assert anon.get("/api/auth/config").json()["google_setup"] == "off"
+
+
+@pytest.mark.parametrize("remember", [True, False])
+def test_remember_me_survives_the_trip_to_google(google_on, anon, remember):
+    _, seen = google_on
+    with new_client() as c:
+        c.base_url = "http://localhost:5173"
+        r = _round_trip(c, seen, remember=remember)
+        session = next(h for h in r.headers.get_list("set-cookie") if h.startswith("ct_session="))
+        assert ("Max-Age=2592000" in session) is remember
+        assert c.get("/api/auth/me").json()["email"] == "player@gmail.com"

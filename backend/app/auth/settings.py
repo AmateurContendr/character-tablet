@@ -24,7 +24,8 @@ from __future__ import annotations
 import os
 
 LOGIN_TOKEN_MINUTES = 15
-SESSION_DAYS = 30
+SESSION_DAYS = 30  # with "Remember me"
+SHORT_SESSION_HOURS = 24  # without it: the cookie goes when the browser closes, the session after this at the latest
 COOKIE_NAME = "ct_session"
 CSRF_HEADER = "X-Character-Tablet"
 

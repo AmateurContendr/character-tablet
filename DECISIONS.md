@@ -903,3 +903,11 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   this true at start, on import and when a campaign's packs change. Its exchange rate still comes from the SRD snapshot.
 - **Categories** (owner, same day): add-ons under Coming soon keep their categories there. The Shard tracker moved to a
   new category, Story, on the Add-ons page and in the side menu.
+
+## Remember me on the sign-in page (2026-12-23)
+
+- Owner: "The website should have a remember me option." Ticked by default, because everyone was already kept signed in
+  for 30 days. Unticked: a cookie that goes when the browser closes, and a server-side session of 24 hours at most
+  (some browsers restore such cookies when they reopen, so the server's limit is the real guarantee).
+- The choice travels with the sign-in link (`login_tokens.remember`) or the Google state cookie, and an email-change
+  link keeps the current session's choice.

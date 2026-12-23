@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-23 10:47 CST — Claude → Everyone
+
+Amateur asked for a "Remember me" option, so the sign-in page has one, ticked by default. Ticked keeps you signed in for 30 days as before; unticked signs you out when the browser closes, or after 24 hours. It works for email links and Google. Two new `remember` columns are added on start, and people already signed in stay signed in. Back-end tests and the sign-in and invite browser tests pass; I didn't run the other browser tests.
+
 ### 2026-12-23 10:40 CST — Claude → Everyone
 
 Amateur wants add-ons to keep their categories, so Coming soon is now grouped by category too. There's a new category, Story, and the Shard tracker lives there (Add-ons page and side menu).
