@@ -26,7 +26,7 @@ from app.auth import settings as cfg
 from app.config import APP_NAME
 from app.models import AuthSession, Campaign, CampaignRecoveryKey, LoginToken, Membership, User
 
-log = logging.getLogger("character_tablet.auth")
+log = logging.getLogger("dragon_tablet.auth")
 
 
 def now() -> datetime:

@@ -1,6 +1,6 @@
 """Back up a running server's data safely: `uv run python -m app.backup /path/to/backups`.
 
-Writes `character-tablet-YYYYmmdd-HHMMSS/` holding `campaign.db` (made with SQLite's online backup, so it is
+Writes `dragon-tablet-YYYYmmdd-HHMMSS/` holding `campaign.db` (made with SQLite's online backup, so it is
 consistent even while people are using the app), a copy of `uploads/`, and `content packs` if configured. The
 copy is checked with `PRAGMA integrity_check` and only then renamed into place, so a folder that exists is a
 complete backup. `--keep N` deletes all but the newest N backups (default 14).
@@ -38,11 +38,11 @@ def backup(dest_root: Path, keep: int) -> Path:
     if not src.exists():
         sys.exit(f"No database at {src}")
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    final = dest_root / f"character-tablet-{stamp}"
+    final = dest_root / f"dragon-tablet-{stamp}"
     n = 1
     while final.exists():
         n += 1
-        final = dest_root / f"character-tablet-{stamp}-{n}"
+        final = dest_root / f"dragon-tablet-{stamp}-{n}"
     work = dest_root / f".partial-{stamp}"
     work.mkdir(parents=True)
     try:
@@ -62,7 +62,11 @@ def backup(dest_root: Path, keep: int) -> Path:
     except BaseException:
         shutil.rmtree(work, ignore_errors=True)
         raise
-    old = sorted(p for p in dest_root.glob("character-tablet-*") if p.is_dir())
+    # Backups made before the rename are called "character-tablet-<stamp>"; they count and age out the same way.
+    old = sorted(
+        (p for prefix in ("character-tablet-", "dragon-tablet-") for p in dest_root.glob(f"{prefix}*") if p.is_dir()),
+        key=lambda p: p.name.split("-tablet-", 1)[1],
+    )
     for p in old[:-keep] if keep > 0 else []:
         shutil.rmtree(p, ignore_errors=True)
     return final

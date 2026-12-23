@@ -131,7 +131,7 @@ test('Import & export: the copyright note, a .tabletbackup, a .tablet and a .tab
   await expect(page.getByText('Maps and pictures may contain copyrighted artwork. Keep exports and content packs for personal use.')).toBeVisible();
   let download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export my data' }).click();
-  expect((await download).suggestedFilename()).toMatch(/^dungeon-tablet-.*\.tabletbackup$/);
+  expect((await download).suggestedFilename()).toMatch(/^dragon-tablet-.*\.tabletbackup$/);
   await page.getByLabel(/One campaign/).selectOption({ label: 'The Gullwater Reach' });
   download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export campaign' }).click();

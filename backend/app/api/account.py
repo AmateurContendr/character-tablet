@@ -22,7 +22,7 @@ router = APIRouter(prefix="/api/account", tags=["account"], dependencies=[Depend
 def export_my_data(user: User = Depends(current_user), db: Session = Depends(get_session)):
     """One ZIP: the campaigns you run (with every map as a map pack) and your characters in other campaigns."""
     data = account_data.build_export(db, user)
-    name = f"dungeon-tablet-{datetime.now(UTC):%Y-%m-%d}{tabletfiles.BACKUP_EXT}"
+    name = f"dragon-tablet-{datetime.now(UTC):%Y-%m-%d}{tabletfiles.BACKUP_EXT}"
     return Response(
         data, media_type=tabletfiles.MEDIA_TYPE, headers={"Content-Disposition": f'attachment; filename="{name}"'}
     )

@@ -55,5 +55,7 @@ def test_backup_is_consistent_and_rotated(tmp_path, monkeypatch):
     for i in range(3):
         (dest / f"character-tablet-20000101-00000{i}").mkdir()
     bk.backup(dest, keep=2)
-    assert len(list(dest.glob("character-tablet-*"))) == 2
+    # Backups from before the rename age out first; the two new ones are kept.
+    assert not list(dest.glob("character-tablet-*"))
+    assert len(list(dest.glob("dragon-tablet-*"))) == 2
     assert not list(dest.glob(".partial-*"))

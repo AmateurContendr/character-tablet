@@ -132,7 +132,7 @@
   `bastion-rules/1` rules the DM can change (or a content pack's rules as the campaign default), special facilities
   from the rules, a basic facility purchase menu (cost, build days, free starting facilities), enlarging, orders with
   options (owners can give them too), bastion turns with the whole-bastion order and an event lookup by the DM's roll.
-- [x] One Import & export and Dungeon Tablet file types (owner, 2026-12-16): `.tablet` (a campaign with its maps),
+- [x] One Import & export and Dragon Tablet file types (owner, 2026-12-16): `.tablet` (a campaign with its maps),
   `.tabletbackup` (Export my data) and `.tabletpack` (a private content pack). Account settings › Import & export
   has the one Import (it works out the kind from the contents; older `.json`/`.zip` files still work) and every
   export; Create New Campaign keeps "Import a campaign". The scattered data uploads (Library "Add pack file", map

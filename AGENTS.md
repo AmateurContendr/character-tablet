@@ -1,6 +1,6 @@
 # AGENTS.md: working rules for this repository
 
-"Dungeon Tablet" (formerly "Character Tablet") is an open-source, mobile-first campaign manager (DM + players) that works with the
+"Dragon Tablet" (formerly "Dungeon Tablet" and "Character Tablet") is an open-source, mobile-first campaign manager (DM + players) that works with the
 **2024 SRD rules (SRD 5.2.1)**. Monorepo: `backend/` (FastAPI) and `frontend/` (React PWA).
 
 At the start of every milestone: re-read this file and `PLAN.md`. `PLAN.md` is the source of truth for what is

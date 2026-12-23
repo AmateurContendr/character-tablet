@@ -1,21 +1,21 @@
-# Runs Dungeon Tablet as a background service on Linux (systemd).
-# install.sh copies this to /etc/systemd/system/. Settings live in /etc/dungeon-tablet/env, not here.
+# Runs Dragon Tablet as a background service on Linux (systemd).
+# install.sh copies this to /etc/systemd/system/. Settings live in /etc/dragon-tablet/env, not here.
 [Unit]
-Description=Dungeon Tablet (campaign manager)
+Description=Dragon Tablet (campaign manager)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=dungeon
-Group=dungeon
-WorkingDirectory=/opt/dungeon-tablet/backend
-EnvironmentFile=/etc/dungeon-tablet/env
-# Ignore backend/.env: on a server, /etc/dungeon-tablet/env is the one settings file.
-Environment=CHARACTER_TABLET_SKIP_DOTENV=1
+User=dragon
+Group=dragon
+WorkingDirectory=/opt/dragon-tablet/backend
+EnvironmentFile=/etc/dragon-tablet/env
+# Ignore backend/.env: on a server, /etc/dragon-tablet/env is the one settings file.
+Environment=DRAGON_TABLET_SKIP_DOTENV=1
 # One process only: SQLite takes one writer at a time (see docs/self-hosting.md).
 # --proxy-headers lets the app see https:// when a reverse proxy (Nginx) in front of it uses HTTPS.
-ExecStart=/opt/dungeon-tablet/backend/.venv/bin/uvicorn app.main:app \
+ExecStart=/opt/dragon-tablet/backend/.venv/bin/uvicorn app.main:app \
     --host ${HOST} --port ${PORT} --proxy-headers --forwarded-allow-ips=${FORWARDED_ALLOW_IPS}
 Restart=on-failure
 RestartSec=5
@@ -27,7 +27,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/dungeon-tablet
+ReadWritePaths=/var/lib/dragon-tablet
 
 [Install]
 WantedBy=multi-user.target

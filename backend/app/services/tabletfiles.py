@@ -1,4 +1,4 @@
-"""Dungeon Tablet's own file types, and the one Import that takes any of them.
+"""Dragon Tablet's own file types, and the one Import that takes any of them.
 
     .tablet        one campaign: a ZIP with tablet.json, campaign.json (the campaign import format) and every map
                    as a map pack under maps/<nn>-<slug>/. A bare campaign JSON file (the older "<name>.campaign.json")
@@ -59,7 +59,7 @@ def _json(data: bytes) -> Any:
         return json.loads(data.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError):
         raise HTTPException(
-            422, "This file isn't a Dungeon Tablet file (.tablet, .tabletpack or .tabletbackup)"
+            422, "This file isn't a Dragon Tablet file (.tablet, .tabletpack or .tabletbackup)"
         ) from None
 
 
@@ -96,7 +96,7 @@ def import_campaign_bytes(db: Session, data: bytes, user: User) -> Campaign:
 
 
 def import_any(db: Session, data: bytes, user: User) -> dict[str, Any]:
-    """Import whichever Dungeon Tablet file this is. Returns {"kind", "campaigns", "pack"} (and "book" for a
+    """Import whichever Dragon Tablet file this is. Returns {"kind", "campaigns", "pack"} (and "book" for a
     book pack)."""
     from app.services import books
 
@@ -121,10 +121,10 @@ def import_any(db: Session, data: bytes, user: User) -> dict[str, Any]:
             return _store_bundle(db, user, read_pack_bundle(data))
         if has("manifest.json"):
             return _store_pack(db, user, *_wrap_map_pack(data))
-        raise HTTPException(422, "This ZIP isn't a Dungeon Tablet file (.tablet, .tabletpack or .tabletbackup)")
+        raise HTTPException(422, "This ZIP isn't a Dragon Tablet file (.tablet, .tabletpack or .tabletbackup)")
     raw = _json(data)
     if not isinstance(raw, dict):
-        raise HTTPException(422, "This file isn't a Dungeon Tablet file")
+        raise HTTPException(422, "This file isn't a Dragon Tablet file")
     if _is_campaign_json(raw):
         return {"kind": "campaign", "campaigns": _campaigns([import_campaign_bytes(db, data, user)]), "pack": None}
     raw.pop("format", None)
@@ -144,7 +144,7 @@ def _wrap_loose_json(raw: dict[str, Any]) -> dict[str, Any]:
     if isinstance(raw.get("steps"), list):
         title = str(raw.get("title") or "Commission menu")[:120]
         return {"name": f"Menu: {title}"[:80], "commission_menus": [{"name": title, "menu": raw}]}
-    raise HTTPException(422, "This file isn't a Dungeon Tablet file (.tablet, .tabletpack or .tabletbackup)")
+    raise HTTPException(422, "This file isn't a Dragon Tablet file (.tablet, .tabletpack or .tabletbackup)")
 
 
 # ---- .tabletpack ---------------------------------------------------------------------------------------------

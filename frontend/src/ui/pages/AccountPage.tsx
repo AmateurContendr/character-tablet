@@ -245,7 +245,7 @@ function AppearanceSection() {
 }
 
 /**
- * Import & export: the one place files come in. Import takes any Dungeon Tablet file (.tablet campaign,
+ * Import & export: the one place files come in. Import takes any Dragon Tablet file (.tablet campaign,
  * .tabletbackup from Export my data, .tabletpack content pack) and works out which it is from what's inside.
  * Exports give each kind its own extension.
  */
@@ -267,7 +267,7 @@ function ImportExportSection({ me, onDone }: { me: Me; onDone: () => Promise<voi
       <div className="space-y-2">
         <h3 className="font-display font-semibold">Import</h3>
         <p className="text-sm">
-          One button for every Dungeon Tablet file: a campaign (<code>{FILE_TYPES.campaign}</code>), a backup from Export my data
+          One button for every Dragon Tablet file: a campaign (<code>{FILE_TYPES.campaign}</code>), a backup from Export my data
           (<code>{FILE_TYPES.backup}</code>) or a content pack (<code>{FILE_TYPES.pack}</code>) with its pictures, maps, trackers, factions
           and commission menus. Older <code>.json</code> and <code>.zip</code> exports work too.
         </p>
@@ -285,7 +285,7 @@ function ImportExportSection({ me, onDone }: { me: Me; onDone: () => Promise<voi
             <strong>Export my data</strong> (<code>{FILE_TYPES.backup}</code>): every campaign you run, with its maps and pins, your characters in
             other people's campaigns, your characters from Home › Characters, and the homebrew you made in the Library.
           </p>
-          <button type="button" className="btn mt-1" disabled={dl.busy} onClick={() => get('/api/account/export', `dungeon-tablet${FILE_TYPES.backup}`)}>
+          <button type="button" className="btn mt-1" disabled={dl.busy} onClick={() => get('/api/account/export', `dragon-tablet${FILE_TYPES.backup}`)}>
             <Icon name="download" size={18} /> {dl.busy ? 'Preparing…' : 'Export my data'}
           </button>
         </div>

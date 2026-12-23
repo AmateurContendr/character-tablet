@@ -1,6 +1,6 @@
 # Sign in with Google
 
-Dungeon Tablet can show a **Sign in with Google** button next to the email sign-in link. It is off until the server
+Dragon Tablet can show a **Sign in with Google** button next to the email sign-in link. It is off until the server
 has a Google client ID and secret, and it only appears when the app is opened at an address Google accepts.
 
 How it works: the button is a plain link to the app's own server. The server sends the browser to Google's account
@@ -43,8 +43,8 @@ Any of A to C also needs `PUBLIC_URL` set to the new `https://` address and, if 
 ## Create the Google client ID and secret
 
 1. Open the Google Cloud console's **Google Auth Platform** (console.cloud.google.com, search "Google Auth
-   Platform"). Create a project if asked, for example "Dungeon Tablet".
-2. **Branding**: app name "Dungeon Tablet", your support email. Leave the logo empty (a logo makes Google ask for a
+   Platform"). Create a project if asked, for example "Dragon Tablet".
+2. **Branding**: app name "Dragon Tablet", your support email. Leave the logo empty (a logo makes Google ask for a
    review).
 3. **Audience**: choose **External**. While it says **Testing**, only the Google accounts you list under **Test
    users** can sign in (up to 100), so add your players' Gmail addresses there, or press **Publish app**. Asking only
@@ -62,14 +62,14 @@ Changes in the console can take a few minutes to a few hours to work.
 
 ## Give them to the server
 
-On the home server, edit `/etc/dungeon-tablet/env` (readable only by root and the app):
+On the home server, edit `/etc/dragon-tablet/env` (readable only by root and the app):
 
 ```
 GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=GOCSPX-...
 ```
 
-then `systemctl restart dungeon-tablet`. For the development app on Windows, put the same two lines in
+then `systemctl restart dragon-tablet`. For the development app on Windows, put the same two lines in
 `backend/.env` (git ignores it) and open the app at `http://localhost:5173`, not at an IP address.
 
 The secret is never sent to a browser and never stored in the database. Don't commit it.

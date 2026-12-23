@@ -1,0 +1,10 @@
+# Starts dragon-tablet-backup.service every night at 03:17. If the server was off then, it runs at next boot.
+[Unit]
+Description=Nightly Dragon Tablet backup
+
+[Timer]
+OnCalendar=*-*-* 03:17:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

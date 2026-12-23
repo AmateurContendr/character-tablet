@@ -229,7 +229,7 @@ class PackMarker(_M):
     x: float = Field(ge=0, le=1)
     y: float = Field(ge=0, le=1)
     confidence: Literal["high", "medium", "low"] | None = None
-    # Dungeon Tablet extensions, written by its own export: visibility to players and the linked location.
+    # Dragon Tablet extensions, written by its own export: visibility to players and the linked location.
     revealed: bool | None = None
     location: str | None = Field(default=None, max_length=200)
 
@@ -241,7 +241,7 @@ class Manifest(_M):
     images: dict[str, PackImage] = {}
     aspectRatio: float | None = Field(default=None, gt=0, le=100)  # noqa: N815 (the pack format's name)
     markers: list[PackMarker] = Field(default=[], max_length=MAX_MARKERS)
-    # Dungeon Tablet extensions.
+    # Dragon Tablet extensions.
     revealed: bool | None = None
     isDefault: bool | None = None  # noqa: N815
     location: str | None = Field(default=None, max_length=200)
@@ -380,7 +380,7 @@ def _locations(db: Session, cid: int) -> dict[str, int]:
 
 def create_from_pack(db: Session, cid: int, pack: Pack, written: list[str] | None = None) -> Map:
     """A new map (hidden from players unless the pack says otherwise) with the pack's images and markers as pins.
-    Location names in Dungeon Tablet's own exports are linked to the campaign's locations of that name."""
+    Location names in Dragon Tablet's own exports are linked to the campaign's locations of that name."""
     man = pack.manifest
     locs = _locations(db, cid)
     m = Map(
@@ -494,7 +494,7 @@ def write_files(zf: zipfile.ZipFile, prefix: str, files: dict[str, bytes]) -> No
 
 
 PACK_README = (
-    "Map pack (map-pack/1) exported from Dungeon Tablet.\n"
+    "Map pack (map-pack/1) exported from Dragon Tablet.\n"
     "Maps may contain copyrighted artwork. Keep exports for personal use.\n"
 )
 
@@ -567,7 +567,7 @@ def fetch_image(url: str) -> Image:
         conn = cls(parts.hostname, ip, port, FETCH_TIMEOUT)
         path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
         try:
-            conn.request("GET", path, headers={"User-Agent": "DungeonTablet-map-import", "Accept": "image/*"})
+            conn.request("GET", path, headers={"User-Agent": "DragonTablet-map-import", "Accept": "image/*"})
             resp = conn.getresponse()
             if resp.status in (301, 302, 303, 307, 308) and resp.getheader("Location"):
                 url = urljoin(url, resp.getheader("Location"))

@@ -1,6 +1,6 @@
 {
   "schema": "bastion-rules/1",
-  "name": "Dungeon Tablet house rules",
+  "name": "Dragon Tablet house rules",
   "description": "App-made bastion rules, written for this app. Not SRD content and not from any published book. A content pack can replace them with your own.",
   "currency": "gp",
   "turn_days": 10,

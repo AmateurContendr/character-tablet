@@ -2,7 +2,7 @@
 under CC-BY-4.0. Most game content is SRD 5.2.1; two rules (coin values, concentration DC) come from SRD 5.1, so
 both are credited. The SRD 5.2.1 wording names its hosting page; the app never calls that site."""
 
-APP_NAME = "Dungeon Tablet"
+APP_NAME = "Dragon Tablet"
 SOURCE_CODE_URL = "https://github.com/AmateurContendr/character-tablet"
 
 ATTRIBUTION = (

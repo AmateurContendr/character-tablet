@@ -38,7 +38,7 @@ from app.auth import service
 from app.auth import settings as cfg
 from app.models import User
 
-log = logging.getLogger("character_tablet.auth.google")
+log = logging.getLogger("dragon_tablet.auth.google")
 
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"

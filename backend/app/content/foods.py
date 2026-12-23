@@ -14,6 +14,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+# Stays "dungeon-tablet" after the 2026-12-23 rename: saved campaigns hold items by these keys.
 APP_DOC_KEY = "dungeon-tablet"
 APP_SOURCE = "App-made"
 FOOD_FILE = Path(__file__).resolve().parent.parent / "data" / "food" / "foods.json"

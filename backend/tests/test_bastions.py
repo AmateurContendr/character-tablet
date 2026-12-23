@@ -107,7 +107,7 @@ def _campaign(db):
 
 def test_builtin_rules_are_valid_and_app_made():
     rules = R.builtin()
-    assert rules["schema"] == "bastion-rules/1" and rules["name"] == "Dungeon Tablet house rules"
+    assert rules["schema"] == "bastion-rules/1" and rules["name"] == "Dragon Tablet house rules"
     assert R.slots_for(rules, 3) == 0 and R.slots_for(rules, 4) == 1 and R.slots_for(rules, 13) == 3
     assert R.event_for(rules, 13)["name"] == "Raiders at the gate"
     assert R.whole_bastion_order(rules)["key"] == "hold"

@@ -12,7 +12,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 def load(path: Path = BACKEND_DIR / ".env") -> None:
-    if os.environ.get("CHARACTER_TABLET_SKIP_DOTENV") or not path.is_file():
+    if os.environ.get("DRAGON_TABLET_SKIP_DOTENV") or not path.is_file():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()

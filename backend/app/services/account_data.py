@@ -38,11 +38,11 @@ from app.services.importer import EXPORT_FORMAT
 FORMAT = "character-tablet-export/1"
 ACCOUNT_CHARACTERS = "account-characters.json"
 COPYRIGHT_NOTE = "Maps may contain copyrighted artwork. Keep exports for personal use."
-README = f"""Dungeon Tablet export ({FORMAT}).
+README = f"""Dragon Tablet export ({FORMAT}).
 
 {COPYRIGHT_NOTE}
 
-Import this .tabletbackup file in Account settings › Import & export on any Dungeon Tablet install to restore
+Import this .tabletbackup file in Account settings › Import & export on any Dragon Tablet install to restore
 your campaigns, characters, notes and maps. Each folder under maps/ is a map pack (map-pack/1).
 homebrew/homebrew-pack.json (if present) holds the homebrew you made in the Library as a content pack: import it
 the same way to add it back.
@@ -164,13 +164,13 @@ def import_export(db: Session, data: bytes, user: User) -> list[Campaign]:
     z = mappack.SafeZip(data)
     root = z.top_folder() if "export.json" not in z.entries else ""
     if root + "export.json" not in z.entries:
-        raise HTTPException(422, "Not a Dungeon Tablet export: export.json is missing")
+        raise HTTPException(422, "Not a Dragon Tablet export: export.json is missing")
     try:
         index = json.loads(z.read(root + "export.json", mappack.MAX_MANIFEST_BYTES))
     except (UnicodeDecodeError, json.JSONDecodeError):
         raise HTTPException(422, "export.json is not valid JSON") from None
     if not isinstance(index, dict) or index.get("format") != FORMAT:
-        raise HTTPException(422, f'Not a Dungeon Tablet export: export.json "format" must be "{FORMAT}"')
+        raise HTTPException(422, f'Not a Dragon Tablet export: export.json "format" must be "{FORMAT}"')
 
     # Read and check everything first.
     rel = {n[len(root) :]: n for n in z.entries if n.startswith(root)}

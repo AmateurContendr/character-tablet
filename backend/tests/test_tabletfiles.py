@@ -1,4 +1,4 @@
-"""Dungeon Tablet files (.tablet, .tabletbackup, .tabletpack) and the one Import. Everything here is original
+"""Dragon Tablet files (.tablet, .tabletbackup, .tabletpack) and the one Import. Everything here is original
 placeholder content made in the test."""
 
 import io

@@ -1,12 +1,12 @@
-# Running Dungeon Tablet on a home server (Linux or a Proxmox container)
+# Running Dragon Tablet on a home server (Linux or a Proxmox container)
 
-This guide puts Dungeon Tablet on an always-on Linux machine at home, so everyone at the table opens it on their
+This guide puts Dragon Tablet on an always-on Linux machine at home, so everyone at the table opens it on their
 phone. It is written for a Proxmox homelab with a new LXC container, but steps 2 onwards work on any Ubuntu 24.04 or
 Debian 12 machine.
 
 What you end up with:
 
-- The app runs as a background service (`dungeon-tablet`) that starts when the server boots and restarts itself if
+- The app runs as a background service (`dragon-tablet`) that starts when the server boots and restarts itself if
   it crashes.
 - One address for everyone on your home network, for example `http://192.168.1.60:8000`.
 - A backup every night at 03:17, 14 kept.
@@ -26,7 +26,7 @@ then **CT Templates › Templates**, search `ubuntu-24.04`, and press **Download
 
 | Tab | Setting |
 |---|---|
-| General | CT ID `106`, hostname `dungeon-tablet`, **Unprivileged container** ticked, **Nesting** ticked, set a root password |
+| General | CT ID `106`, hostname `dragon-tablet`, **Unprivileged container** ticked, **Nesting** ticked, set a root password |
 | Template | `ubuntu-24.04-standard_…` |
 | Disks | 8 GB |
 | CPU | 2 cores |
@@ -40,7 +40,7 @@ Or in one command on the Proxmox host's shell (check the exact template name wit
 
 ```bash
 pct create 106 local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst \
-  --hostname dungeon-tablet --cores 2 --memory 1024 --swap 512 --rootfs local-lvm:8 \
+  --hostname dragon-tablet --cores 2 --memory 1024 --swap 512 --rootfs local-lvm:8 \
   --net0 name=eth0,bridge=vmbr0,ip=192.168.1.60/24,gw=192.168.1.1 \
   --unprivileged 1 --features nesting=1 --onboot 1 --password --start 1
 ```
@@ -65,19 +65,19 @@ What goes where:
 
 | Path | What |
 |---|---|
-| `/opt/dungeon-tablet` | the code, its Python venv and the built web pages |
-| `/etc/dungeon-tablet/env` | settings, including the email password (readable by root and the app only) |
-| `/var/lib/dungeon-tablet/data` | campaigns, uploads and content packs |
-| `/var/lib/dungeon-tablet/backups` | nightly backups |
+| `/opt/dragon-tablet` | the code, its Python venv and the built web pages |
+| `/etc/dragon-tablet/env` | settings, including the email password (readable by root and the app only) |
+| `/var/lib/dragon-tablet/data` | campaigns, uploads and content packs |
+| `/var/lib/dragon-tablet/backups` | nightly backups |
 | `/opt/node` | Node.js, used only to build the web pages |
 
-The app runs as its own `dungeon` user and can write only to `/var/lib/dungeon-tablet`.
+The app runs as its own `dragon` user and can write only to `/var/lib/dragon-tablet`.
 
 ## 3. Sign-in emails
 
 Everyone signs in with a link sent by email. You have two choices.
 
-**Real email (recommended).** Edit the settings with `nano /etc/dungeon-tablet/env` and fill in the `SMTP_` lines.
+**Real email (recommended).** Edit the settings with `nano /etc/dragon-tablet/env` and fill in the `SMTP_` lines.
 With a Gmail account:
 
 1. Turn on 2-Step Verification for the Google account, then create an **app password** at
@@ -89,9 +89,9 @@ With a Gmail account:
    SMTP_SECURITY=starttls
    SMTP_USERNAME=yourname@gmail.com
    SMTP_PASSWORD=abcdabcdabcdabcd
-   SMTP_FROM=Dungeon Tablet <yourname@gmail.com>
+   SMTP_FROM=Dragon Tablet <yourname@gmail.com>
    ```
-3. Save (Ctrl+O, Enter, Ctrl+X) and run `systemctl restart dungeon-tablet`.
+3. Save (Ctrl+O, Enter, Ctrl+X) and run `systemctl restart dragon-tablet`.
 
 The password stays in that file on the server. It is never sent to a browser.
 
@@ -99,7 +99,7 @@ The password stays in that file on the server. It is never sent to a browser.
 run this on the server and give them the link:
 
 ```bash
-/opt/dungeon-tablet/deploy/linux/sign-in-links.sh
+/opt/dragon-tablet/deploy/linux/sign-in-links.sh
 ```
 
 Links work once and expire after 15 minutes. A sign-in lasts 90 days on that device, or until the
@@ -133,25 +133,29 @@ Run these as root in the container.
 
 | To | Run |
 |---|---|
-| See if it's running | `systemctl status dungeon-tablet` |
-| Watch the log | `journalctl -u dungeon-tablet -f` |
-| Restart (after changing settings) | `systemctl restart dungeon-tablet` |
-| Update to the newest version | `/opt/dungeon-tablet/deploy/linux/update.sh` |
-| Back up right now | `systemctl start dungeon-tablet-backup` |
-| When the next backup runs | `systemctl list-timers dungeon-tablet-backup` |
+| See if it's running | `systemctl status dragon-tablet` |
+| Watch the log | `journalctl -u dragon-tablet -f` |
+| Restart (after changing settings) | `systemctl restart dragon-tablet` |
+| Update to the newest version | `/opt/dragon-tablet/deploy/linux/update.sh` |
+| Back up right now | `systemctl start dragon-tablet-backup` |
+| When the next backup runs | `systemctl list-timers dragon-tablet-backup` |
 
 `update.sh` backs up first, downloads the newest code, rebuilds and restarts. Settings and data are kept.
 
 ## 6. Backups
 
-Nightly backups land in `/var/lib/dungeon-tablet/backups`, which is on the same disk as the app. That protects against
+**Installed while the app was still called Dungeon Tablet?** `update.sh` stops and tells you to run
+`bash /opt/dungeon-tablet/deploy/linux/install.sh` once. That backs up, moves the settings and data to the
+`dragon-tablet` folders in the table above and renames the service. Updates work as usual afterwards.
+
+Nightly backups land in `/var/lib/dragon-tablet/backups`, which is on the same disk as the app. That protects against
 mistakes (a deleted campaign) but not against the disk failing. To cover that too, either:
 
 - add container 106 to a **Proxmox backup job** (Datacenter › Backup) that writes to another disk or a NAS, or
-- point `BACKUP_DIR` in `/etc/dungeon-tablet/env` at a folder on another disk mounted into the container.
+- point `BACKUP_DIR` in `/etc/dragon-tablet/env` at a folder on another disk mounted into the container.
 
 To restore a backup, see [self-hosting.md](self-hosting.md#backups). The data folder is
-`/var/lib/dungeon-tablet/data`; stop the service first with `systemctl stop dungeon-tablet`.
+`/var/lib/dragon-tablet/data`; stop the service first with `systemctl stop dragon-tablet`.
 
 ## 7. Moving campaigns from your PC
 
@@ -168,9 +172,9 @@ Players then join through your invites as usual.
 ## Troubleshooting
 
 - **The page won't load on the phone.** Check the phone is on the home Wi-Fi (not mobile data), and that
-  `systemctl status dungeon-tablet` says `active (running)`.
-- **Sign-in link opens the wrong address.** Fix `PUBLIC_URL` in `/etc/dungeon-tablet/env` and restart.
-- **No email arrives.** `journalctl -u dungeon-tablet -n 50` shows the email error. With Gmail, it's almost always
+  `systemctl status dragon-tablet` says `active (running)`.
+- **Sign-in link opens the wrong address.** Fix `PUBLIC_URL` in `/etc/dragon-tablet/env` and restart.
+- **No email arrives.** `journalctl -u dragon-tablet -n 50` shows the email error. With Gmail, it's almost always
   the app password.
-- **It worked, then stopped after an update.** `journalctl -u dungeon-tablet -n 100` shows why. Your data is safe;
+- **It worked, then stopped after an update.** `journalctl -u dragon-tablet -n 100` shows why. Your data is safe;
   the update took a backup first.

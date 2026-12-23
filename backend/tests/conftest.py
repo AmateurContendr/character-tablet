@@ -6,7 +6,7 @@ _tmp = tempfile.mkdtemp(prefix="campaign-test-")
 os.environ["CAMPAIGN_DATA_DIR"] = _tmp
 os.environ["CAMPAIGN_DB_URL"] = "sqlite://"
 os.environ["AUTH_EXPOSE_LINKS"] = "true"
-os.environ["CHARACTER_TABLET_SKIP_DOTENV"] = "1"
+os.environ["DRAGON_TABLET_SKIP_DOTENV"] = "1"
 for _k in ("SMTP_HOST", "PUBLIC_URL", "ALLOW_SIGNUPS"):
     os.environ.pop(_k, None)
 

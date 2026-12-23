@@ -38,12 +38,12 @@ Cloudflare › **My Profile** › **API Tokens** › **Create Token** › templa
 As root on the server (after `install.sh`):
 
 ```
-/opt/dungeon-tablet/deploy/linux/https.sh tablet.yourdomain.com
+/opt/dragon-tablet/deploy/linux/https.sh tablet.yourdomain.com
 ```
 
-It asks for the token the first time (stored in `/etc/dungeon-tablet/cloudflare.ini`, root only). certbot asks for
+It asks for the token the first time (stored in `/etc/dragon-tablet/cloudflare.ini`, root only). certbot asks for
 an email address for expiry warnings and for you to accept Let's Encrypt's terms. At the end it sets
-`PUBLIC_URL=https://tablet.yourdomain.com` and `HOST=127.0.0.1` in `/etc/dungeon-tablet/env` and restarts the app.
+`PUBLIC_URL=https://tablet.yourdomain.com` and `HOST=127.0.0.1` in `/etc/dragon-tablet/env` and restarts the app.
 
 Afterwards:
 
@@ -63,5 +63,5 @@ Afterwards:
 
 ## Undo
 
-Remove `/etc/nginx/sites-enabled/dungeon-tablet`, run `systemctl stop nginx`, set `HOST=0.0.0.0` and
-`PUBLIC_URL=http://<ip>:8000` in `/etc/dungeon-tablet/env`, then `systemctl restart dungeon-tablet`.
+Remove `/etc/nginx/sites-enabled/dragon-tablet`, run `systemctl stop nginx`, set `HOST=0.0.0.0` and
+`PUBLIC_URL=http://<ip>:8000` in `/etc/dragon-tablet/env`, then `systemctl restart dragon-tablet`.

@@ -1,4 +1,4 @@
-# Dungeon Tablet: campaign manager (first draft)
+# Dragon Tablet: campaign manager (first draft)
 
 A mobile-first campaign manager for a DM and their players: party roster, NPC library and generator, maps with
 pins, money and loot with a full ledger, and a combat tracker. **Works with the 2024 SRD rules (SRD 5.2.1).**
@@ -181,7 +181,7 @@ instead of stopping the app. Don't commit pack files to a public fork: they are 
 - **Premade characters** (Party › **Add a premade character**): 36 original level-1 characters, three per SRD class,
   with light nods to public-domain stories and internet culture. Scores use the SRD Standard Array; skills, hit
   points, unarmored AC and Speed follow the SRD for their class, species and background.
-- **Files and Import & export**: Dungeon Tablet has one file type per kind: **`.tablet`** (one campaign, maps
+- **Files and Import & export**: Dragon Tablet has one file type per kind: **`.tablet`** (one campaign, maps
   included), **`.tabletbackup`** (Export my data: every campaign you run and your characters) and **`.tabletpack`**
   (a private content pack with its pictures, maps, trackers, factions and commission menus). Account settings ›
   **Import & export** is the one place files come in: **Import a file** works out which kind it is from what's
@@ -216,7 +216,7 @@ All routes are under `/api`; interactive docs at `/docs`.
 | Money | `POST /campaigns/{id}/money/transfer · exchange · split · trade`, `POST /items/{id}/move`, `GET /campaigns/{id}/convert`, `GET /campaigns/{id}/holders/{ref}` |
 | NPC generator | `GET /npcgen/options`, `POST /npcgen/generate · reroll`, `POST /campaigns/{id}/npcgen/save` |
 | Maps | `POST /campaigns/{cid}/maps/import` (multipart `file` = map pack ZIP or image, or `url`), `POST /campaigns/{cid}/maps/sample`, `GET /maps/{id}/image?key=`, `POST /maps/{id}/image?key=`, `DELETE /maps/{id}/images/{key}`, `GET /maps/{id}/pack` |
-| Your data | `GET /account/export` (`.tabletbackup`), `POST /account/import-file` (any Dungeon Tablet file), `POST /account/import-campaign` (`.tablet` only), `POST /account/import` (backup only) |
+| Your data | `GET /account/export` (`.tabletbackup`), `POST /account/import-file` (any Dragon Tablet file), `POST /account/import-campaign` (`.tablet` only), `POST /account/import` (backup only) |
 | Encounter history | `GET /encounters/{id}/events`; player: `/campaigns/{cid}/as-player/{pid}/combat` (with `history`), `…/encounters/{eid}/events` |
 | Player notes (DM) | `GET /campaigns/{cid}/player-notes` |
 | Lore | `GET·POST /campaigns/{cid}/lore`, `PATCH·DELETE /campaigns/{cid}/lore/{lid}`, `PUT /campaigns/{cid}/lore/{lid}/share`; player: `/campaigns/{cid}/as-player/{pid}/lore` |

@@ -2,8 +2,8 @@
  * Single place for the app's identity. Rename the app by changing APP_NAME / APP_SHORT_NAME only.
  * Must not contain any Wizards of the Coast trademark.
  */
-export const APP_NAME = 'Dungeon Tablet';
-export const APP_SHORT_NAME = 'Dungeon Tab';
+export const APP_NAME = 'Dragon Tablet';
+export const APP_SHORT_NAME = 'Dragon Tab';
 export const APP_DESCRIPTION =
   'A campaign manager for the DM and players: party, NPCs, maps, money and combat. Works with the 2024 SRD rules. Unofficial fan tool.';
 

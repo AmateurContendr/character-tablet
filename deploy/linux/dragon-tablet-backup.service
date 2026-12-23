@@ -1,0 +1,14 @@
+# One backup run: a consistent copy of the database plus uploads and packs.
+# Started every night by dragon-tablet-backup.timer. Run it by hand with:
+#   systemctl start dragon-tablet-backup
+[Unit]
+Description=Dragon Tablet nightly backup
+
+[Service]
+Type=oneshot
+User=dragon
+Group=dragon
+WorkingDirectory=/opt/dragon-tablet/backend
+EnvironmentFile=/etc/dragon-tablet/env
+Environment=DRAGON_TABLET_SKIP_DOTENV=1
+ExecStart=/opt/dragon-tablet/backend/.venv/bin/python -m app.backup ${BACKUP_DIR} --keep ${BACKUP_KEEP}

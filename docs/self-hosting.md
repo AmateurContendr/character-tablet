@@ -1,4 +1,4 @@
-# Running Dungeon Tablet on your own server
+# Running Dragon Tablet on your own server
 
 For step-by-step setup on a Linux home server or Proxmox container, see [home-server-linux.md](home-server-linux.md).
 This page explains how your data is protected and how backups work.
@@ -33,7 +33,7 @@ What you need to do on your side:
 1. **Keep the data folder on a local disk** (ext4, XFS, APFS or NTFS). Don't use a network share (NFS or SMB) or a
    synced folder (OneDrive, Dropbox, Google Drive): SQLite's locking and flushing aren't reliable there, and
    syncing a live database can corrupt it. Keep the code in a synced folder if you like, and point
-   `CAMPAIGN_DATA_DIR` somewhere local, e.g. `CAMPAIGN_DATA_DIR=/srv/character-tablet`.
+   `CAMPAIGN_DATA_DIR` somewhere local, e.g. `CAMPAIGN_DATA_DIR=/srv/dragon-tablet`.
 2. **Don't turn off the disk's write cache flushing** (no `nobarrier` mount options; leave Windows' "write-cache
    buffer flushing" on).
 3. **Take backups** (below). Crash safety protects against power cuts, not against a failing disk or a mistaken
@@ -54,7 +54,7 @@ as campaign exports, including omitted encounters, private player notes and some
 server backups for full recovery and disk failure protection. The commands below cover the whole server.
 
 ```bash
-cd backend && uv run python -m app.backup /mnt/backup-disk/character-tablet --keep 14
+cd backend && uv run python -m app.backup /mnt/backup-disk/dragon-tablet --keep 14
 ```
 
 This writes a dated folder holding a consistent copy of the database, made with SQLite's online backup, so the app
@@ -64,7 +64,7 @@ final name, so any backup folder you see is complete. `--keep 14` deletes the ol
 Run it nightly with cron (`crontab -e`):
 
 ```
-17 3 * * * cd /path/to/character-tablet/backend && uv run python -m app.backup /mnt/backup-disk/character-tablet --keep 14
+17 3 * * * cd /path/to/dragon-tablet/backend && uv run python -m app.backup /mnt/backup-disk/dragon-tablet --keep 14
 ```
 
 To check the live database at any time: `uv run python -m app.backup --check` (prints `ok`).

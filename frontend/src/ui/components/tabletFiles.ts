@@ -2,7 +2,7 @@ import { api } from '@/api/client';
 import { API_BASE } from '@/config';
 import type { Campaign, PacksStatus } from '@/api/types';
 
-/** Dungeon Tablet's own file types (one per kind). Older .json and .zip exports are still accepted. */
+/** Dragon Tablet's own file types (one per kind). Older .json and .zip exports are still accepted. */
 export const FILE_TYPES = {
   campaign: '.tablet',
   pack: '.tabletpack',

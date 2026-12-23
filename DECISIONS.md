@@ -916,3 +916,14 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - **One list per category** (owner, same day; replaces the separate Coming soon section): each category on the Add-ons
   page expands and collapses, and lists active, inactive, then coming soon add-ons, by name. Checkboxes at the top
   filter by any mix of the three. Closed categories and the filter are remembered in the browser.
+
+## Renamed to "Dragon Tablet" (2026-12-23)
+
+- Owner: "I got the domain: dragontablet.com. I need to rename the project to Dragon Tablet everywhere I can." This
+  replaces "Dungeon Tablet" (2026-12-15) in the app, emails, docs, start scripts, download names, the GitHub repo
+  (`dragon-tablet`; GitHub forwards the old address) and the Linux server install (folders, service, `dragon` user).
+- `deploy/linux/install.sh` moves a server installed under the old name, after a backup, keeping settings and data.
+- Kept, because saved files, saved campaigns or open browsers depend on them and nobody sees them: the format names
+  inside files (`dungeon-tablet-book/1`, `-pack/1`, `-campaign-file/1`, `character-tablet-campaign/1`, `-export/1`),
+  the food keys (`dungeon-tablet_food_...`), the `X-Character-Tablet` header and the `character-tablet.*` browser
+  settings. Older entries in this file and in the Communication Tunnel keep the name used at the time.
