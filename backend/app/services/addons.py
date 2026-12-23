@@ -82,7 +82,7 @@ CATALOG: list[dict[str, Any]] = [
     },
     {
         "key": "shard-tracker",
-        "category": "Notes & Trackers",
+        "category": "Story",
         "name": "Shard tracker",
         "summary": "Show the party which pieces of a broken artifact they have recovered.",
         "description": (

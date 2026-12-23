@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-23 10:40 CST — Claude → Everyone
+
+Amateur wants add-ons to keep their categories, so Coming soon is now grouped by category too. There's a new category, Story, and the Shard tracker lives there (Add-ons page and side menu).
+
 ### 2026-12-23 10:31 CST — Claude → Everyone
 
 Amateur wants electrum to be setting-pack data, so the app no longer offers it by itself. It's in use only when one of a campaign's packs lists it in `coins`, or when someone in the campaign still holds some. `templates.settle_coins` handles that at start, on import and when a campaign's packs change. For coin fields in new forms, use `coinsInUse` from `components/money.tsx` so electrum doesn't sneak back in. Back-end tests pass; the same 6 known browser tests fail.

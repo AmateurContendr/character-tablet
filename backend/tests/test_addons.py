@@ -224,7 +224,7 @@ def test_addons_page_and_player_menu(party, db):
         "sessions": "Scheduling",
         "downtime": "Time",
         "vault": "DM Tools",
-        "shard-tracker": "Notes & Trackers",
+        "shard-tracker": "Story",
         "loot-drops": "World & Exploration",
         "scroll-scribe": "Items",
         "shop": "World & Exploration",
@@ -258,7 +258,7 @@ def test_addons_page_and_player_menu(party, db):
     # Players can't switch add-ons on.
     assert player.patch(f"/api/campaigns/{cid}/addons/{TRACKER}", json={"enabled": True}).status_code == 403
     out = enable(dm, cid, TRACKER, players=False)
-    assert out["category"] == "Notes & Trackers"
+    assert out["category"] == "Story"
     assert out["enabled"] and out["ready"]  # the built-in obelisk needs no upload
     assert not out["visible_to_players"]  # new add-ons start off for players
     assert player.get(f"/api/campaigns/{cid}/as-player/{pid}/addons").json() == []

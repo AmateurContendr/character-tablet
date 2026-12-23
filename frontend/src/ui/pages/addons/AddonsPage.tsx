@@ -5,6 +5,9 @@ import { Icon } from '@/ui/components/Icon';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { groupAddons, type Addon } from './api';
 
+/** An element id for a category heading (ids can't hold spaces). */
+const slug = (category: string) => `soon-${category.replace(/\W+/g, '-')}`;
+
 /**
  * The Add-ons page (DM): a small marketplace of optional tools. Switch one on and it appears in the side menu for
  * you and (unless hidden) your players. Nothing is downloaded: the tools are part of the app, and what they show
@@ -66,20 +69,25 @@ export default function AddonsPage() {
         <section aria-label="Coming soon" className="mb-6">
           <h2 className="font-display text-xl font-semibold">Coming soon</h2>
           <p className="mb-3 text-ink-soft">Still being worked on, so they can’t be switched on yet. Anything a campaign already made with them is kept.</p>
-          <ul className="grid gap-3 md:grid-cols-2">
-            {soon.map((a) => (
-              <li key={a.key} className="card flex flex-col gap-3 border-dashed p-4">
-                <div className="flex items-start gap-3">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-line text-ink-soft"><Icon name={a.icon} size={26} /></span>
-                  <div className="min-w-0">
-                    <h3 className="font-display text-lg font-semibold">{a.name}</h3>
-                    <p className="font-semibold">{a.summary}</p>
-                  </div>
-                </div>
-                <div className="mt-auto"><button type="button" className="btn" disabled>Coming soon</button></div>
-              </li>
-            ))}
-          </ul>
+          {groupAddons(soon).map(({ category, entries }) => (
+            <div key={category} className="mb-4">
+              <h3 id={slug(category)} className="mb-2 font-display text-lg font-semibold text-ink-soft">{category}</h3>
+              <ul aria-labelledby={slug(category)} className="grid gap-3 md:grid-cols-2">
+                {entries.map((a) => (
+                  <li key={a.key} className="card flex flex-col gap-3 border-dashed p-4">
+                    <div className="flex items-start gap-3">
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-line text-ink-soft"><Icon name={a.icon} size={26} /></span>
+                      <div className="min-w-0">
+                        <h4 className="font-display text-lg font-semibold">{a.name}</h4>
+                        <p className="font-semibold">{a.summary}</p>
+                      </div>
+                    </div>
+                    <div className="mt-auto"><button type="button" className="btn" disabled>Coming soon</button></div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
       )}
       <p className="mt-4 text-sm text-ink-soft">

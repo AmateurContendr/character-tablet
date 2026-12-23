@@ -3,7 +3,7 @@ import type { IconName } from '@/ui/components/Icon';
 import type { Item, Player } from '@/api/types';
 
 /** An add-on as the DM's Add-ons page lists it. */
-export const ADDON_CATEGORIES = ['Scheduling', 'Time', 'World & Exploration', 'Notes & Trackers', 'Items', 'DM Tools', 'Misc.'] as const;
+export const ADDON_CATEGORIES = ['Scheduling', 'Time', 'World & Exploration', 'Story', 'Notes & Trackers', 'Items', 'DM Tools', 'Misc.'] as const;
 export type AddonCategory = typeof ADDON_CATEGORIES[number];
 
 /** Keep the marketplace and both menus in the same category order. */

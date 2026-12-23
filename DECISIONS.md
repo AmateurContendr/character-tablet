@@ -901,3 +901,5 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   campaign running on a pack (or template) that lists `ep` in its `coins`, or where someone still holds some. New
   campaigns, imports, the demo, generated loot and coin forms don't offer it otherwise. `templates.settle_coins` keeps
   this true at start, on import and when a campaign's packs change. Its exchange rate still comes from the SRD snapshot.
+- **Categories** (owner, same day): add-ons under Coming soon keep their categories there. The Shard tracker moved to a
+  new category, Story, on the Add-ons page and in the side menu.

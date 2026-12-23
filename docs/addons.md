@@ -14,16 +14,18 @@ artwork, price lists or other third-party material; keep it as your private uplo
 
 The Add-ons page and side menu group the tools by category. These labels do not govern permissions or enablement.
 
-| Category | Tools |
-| --- | --- |
-| Time | Calendar |
-| World & Exploration | Loot Drops, Shops |
-| Notes & Trackers | Journal (core), Shard tracker |
-| DM Tools | Encounters, Scrying, Vault |
-| Misc. | Future uncategorized add-ons |
-| Coming soon | Session Manager, Downtime Manager, Travel, Bastion, Faction reputation, Currency, Item commissions, Scroll scribe, Sending stones, Battle map, Relationship map |
+| Category | Tools | Coming soon |
+| --- | --- | --- |
+| Scheduling | | Session Manager |
+| Time | Calendar | Downtime Manager |
+| World & Exploration | Loot Drops, Shops | Travel, Faction reputation, Bastion, Battle map, Currency |
+| Story | Shard tracker | |
+| Notes & Trackers | Journal (core) | Relationship map |
+| Items | | Item commissions, Scroll scribe, Sending stones |
+| DM Tools | Encounters, Scrying, Vault | |
+| Misc. | Future uncategorized add-ons | |
 
-**Coming soon** add-ons are listed at the bottom of the page but disabled: they can't be switched on, and they are off
+**Coming soon** add-ons are listed at the bottom of the page, under their own categories, but disabled: they can't be switched on, and they are off
 (menus, Combat, players, API) even in campaigns that used them. What those campaigns made with them is kept. Their sections
 below describe how they work once they are back.
 To bring one back, take its key out of `COMING_SOON` in `backend/app/services/addons.py`.

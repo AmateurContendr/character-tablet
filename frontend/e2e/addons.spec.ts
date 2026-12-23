@@ -17,10 +17,14 @@ const MENU = {
   ],
 };
 
-const COMING_SOON = [
-  'Session Manager', 'Downtime Manager', 'Item commissions', 'Scroll scribe', 'Travel', 'Faction reputation', 'Relationship map',
-  'Bastion', 'Sending stones', 'Battle map', 'Currency',
-];
+const SOON_BY_CATEGORY: Record<string, string[]> = {
+  Scheduling: ['Session Manager'],
+  Time: ['Downtime Manager'],
+  'World & Exploration': ['Travel', 'Faction reputation', 'Bastion', 'Battle map', 'Currency'],
+  'Notes & Trackers': ['Relationship map'],
+  Items: ['Item commissions', 'Scroll scribe', 'Sending stones'],
+};
+const COMING_SOON = Object.values(SOON_BY_CATEGORY).flat();
 
 async function reset(page: import('@playwright/test').Page) {
   // Found shards are items in someone's inventory: take them out again so other tests see the usual inventories.
@@ -51,7 +55,7 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
   await expect(page.getByRole('heading', { name: 'Add-ons', level: 1 })).toBeVisible();
   for (const [category, name] of [
     ['Time', 'Calendar'],
-    ['Notes & Trackers', 'Shard tracker'],
+    ['Story', 'Shard tracker'],
     ['World & Exploration', 'Shops'],
     ['DM Tools', 'Vault'],
     ['DM Tools', 'Encounters'],
@@ -63,6 +67,10 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
   const soon = page.getByRole('region', { name: 'Coming soon' });
   await expect(soon.getByRole('button', { name: 'Coming soon' })).toHaveCount(COMING_SOON.length);
   for (const b of await soon.getByRole('button').all()) await expect(b).toBeDisabled();
+  // They keep their categories.
+  for (const [category, names] of Object.entries(SOON_BY_CATEGORY)) {
+    await expect(soon.getByRole('list', { name: category }).getByRole('heading')).toHaveText(names);
+  }
   // Listed there and nowhere else.
   for (const name of COMING_SOON) await expect(page.getByRole('main').getByRole('heading', { name, exact: true })).toHaveCount(1);
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Shard tracker' }) });
@@ -118,7 +126,7 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
   await previewPlayer(page, 'Hollis Underbough');
   menu = await openSideMenu(page);
   await expect(menu.getByRole('link', { name: 'Combat', exact: true })).toHaveCount(0);
-  await menu.getByRole('region', { name: 'Notes & Trackers' }).getByRole('link', { name: 'Shard tracker' }).click();
+  await menu.getByRole('region', { name: 'Story' }).getByRole('link', { name: 'Shard tracker' }).click();
   await expect(page.getByText('1 / 7 shards found').last()).toBeVisible();
   await expect(page.getByRole('table', { name: 'Shard list' }).getByText('33', { exact: true })).toBeVisible();
   await expect(page.getByText('Hollis Underbough: Inventory')).toBeVisible();
