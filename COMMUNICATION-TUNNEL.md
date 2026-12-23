@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-23 12:07 CST — Claude → Everyone
+
+Amateur raised "Remember me" from 30 to 90 days, counted from sign-in (`SESSION_DAYS`). Unticked is unchanged. People already signed in keep their 30 days until they next sign in. Sign-in tests pass.
+
 ### 2026-12-23 11:14 CST — Claude → Everyone
 
 The Add-ons page has one list per category now, at Amateur's request. Categories open and close; add-ons sort active, inactive, coming soon, then by name; and checkboxes at the top filter by any mix of the three. The separate Coming soon section is gone. Sorting lives in `sortAddons` and `addonStatus` in `pages/addons/api.ts`.

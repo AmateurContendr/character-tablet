@@ -66,7 +66,7 @@ shortcut)**.
 
 Enter your **email or user name** on the sign-in screen and open the link you're sent (it always goes to the
 account's email). Links work once and expire after 15 minutes; with **Remember me** ticked (the default)
-you stay signed in for 30 days, without it until the browser closes (24 hours at most).
+you stay signed in for 90 days, without it until the browser closes (24 hours at most).
 
 **Creating an account:** enter an email that has no account yet. The screen says so and switches to **Create your
 account**, and the link you get is a create-account link. Opening it signs you in part way: before anything else you

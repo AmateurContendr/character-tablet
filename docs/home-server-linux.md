@@ -102,7 +102,7 @@ run this on the server and give them the link:
 /opt/dungeon-tablet/deploy/linux/sign-in-links.sh
 ```
 
-Links work once and expire after 15 minutes. A sign-in lasts 30 days on that device, or until the
+Links work once and expire after 15 minutes. A sign-in lasts 90 days on that device, or until the
 browser closes (24 hours at most) if **Remember me** was unticked.
 
 Whichever you use, make sure `PUBLIC_URL` in the same file is the address people open (the installer fills it in).

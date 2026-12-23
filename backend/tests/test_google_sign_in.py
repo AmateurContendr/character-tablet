@@ -149,5 +149,5 @@ def test_remember_me_survives_the_trip_to_google(google_on, anon, remember):
         c.base_url = "http://localhost:5173"
         r = _round_trip(c, seen, remember=remember)
         session = next(h for h in r.headers.get_list("set-cookie") if h.startswith("ct_session="))
-        assert ("Max-Age=2592000" in session) is remember
+        assert ("Max-Age=7776000" in session) is remember
         assert c.get("/api/auth/me").json()["email"] == "player@gmail.com"

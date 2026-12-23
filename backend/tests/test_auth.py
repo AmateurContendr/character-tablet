@@ -208,7 +208,7 @@ def _link_token(c, **body):
 
 def test_remember_me_sets_how_long_the_sign_in_lasts(anon, db):
     r = anon.post("/api/auth/verify", json={"token": _link_token(anon)})  # remembered unless unticked
-    assert "Max-Age=2592000" in r.headers["set-cookie"]
+    assert "Max-Age=7776000" in r.headers["set-cookie"]
     with new_client() as c:
         r = c.post("/api/auth/verify", json={"token": _link_token(c, remember=False)})
         cookie = r.headers["set-cookie"].lower()
@@ -216,7 +216,7 @@ def test_remember_me_sets_how_long_the_sign_in_lasts(anon, db):
         assert c.get("/api/auth/me").json()["email"] == "ada@example.com"
         long, short = db.scalars(select(AuthSession).order_by(AuthSession.id)).all()[-2:]
         assert (long.remember, short.remember) == (True, False)
-        assert (long.expires_at - long.created_at).days in (29, 30)
+        assert (long.expires_at - long.created_at).days in (89, 90)
         assert short.expires_at - short.created_at < timedelta(hours=24, minutes=1)
         # The server ends it too, whatever the browser does with the cookie.
         short.expires_at = datetime.now(UTC) - timedelta(minutes=1)

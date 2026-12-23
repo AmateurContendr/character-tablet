@@ -67,7 +67,7 @@ export default function LoginPage({ invite }: { invite?: string } = {}) {
                 onChange={(e) => setRemember(e.target.checked)} /> Remember me
             </label>
             <p id="remember-help" className="text-sm text-ink-soft">
-              {remember ? 'You stay signed in on this device for 30 days.'
+              {remember ? 'You stay signed in on this device for 90 days.'
                 : 'You are signed out when the browser closes, or after 24 hours. Best on a shared device.'}
             </p>
           </div>
