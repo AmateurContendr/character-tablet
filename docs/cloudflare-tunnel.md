@@ -50,7 +50,7 @@ Cloudflare can't create the route's own record.
 
 Open `https://tablet.yourdomain.com` on your phone with Wi-Fi off to check it works from outside.
 
-## 4. Optional: Cloudflare Access (a gate in front of the app)
+## 4. Cloudflare Access (a gate in front of the app; the owner's choice for the home server)
 
 Access makes Cloudflare check who someone is **before** they reach the app, so strangers and bots never touch your
 server. It's free for small groups. Players then sign in twice the first time: Cloudflare's gate, then the app.
@@ -62,6 +62,9 @@ server. It's free for small groups. Players then sign in twice the first time: C
 3. Login methods: **One-time PIN** (Cloudflare emails a code), and Google if you've set it up in Zero Trust.
 4. **Session Duration**: a long one such as 1 month, so players aren't asked again every day.
 5. Create. To let a new player in, add their email to the policy and invite them in the app.
+
+Sign-in links from emails and Google sign-in still work behind the gate: someone without a gate session passes the
+gate first, then lands on the link as usual.
 
 ## Checking and undoing
 
