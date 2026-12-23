@@ -48,7 +48,8 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
     ['Scheduling', 'Session Manager'],
     ['Time', 'Calendar'],
     ['Time', 'Downtime Manager'],
-    ['World & Exploration', 'Battle map'],
+    ['Coming soon', 'Battle map'],
+    ['Coming soon', 'Relationship map'],
     ['Notes & Trackers', 'Shard tracker'],
     ['DM Tools', 'Vault'],
     ['World & Exploration', 'Currency'],
@@ -59,6 +60,10 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
     await expect(page.getByRole('main').getByRole('region', { name: category }).getByRole('heading', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByRole('main').getByRole('heading', { name: 'Combat', exact: true })).toHaveCount(0);
+  const soon = page.getByRole('region', { name: 'Coming soon' });
+  await expect(soon.getByRole('button', { name: 'Coming soon' })).toHaveCount(2);
+  for (const b of await soon.getByRole('button').all()) await expect(b).toBeDisabled();
+  await expect(page.getByRole('heading', { name: /^(Battle|Relationship) map$/ })).toHaveCount(2); // nowhere else
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Shard tracker' }) });
   await card.getByRole('button', { name: 'Switch on' }).click();
   const forPlayers = card.getByLabel('Enable for Players');

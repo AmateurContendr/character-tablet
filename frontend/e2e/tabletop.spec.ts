@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { apiCall, openSideMenu, signIn } from './helpers';
 
+// The Battle map is disabled ("Coming soon", app.services.addons.COMING_SOON). Take out both .skip when it returns.
 type Scene = { id: number; tokens: { id: number; name: string; creature_id: number | null; kind: string }[] };
 
-test('Battle map add-on: a scene with tokens, the ruler, ranges, the turn order, and the presentation screen', async ({ page }) => {
+test.skip('Battle map add-on: a scene with tokens, the ruler, ranges, the turn order, and the presentation screen', async ({ page }) => {
   test.setTimeout(60_000);
   await signIn(page);
   // Off: Combat is the tracker alone.
@@ -63,7 +64,7 @@ test('Battle map add-on: a scene with tokens, the ruler, ranges, the turn order,
   }
 });
 
-test('Battle map page: fills the screen without scrolling; New scene opens its own tabletop to set the scale', async ({ page }) => {
+test.skip('Battle map page: fills the screen without scrolling; New scene opens its own tabletop to set the scale', async ({ page }) => {
   test.setTimeout(60_000);
   await signIn(page);
   await apiCall(page, 'PATCH', '/api/campaigns/1/addons/battle-map', { enabled: true });

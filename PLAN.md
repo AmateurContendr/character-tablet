@@ -194,3 +194,6 @@
 - [x] DM Party consolidated into Play › Exploration; roster identity, character creation and details, party inventory and edit approvals remain available. Combat retains encounter tools and links to inventory and approvals. Old Party URLs redirect. Player navigation is unchanged.
 
 - [x] Journal is horizontal-menu only, in both DM and player views (including phone Menu).
+
+- [x] Add-ons page: Coming soon section with the Battle map and Relationship map, disabled for now (owner, 2026-12-23).
+- [ ] Finish the Battle map and Relationship map, then take them out of `COMING_SOON`.

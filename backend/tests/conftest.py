@@ -25,6 +25,14 @@ def db():
         yield s
 
 
+@pytest.fixture()
+def coming_soon_ready(monkeypatch):
+    """Switch the "Coming soon" add-ons back on for a test, so their code stays covered while they are disabled."""
+    from app.services import addons
+
+    monkeypatch.setattr(addons, "COMING_SOON", set())
+
+
 DM_EMAIL = "dm@example.com"
 ORIGIN = "http://localhost:5173"
 HEADERS = {"X-Character-Tablet": "1", "Origin": ORIGIN}

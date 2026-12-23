@@ -22,6 +22,8 @@ export type Addon = {
   for_players: boolean;
   /** Comes with a content pack; `locked` while none of the campaign's packs unlocks it (still listed if switched on). */
   needs_pack: boolean; locked: boolean;
+  /** Listed under "Coming soon": off in every campaign, and can't be switched on yet. */
+  coming_soon: boolean;
 };
 /** An add-on as a player's menu lists it (only switched-on, visible ones). */
 export type PlayerAddon = Pick<Addon, 'key' | 'name' | 'title' | 'summary' | 'icon' | 'ready' | 'category'>;

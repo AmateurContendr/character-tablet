@@ -3,11 +3,15 @@ streamed screen) may see. Original placeholder names only."""
 
 import base64
 
+import pytest
+
 from app.domain import grid
 from app.domain.grid import Space
 from app.models import Membership
 from app.srd import catalog
 from tests.conftest import new_client, sign_in
+
+pytestmark = pytest.mark.usefixtures("coming_soon_ready")
 
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="

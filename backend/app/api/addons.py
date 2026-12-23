@@ -275,6 +275,8 @@ def list_addons(cid: int, db: Session = DB):
 def patch_addon(cid: int, key: str, body: AddonPatch, db: Session = DB):
     campaign_or_404(db, cid)
     entry = addons.catalog_entry(key)
+    if key in addons.COMING_SOON:
+        raise HTTPException(409, f"{entry['name']} is coming soon. It can't be switched on yet")
     a = addons.get_addon(db, cid, key)
     if body.enabled and not (a and a.enabled) and not addons.is_unlocked(db, cid, key):
         raise HTTPException(409, f"{entry['name']} comes with a content pack: add a pack that includes it first")

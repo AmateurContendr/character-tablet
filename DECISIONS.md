@@ -868,3 +868,12 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - **The app reads only files or text the user hands it.** It never fetches a book. PDFs are read with `pypdf` (BSD).
 - **`/api/srd/statblocks`, `/items` and `/spells` now list only what the asking account sees in the Library**; they used
   to list every pack and homebrew on the server.
+
+## Coming soon add-ons (owner, 2026-12-23)
+
+- Owner asked for a "Coming soon" section on the Add-ons page holding the Battle map and the Relationship map (the
+  owner's "connection map"), both disabled until there is time to finish them.
+- They are off everywhere, including in campaigns that had them on; the server refuses to switch them on (409) and
+  their routes answer 404. Nothing is deleted: the campaign's add-on row, scenes and links stay as they were, so
+  removing a key from `COMING_SOON` (`app/services/addons.py`) restores each campaign's own setting.
+- Back-end tests still cover both through the `coming_soon_ready` fixture; their browser tests are skipped meanwhile.

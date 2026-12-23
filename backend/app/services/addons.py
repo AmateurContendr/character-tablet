@@ -297,6 +297,11 @@ CATALOG: list[dict[str, Any]] = [
 ]
 KEYS = {a["key"] for a in CATALOG}
 
+# Add-ons still being worked on (owner, 2026-12-23): listed under "Coming soon" on the Add-ons page and off everywhere,
+# even in campaigns that had switched them on. Those campaigns' rows and data are kept as they were, so taking a key
+# out of this set brings the add-on back exactly as each campaign left it.
+COMING_SOON = {"battle-map", "relationships"}
+
 
 def catalog_entry(key: str) -> dict[str, Any]:
     for a in CATALOG:
@@ -310,6 +315,8 @@ def get_addon(db: Session, cid: int, key: str) -> CampaignAddon | None:
 
 
 def enabled_addon(db: Session, cid: int, key: str, for_player: bool = False) -> CampaignAddon:
+    if key in COMING_SOON:
+        raise HTTPException(404, f"{catalog_entry(key)['name']} is coming soon. It can't be used yet")
     a = get_addon(db, cid, key)
     if a is None or not a.enabled or (for_player and not a.visible_to_players):
         raise HTTPException(404, "That add-on is not switched on in this campaign")
@@ -318,13 +325,15 @@ def enabled_addon(db: Session, cid: int, key: str, for_player: bool = False) -> 
 
 def addon_out(entry: dict[str, Any], a: CampaignAddon | None, unlocked: bool = True) -> dict[str, Any]:
     settings = (a.settings or {}) if a else {}
+    soon = entry["key"] in COMING_SOON
     return {
         **entry,
+        "coming_soon": soon,
         "category": entry.get("category") or "Misc.",
         "needs_pack": bool(entry.get("needs_pack")),
         "locked": not unlocked,
-        "enabled": a.enabled if a else entry["key"] == "vault",
-        "visible_to_players": a.visible_to_players if a else False,
+        "enabled": not soon and (a.enabled if a else entry["key"] == "vault"),
+        "visible_to_players": not soon and (a.visible_to_players if a else False),
         "title": settings.get("title") or entry["name"],
         "ready": _ready(entry["key"], settings),
     }

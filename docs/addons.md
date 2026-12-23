@@ -18,11 +18,16 @@ The Add-ons page and side menu group the tools by category. These labels do not 
 | --- | --- |
 | Scheduling | Session Manager |
 | Time | Calendar, Downtime Manager |
-| World & Exploration | Travel, Bastion, Battle map, Loot Drops, Shops, Faction reputation, Currency |
-| Notes & Trackers | Journal (core), Shard tracker, Relationship map |
+| World & Exploration | Travel, Bastion, Loot Drops, Shops, Faction reputation, Currency |
+| Notes & Trackers | Journal (core), Shard tracker |
 | Items | Item commissions, Scroll scribe, Sending stones |
 | DM Tools | Dice Roller, Encounters, Scrying, Vault |
 | Misc. | Future uncategorized add-ons |
+| Coming soon | Battle map, Relationship map |
+
+**Coming soon** add-ons are listed at the bottom of the page but disabled: they can't be switched on, and they are off
+(menus, Combat, players, API) even in campaigns that used them. Those campaigns' scenes, links and settings are kept.
+To bring one back, take its key out of `COMING_SOON` in `backend/app/services/addons.py`.
 
 Combat is a permanent campaign feature, outside the add-on catalog. Old Combat settings are ignored.
 Journal remains core and is also linked in the side menu. Vault stays on by default and DM-only.
@@ -236,6 +241,8 @@ as content-pack items and tick "Mix in my content-pack items".
 
 
 ## Battle map
+
+*Coming soon: disabled for now (see Categories). This describes how it works once it is back.*
 
 The virtual tabletop. While it is on, Combat gets **Battle map** and **Split view** layouts next to the Tracker,
 the add-on has its own page in the side menu, and once you tick **Enable for Players** players see the board on

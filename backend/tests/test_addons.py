@@ -144,6 +144,33 @@ def enable(dm, cid, key, players=True):
     return r.json()
 
 
+def test_coming_soon_addons_are_listed_but_off(party, db):
+    """Battle map and Relationship map can't be switched on, and are off in campaigns that already used them; what the
+    campaign had is kept for when they come back."""
+    from app.models import CampaignAddon
+
+    dm, player, cid, pid = party
+    soon = ("battle-map", "relationships")
+    for key in soon:
+        row = CampaignAddon(campaign_id=cid, key=key, enabled=True, visible_to_players=True, settings={"title": "Ours"})
+        db.add(row)
+    db.commit()
+    listed = {a["key"]: a for a in dm.get(f"/api/campaigns/{cid}/addons").json()}
+    assert {k for k, a in listed.items() if a["coming_soon"]} == set(soon)
+    assert not any(listed[k]["enabled"] or listed[k]["visible_to_players"] for k in soon)
+    mine = f"/api/campaigns/{cid}/as-player/{pid}"
+    assert not {a["key"] for a in player.get(f"{mine}/addons").json()} & set(soon)
+    for path in ("scenes", "addons/relationships"):
+        assert dm.get(f"/api/campaigns/{cid}/{path}").status_code == 404
+        assert player.get(f"{mine}/{path}").status_code == 404
+    for key in soon:
+        r = dm.patch(f"/api/campaigns/{cid}/addons/{key}", json={"enabled": True})
+        assert r.status_code == 409 and "coming soon" in r.json()["detail"]
+        row = db.query(CampaignAddon).filter_by(campaign_id=cid, key=key).one()
+        db.refresh(row)
+        assert row.enabled and row.visible_to_players and row.settings == {"title": "Ours"}
+
+
 def test_addons_page_and_player_menu(party, db):
     from app.models import CampaignAddon
     from app.services import addons, exporter

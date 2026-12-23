@@ -1,7 +1,11 @@
 """Faction reputation and Relationship map add-ons. Original placeholder names only."""
 
+import pytest
+
 from app.models import Membership
 from tests.conftest import new_client, sign_in
+
+pytestmark = pytest.mark.usefixtures("coming_soon_ready")
 
 LADDER = [
     {"title": "Lantern-bearer", "renown": 0, "requirements": "Run one errand", "perks": "Errands"},

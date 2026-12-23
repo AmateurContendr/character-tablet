@@ -6,15 +6,12 @@ const SHOTS = process.env.SHOTS_DIR;
 const NPC = 'Marro the Ferryman';
 
 async function reset(page: Page) {
-  for (const key of ['factions', 'relationships']) await apiCall(page, 'PATCH', `/api/campaigns/1/addons/${key}`, { enabled: true });
+  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/factions', { enabled: true });
   const f = await apiCall<{ factions: { id: number }[] }>(page, 'GET', '/api/campaigns/1/addons/factions');
   for (const x of f.factions) await apiCall(page, 'DELETE', `/api/campaigns/1/factions/${x.id}`);
-  const m = await apiCall<{ links: { id: number }[]; nodes: { ref: string }[] }>(page, 'GET', '/api/campaigns/1/addons/relationships');
-  for (const l of m.links) await apiCall(page, 'DELETE', `/api/campaigns/1/addons/relationships/links/${l.id}`);
-  for (const n of m.nodes) await apiCall(page, 'POST', '/api/campaigns/1/addons/relationships/remove', { ref: n.ref });
   const npcs = await apiCall<{ id: number; name: string }[]>(page, 'GET', '/api/campaigns/1/npcs');
   for (const n of npcs.filter((x) => x.name === NPC)) await apiCall(page, 'DELETE', `/api/creatures/${n.id}`);
-  for (const key of ['factions', 'relationships']) await apiCall(page, 'PATCH', `/api/campaigns/1/addons/${key}`, { enabled: false, visible_to_players: false });
+  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/factions', { enabled: false, visible_to_players: false });
 }
 
 test.afterEach(async ({ page }) => { await reset(page); });
@@ -74,7 +71,9 @@ test('faction reputation: a ladder, renown, a promotion, and the player sees the
   await stopScrying(page);
 });
 
-test('relationship map: link a character to an NPC, drag them, and the player sees met people only', async ({ page }, info) => {
+// The Relationship map is disabled ("Coming soon", app.services.addons.COMING_SOON). Take out .skip when it returns, and
+// have reset() clear its links and people again.
+test.skip('relationship map: link a character to an NPC, drag them, and the player sees met people only', async ({ page }, info) => {
   const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/relmap-${info.project.name}-${name}.png`, fullPage: true }); };
   await signIn(page);
   await reset(page);
