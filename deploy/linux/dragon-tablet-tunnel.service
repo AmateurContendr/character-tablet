@@ -1,0 +1,25 @@
+# Cloudflare Tunnel for Dragon Tablet: makes the app reachable at your public address without opening any port on
+# the router. cloudflared connects OUT to Cloudflare; visitors come back through that connection.
+# tunnel.sh copies this to /etc/systemd/system/. The tunnel token lives in /etc/dragon-tablet/tunnel.env (root only)
+# and reaches cloudflared as TUNNEL_TOKEN, so it never shows in the process list.
+[Unit]
+Description=Dragon Tablet Cloudflare Tunnel
+After=network-online.target dragon-tablet.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/dragon-tablet/tunnel.env
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run
+Restart=on-failure
+RestartSec=5
+
+# Hardening: cloudflared needs nothing on disk and no privileges.
+DynamicUser=true
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

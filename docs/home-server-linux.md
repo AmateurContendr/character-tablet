@@ -113,7 +113,8 @@ To stop strangers from creating accounts, set `ALLOW_SIGNUPS=false`; then only p
 
 Optional: **Sign in with Google** needs an `https://` domain address, not a plain-HTTP IP address. Options and
 setup are in [google-sign-in.md](google-sign-in.md). To put the server on HTTPS at your own domain (still home-network
-only), see [https-own-domain.md](https-own-domain.md).
+only), see [https-own-domain.md](https-own-domain.md). To reach it from the internet instead, without
+opening a router port, see [cloudflare-tunnel.md](cloudflare-tunnel.md).
 
 ## 4. Phones and tablets
 

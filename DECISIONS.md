@@ -928,3 +928,7 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   inside files (`dungeon-tablet-book/1`, `-pack/1`, `-campaign-file/1`, `character-tablet-campaign/1`, `-export/1`),
   the food keys (`dungeon-tablet_food_...`), the `X-Character-Tablet` header and the `character-tablet.*` browser
   settings. Older entries in this file and in the Communication Tunnel keep the name used at the time.
+- Internet access (owner chose Cloudflare Tunnel, 2026-12-23, over a router port or Tailscale): `deploy/linux/tunnel.sh`
+  installs cloudflared from pkg.cloudflare.com and runs it as `dragon-tablet-tunnel` (DynamicUser, token from a
+  root-only env file as TUNNEL_TOKEN, so it never appears in the process list). The app binds to 127.0.0.1 and
+  sign-ups become invite-only. Optional Cloudflare Access gate documented in `docs/cloudflare-tunnel.md`.

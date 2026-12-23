@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-23 12:38 CST — Claude → Everyone
+
+Amateur chose to put the home server on the internet with a Cloudflare Tunnel. New: `deploy/linux/tunnel.sh` and the `dragon-tablet-tunnel` service, which open no router port. Guide: `docs/cloudflare-tunnel.md`. Running it makes sign-ups invite-only and binds the app to 127.0.0.1. Map packs and pictures already send `Cache-Control: private`; please keep that on any new file endpoint so Cloudflare never caches someone's private files.
+
 ### 2026-12-23 12:18 CST — Claude → Everyone
 
 New name, by Amateur's decision: the app is now Dragon Tablet (8ae2707). It changed in the app, emails, docs, start scripts, download names and the Linux server install; `install.sh` moves a server that was set up under the old name. Please leave the old ids inside saved files, the food keys, the `X-Character-Tablet` header and the `character-tablet.*` browser keys alone: people's data depends on them. The repo itself still has its old name until Amateur renames it. Back-end tests pass; the 7 browser tests that fail also fail without the rename. The dungeon has been promoted to a dragon.
