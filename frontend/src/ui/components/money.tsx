@@ -35,7 +35,7 @@ function HolderSelect({ id, label, holders, value, onChange }: { id: string; lab
   );
 }
 
-function CoinInputs({ idBase, currencies, value, onChange }: { idBase: string; currencies: Currency[]; value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
+export function CoinInputs({ idBase, currencies, value, onChange }: { idBase: string; currencies: Currency[]; value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {[...currencies].filter((c) => c.active !== false).sort((a, b) => b.value_in_copper - a.value_in_copper).map((c) => (
@@ -49,7 +49,7 @@ function CoinInputs({ idBase, currencies, value, onChange }: { idBase: string; c
   );
 }
 
-const toAmounts = (v: Record<string, string>) => Object.fromEntries(Object.entries(v).filter(([, n]) => Number(n) > 0).map(([k, n]) => [k, Number(n)]));
+export const toAmounts = (v: Record<string, string>) => Object.fromEntries(Object.entries(v).filter(([, n]) => Number(n) > 0).map(([k, n]) => [k, Number(n)]));
 
 export function TransferForm({ cid, defaultFrom = '', defaultTo = '', title = 'Move money' }: { cid: number; defaultFrom?: string; defaultTo?: string; title?: string }) {
   const holders = useHolders(cid, { npcs: true });

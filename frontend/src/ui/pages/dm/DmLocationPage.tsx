@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { patch, post, useMutation, useQuery } from '@/api/client';
-import type { Campaign, Item, Location, MapT, Npc } from '@/api/types';
+import type { Campaign, Item, Location, MapT, Npc, Player } from '@/api/types';
 import { BottomSheet } from '@/ui/components/BottomSheet';
-import { ErrorText, Loading, Section, TextArea } from '@/ui/components/common';
+import { ErrorText, Loading, formatCoins, Section, TextArea } from '@/ui/components/common';
 import { NpcDetail } from '@/ui/components/editors';
 import { Icon } from '@/ui/components/Icon';
 import { ClaimedTable, GiveTable } from '@/ui/components/ItemTable';
+import { useCurrencies } from '@/ui/components/money';
 import { Markdown } from '@/ui/components/Markdown';
 import { AddMapSheet, MapView } from '@/ui/components/MapView';
 import { useRole } from '@/ui/role';
@@ -168,6 +169,8 @@ function InfoTab({ cid, loc, isCurrent }: { cid: number; loc: Location; isCurren
 /** Location › Info › Loot (what players can claim here, what they got here) and the items only the DM sees. */
 function LootSections({ cid, loc, isCurrent }: { cid: number; loc: Location; isCurrent: boolean }) {
   const m = useMutation();
+  const currencies = useCurrencies(cid);
+  const coins = Object.values(loc.loot_coins).some((n) => n > 0);
   const loot = loc.items_of_interest.filter((i) => i.claimable);
   const kept = loc.items_of_interest.filter((i) => !i.claimable);
   const offer = (i: Item) => (
@@ -182,15 +185,16 @@ function LootSections({ cid, loc, isCurrent }: { cid: number; loc: Location; isC
     <>
       <Section title="Loot">
         <h3 className="font-semibold">Available</h3>
-        {loot.length > 0 && !(isCurrent && loc.revealed) && (
+        {(loot.length > 0 || coins) && !(isCurrent && loc.revealed) && (
           <p className="text-sm font-semibold text-warn">
             {loc.revealed ? 'Players can claim this once the party is here.' : `Players can’t see this until you reveal ${loc.name}.`}
           </p>
         )}
-        {!loot.length && <p className="text-ink-soft">No loot to claim. Drop it here from an encounter’s loot.</p>}
+        {!loot.length && !coins && <p className="text-ink-soft">No loot to claim. Drop it here from an encounter’s loot.</p>}
+        {coins && <CoinPile cid={cid} loc={loc} />}
         {table(`Loot available at ${loc.name}`, loot)}
         <h3 className="mt-4 font-semibold">Claimed</h3>
-        <ClaimedTable claims={loc.loot_claimed} who />
+        <ClaimedTable claims={loc.loot_claimed} who currencies={currencies} />
       </Section>
       <Section title="Items here">
         <p className="text-sm text-ink-soft">Only you see this list. Open an item to offer it as loot.</p>
@@ -199,6 +203,34 @@ function LootSections({ cid, loc, isCurrent }: { cid: number; loc: Location; isC
       </Section>
       <ErrorText>{m.error}</ErrorText>
     </>
+  );
+}
+
+/** Coins lying at a location: give them to a character, or split them evenly between everyone. */
+function CoinPile({ cid, loc }: { cid: number; loc: Location }) {
+  const currencies = useCurrencies(cid);
+  const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`).data ?? [];
+  const m = useMutation();
+  const [left, setLeft] = useState(false);
+  const coins = { from_ref: `container:${loc.loot_coins_container_id}`, amounts: loc.loot_coins, reason: 'Loot' };
+  // Coins with no exchange value (such as guild tokens) can't be shared out by worth.
+  const shareable = Object.fromEntries(Object.entries(loc.loot_coins).filter(([a]) => currencies.find((c) => c.abbreviation === a)?.convertible));
+  const canSplit = players.length > 0 && Object.keys(shareable).length > 0;
+  return (
+    <div className="my-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-paper-2 p-3">
+      <p><span className="text-ink-soft">Coins</span> <strong>{formatCoins(loc.loot_coins, currencies)}</strong></p>
+      <div className="flex flex-wrap gap-2">
+        <select aria-label="Give the coins to" className="field w-auto" value="" disabled={m.busy}
+          onChange={(e) => { const to = e.target.value; if (to) void m.run(() => post(`/api/campaigns/${cid}/money/transfer`, { ...coins, to_ref: to })); }}>
+          <option value="">Give to…</option>
+          {players.map((p) => <option key={p.id} value={`creature:${p.id}`}>{p.name}</option>)}
+        </select>
+        <button type="button" className="btn" disabled={m.busy || !canSplit}
+          onClick={() => void m.run(() => post<{ remainder_cp: number }>(`/api/campaigns/${cid}/money/split`, { ...coins, amounts: shareable, to_refs: players.map((p) => `creature:${p.id}`) })).then((r) => { if (r) setLeft(r.remainder_cp > 0); })}>Split evenly</button>
+      </div>
+      {left && <p role="status" className="basis-full text-sm text-ink-soft">What’s here couldn’t be split evenly, so it stays for you to give out.</p>}
+      <ErrorText>{m.error}</ErrorText>
+    </div>
   );
 }
 

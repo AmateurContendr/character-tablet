@@ -539,11 +539,16 @@ def location_dm(db: Session, loc: Location) -> dict[str, Any]:
         item_row(db, i)
         for i in db.scalars(select(Item).where(Item.location_id == loc.id, Item.container_id.is_(None)))
     ]
+    pile = loot.coin_pile(db, loc.id)
+    d["loot_coins"] = loot.coins_at(db, loc.id)
+    d["loot_coins_container_id"] = pile.id if pile else None
     d["loot_claimed"] = loot.claims(db, loc.id)
     d["containers"] = [
         container_tree(db, c, include_hidden=True)
         for c in db.scalars(
-            select(Container).where(Container.owner_location_id == loc.id, Container.parent_id.is_(None))
+            select(Container).where(
+                Container.owner_location_id == loc.id, Container.parent_id.is_(None), Container.type != loot.COIN_PILE
+            )
         )
     ]
     d["children"] = [
@@ -602,7 +607,7 @@ def current_location(db: Session, campaign: Campaign, player_id: int | None = No
     loc = db.get(Location, campaign.current_location_id) if campaign.current_location_id else None
     for_player = player_id is not None
     if loc is None or (for_player and not loc.revealed):
-        return {"location": None, "npcs": [], "places": [], "loot": {"available": [], "claimed": []}}
+        return {"location": None, "npcs": [], "places": [], "loot": {"available": [], "coins": {}, "claimed": []}}
     trail, parent = [], loc.parent_id
     while parent and len(trail) < 20:
         p = db.get(Location, parent)
@@ -626,6 +631,7 @@ def current_location(db: Session, campaign: Campaign, player_id: int | None = No
     lying = loot.available(db, loc.id)
     found = {
         "available": [loot_public(i) if for_player else item_row(db, i) for i in lying],
+        "coins": loot.coins_at(db, loc.id),
         "claimed": loot.claims(db, loc.id, player_id),
     }
     return {"location": place, "npcs": npcs, "places": places, "loot": found}

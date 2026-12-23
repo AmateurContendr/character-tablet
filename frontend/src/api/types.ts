@@ -94,6 +94,8 @@ export interface Item {
 /** Loot a character got at a location: claimed, or given by the DM while the party was there. */
 export interface LootClaim {
   id: number; name: string; type: string; quantity: number; weight: number; value_cp: number; how: 'claimed' | 'given';
+  /** Set for claimed coins, null for an item. */
+  coins: Coins | null;
   player_id: number; player_name: string; created_at: string;
 }
 
@@ -219,7 +221,9 @@ export interface PacksStatus {
 export interface Location {
   id: number; campaign_id: number; name: string; details: string; dm_notes: string; parent_id: number | null;
   revealed: boolean; npcs: { id: number; name: string; disposition: Disposition; role: string }[];
-  players: { id: number; name: string }[]; items_of_interest: Item[]; loot_claimed: LootClaim[]; containers: ContainerTree[];
+  players: { id: number; name: string }[]; items_of_interest: Item[]; loot_claimed: LootClaim[];
+  /** Coins lying here for players to claim, and the container that holds them (null until some are dropped). */
+  loot_coins: Coins; loot_coins_container_id: number | null; containers: ContainerTree[];
   children: { id: number; name: string }[]; sub_map_id: number | null;
   nicknames: string[] | null; population: string | null; population_stats: string | null;
 }
@@ -377,7 +381,7 @@ export interface Here<N = NpcPublic> {
   location: (Place & { trail: string[]; parent_id?: number | null }) | null;
   npcs: N[]; places: Place[];
   /** Loot to claim here, and what was claimed (a player's own; everyone's for the DM). */
-  loot: { available: Item[]; claimed: LootClaim[] };
+  loot: { available: Item[]; coins: Coins; claimed: LootClaim[] };
 }
 
 export interface SharedItem extends Item { holder_id: number; holder_name: string }

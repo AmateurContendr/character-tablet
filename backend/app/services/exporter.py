@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app import schemas as S
 from app.models import NPC, Campaign, Container, Creature, Currency, Item, Location, LoreDocument, Player, Transaction
-from app.services import money, player_notes
+from app.services import loot, money, player_notes
 from app.services.importer import EXPORT_FORMAT, ImportItem
 
 
@@ -98,6 +98,7 @@ def export_campaign(db: Session, campaign: Campaign) -> dict[str, Any]:
                 "dm_notes": x.dm_notes,
                 "nicknames": x.nicknames or [],
                 "population": x.population or "",
+                "loot_coins": loot.coins_at(db, x.id),
                 "population_stats": x.population_stats or "",
             }
             for x in locations

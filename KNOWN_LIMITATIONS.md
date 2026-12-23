@@ -143,7 +143,7 @@
 
 ## Loot at a location
 
-- Only items can be dropped at a location; an encounter's coins are given out from its loot as before.
+- Splitting a location's coins leaves out coins with no exchange value; any odd coppers stay at the location.
 - The claimed list isn't in campaign files (like the item log); an item's own first location is.
 
 ## Sign in with Google

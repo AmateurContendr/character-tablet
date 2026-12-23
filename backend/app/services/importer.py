@@ -30,7 +30,7 @@ from app.models import (
     PlayerNoteEntry,
     User,
 )
-from app.services import money, packaccess
+from app.services import loot, money, packaccess
 from app.services import timekeeping as tk
 
 
@@ -48,6 +48,7 @@ class ImportLocation(_Entry):
     nicknames: list[str] = []
     population: str = Field(default="", max_length=80)
     population_stats: str = ""
+    loot_coins: dict[str, int] = {}  # coins lying there for players to claim
 
 
 class ImportedPlayerNote(_Entry):
@@ -441,6 +442,13 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
                 money.transfer_coins(db, cid, "world", ref, gain, reason="Imported")
             if loss:
                 money.transfer_coins(db, cid, ref, "world", loss, reason="Imported", allow_change=False)
+        for x in data.locations:
+            pile_coins = {a: n for a, n in x.loot_coins.items() if n}
+            if unknown := sorted(set(pile_coins) - known):
+                raise HTTPException(422, f"Location {x.name!r}: unknown currencies {unknown}")
+            if pile_coins:
+                pile = loot.coin_pile(db, locs[x.name.lower()].id, create=True)
+                money.transfer_coins(db, cid, "world", f"container:{pile.id}", pile_coins, reason="Imported")
         for it in data.items:
             lying = it.location and it.owner is None and not it.in_vault
             drop = {"owner", "location", "in_vault", "found_at"} | (set() if lying else {"claimable"})

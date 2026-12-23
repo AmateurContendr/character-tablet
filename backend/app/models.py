@@ -263,7 +263,8 @@ class Container(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(String(200))
-    # bag, chest, stash, inventory, party_fund, loot, other
+    # bag, chest, stash, inventory, party_fund, loot, vault, shop, other; and "location_coins", the coins lying at a
+    # location for players to claim (made by app.services.loot, never listed as a container)
     type: Mapped[str] = mapped_column(String(20), default="bag")
     owner_creature_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="CASCADE"), nullable=True)
     owner_location_id: Mapped[int | None] = mapped_column(
@@ -319,6 +320,8 @@ class LootClaim(Base):
     quantity: Mapped[int] = mapped_column(Integer, default=1)
     weight: Mapped[float] = mapped_column(Float, default=0)
     value_cp: Mapped[int] = mapped_column(Integer, default=0)
+    # Claimed coins, {abbreviation: amount}; NULL for an item.
+    coins: Mapped[dict[str, int] | None] = mapped_column(JSON, nullable=True)
     how: Mapped[str] = mapped_column(String(10))  # "claimed" or "given"
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 

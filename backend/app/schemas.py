@@ -515,6 +515,15 @@ class ClaimIn(Model):
     quantity: int | None = Field(default=None, ge=1)
 
 
+class ClaimCoinsIn(Model):
+    # How much to take; leave out to take everything. Decimals as in Transfer.
+    amounts: dict[str, float] | None = None
+
+
+class DropLootIn(Model):
+    coins_only: bool = False
+
+
 class GenerateIn(Model):
     locks: dict[str, Any] = {}
     seed: int | None = None

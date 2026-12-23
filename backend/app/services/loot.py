@@ -7,8 +7,10 @@ from typing import Any
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
-from app.models import Campaign, Container, Creature, Encounter, Item, Location, LootClaim, Player
+from app.models import Campaign, Container, Creature, Encounter, Item, Location, LootClaim, Player, Transaction
 from app.services import money
+
+COIN_PILE = "location_coins"
 
 
 def player_holding(db: Session, container_id: int | None) -> Player | None:
@@ -113,7 +115,7 @@ def claims(db: Session, location_id: int, player_id: int | None = None) -> list[
         player = db.get(Player, c.player_id)
         out.append(
             {
-                **{k: getattr(c, k) for k in ("id", "name", "type", "quantity", "weight", "value_cp", "how")},
+                **{k: getattr(c, k) for k in ("id", "name", "type", "quantity", "weight", "value_cp", "how", "coins")},
                 "player_id": c.player_id,
                 "player_name": player.name if player else "",
                 "created_at": c.created_at,
@@ -138,23 +140,137 @@ def drop_item(
     return moved
 
 
-def drop_encounter(db: Session, e: Encounter) -> int:
-    """Drop every item of an encounter's loot (bags' contents too) at the party's current location. Returns how many
-    stacks were dropped. Coins stay in the encounter's loot: a location has no purse."""
+def coin_pile(db: Session, location_id: int, create: bool = False) -> Container | None:
+    """The coins lying at a location for players to claim (at most one container per location, made on first use)."""
+    c = db.scalar(select(Container).where(Container.owner_location_id == location_id, Container.type == COIN_PILE))
+    if c is None and create:
+        loc = db.get(Location, location_id)
+        # The name shows in players' transaction history, so it doesn't name the place.
+        c = Container(
+            campaign_id=loc.campaign_id,
+            name="Loot coins",
+            type=COIN_PILE,
+            owner_location_id=location_id,
+            hidden_from_players=True,
+        )
+        db.add(c)
+        db.flush()
+    return c
+
+
+def coins_at(db: Session, location_id: int) -> dict[str, int]:
+    pile = coin_pile(db, location_id)
+    return money.balances(db, pile.campaign_id, f"container:{pile.id}") if pile else {}
+
+
+def rescue_coins(db: Session, loc: Location) -> None:
+    """Before a location is deleted: its coins go to the party fund, so none are lost."""
+    pile = coin_pile(db, loc.id)
+    if pile is None:
+        return
+    coins = coins_at(db, loc.id)
+    if coins:
+        fund = money.party_fund(db, loc.campaign_id)
+        reason = "Left at a deleted location"
+        money.transfer_coins(db, loc.campaign_id, f"container:{pile.id}", f"container:{fund.id}", coins, reason)
+    db.delete(pile)
+    db.flush()
+
+
+def _is_loot(db: Session, ref: str) -> bool:
+    kind, hid = money.parse_ref(ref)
+    c = db.get(Container, hid) if kind == "container" else None
+    return c is not None and c.type in ("loot", COIN_PILE)
+
+
+def _coins_obtained(db: Session, campaign_id: int, to_ref: str, coins: dict[str, int], how: str) -> None:
+    """List loot coins a player character got at the party's current location."""
+    kind, hid = money.parse_ref(to_ref)
+    player = db.get(Player, hid) if kind == "creature" else None
+    here = current_location_id(db, campaign_id)
+    if player is None or here is None or not coins:
+        return
+    known = money.currencies(db, campaign_id)
+    db.add(
+        LootClaim(
+            campaign_id=campaign_id,
+            location_id=here,
+            player_id=player.id,
+            name="Coins",
+            type="coins",
+            coins=coins,
+            value_cp=sum(known[a].value_in_copper * n for a, n in coins.items()),
+            how=how,
+        )
+    )
+    db.flush()
+
+
+def transfer_coins(
+    db: Session, campaign_id: int, from_ref: str, to_ref: str, amounts: dict[str, float], reason: str, change: bool
+) -> list[Transaction]:
+    """The DM moves coins. Loot coins given to a character are listed as loot they got here."""
+    logs = money.transfer_coins(db, campaign_id, from_ref, to_ref, amounts, reason, change)
+    if _is_loot(db, from_ref):
+        _coins_obtained(db, campaign_id, to_ref, money.whole_coins(db, campaign_id, amounts), "given")
+    return logs
+
+
+def split_coins(
+    db: Session, campaign_id: int, from_ref: str, to_refs: list[str], amounts: dict[str, float], reason: str
+) -> dict[str, Any]:
+    """The DM splits coins evenly, listed like transfer_coins."""
+    out = money.split_evenly(db, campaign_id, from_ref, to_refs, amounts, reason)
+    if _is_loot(db, from_ref):
+        for ref in to_refs:
+            _coins_obtained(db, campaign_id, ref, out["coins_each"], "given")
+    return out
+
+
+def drop_encounter(db: Session, e: Encounter, coins_only: bool = False) -> None:
+    """Drop an encounter's loot at the party's current location: its coins and (unless coins_only) every item, bags'
+    contents too."""
     here = current_location_id(db, e.campaign_id)
     if here is None:
         raise money.MoneyError("Set the party's current location first")
     todo = [e.loot_container_id] if e.loot_container_id else []
-    n = 0
+    dropped = False
     while todo:
         box = todo.pop()
-        for item in list(db.scalars(select(Item).where(Item.container_id == box))):
+        items = [] if coins_only else list(db.scalars(select(Item).where(Item.container_id == box)))
+        for item in items:
             drop_item(db, item, here, reason=f"Loot from {e.name}")
-            n += 1
+        coins = money.balances(db, e.campaign_id, f"container:{box}")
+        if coins:
+            pile = coin_pile(db, here, create=True)
+            money.transfer_coins(
+                db, e.campaign_id, f"container:{box}", f"container:{pile.id}", coins, f"Loot from {e.name}"
+            )
+        dropped = dropped or bool(items or coins)
         todo += db.scalars(select(Container.id).where(Container.parent_id == box))
-    if not n:
-        raise money.MoneyError("There are no loot items to drop")
-    return n
+    if not dropped:
+        raise money.MoneyError("There are no coins to drop" if coins_only else "There is no loot to drop")
+
+
+def claim_coins(db: Session, player: Player, amounts: dict[str, float] | None = None) -> dict[str, int]:
+    """A player takes coins (all of them, or some) lying at the party's current location."""
+    cid = player.campaign_id
+    here = current_location_id(db, cid)
+    loc = db.get(Location, here) if here else None
+    pile = coin_pile(db, loc.id) if loc is not None and loc.revealed else None
+    gone = money.MoneyError("Those coins aren't here any more")
+    if pile is None:
+        raise gone
+    # As in claim(): write first for the lock, then read what is really left.
+    db.execute(update(Container).where(Container.id == pile.id).values(type=COIN_PILE))
+    db.expire_all()
+    left = coins_at(db, loc.id)
+    if not left:
+        raise gone
+    coins = left if amounts is None else money.whole_coins(db, cid, amounts)
+    money.transfer_coins(db, cid, f"container:{pile.id}", f"creature:{player.id}", coins, f"Claimed at {loc.name}")
+    _coins_obtained(db, cid, f"creature:{player.id}", coins, "claimed")
+    return coins
 
 
 def claim(db: Session, player: Player, item_id: int, quantity: int | None = None) -> Item:

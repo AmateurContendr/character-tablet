@@ -47,9 +47,10 @@ def test_encounter_loot_is_dropped_and_claimed(client, seeded):
     drop = f"/api/encounters/{e['id']}/drop-loot"
     assert client.post(drop).status_code == 409  # nowhere to drop it yet
     loc = _place(client, cid)
-    assert _found(client, me) == {"available": [], "claimed": []}
+    assert _found(client, me) == {"available": [], "coins": {}, "claimed": []}
     left = client.post(drop).json()["loot"]
-    assert left["items"] == [] and left["coins"] == {"gp": 7}
+    assert left["items"] == [] and left["coins"] == {}
+    assert _found(client, me)["coins"] == {"gp": 7}
     assert client.post(drop).status_code == 409  # nothing left
 
     lying = _found(client, me)["available"]
@@ -151,7 +152,7 @@ def test_no_claiming_away_from_the_party_or_when_hidden(client, seeded):
         body = {"to_location_id": loc["id"], "claimable": True}
         assert client.post(f"/api/items/{item['id']}/move", json=body).status_code == 200
         assert client.post(f"{me}/loot/{item['id']}/claim", json={}).status_code == 409
-    assert _found(client, me) == {"available": [], "claimed": []}
+    assert _found(client, me) == {"available": [], "coins": {}, "claimed": []}
 
 
 def test_without_a_current_location_the_attribute_stays_blank(client, seeded, db):
@@ -179,3 +180,87 @@ def test_export_keeps_location_and_claimable(client, seeded):
     places = {x["id"]: x["name"] for x in client.get(f"/api/campaigns/{new}/locations").json()}
     assert places[items["Kept Coin"]["found_location_id"]] == "Reedmarsh"
     assert items["Lying Coin"]["claimable"] is True and items["Lying Coin"]["found_location_id"] is None
+
+
+def _coin_loot(client, cid, name, coins):
+    body = {"name": name, "loot": {"items": [{"name": f"{name} trinket"}], "coins": coins}}
+    return client.post(f"/api/campaigns/{cid}/encounters", json=body).json()
+
+
+def _wallet(client, base):
+    return client.get(base + "/sheet").json()["wallet"]
+
+
+def _dm_place(client, cid, loc):
+    return next(x for x in client.get(f"/api/campaigns/{cid}/locations").json() if x["id"] == loc["id"])
+
+
+def _cp(coins):
+    return sum(n * {"pp": 1000, "gp": 100, "ep": 50, "sp": 10, "cp": 1}[a] for a, n in coins.items())
+
+
+def test_coins_are_dropped_and_claimed(client, seeded):
+    cid = seeded.id
+    a, b, me, other = _setup(client, cid)
+    loc = _place(client, cid)
+    e = _coin_loot(client, cid, "Toll robbers", {"gp": 10, "sp": 4})
+    r = client.post(f"/api/encounters/{e['id']}/drop-loot", json={"coins_only": True})
+    assert len(r.json()["loot"]["items"]) == 1 and r.json()["loot"]["coins"] == {}
+    assert _found(client, me)["coins"] == {"gp": 10, "sp": 4}
+    # The pile isn't shown as a chest at the place, and more coins join the same pile.
+    assert _dm_place(client, cid, loc)["containers"] == []
+    assert "location_coins" not in str(client.get(f"/api/campaigns/{cid}/containers").json())
+
+    before, before_b = _cp(_wallet(client, me)), _cp(_wallet(client, other))
+    url = "/loot-coins/claim"
+    assert client.post(me + url, json={"amounts": {"gp": 11}}).status_code == 409
+    assert client.post(me + url, json={"amounts": {"gp": -1}}).status_code == 409
+    assert client.post(me + url, json={"amounts": {"gp": 3}}).json() == {"coins": {"gp": 3}}
+    assert _cp(_wallet(client, me)) == before + 300
+    assert client.post(other + url, json={}).json() == {"coins": {"gp": 7, "sp": 4}}
+    assert _cp(_wallet(client, other)) == before_b + 740
+    assert client.post(me + url, json={}).status_code == 409
+    assert _found(client, me)["coins"] == {}
+    mine = _found(client, me)["claimed"]
+    assert [(c["type"], c["coins"], c["value_cp"], c["how"]) for c in mine] == [("coins", {"gp": 3}, 300, "claimed")]
+
+
+def test_dm_gives_and_splits_loot_coins(client, seeded):
+    cid = seeded.id
+    a, b, me, other = _setup(client, cid)
+    loc = _place(client, cid)
+    e = _coin_loot(client, cid, "Barrow guards", {"gp": 10})
+    client.post(f"/api/encounters/{e['id']}/drop-loot")
+    pile = f"container:{_dm_place(client, cid, loc)['loot_coins_container_id']}"
+    refs = [f"creature:{a['id']}", f"creature:{b['id']}"]
+    body = {"from_ref": pile, "to_ref": refs[0], "amounts": {"gp": 2}}
+    assert client.post(f"/api/campaigns/{cid}/money/transfer", json=body).status_code == 200
+    body = {"from_ref": pile, "to_refs": refs, "amounts": {"gp": 8}}
+    assert client.post(f"/api/campaigns/{cid}/money/split", json=body).status_code == 200
+    assert _dm_place(client, cid, loc)["loot_coins"] == {}
+    mine = [(c["coins"], c["how"]) for c in _found(client, me)["claimed"]]
+    assert mine == [({"gp": 4}, "given"), ({"gp": 2}, "given")]
+    assert [c["coins"] for c in _found(client, other)["claimed"]] == [{"gp": 4}]
+    # Ordinary awards aren't loot from here.
+    body = {"from_ref": "world", "to_ref": refs[1], "amounts": {"gp": 1}}
+    client.post(f"/api/campaigns/{cid}/money/transfer", json=body)
+    assert len(_found(client, other)["claimed"]) == 1
+
+
+def test_coins_at_hidden_or_deleted_places_and_exports(client, seeded):
+    cid = seeded.id
+    _, _, me, _ = _setup(client, cid)
+    loc = _place(client, cid, "Sunken Vault", revealed=False)
+    e = _coin_loot(client, cid, "Vault eels", {"gp": 6})
+    client.post(f"/api/encounters/{e['id']}/drop-loot")
+    assert _found(client, me)["coins"] == {}
+    assert client.post(me + "/loot-coins/claim", json={}).status_code == 409
+
+    data = client.get(f"/api/campaigns/{cid}/export").json()
+    new = client.post("/api/campaigns/import", json=data).json()["id"]
+    copy = next(x for x in client.get(f"/api/campaigns/{new}/locations").json() if x["name"] == "Sunken Vault")
+    assert copy["loot_coins"] == {"gp": 6}
+
+    fund = _cp(client.get(f"/api/campaigns/{cid}").json()["party_fund"]["coins"])
+    assert client.delete(f"/api/locations/{loc['id']}").status_code == 204
+    assert _cp(client.get(f"/api/campaigns/{cid}").json()["party_fund"]["coins"]) == fund + 600

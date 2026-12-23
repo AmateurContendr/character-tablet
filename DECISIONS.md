@@ -836,9 +836,13 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 
 ## Loot on the current location (owner, 2026-12-22)
 
-- **Give to › Current location** replaces Party fund for encounter loot items; "Drop all items" does the lot. Dropped
+- **Give to › Current location** replaces Party fund for encounter loot items; "Drop all loot" does the lot, coins included. Dropped
   loot shows under Location › Loot › Available with a Claim button. The DM decides when to drop it: ending an encounter
-  doesn't. The party fund itself stays for money (loot coins, awards, shops), because a location has no purse.
+  doesn't. The party fund itself stays for awards, shops and bastions.
+- **Loot coins (owner, 2026-12-23):** a location holds coins too, in one hidden container of type `location_coins` that
+  is never listed as a chest. Players claim all of them or an amount (change is made as usual); the DM can give them to
+  a character or split them evenly. Coins claimed, or given by the DM from loot, are listed under Claimed; other awards
+  aren't. Deleting a location moves its unclaimed coins to the party fund, so none are lost.
 - **`Item.claimable`** separates loot from things the DM left at a location, which stay hidden under Items here until
   the DM offers them. Players can claim only at the party's current location, and only while it is revealed.
 - **Claimed** lists loot a player claimed plus items the DM put in their inventory (Vault, loot, a location or newly

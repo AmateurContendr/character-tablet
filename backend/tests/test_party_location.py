@@ -47,7 +47,7 @@ def test_current_location_dm_and_player(client, seeded):
         "location": None,
         "npcs": [],
         "places": [],
-        "loot": {"available": [], "claimed": []},
+        "loot": {"available": [], "coins": {}, "claimed": []},
     }
     trail = client.get(f"/api/campaigns/{cid}/here").json()["location"]["trail"]
     assert trail == ["Reedmarsh"]

@@ -525,6 +525,7 @@ def delete_location(id: int, db: Session = DB):
     loc = get_or_404(db, Location, id)
     # Databases from before this column have it without a foreign key, so clear it by hand.
     db.execute(update(Item).where(Item.found_location_id == id).values(found_location_id=None))
+    loot.rescue_coins(db, loc)
     db.delete(loc)
     commit(db)
 
@@ -1286,7 +1287,9 @@ def long_rest(id: int, db: Session = DB):
 def list_containers(cid: int, db: Session = DB):
     campaign_or_404(db, cid)
     roots = db.scalars(
-        select(Container).where(Container.campaign_id == cid, Container.parent_id.is_(None)).order_by(Container.id)
+        select(Container)
+        .where(Container.campaign_id == cid, Container.parent_id.is_(None), Container.type != loot.COIN_PILE)
+        .order_by(Container.id)
     )
     return [views.container_tree(db, c, include_hidden=True) for c in roots]
 
@@ -1332,6 +1335,8 @@ def delete_container(id: int, db: Session = DB):
     c = get_or_404(db, Container, id)
     if c.type in ("party_fund", "vault"):
         raise HTTPException(409, f"The {c.name} can't be deleted")
+    if c.type == loot.COIN_PILE:
+        raise HTTPException(409, "Give the coins out from the location's Loot section instead")
     if c.type == "shop":
         raise HTTPException(409, "Delete the shop on the Shops page instead")
     db.delete(c)
@@ -1510,7 +1515,7 @@ def holder(cid: int, ref: str, db: Session = DB):
 def transfer(cid: int, body: S.Transfer, db: Session = DB):
     campaign_or_404(db, cid)
     logs = _money_call(
-        db, money.transfer_coins, cid, body.from_ref, body.to_ref, body.amounts, body.reason, body.allow_change
+        db, loot.transfer_coins, cid, body.from_ref, body.to_ref, body.amounts, body.reason, body.allow_change
     )
     return {"transactions": [views.columns(t) for t in logs]}
 
@@ -1525,7 +1530,7 @@ def exchange(cid: int, body: S.Exchange, db: Session = DB):
 @router.post("/campaigns/{cid}/money/split")
 def split(cid: int, body: S.Split, db: Session = DB):
     campaign_or_404(db, cid)
-    out = _money_call(db, money.split_evenly, cid, body.from_ref, body.to_refs, body.amounts, body.reason)
+    out = _money_call(db, loot.split_coins, cid, body.from_ref, body.to_refs, body.amounts, body.reason)
     return {**out, "transactions": [views.columns(t) for t in out["transactions"]]}
 
 
@@ -1762,11 +1767,11 @@ def put_encounter(id: int, body: S.EncounterEdit, db: Session = DB):
 
 
 @router.post("/encounters/{id}/drop-loot")
-def drop_loot(id: int, db: Session = DB):
-    """Drop the encounter's loot items at the party's current location, where players can claim them."""
+def drop_loot(id: int, body: S.DropLootIn | None = None, db: Session = DB):
+    """Drop the encounter's loot (or only its coins) at the party's current location, where players can claim them."""
     e = get_or_404(db, Encounter, id)
     try:
-        loot.drop_encounter(db, e)
+        loot.drop_encounter(db, e, coins_only=bool(body and body.coins_only))
     except money.MoneyError as err:
         db.rollback()
         raise HTTPException(409, str(err)) from err

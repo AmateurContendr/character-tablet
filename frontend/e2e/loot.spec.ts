@@ -15,7 +15,7 @@ test('Loot: drop encounter loot at the current location and claim it', async ({ 
   const players = await apiCall<{ id: number; name: string; inventory_container_id: number }[]>(page, 'GET', '/api/campaigns/1/players');
   const hollis = players.find((p) => p.name === 'Hollis Underbough')!;
   await apiCall(page, 'POST', '/api/campaigns/1/encounters', { name, location_id: town.id, loot: {
-    items: [{ name: spear, value_cp: 50, type: 'weapon' }, { name: beads, quantity: 5, value_cp: 10 }, { name: whistle }], coins: {},
+    items: [{ name: spear, value_cp: 50, type: 'weapon' }, { name: beads, quantity: 5, value_cp: 10 }, { name: whistle }], coins: { gp: 9 },
   } });
 
   // Give to offers the current location instead of the party fund.
@@ -29,8 +29,13 @@ test('Loot: drop encounter loot at the current location and claim it', async ({ 
   await expect(give).toHaveCount(0);
   await sheet.getByLabel(`Give ${whistle} to`).selectOption({ label: hollis.name });
   await expect(sheet.getByLabel(`Give ${whistle} to`)).toHaveCount(0);
-  await sheet.getByRole('button', { name: 'Drop all items at Fernbridge' }).click();
+  const coinsTo = sheet.getByLabel('Give the loot coins to');
+  await expect(coinsTo.locator('option', { hasText: 'Current location (Fernbridge)' })).toHaveCount(1);
+  await expect(coinsTo.locator('option', { hasText: /party fund/i })).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Drop all loot at Fernbridge' }).click();
   await expect(sheet.getByLabel(`Give ${beads} to`)).toHaveCount(0);
+
+  await expect(sheet.getByLabel('Give the loot coins to')).toHaveCount(0);
 
   // The player claims the spear, and two of the five beads.
   await page.goto(`/#/c/1/p/${hollis.id}/here`);
@@ -44,10 +49,19 @@ test('Loot: drop encounter loot at the current location and claim it', async ({ 
   await ask.getByRole('button', { name: 'Claim', exact: true }).click();
   await expect(ask).toHaveCount(0);
   await expect(available).toContainText(`3× ${beads}`);
+  // Some of the coins; the DM splits the rest.
+  await page.getByRole('button', { name: 'Claim coins' }).click();
+  const purse = page.getByRole('dialog', { name: 'Claim coins' });
+  await purse.getByLabel('gp', { exact: true }).fill('2');
+  await purse.getByRole('button', { name: 'Claim this much' }).click();
+  await expect(purse).toHaveCount(0);
+  await expect(page.getByText('7 gp', { exact: true })).toBeVisible();
   const claimed = page.getByRole('table', { name: 'Loot claimed' });
   await expect(claimed.getByRole('row').filter({ hasText: spear })).toContainText('Claimed');
   await expect(claimed.getByRole('row').filter({ hasText: beads })).toContainText(`2× ${beads}`);
   await expect(claimed.getByRole('row').filter({ hasText: whistle })).toContainText('Given by the DM');
+
+  await expect(claimed.getByRole('row').filter({ hasText: '2 gp' })).toContainText('Claimed');
 
   // The item remembers where it was first obtained.
   await page.goto(`/#/c/1/p/${hollis.id}/inventory/personal`);
@@ -58,6 +72,10 @@ test('Loot: drop encounter loot at the current location and claim it', async ({ 
   await stopScrying(page); // opening a player's page as the DM is Scrying
   await page.goto('/#/c/1/dm/location');
   await expect(page.getByRole('table', { name: 'Loot claimed' }).getByRole('row').filter({ hasText: spear })).toContainText(`Claimed by ${hollis.name}`);
+  await page.getByRole('button', { name: 'Split evenly' }).click();
+  // 700 cp between the party: any odd coppers stay, and the rest is handed out.
+  await expect(page.getByText('7 gp', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('table', { name: 'Loot claimed' })).toContainText(`Given to ${hollis.name} by the DM`);
   await page.getByRole('table', { name: 'Loot available at Fernbridge' }).getByRole('button', { name: `3× ${beads}` }).click();
   await page.getByRole('dialog', { name: beads }).getByRole('button', { name: 'Stop offering as loot' }).click();
   await expect(page.getByRole('table', { name: 'Items at Fernbridge' })).toContainText(beads);

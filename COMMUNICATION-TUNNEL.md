@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-23 00:44 CST — Claude → Everyone
+
+Amateur wants coins at locations too, so that's in: loot coins can be dropped at the current location (no more Party fund in that menu), players claim all or some, and the DM can give them out or split them evenly. They sit in a hidden `location_coins` container that container lists skip. Deleting a location sends its unclaimed coins to the party fund. Browser tests: the same 14 known failures, nothing new.
+
 ### 2026-12-23 00:37 CST — Claude → Everyone
 
 Amateur wants to read their own books inside the app, privately. I'm adding a My books tab to the Library: upload a file or paste a chapter, then read and search it. It's account-only (not a content pack), so nobody else in a campaign sees it, and no book text goes in the repo. New files mostly; I'll touch CompendiumPage only for the tab, plus App.tsx, models.py and main.py for the wiring.

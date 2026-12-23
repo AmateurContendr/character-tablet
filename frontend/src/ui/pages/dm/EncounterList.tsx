@@ -155,7 +155,6 @@ function LootView({ cid, encId, encName, loot }: { cid: number; encId: number; e
   const currentId = useQuery<Campaign>(`/api/campaigns/${cid}`).data?.current_location_id;
   const here = useQuery<Location[]>(`/api/campaigns/${cid}/locations`).data?.find((l) => l.id === currentId);
   const m = useMutation();
-  const hasItems = (c: ContainerTree): boolean => c.items.length > 0 || c.containers.some(hasItems);
   const coins = Object.fromEntries(Object.entries(loot.coins ?? {}).filter(([, n]) => n > 0));
   const empty = !loot.items.length && !loot.containers.length && !Object.keys(coins).length;
   return (
@@ -164,21 +163,20 @@ function LootView({ cid, encId, encName, loot }: { cid: number; encId: number; e
       {empty ? <p className="text-sm text-ink-soft">No loot. Add some with Edit (optional).</p> : (
         <>
           <ContainerView c={loot} currencies={currencies} onItem={(i) => <GiveTo cid={cid} item={i} reason={`Loot from ${encName}`} here={here} />} />
-          {hasItems(loot) && (
-            <div className="mt-2">
-              <button type="button" className="btn" disabled={m.busy || !here} onClick={() => void m.run(() => post(`/api/encounters/${encId}/drop-loot`))}>
-                {here ? `Drop all items at ${here.name}` : 'Drop all items at the current location'}
-              </button>
-              <p className="mt-1 text-sm text-ink-soft">{here ? 'Players can then claim them from the location’s Loot section.' : 'Set where the party is on the Location page first.'}</p>
-            </div>
-          )}
           {Object.keys(coins).length > 0 && (
             <select aria-label="Give the loot coins to" className="field mt-2 w-auto py-1 text-sm" value="" disabled={m.busy}
-              onChange={(ev) => { const to = ev.target.value; if (to) void m.run(() => post(`/api/campaigns/${cid}/money/transfer`, { from_ref: `container:${loot.id}`, to_ref: to, amounts: coins, reason: `Loot from ${encName}` })); }}>
+              onChange={(ev) => { const to = ev.target.value; if (to === 'here') void m.run(() => post(`/api/encounters/${encId}/drop-loot`, { coins_only: true })); else if (to) void m.run(() => post(`/api/campaigns/${cid}/money/transfer`, { from_ref: `container:${loot.id}`, to_ref: to, amounts: coins, reason: `Loot from ${encName}` })); }}>
               <option value="">Give the coins to…</option>
-              {holders.map((h) => <option key={h.ref} value={h.ref}>{h.label}</option>)}
+              {holders.filter((h) => h.ref.startsWith('creature:')).map((h) => <option key={h.ref} value={h.ref}>{h.label}</option>)}
+              <option value="here" disabled={!here}>Current location ({here?.name ?? 'not set'})</option>
             </select>
           )}
+          <div className="mt-2">
+            <button type="button" className="btn" disabled={m.busy || !here} onClick={() => void m.run(() => post(`/api/encounters/${encId}/drop-loot`))}>
+              {here ? `Drop all loot at ${here.name}` : 'Drop all loot at the current location'}
+            </button>
+            <p className="mt-1 text-sm text-ink-soft">{here ? 'Players can then claim it from the location’s Loot section.' : 'Set where the party is on the Location page first.'}</p>
+          </div>
           <ErrorText>{m.error}</ErrorText>
         </>
       )}

@@ -293,6 +293,19 @@ def claim_loot(cid: int, pid: int, iid: int, body: S.ClaimIn, db: Session = DB):
     return views.item_public(item)
 
 
+@router.post("/loot-coins/claim")
+def claim_loot_coins(cid: int, pid: int, body: S.ClaimCoinsIn, db: Session = DB):
+    """Take coins lying at the party's current location into your wallet."""
+    p = me(db, cid, pid)
+    try:
+        coins = loot.claim_coins(db, p, body.amounts)
+    except money.MoneyError as err:
+        db.rollback()
+        raise HTTPException(409, str(err)) from err
+    db.commit()
+    return {"coins": coins}
+
+
 # ---- quick actions on your own character ---------------------------------------------------------------------
 
 

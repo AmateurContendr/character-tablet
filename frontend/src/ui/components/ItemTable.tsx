@@ -112,7 +112,7 @@ export function InventoryTable({ c, currencies, details }: { c: ContainerTree; c
 }
 
 /** Loot claimed at a location. `who` adds the character's name (the DM's view). */
-export function ClaimedTable({ claims, who = false }: { claims: LootClaim[]; who?: boolean }) {
+export function ClaimedTable({ claims, who = false, currencies }: { claims: LootClaim[]; who?: boolean; currencies?: Currency[] }) {
   if (!claims.length) return <p className="text-ink-soft">Nothing claimed here yet.</p>;
   return (
     <div className="overflow-x-auto">
@@ -127,7 +127,7 @@ export function ClaimedTable({ claims, who = false }: { claims: LootClaim[]; who
           {claims.map((c) => (
             <tr key={c.id} className="border-b border-rule">
               <th scope="row" className="py-2 pr-2 text-left font-semibold">
-                {c.quantity > 1 && `${c.quantity}× `}{c.name}
+                {c.coins ? formatCoins(c.coins, currencies) : <>{c.quantity > 1 && `${c.quantity}× `}{c.name}</>}
                 <span className="block text-xs font-normal text-ink-soft">
                   {c.how === 'claimed' ? `Claimed${who ? ` by ${c.player_name}` : ''}` : `Given ${who ? `to ${c.player_name} ` : ''}by the DM`}
                 </span>

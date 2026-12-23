@@ -6,11 +6,12 @@ import { Icon } from '@/ui/components/Icon';
 import { PlayerLoreSection, ShareWith } from '@/ui/components/Lore';
 import { ImagePicker, LabelsToggle, MapCanvas, PIN_TYPE_LABELS, PinGlyph, useShowLabels } from '@/ui/components/MapCanvas';
 import { post, put, useMutation, useQuery } from '@/api/client';
-import type { Ability, Currency, Here, Item, MapT, NpcPublic, PlayerNoteEntry, PlayerSheet, SharedItem } from '@/api/types';
+import type { Ability, Coins, Currency, Here, Item, MapT, NpcPublic, PlayerNoteEntry, PlayerSheet, SharedItem } from '@/api/types';
 import { ABILITIES } from '@/api/types';
 import { ErrorText, Loading, Section, Stat, Tabs, TextArea, TransactionList, formatCoins, signed } from '@/ui/components/common';
 import { BookmarksList } from '@/ui/pages/CompendiumPage';
 import { ClaimedTable, InventoryTable, ItemTable } from '@/ui/components/ItemTable';
+import { CoinInputs, toAmounts } from '@/ui/components/money';
 import { useSkills } from '@/ui/components/editors';
 import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader, PlayHeader } from '@/ui/components/PageHeader';
@@ -81,7 +82,7 @@ export default function PlayerSheetPage({ section }: { section: PlayerSection })
       )}
       {(section === 'inventory' || section === 'shared') && <SharedSection base={base} />}
       {(section === 'inventory' || section === 'personal') && <PersonalSection p={p} base={base} currencies={currencies} />}
-      {section === 'here' && <div className="space-y-3"><HereSection base={base} /><LootSection base={base} /></div>}
+      {section === 'here' && <div className="space-y-3"><HereSection base={base} /><LootSection base={base} currencies={currencies} /></div>}
       {section === 'npcs' && <NpcsSection base={base} />}
       {section === 'places' && <PlacesSection base={base} />}
       {section === 'map' && <PlayerMap base={base} />}
@@ -206,23 +207,49 @@ export function HereSection({ base, current = false }: { base: string; current?:
       {current && <h3 className="font-semibold">{loc.name}</h3>}
       {loc.trail.length > 0 && <p className="text-sm text-ink-soft">{loc.trail.join(' › ')} › {loc.name}</p>}
       {loc.details ? <Markdown text={loc.details} className="mt-2" /> : <p className="mt-2 text-ink-soft">No description yet.</p>}
-      <p className="mt-2 text-sm text-ink-soft">{here.npcs.length} NPC{here.npcs.length === 1 ? '' : 's'} here · {here.places.length} point{here.places.length === 1 ? '' : 's'} of interest{here.loot.available.length > 0 && ` · ${here.loot.available.length} loot to claim`}</p>
+      <p className="mt-2 text-sm text-ink-soft">{here.npcs.length} NPC{here.npcs.length === 1 ? '' : 's'} here · {here.places.length} point{here.places.length === 1 ? '' : 's'} of interest{here.loot.available.length > 0 && ` · ${here.loot.available.length} loot to claim`}{Object.values(here.loot.coins).some((n) => n > 0) && ' · coins to claim'}</p>
     </Section>
   );
 }
 
 /** Location › Loot: what lies here for anyone to claim, and what this character claimed or was given here. */
-function LootSection({ base }: { base: string }) {
+function LootSection({ base, currencies }: { base: string; currencies?: Currency[] }) {
   const here = useQuery<Here>(`${base}/here`, { pollMs: 5000 }).data;
   if (!here?.location) return null;
+  const coins = Object.values(here.loot.coins).some((n) => n > 0);
   return (
     <Section title="Loot">
       <h3 className="font-semibold">Available</h3>
-      {!here.loot.available.length && <p className="text-ink-soft">No loot to claim here.</p>}
+      {!here.loot.available.length && !coins && <p className="text-ink-soft">No loot to claim here.</p>}
+      {coins && <ClaimCoins base={base} coins={here.loot.coins} currencies={currencies} />}
       <ItemTable label="Loot available" groups={[{ key: 'loot', items: here.loot.available }]} actionLabel="Claim" action={(i) => <ClaimButton base={base} item={i} />} />
       <h3 className="mt-4 font-semibold">Claimed by you</h3>
-      <ClaimedTable claims={here.loot.claimed} />
+      <ClaimedTable claims={here.loot.claimed} currencies={currencies} />
     </Section>
+  );
+}
+
+/** Coins lying here: take them all, or type how much. */
+function ClaimCoins({ base, coins, currencies }: { base: string; coins: Coins; currencies?: Currency[] }) {
+  const [asking, setAsking] = useState(false);
+  const [value, setValue] = useState<Record<string, string>>({});
+  const m = useMutation();
+  const amounts = toAmounts(value);
+  const claim = (body: { amounts?: Coins }) => void m.run(() => post(`${base}/loot-coins/claim`, body)).then((r) => { if (r) setAsking(false); });
+  return (
+    <div className="my-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-paper-2 p-3">
+      <p><span className="text-ink-soft">Coins</span> <strong>{formatCoins(coins, currencies)}</strong></p>
+      <button type="button" className="btn btn-primary" aria-label="Claim coins" onClick={() => { setValue({}); setAsking(true); }}>Claim</button>
+      <BottomSheet open={asking} onClose={() => setAsking(false)} title="Claim coins"
+        footer={<>
+          <button type="button" className="btn" disabled={m.busy} onClick={() => claim({})}>Claim all</button>
+          <button type="button" className="btn btn-primary" disabled={m.busy || !Object.keys(amounts).length} onClick={() => claim({ amounts })}>Claim this much</button>
+        </>}>
+        <p className="mb-2">There are {formatCoins(coins, currencies)} here. How much do you take?</p>
+        <CoinInputs idBase="claim-coins" currencies={currencies ?? []} value={value} onChange={setValue} />
+        <ErrorText>{m.error}</ErrorText>
+      </BottomSheet>
+    </div>
   );
 }
 

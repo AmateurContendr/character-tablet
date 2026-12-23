@@ -62,7 +62,11 @@ def scribe_page(cid: int, db: Session = DB):
     locations = []
     for loc in db.scalars(select(Location).where(Location.campaign_id == cid).order_by(Location.name)):
         boxes = db.scalars(
-            select(Container).where(Container.owner_location_id == loc.id, Container.parent_id.is_(None))
+            select(Container).where(
+                Container.owner_location_id == loc.id,
+                Container.parent_id.is_(None),
+                Container.type != "location_coins",
+            )
         )
         locations.append({"id": loc.id, "name": loc.name, "containers": [{"id": b.id, "name": b.name} for b in boxes]})
     return {
