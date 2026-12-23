@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs (or reinstalls) Dragon Tablet as a service on Ubuntu 24.04 / Debian 12, e.g. a Proxmox LXC container.
 # Run as root on the server:
+#   apt-get update && apt-get install -y curl     # a fresh Ubuntu container has no curl
 #   curl -fsSLO https://raw.githubusercontent.com/AmateurContendr/character-tablet/campaign-app/deploy/linux/install.sh
 #   bash install.sh
 # Safe to run again: it keeps your settings (/etc/dragon-tablet/env) and data (/var/lib/dragon-tablet).
