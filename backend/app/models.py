@@ -655,6 +655,28 @@ class HomebrewEntry(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
 
+class Book(Base):
+    """A book the user owns, put in the app as text for their own reading (Library › My books). Private to the
+    account: unlike a content pack, no campaign, DM, player or friend ever sees it (app/api/books.py)."""
+
+    __tablename__ = "books"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    key: Mapped[str | None] = mapped_column(String(80), nullable=True)  # a book pack's id: a new version replaces it
+    pack_key: Mapped[str | None] = mapped_column(String(120), nullable=True)  # its Library entries (a private pack)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class BookChapter(Base):
+    __tablename__ = "book_chapters"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    book_id: Mapped[int] = mapped_column(ForeignKey("books.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text, default="")  # Markdown
+
+
 class PackInstall(Base):
     """A content pack installed on an account (Home › Upload content pack, or Import & export). Packs are kept once
     on the server (app/content/packs.py) under their key ("pack-<name>"); this row says whose they are."""

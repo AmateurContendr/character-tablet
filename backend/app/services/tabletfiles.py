@@ -5,6 +5,7 @@
                    is still accepted.
     .tabletbackup  "Export my data": every campaign you run and your characters (account_data, "character-tablet-
                    export/1"). The older "dungeon-tablet-export-<date>.zip" is the same file.
+    .bookpack      a book the user owns: its text and the Library entries it introduces (services.books).
     .tabletpack    a private content pack (content.packs): pack.json plus its pictures and map packs. A bare pack JSON
                    file is still accepted.
 
@@ -95,7 +96,10 @@ def import_campaign_bytes(db: Session, data: bytes, user: User) -> Campaign:
 
 
 def import_any(db: Session, data: bytes, user: User) -> dict[str, Any]:
-    """Import whichever Dungeon Tablet file this is. Returns {"kind", "campaigns", "pack"}."""
+    """Import whichever Dungeon Tablet file this is. Returns {"kind", "campaigns", "pack"} (and "book" for a
+    book pack)."""
+    from app.services import books
+
     if not data:
         raise HTTPException(422, "The file is empty")
     if data.startswith(b"PK"):
@@ -108,6 +112,9 @@ def import_any(db: Session, data: bytes, user: User) -> dict[str, Any]:
 
         if has("export.json"):
             return {"kind": "backup", "campaigns": _campaigns(account_data.import_export(db, data, user)), "pack": None}
+        if has("book.json"):
+            b = books.store(db, user, data)
+            return {"kind": "book", "campaigns": [], "pack": None, "book": {"id": b.id, "title": b.title}}
         if has("campaign.json"):
             return {"kind": "campaign", "campaigns": _campaigns([import_campaign_bytes(db, data, user)]), "pack": None}
         if has("pack.json"):

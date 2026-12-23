@@ -17,6 +17,7 @@ from app.api import (
     addons,
     auth,
     bastions,
+    books,
     characters,
     compendium,
     dm,
@@ -153,6 +154,7 @@ app.include_router(srd.public)
 app.include_router(srd.router)
 app.include_router(compendium.router)
 app.include_router(homebrew.router)
+app.include_router(books.router)
 app.include_router(characters.router)
 app.include_router(notifications.router)
 app.include_router(notifications.scrying)

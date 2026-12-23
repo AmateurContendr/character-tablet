@@ -43,8 +43,19 @@ def of_campaign(db: Session, campaign_id: int) -> set[str]:
 def visible(db: Session, user_id: int) -> set[str]:
     """Packs whose content this account sees: its own, plus every pack a campaign it belongs to runs on."""
     mine = select(Membership.campaign_id).where(Membership.user_id == user_id)
-    used = db.scalars(select(CampaignPack.pack_key).where(CampaignPack.campaign_id.in_(mine)))
-    return installed(db, user_id) | set(used)
+    used = set(db.scalars(select(CampaignPack.pack_key).where(CampaignPack.campaign_id.in_(mine))))
+    hidden = used & private_keys()
+    if hidden:  # a book pack's entries show only to its owner and to the DMs of a campaign that runs on it
+        runs = select(Membership.campaign_id).where(Membership.user_id == user_id, Membership.role == "dm")
+        used -= hidden - set(db.scalars(select(CampaignPack.pack_key).where(CampaignPack.campaign_id.in_(runs))))
+    return installed(db, user_id) | used
+
+
+def private_keys() -> set[str]:
+    """Loaded packs that hold a book's Library entries (PackFile.private)."""
+    from app.srd import catalog
+
+    return {p["key"] for p in catalog.packs().packs if p["private"]}
 
 
 def install(db: Session, user_id: int, key: str) -> None:
@@ -135,8 +146,9 @@ def set_campaign_packs(db: Session, campaign_id: int, user: User, keys: Iterable
 def adopt_unowned(db: Session) -> int:
     """Packs on the server that no account has and no campaign uses (every pack from before packs belonged to
     accounts, or a pack file copied into the folder by hand) keep working as before: every account gets them
-    installed and every campaign runs on them. Runs at startup. Returns how many packs it adopted."""
-    keys = [k for k in sorted(loaded_keys()) if not in_use(db, k)]
+    installed and every campaign runs on them. Never a book pack's: those are private to one account. Runs at
+    startup. Returns how many packs it adopted."""
+    keys = [k for k in sorted(loaded_keys() - private_keys()) if not in_use(db, k)]
     if not keys:
         return 0
     users = db.scalars(select(User.id)).all()

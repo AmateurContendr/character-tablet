@@ -175,6 +175,7 @@ def get_campaign_packs(cid: int, request: Request, db: Session = DB):
             "name": p["name"],
             "description": p["description"],
             "counts": p["counts"],
+            "private": p["private"],
             "used": p["key"] in used,
             "installed": p["key"] in mine,
             "disabled": p["key"] in mine - on,

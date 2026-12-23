@@ -853,3 +853,18 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   item, by any route; the DM can change or clear it in the item's details. Before that, the item shows where it lies, or
   "Vault". Items players already held start blank. Players never see an unrevealed location's name.
 - **Inventory is a preview table** (name, type, weight, GP value); opening an item shows the rest, with Share there.
+
+## My books and book packs (owner, 2026-12-23)
+
+- **Owner's ask:** read and search books they own inside the app, privately, and a new file type, the **book pack**
+  (`.bookpack`): the book's text plus Library entries for what the book introduces. Personal use only, never in this
+  public repository, and recoverable without the original file. Format: `docs/book-packs.md`.
+- **The text belongs to one account** (`books`, `book_chapters`; `app/api/books.py`), outside campaigns. A content pack
+  would have shown an adventure to its players. No campaign, DM, player, friend or scrying view can reach it (404).
+- **The Library entries are a content pack marked `private`**, so creatures, items and spells work everywhere a pack's
+  do. They show to the owner and, once a campaign runs on the book, to that campaign's DMs. Players never see them in
+  the Library. A private pack is never adopted by other accounts, nor put inside a campaign file.
+- **Same `id` replaces the book** after a confirmation, so a book can be converted a chapter at a time.
+- **The app reads only files or text the user hands it.** It never fetches a book. PDFs are read with `pypdf` (BSD).
+- **`/api/srd/statblocks`, `/items` and `/spells` now list only what the asking account sees in the Library**; they used
+  to list every pack and homebrew on the server.

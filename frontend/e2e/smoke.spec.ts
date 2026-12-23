@@ -116,7 +116,7 @@ test('DM view: horizontal menu, NPC table with filters, map pin panel, and creat
   await sections.getByRole('link', { name: 'Journal', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Journal pages' }).getByRole('link')).toHaveText(['DM notes', 'Quests', 'Player notes', 'Library bookmarks']);
   await sections.getByRole('link', { name: 'Library', exact: true }).click();
-  await expect(page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab')).toHaveText(['Creatures', 'Spells', 'Weapons', 'Items', 'Potions', 'Food', 'Rules', 'My homebrew']);
+  await expect(page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab')).toHaveText(['Creatures', 'Spells', 'Weapons', 'Items', 'Potions', 'Food', 'Rules', 'My homebrew', 'My books']);
   await page.getByRole('tab', { name: 'Food' }).click();
   await expect(page.getByRole('table', { name: 'Food' })).toContainText('Rations');
   // The app's own food and drink (App-made): weight, price, how long it keeps and its attributes; filter by storage.

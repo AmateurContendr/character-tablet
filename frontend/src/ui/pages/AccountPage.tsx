@@ -343,6 +343,13 @@ function ImportDone({ result }: { result: ImportResult }) {
       </p>
     );
   }
+  if (result.kind === 'book' && result.book) {
+    return (
+      <p role="status" className="text-sm text-good">
+        Added <Link className="underline" to={`/compendium/books/${result.book.id}`}>{result.book.title}</Link> to Library › My books. Only you can read it.
+      </p>
+    );
+  }
   return (
     <div role="status" className="text-sm text-good">
       <p>{result.kind === 'backup' ? 'Restored' : 'Imported'} {result.campaigns.length === 1 ? 'a campaign' : `${result.campaigns.length} campaigns`}. You are their DM:</p>

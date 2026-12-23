@@ -184,7 +184,7 @@ def _packs(db: Session, cid: int) -> dict[str, Any]:
         if src is None:
             continue
         pack = src[1]
-        if pack.files() or pack.maps or pack.trackers:
+        if pack.private or pack.files() or pack.maps or pack.trackers:
             named.append(key if pack.pack_id else pack.name)
         else:
             bundled.append(pack.model_dump(exclude_defaults=True))

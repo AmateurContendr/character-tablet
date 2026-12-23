@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from app.domain import currency as cur
 from app.domain import loot, shopgen
 from app.models import NPC, Container, Creature, Item, Location, Player, Shop, ShopTrade
-from app.services import money, views
+from app.services import money, packaccess, views
 from app.srd import catalog
 
 TABLES_FILE = Path(__file__).resolve().parent.parent / "data" / "addons" / "shop" / "tables.json"
@@ -533,7 +533,7 @@ def generate(
             max_rarity=max_rarity,
             currencies=lootdrops.campaign_currencies(db, cid),
             rng=rng,
-            extra_items=lootdrops.pack_item_keys() if mix_packs else (),
+            extra_items=lootdrops.pack_item_keys(packaccess.of_campaign(db, cid)) if mix_packs else (),
             culture=culture,
             culture_prices=culture_prices,
         )

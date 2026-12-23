@@ -10,7 +10,7 @@ What happens to the account's things:
 - Campaigns that have another DM stay; this account just leaves them.
 - Its characters in other people's campaigns stay with that campaign's DM, without a player account, so the DM can
   give them to someone else. Nothing in another person's campaign is deleted.
-- Its sign-ins, sign-in links, bookmarks, notifications, homebrew and profile picture go with it.
+- Its sign-ins, sign-in links, bookmarks, notifications, homebrew, books and profile picture go with it.
 """
 
 from __future__ import annotations
@@ -92,10 +92,14 @@ def delete_account(db: Session, user: User) -> dict:
         campaign = db.get(Campaign, c["id"])
         if campaign is not None:
             db.delete(campaign)
+    from app.services import books
+
+    pack_keys = books.pack_keys(db, user.id)
     avatar = mappack.image_path(user.avatar_file) if user.avatar_file else None
-    db.delete(user)  # memberships, sessions, links, bookmarks, notifications, homebrew go with it (ON DELETE CASCADE)
+    db.delete(user)  # memberships, sessions, links, notifications, homebrew, books go too (ON DELETE CASCADE)
     db.commit()
     homebrew.refresh(db)
+    books.delete_private_packs(db, pack_keys)
     root = mappack.UPLOAD_DIR.resolve()
     for c in done["campaigns_deleted"]:  # the campaign's maps, portraits and other pictures
         folder = (mappack.UPLOAD_DIR / f"campaign_{c['id']}").resolve()

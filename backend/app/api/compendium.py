@@ -27,6 +27,7 @@ class Viewer:
 
     def __init__(self, user: User = Depends(current_user), db: Session = Depends(get_session)):
         self.user = user
+        self.db = db
         self.owners = visible_owners(db, user)
         self.packs = packaccess.visible(db, user.id)
 

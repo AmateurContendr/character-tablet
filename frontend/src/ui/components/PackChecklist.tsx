@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-export interface PackChoice { key: string; name: string; description?: string; counts?: Record<string, number>; note?: string }
+export interface PackChoice { key: string; name: string; description?: string; counts?: Record<string, number>; note?: string; private?: boolean }
 
 /** What a pack holds, in a few words: "3 spells, 1 creature". */
 export function packContents(counts?: Record<string, number>): string {
@@ -38,6 +38,7 @@ export function PackChecklist({ packs, value, onChange, disabled, legend = 'Cont
                   <span className="min-w-0">
                     <span className="block font-semibold">{p.name}</span>
                     {(p.description || what) && <span className="block text-sm text-ink-soft">{[p.description, what].filter(Boolean).join(' · ')}</span>}
+                    {p.private && <span className="block text-sm text-ink-soft">From your book. Players don’t see its Library entries.</span>}
                     {p.note && <span className="block text-sm text-ink-soft">{p.note}</span>}
                   </span>
                 </label>
@@ -46,7 +47,7 @@ export function PackChecklist({ packs, value, onChange, disabled, legend = 'Cont
           })}
         </ul>
       )}
-      {packs.length > 0 && <p className="text-xs text-ink-soft">{hint ?? 'The SRD 5.2.1 rules are always included. Everyone in the campaign sees the ticked packs’ entries in the Library.'}</p>}
+      {packs.length > 0 && <p className="text-xs text-ink-soft">{hint ?? 'The SRD 5.2.1 rules are always included. Everyone in the campaign sees the ticked packs’ entries in the Library, except those from your books.'}</p>}
     </fieldset>
   );
 }

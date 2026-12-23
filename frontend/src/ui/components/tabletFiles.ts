@@ -7,11 +7,13 @@ export const FILE_TYPES = {
   campaign: '.tablet',
   pack: '.tabletpack',
   backup: '.tabletbackup',
+  book: '.bookpack',
 } as const;
-export const IMPORT_ACCEPT = '.tablet,.tabletpack,.tabletbackup,.json,.zip';
+export const IMPORT_ACCEPT = '.tablet,.tabletpack,.tabletbackup,.bookpack,.json,.zip';
 
 export interface ImportResult {
-  kind: 'campaign' | 'backup' | 'pack';
+  kind: 'campaign' | 'backup' | 'pack' | 'book';
+  book?: { id: number; title: string };
   campaigns: Campaign[];
   pack: PacksStatus['packs'][number] | null;
 }

@@ -11,6 +11,7 @@ import functools
 import json
 import random
 import re
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.domain import loot as rules
 from app.models import NPC, Creature, LootDrop, Player
-from app.services import encounters, money
+from app.services import encounters, money, packaccess
 from app.srd import catalog
 
 KEY = "loot-drops"
@@ -91,13 +92,18 @@ def gp_per_xp(settings: dict[str, Any]) -> float:
     return v if v >= 0 else DEFAULT_GP_PER_XP
 
 
-def pack_item_keys() -> list[str]:
+def pack_item_keys(campaign_packs: Collection[str] = ()) -> list[str]:
     """Content-pack items with a price. Homebrew is left out: it belongs to one account, and loot and shops are
-    generated without knowing whose homebrew the campaign may use."""
+    generated without knowing whose homebrew the campaign may use. A book pack's items (private to one account) are
+    in only when the campaign runs on it."""
+    hidden = packaccess.private_keys() - set(campaign_packs)
     return [
         k
         for k, e in catalog.items_catalog().items()
-        if catalog.is_user_created(e) and "homebrew_id" not in e and rules.unit_value_cp(e)
+        if catalog.is_user_created(e)
+        and "homebrew_id" not in e
+        and e.get("document") not in hidden
+        and rules.unit_value_cp(e)
     ]
 
 
@@ -186,7 +192,7 @@ def generate(
         value_cp=int(round(value_gp * rules.gp_in_cp())),
         currencies=cur,
         rng=rng,
-        extra_items=pack_item_keys() if include_pack_items else (),
+        extra_items=pack_item_keys(packaccess.of_campaign(db, cid)) if include_pack_items else (),
     )
     lines = [x.as_dict() for x in drop.lines]
     return {

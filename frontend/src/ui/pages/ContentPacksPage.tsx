@@ -81,6 +81,7 @@ export default function ContentPacksPage() {
     void save.run(() => importFile(file)).then(result => {
       if (!result) return;
       if (result.kind === 'pack') report(`Installed ${result.pack?.name ?? file.name}.`);
+      else if (result.kind === 'book') report(`Added ${result.book?.title ?? file.name} to Library › My books. Only you can read it.`);
       else {
         report('Imported a campaign or backup. Find it on Home.');
         void refresh();
@@ -118,7 +119,7 @@ export default function ContentPacksPage() {
       <PageHeader title="Content" subtitle="Import and export campaigns or manage your content packs."
         actions={<Link className="btn" to="/">Back to home</Link>} />
       <div className="flex flex-wrap gap-2">
-        <FileButton label="Upload content pack" accept=".tabletpack,.json,.zip" className="btn btn-primary" disabled={save.busy} onFile={upload}>
+        <FileButton label="Upload content pack" accept=".tabletpack,.bookpack,.json,.zip" className="btn btn-primary" disabled={save.busy} onFile={upload}>
           <Icon name="upload" size={18} /> Upload content pack
         </FileButton>
         <FileButton label="Upload campaign" accept=".tablet,.json,.zip" className="btn btn-primary" disabled={save.busy} onFile={uploadCampaign}>

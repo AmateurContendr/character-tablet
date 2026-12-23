@@ -208,6 +208,8 @@ export interface PacksStatus {
     maps: PackEntry[]; trackers: PackEntry[]; commission_menus: PackEntry[]; bastion_rules?: PackEntry[]; factions: string[];
     /** On your account (true), or seen only because a campaign you're in runs on it (false). */
     installed: boolean;
+    /** A book pack’s Library entries: they show to its owner and the campaign’s DMs, never to players. */
+    private?: boolean;
     /** On your account but switched off on the Content page: new campaigns can't pick it. */
     disabled?: boolean;
     /** Packs this one is built on (their keys); a campaign that picks it runs on them too. */
@@ -425,6 +427,16 @@ export interface HomebrewEntry {
   data: Record<string, unknown>; created_at: string; updated_at: string;
 }
 export interface HomebrewTemplate { kind: HomebrewKind; based_on: string | null; based_on_name?: string; data: Record<string, unknown> }
+
+/** Library › My books (app/api/books.py): private to the account. */
+export interface BookRow { id: number; title: string; created_at: string; chapter_count: number }
+export interface Book {
+  id: number; title: string; created_at: string; chapters: { id: number; title: string }[];
+  /** What a book pack added to the owner's Library. */
+  library: { key: string; name: string; counts: Record<string, number> } | null;
+}
+export interface BookChapter { id: number; title: string; body: string }
+export interface BookHit { chapter_id: number; title: string; before: string; match: string; after: string }
 
 // ---- Virtual tabletop -----------------------------------------------------------------------------------------
 

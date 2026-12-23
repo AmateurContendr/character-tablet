@@ -297,6 +297,10 @@ class PackFile(_Strict):
     # Stable internal identity for same-name variants; old files default to their original name key.
     pack_id: str | None = Field(default=None, pattern=r"^pack-[a-z0-9-]{1,90}$")
     include_keys: list[str] = Field(default=[], max_length=10)
+    # The Library entries of a book pack (app/services/books.py): for the owner's account only. Its entries never show
+    # to players, even in a campaign that runs on it, and it is never handed to other accounts or put in a campaign
+    # file.
+    private: bool = False
     # Other packs this one is built on, by name. A .tabletpack may carry them inside (includes/<name>.tabletpack);
     # otherwise they must already be on the account. A campaign that picks this pack runs on them too.
     includes: list[str] = Field(default=[], max_length=10)
@@ -712,6 +716,7 @@ def load(directory: Path | None = None) -> Packs:
                 "key": doc,
                 "name": data.name,
                 "description": data.description,
+                "private": data.private,
                 "file": path.name,
                 "counts": {
                     "spells": len(spells),

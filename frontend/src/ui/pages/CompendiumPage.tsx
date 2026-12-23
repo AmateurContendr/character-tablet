@@ -8,13 +8,15 @@ import { API_BASE } from '@/config';
 import { Icon } from '@/ui/components/Icon';
 import { Markdown } from '@/ui/components/Markdown';
 import { PageHeader } from '@/ui/components/PageHeader';
+import { MyBooks } from './BooksPage';
 import { HOMEBREW_KINDS } from './HomebrewEditorPage';
 
-type Tab = 'creatures' | 'spells' | 'weapons' | 'items' | 'potions' | 'food' | 'homebrew' | 'conditions' | 'rules';
+type Tab = 'creatures' | 'spells' | 'weapons' | 'items' | 'potions' | 'food' | 'homebrew' | 'books' | 'conditions' | 'rules';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'creatures', label: 'Creatures' }, { id: 'spells', label: 'Spells' }, { id: 'weapons', label: 'Weapons' },
   { id: 'items', label: 'Items' }, { id: 'potions', label: 'Potions' }, { id: 'food', label: 'Food' },
   { id: 'rules', label: 'Rules' }, { id: 'homebrew', label: 'My homebrew' },
+  { id: 'books', label: 'My books' },
 ];
 /** Not a tab any more, but bookmarks and old links still open it. */
 const HIDDEN_TABS: Tab[] = ['conditions'];
@@ -73,15 +75,15 @@ export default function CompendiumPage() {
     <Marks.Provider value={marks}>
     <div className="space-y-4">
       <PageHeader title="Library" subtitle="Creatures, spells, weapons, items (mundane and wondrous), potions, food and rules from the 2024 SRD (SRD 5.2.1), the app’s own food and drink, plus your own content packs and homebrew."
-        actions={current !== 'rules' && <Link className="btn btn-primary" to={`/compendium/homebrew/new?kind=${newKind(current)}`}>New homebrew</Link>} />
+        actions={current !== 'rules' && current !== 'books' && <Link className="btn btn-primary" to={`/compendium/homebrew/new?kind=${newKind(current)}`}>New homebrew</Link>} />
       <Tabs label="Library sections" tabs={TABS} value={current} onChange={(t) => nav(`/compendium/${t}`)} />
-      {current === 'rules' ? <QuickRules /> : !filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : current === 'weapons' ? <Weapons f={filters} />
+      {current === 'rules' ? <QuickRules /> : current === 'books' ? <MyBooks /> : !filters ? <Loading /> : current === 'spells' ? <Spells f={filters} /> : current === 'weapons' ? <Weapons f={filters} />
         : current === 'creatures' ? <Creatures f={filters} />
         : current === 'items' ? <Items f={filters} />
         : current === 'food' ? <Food f={filters} />
         : current === 'homebrew' ? <MyHomebrew />
         : current === 'potions' ? <Potions f={filters} /> : <Conditions />}
-      {current !== 'rules' && <Packs />}
+      {current !== 'rules' && current !== 'books' && <Packs />}
     </div>
     </Marks.Provider>
   );

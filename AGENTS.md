@@ -65,6 +65,9 @@ done and what is next.
 9. No analytics, trackers, third-party scripts or CDN assets.
 10. Content packs (`backend/var/packs/`, `CONTENT_PACKS_DIR`, `.tabletpack` files) are the user's private data: never commit them, never
     ship non-SRD content in `content-packs.example/` (its entries are original placeholders).
+12. **Book packs** (`.bookpack`, owner's decision, 2026-12-23) hold the text of books the owner bought. Never commit one,
+    any part of one, or the folder it is built from; tests and docs use invented text. The text shows only to its owner,
+    and a book's Library entries (packs marked `private`) never to players. Format: `docs/book-packs.md`.
 
 ## Architecture rules
 

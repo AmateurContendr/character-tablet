@@ -18,3 +18,5 @@ dungeon-tablet-export-*.zip
 *.tabletpack
 uploads/
 backend/var/
+# Book packs hold the text of books you own: never commit them.
+*.bookpack
