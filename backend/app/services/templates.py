@@ -5,7 +5,8 @@ the packs on the DM's account. Choosing one makes the campaign run on that pack 
 the template's add-ons on, picks its calendar, sets the coins the campaign uses and adds the pack's locations.
 
 Coins: every campaign uses BASE_COINS (owner's choice, 2026-12-23; it was gold only before). A pack can add standard
-coins for its campaigns (content.packs.PackFile.coins), and so can a template.
+coins for its campaigns (content.packs.PackFile.coins), and so can a template. Electrum is never built in: it comes
+from a pack (owner, 2026-12-23).
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.content import packs
-from app.models import CampaignAddon, Currency, Location
+from app.models import Campaign, CampaignAddon, CoinBalance, Currency, Location
 from app.services import addons, money, packaccess
 
 # The standard coins every campaign uses. Change this list to change them everywhere.
@@ -47,22 +48,41 @@ def default_coins(db: Session, cid: int) -> list[str]:
     return packaccess.campaign_coins(db, cid) or BASE_COINS
 
 
-def switch_on_base_coins(db: Session) -> int:
-    """Campaigns from when a new one used gold only get the rest of BASE_COINS. Only ever switches coins on, so
-    electrum and custom currencies stay as each campaign has them. Runs only while the Currency add-on is parked: once
-    DMs can choose their coins again, their choice stands."""
+def settle_coins(db: Session, cid: int) -> bool:
+    """Set the standard coins a campaign uses: BASE_COINS, the ones its content packs (or their templates) add, and any
+    it still holds, so nobody's coins disappear. Electrum therefore comes only with a pack that has it, such as a
+    setting's. Custom currencies are left alone. Does nothing once the Currency add-on is back: then the DM's choice
+    stands. Returns whether anything changed."""
+    from app.srd import catalog
+
     if "currency" not in addons.COMING_SOON:
-        return 0
-    off = db.scalars(
-        select(Currency).where(
-            Currency.standard.is_(True), Currency.abbreviation.in_(BASE_COINS), Currency.active.is_(False)
+        return False
+    want = set(BASE_COINS) | set(packaccess.campaign_coins(db, cid))
+    sources = catalog.packs().sources
+    for key in packaccess.of_campaign(db, cid) & set(sources):
+        for t in sources[key][1].templates:
+            want |= set(t.coins)
+    held = set(
+        db.scalars(
+            select(Currency.abbreviation)
+            .join(CoinBalance, CoinBalance.currency_id == Currency.id)
+            .where(Currency.campaign_id == cid, CoinBalance.amount > 0)
         )
-    ).all()
-    for c in off:
-        c.active = True
-    if off:
+    )
+    changed = False
+    for abbr, c in money.currencies(db, cid).items():
+        if c.standard and money.is_active(c) != (abbr in want | held):
+            c.active = abbr in want | held
+            changed = True
+    return changed
+
+
+def settle_all_coins(db: Session) -> int:
+    """At startup: bring every campaign's coins in line (see settle_coins). Returns how many campaigns changed."""
+    n = sum(settle_coins(db, cid) for cid in db.scalars(select(Campaign.id)).all())
+    if n:
         db.commit()
-    return len(off)
+    return n
 
 
 def add_pack_locations(db: Session, cid: int, pack_key: str) -> int:

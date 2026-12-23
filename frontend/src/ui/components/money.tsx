@@ -35,10 +35,15 @@ function HolderSelect({ id, label, holders, value, onChange }: { id: string; lab
   );
 }
 
+/** The coins to offer in a form, most valuable first: the ones the campaign uses (electrum, say, only comes with a
+ *  content pack), plus any that already has a value there. */
+export const coinsInUse = (currencies: Currency[], has: (abbreviation: string) => boolean = () => false) =>
+  currencies.filter((c) => c.active !== false || has(c.abbreviation)).sort((a, b) => b.value_in_copper - a.value_in_copper);
+
 export function CoinInputs({ idBase, currencies, value, onChange }: { idBase: string; currencies: Currency[]; value: Record<string, string>; onChange: (v: Record<string, string>) => void }) {
   return (
     <div className="flex flex-wrap gap-1.5">
-      {[...currencies].filter((c) => c.active !== false).sort((a, b) => b.value_in_copper - a.value_in_copper).map((c) => (
+      {coinsInUse(currencies).map((c) => (
         <div key={c.id} className="w-20">
           <label className="label" htmlFor={`${idBase}-${c.abbreviation}`} title={c.name}>{c.abbreviation}</label>
           <input id={`${idBase}-${c.abbreviation}`} className="field mt-0.5" inputMode="decimal" value={value[c.abbreviation] ?? ''}

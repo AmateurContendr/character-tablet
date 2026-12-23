@@ -4,6 +4,7 @@ import { api, del, post, put, useMutation, useQuery } from '@/api/client';
 import { ErrorText, formatCoins, Loading, Section } from '@/ui/components/common';
 import { RollPrompts, type RollStep } from '@/ui/components/RollPrompts';
 import { PageHeader } from '@/ui/components/PageHeader';
+import { coinsInUse, useCurrencies } from '@/ui/components/money';
 import { addonBase, BASTION, type BastionFacility, type BastionHireling, type BastionInfo, type BastionRules, type BastionView } from './api';
 import { RulesPanel } from './BastionRules';
 
@@ -470,6 +471,7 @@ function HirelingForm({ base, b, view, hireling, onDone }: { base: string; b: Ba
     facility_id: hireling?.facility_id ?? null as number | null, notes: hireling?.notes ?? '',
   }));
   const { run, busy, error } = useMutation();
+  const currencies = useCurrencies(Number(useParams().cid));
   const id = `hire-${hireling?.id ?? 'new'}`;
   const submit = async () => {
     const body = { name: f.name, specialty: f.specialty, facility_id: f.facility_id, notes: f.notes, wage: { amount: Number(f.amount) || 0, currency: f.currency } };
@@ -496,7 +498,7 @@ function HirelingForm({ base, b, view, hireling, onDone }: { base: string; b: Ba
         <div>
           <label className="label block" htmlFor={`${id}-cur`}>Coin</label>
           <select id={`${id}-cur`} className="field mt-1 w-auto" value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}>
-            {['pp', 'gp', 'ep', 'sp', 'cp'].map((c) => <option key={c} value={c}>{c}</option>)}
+            {coinsInUse(currencies, (a) => a === f.currency).filter((c) => c.standard).map((c) => <option key={c.id} value={c.abbreviation}>{c.abbreviation}</option>)}
           </select>
         </div>
         {view.suggested_wages?.map((w) => (

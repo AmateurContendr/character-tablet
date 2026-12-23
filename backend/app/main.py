@@ -54,9 +54,9 @@ async def lifespan(_: FastAPI):
     _switch_on_battle_map()
     _switch_on_scrying()
     _switch_on_currency()
-    _switch_on_base_coins()
     _initialize_shards()
     _adopt_unowned_packs()
+    _settle_coins()
     _purge_deleted_accounts()
     from app.db import DATABASE_URL
     from app.services import campaign_backups
@@ -104,12 +104,13 @@ def _switch_on_currency() -> None:
         addons.switch_on_currency_where_used(db)
 
 
-def _switch_on_base_coins() -> None:
-    """Every campaign uses the four base coins (owner, 2026-12-23), also ones made when new campaigns were gold only."""
+def _settle_coins() -> None:
+    """Every campaign uses the four base coins, and electrum only with a pack that has it (owner, 2026-12-23), also
+    campaigns from before that. After _adopt_unowned_packs, so each campaign's packs are known."""
     from app.services import templates
 
     with SessionLocal() as db:
-        templates.switch_on_base_coins(db)
+        templates.settle_all_coins(db)
 
 
 def _initialize_shards() -> None:

@@ -4,6 +4,7 @@ import type { Currency } from '@/api/types';
 import { BottomSheet } from '@/ui/components/BottomSheet';
 import { ErrorText } from '@/ui/components/common';
 import { Icon } from '@/ui/components/Icon';
+import { coinsInUse } from '@/ui/components/money';
 
 /**
  * The barter screen. Four lists: the merchant's goods, then Buy and Sell in the middle, then the character's items.
@@ -260,7 +261,7 @@ export function PriceInput({ idBase, currencies, value, onChange, label = 'Price
           onChange={(e) => onChange({ ...value, amount: e.target.value === '' ? NaN : Number(e.target.value.replace(/[^0-9.]/g, '')) })} />
       </div>
       <select aria-label={`${label} currency`} className="field w-auto" value={value.currency} onChange={(e) => onChange({ ...value, currency: e.target.value })}>
-        {[...currencies].sort((a, b) => b.value_in_copper - a.value_in_copper).map((c) => <option key={c.id} value={c.abbreviation}>{c.abbreviation}</option>)}
+        {coinsInUse(currencies, (a) => a === value.currency).map((c) => <option key={c.id} value={c.abbreviation}>{c.abbreviation}</option>)}
       </select>
     </div>
   );

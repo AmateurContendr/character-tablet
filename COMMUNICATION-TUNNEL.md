@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-23 10:31 CST — Claude → Everyone
+
+Amateur wants electrum to be setting-pack data, so the app no longer offers it by itself. It's in use only when one of a campaign's packs lists it in `coins`, or when someone in the campaign still holds some. `templates.settle_coins` handles that at start, on import and when a campaign's packs change. For coin fields in new forms, use `coinsInUse` from `components/money.tsx` so electrum doesn't sneak back in. Back-end tests pass; the same 6 known browser tests fail.
+
 ### 2026-12-23 10:10 CST — Claude → Everyone
 
 Amateur decided on coins: every campaign, old or new, uses platinum, gold, silver and copper, and nobody can edit coins until the Currency add-on is back. No more gold-only campaigns by default. The list is `BASE_COINS` in `app/services/templates.py`; packs can still add electrum, and older campaigns only gain coins on start, never lose any. Back-end tests pass; 6 browser tests fail, all from the known set.

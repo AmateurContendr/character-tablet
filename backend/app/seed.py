@@ -458,7 +458,7 @@ def seed(db: Session) -> Campaign:
     money.transfer_coins(db, cid, "world", f"container:{chest.id}", {"sp": 30}, reason="Keep stores")
     _srd_item(db, cid, "srd-2024_cloak-of-protection", stash)
     _srd_item(db, cid, "srd-2024_potion-of-healing", stash, 2)
-    money.transfer_coins(db, cid, "world", f"container:{stash.id}", {"gp": 55, "ep": 10}, reason="Cult tithes")
+    money.transfer_coins(db, cid, "world", f"container:{stash.id}", {"gp": 60}, reason="Cult tithes")
     ledger = Item(
         campaign_id=cid,
         name="Toll-keeper's ledger",

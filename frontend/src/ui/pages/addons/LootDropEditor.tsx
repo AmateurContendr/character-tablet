@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { api, post, put, useMutation, useQuery } from '@/api/client';
 import type { Currency } from '@/api/types';
 import { ErrorText } from '@/ui/components/common';
-import { useCurrencies } from '@/ui/components/money';
+import { coinsInUse, useCurrencies } from '@/ui/components/money';
 import { RollPrompts, type GivenRoll, type RollStep } from '@/ui/components/RollPrompts';
 import {
   gpText, LOOT, LOOT_GROUPS, type LootAttributes, type LootDraft, type LootDrop, type LootGroup, type LootLine, type LootOptions, type LootTotals,
@@ -258,7 +258,7 @@ function LootTableEditor({ cid, lines, onLines, priced, currencies, coins, onCoi
         <fieldset>
           <legend className="label">Coins</legend>
           <div className="mt-1 flex flex-wrap gap-1.5">
-            {[...currencies].sort((a, b) => b.value_in_copper - a.value_in_copper).map((c) => (
+            {coinsInUse(currencies, (a) => Number(coins[a]) > 0).map((c) => (
               <div key={c.id} className="w-20">
                 <label className="label" htmlFor={`drop-${cid}-${c.abbreviation}`} title={c.name}>{c.abbreviation}</label>
                 <input id={`drop-${cid}-${c.abbreviation}`} className="field mt-0.5" inputMode="numeric" value={coins[c.abbreviation] ?? ''}

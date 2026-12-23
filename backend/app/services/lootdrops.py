@@ -164,10 +164,11 @@ def suggest(enemies: list[Creature], plan: list[dict[str, Any]], enemy_xp: int, 
 
 
 def campaign_currencies(db: Session, cid: int) -> list[rules.Currency]:
+    """The coins generated loot and shop tills can hold. Electrum only where the campaign uses it (from a pack)."""
     return [
         rules.Currency(c.abbreviation, c.value_in_copper)
         for c in money.currencies(db, cid).values()
-        if c.standard or c.abbreviation.lower() in ("pp", "gp", "ep", "sp", "cp")
+        if c.standard and (c.abbreviation != "ep" or money.is_active(c))
     ]
 
 

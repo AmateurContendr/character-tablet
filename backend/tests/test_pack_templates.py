@@ -140,20 +140,48 @@ def _gold_only(db, cid):
     db.commit()
 
 
-def test_existing_campaigns_get_the_base_coins_and_lose_none(client, db, monkeypatch):
+def test_electrum_comes_only_from_a_pack_and_held_coins_stay(client, db, pack_dir, monkeypatch):
     from app.models import Currency
     from app.services import addons, templates
+
+    def ep_on(cid):
+        db.query(Currency).filter_by(campaign_id=cid, abbreviation="ep").one().active = True
+        db.commit()
 
     old = client.post("/api/campaigns", json={"name": "Gold"}).json()["id"]
     _gold_only(db, old)
     db.add(Currency(campaign_id=old, name="Guild token", abbreviation="tok", value_in_copper=50, standard=False))
-    electrum = client.post("/api/campaigns", json={"name": "Electrum"}).json()["id"]
-    db.query(Currency).filter_by(campaign_id=electrum, abbreviation="ep").one().active = True
     db.commit()
-    assert templates.switch_on_base_coins(db) == 3
+    # Electrum from before, once with nobody holding any and once with some in the party fund.
+    unused = client.post("/api/campaigns", json={"name": "Unused"}).json()["id"]
+    holds = client.post("/api/campaigns", json={"name": "Holds"}).json()["id"]
+    ep_on(unused)
+    ep_on(holds)
+    ref = f"container:{client.get(f'/api/campaigns/{holds}').json()['party_fund']['id']}"
+    r = client.post(
+        f"/api/campaigns/{holds}/money/transfer", json={"from_ref": "world", "to_ref": ref, "amounts": {"ep": 7}}
+    )
+    assert r.status_code == 200, r.text
+    assert templates.settle_all_coins(db) == 2
     assert active(client, old) == ["cp", "sp", "tok", "gp", "pp"]
-    assert active(client, electrum) == ["cp", "sp", "ep", "gp", "pp"]
-    assert templates.switch_on_base_coins(db) == 0
+    assert active(client, unused) == ["cp", "sp", "gp", "pp"]
+    assert active(client, holds) == ["cp", "sp", "ep", "gp", "pp"]
+    assert client.get(f"/api/campaigns/{holds}/holders/{ref}").json()["coins"] == {"ep": 7}
+    assert templates.settle_all_coins(db) == 0
+    # Adding a pack that has electrum to a campaign brings it in; taking the pack away takes it out.
+    client.post("/api/compendium/packs", json=BASE)
+    assert client.put(f"/api/campaigns/{unused}/packs", json={"packs": ["pack-old-kingdom"]}).status_code == 200
+    assert active(client, unused) == ["cp", "sp", "ep", "gp", "pp"]
+    assert templates.settle_all_coins(db) == 0
+    assert client.put(f"/api/campaigns/{unused}/packs", json={"packs": []}).status_code == 200
+    assert active(client, unused) == ["cp", "sp", "gp", "pp"]
+    # An imported campaign has electrum only if someone in it holds some.
+    camp = {"campaign": {"name": "File"}, "players": [{"name": "Wren", "coins": {"gp": 3}}]}
+    plain = client.post("/api/campaigns/import", json=camp).json()
+    assert active(client, plain["id"]) == ["cp", "sp", "gp", "pp"]
+    camp["players"][0]["coins"]["ep"] = 4
+    rich = client.post("/api/campaigns/import", json=camp).json()
+    assert active(client, rich["id"]) == ["cp", "sp", "ep", "gp", "pp"]
     # The coins can't be edited for now, not even renamed; nor can custom currencies.
     for c in client.get(f"/api/campaigns/{old}/currencies").json():
         assert client.patch(f"/api/currencies/{c['id']}", json={"name": "Shiny"}).status_code == 409
@@ -162,7 +190,7 @@ def test_existing_campaigns_get_the_base_coins_and_lose_none(client, db, monkeyp
     # Once the Currency add-on is back, a DM's own choice of coins is left alone.
     monkeypatch.setattr(addons, "COMING_SOON", set())
     _gold_only(db, old)
-    assert templates.switch_on_base_coins(db) == 0
+    assert templates.settle_all_coins(db) == 0
 
 
 def test_gold_only_keeps_small_change_exactly(client, db):

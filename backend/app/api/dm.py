@@ -78,6 +78,9 @@ def commit(db: Session):
 
 
 def seed_currencies(db: Session, campaign: Campaign) -> None:
+    """The standard coins. Only the base ones are in use; electrum waits for a content pack that adds it."""
+    from app.services.templates import BASE_COINS
+
     # SRD 5.1 › Equipment › Coins › Standard Exchange Rates (srd51_supplement: srd_coins_exchange-rates).
     r = catalog.rules()
     for abbr, value in sorted(r.coin_values_cp.items(), key=lambda kv: kv[1]):
@@ -89,6 +92,7 @@ def seed_currencies(db: Session, campaign: Campaign) -> None:
                 value_in_copper=value,
                 standard=True,
                 convertible=True,
+                active=abbr in BASE_COINS,
             )
         )
 
@@ -189,10 +193,12 @@ def get_campaign_packs(cid: int, request: Request, db: Session = DB):
 @router.put("/campaigns/{cid}/packs")
 def put_campaign_packs(cid: int, body: S.CampaignPacksIn, request: Request, db: Session = DB):
     """Pick which content packs the campaign runs on (from the DM's installed packs and the ones it already uses)."""
-    from app.services import packaccess
+    from app.services import packaccess, templates
 
     get_or_404(db, Campaign, cid)
     packaccess.set_campaign_packs(db, cid, request.state.user, body.packs)
+    db.flush()
+    templates.settle_coins(db, cid)  # a pack can bring its own coins, such as electrum
     commit(db)
     return get_campaign_packs(cid, request, db)
 

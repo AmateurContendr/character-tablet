@@ -4,7 +4,7 @@ import { api, post, put, useMutation, useQuery } from '@/api/client';
 import type { ContainerTree, CreatureRow, DifficultyPreview, Encounter, EncounterRosterIn, EncounterSlot, Location, Npc, Player, Side } from '@/api/types';
 import { BottomSheet } from '@/ui/components/BottomSheet';
 import { ContainerView, ErrorText, Loading, Section } from '@/ui/components/common';
-import { useCurrencies } from '@/ui/components/money';
+import { coinsInUse, useCurrencies } from '@/ui/components/money';
 import { useMenuAddons } from '@/ui/pages/addons/api';
 import { EncounterLootDrop } from '@/ui/pages/addons/EncounterLootDrop';
 import { LOOT } from '@/ui/pages/addons/loot';
@@ -343,7 +343,7 @@ function LootSection({ cid, existing, lines, coins, onLines, onCoins, dropBlock,
         <fieldset className="mt-3">
           <legend className="label">Coins</legend>
           <div className="mt-1 flex flex-wrap gap-1.5">
-            {[...currencies].sort((a, b) => b.value_in_copper - a.value_in_copper).map((c) => (
+            {coinsInUse(currencies, (a) => Number(coins[a]) > 0).map((c) => (
               <div key={c.id} className="w-20">
                 <label className="label" htmlFor={`loot-${c.abbreviation}`} title={c.name}>{c.abbreviation}</label>
                 <input id={`loot-${c.abbreviation}`} className="field mt-0.5" inputMode="numeric" value={coins[c.abbreviation] ?? ''}

@@ -323,6 +323,7 @@ def _switch_on_addons(db: Session, cid: int, rows: list[ImportAddon]) -> None:
 def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool = True) -> Campaign:
     """With commit=False the caller commits (several imports in one transaction)."""
     from app.api.dm import _creature_data, _log_item_arrival, create_campaign
+    from app.services import templates
 
     _unique([x.name for x in data.locations], "locations")
     _unique([x.name for x in data.players] + [x.name for x in data.npcs], "characters")
@@ -500,6 +501,8 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
             _import_calendar(db, cid, data.calendar)
         db.flush()
         _switch_on_addons(db, cid, data.addons)
+        db.flush()
+        templates.settle_coins(db, cid)  # electrum, if its packs add it or someone holds some
         if commit:
             db.commit()
             packaccess.link_creature_packs(db)

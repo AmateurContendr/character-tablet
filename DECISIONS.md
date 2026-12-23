@@ -895,6 +895,9 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   roll is wasted; the coin mix is now fixed for a given value (no random variety, no electrum).
 - **Four base coins** (owner, same day): every campaign, new or old, uses platinum, gold, silver and copper
   (`BASE_COINS` in `app/services/templates.py`; the owner said "the original 4" without naming them). They can't be
-  edited, renamed or switched off while Currency is parked. Packs and templates can still add electrum. On start,
-  older gold-only campaigns get the missing coins; no coin is ever switched off, so electrum and custom currencies in
-  use stay.
+  edited, renamed or switched off while Currency is parked. On start, older
+  gold-only campaigns get the missing coins; custom currencies in use stay.
+- **Electrum is content-pack data** (owner, same day: "make electrum forgotten realms pack data"). It is in use only in a
+  campaign running on a pack (or template) that lists `ep` in its `coins`, or where someone still holds some. New
+  campaigns, imports, the demo, generated loot and coin forms don't offer it otherwise. `templates.settle_coins` keeps
+  this true at start, on import and when a campaign's packs change. Its exchange rate still comes from the SRD snapshot.

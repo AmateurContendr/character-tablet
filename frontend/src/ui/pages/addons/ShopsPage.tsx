@@ -5,6 +5,7 @@ import type { Coins, Currency } from '@/api/types';
 import { ErrorText, formatCoins, Loading, Section, Tabs } from '@/ui/components/common';
 import { Icon } from '@/ui/components/Icon';
 import { PageHeader } from '@/ui/components/PageHeader';
+import { coinsInUse } from '@/ui/components/money';
 import { addonBase, SHOP } from './api';
 import { Barter, PriceInput, type Price, type Picks, type SendOptions } from './Barter';
 
@@ -213,7 +214,7 @@ function DmShopPage({ cid, sid, home }: { cid: number; sid: number; home: string
 function CoinsOnHand({ url, shop, currencies }: { url: string; shop: Shop; currencies: Currency[] }) {
   const m = useMutation();
   const [edit, setEdit] = useState<Record<string, string> | null>(null);
-  const sorted = [...currencies].sort((a, b) => b.value_in_copper - a.value_in_copper);
+  const sorted = coinsInUse(currencies, (a) => !!shop.coins?.[a]);
   return (
     <Section title="Coins on hand" actions={edit ? undefined : (
       <button type="button" className="btn" onClick={() => setEdit(Object.fromEntries(sorted.map((c) => [c.abbreviation, String(shop.coins?.[c.abbreviation] ?? 0)])))}>
