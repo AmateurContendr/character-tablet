@@ -184,6 +184,7 @@ def test_pending_campaign_access(party):
     assert dm.delete(f"{url}/pending/{token}").status_code == 204
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_campaign_summary_respects_bastion_visibility(party, db):
     from app.models import Bastion, CampaignAddon
 

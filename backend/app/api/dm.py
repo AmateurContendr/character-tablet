@@ -385,8 +385,9 @@ def list_currencies(cid: int, db: Session = DB):
 def _currency_addon(db: Session, cid: int) -> None:
     from app.services import addons
 
-    a = addons.get_addon(db, cid, "currency")
-    if a is None or not a.enabled:
+    if "currency" in addons.COMING_SOON:
+        raise HTTPException(409, "The Currency add-on is coming soon: coins and currencies can't be changed yet")
+    if not addons.is_on(addons.get_addon(db, cid, "currency")):
         raise HTTPException(409, "Switch on the Currency add-on to add currencies or change the coins in use")
 
 

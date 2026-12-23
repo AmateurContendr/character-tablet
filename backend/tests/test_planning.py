@@ -1,3 +1,5 @@
+import pytest
+
 from app.models import Membership
 from tests.conftest import new_client, sign_in
 
@@ -7,6 +9,7 @@ def enabled(client, cid, key, shown=True):
     assert response.status_code == 200, response.text
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_journal_sessions_downtime_and_bastion(client, db):
     cid = client.post("/api/campaigns", json={"name": "Hill Road"}).json()["id"]
     base = f"/api/campaigns/{cid}"

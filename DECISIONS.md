@@ -877,3 +877,6 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   their routes answer 404. Nothing is deleted: the campaign's add-on row, scenes and links stay as they were, so
   removing a key from `COMING_SOON` (`app/services/addons.py`) restores each campaign's own setting.
 - Back-end tests still cover both through the `coming_soon_ready` fixture; their browser tests are skipped meanwhile.
+- Same day, the owner moved nine more there: Session Manager, Travel, Item commissions, Scroll scribe, Sending stones,
+  Bastion, Currency, Faction reputation and Downtime Manager. Item commissions is listed even when no pack unlocks it.
+  While Currency is there, a campaign keeps the coins it has (custom ones still work in wallets) but can't change them.

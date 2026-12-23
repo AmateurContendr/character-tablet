@@ -22,7 +22,8 @@ async function reset(page: Page) {
 
 test.afterEach(async ({ page }) => { await reset(page); });
 
-test('bastion: facilities, hirelings with wages, events, and the player view', async ({ page }, info) => {
+// Disabled for now ("Coming soon", app.services.addons.COMING_SOON). Take out .skip when it returns.
+test.skip('bastion: facilities, hirelings with wages, events, and the player view', async ({ page }, info) => {
   const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/bastion-${info.project.name}-${name}.png`, fullPage: true }); };
   await signIn(page);
   await reset(page);
@@ -102,7 +103,8 @@ test('bastion: facilities, hirelings with wages, events, and the player view', a
   await stopScrying(page);
 });
 
-test('bastion: rules facilities, paid building, orders and an event roll', async ({ page }, info) => {
+// Disabled for now ("Coming soon", app.services.addons.COMING_SOON). Take out .skip when it returns.
+test.skip('bastion: rules facilities, paid building, orders and an event roll', async ({ page }, info) => {
   const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/bastion-${info.project.name}-${name}.png`, fullPage: true }); };
   await signIn(page);
   await reset(page);

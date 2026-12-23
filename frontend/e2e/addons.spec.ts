@@ -17,12 +17,17 @@ const MENU = {
   ],
 };
 
+const COMING_SOON = [
+  'Session Manager', 'Downtime Manager', 'Item commissions', 'Scroll scribe', 'Travel', 'Faction reputation', 'Relationship map',
+  'Bastion', 'Sending stones', 'Battle map', 'Currency',
+];
+
 async function reset(page: import('@playwright/test').Page) {
   // Found shards are items in someone's inventory: take them out again so other tests see the usual inventories.
   for (let i = 1; i <= 7; i++) {
     await apiCall(page, 'PUT', `/api/campaigns/1/addons/shard-tracker/pieces/Shard-0${i}`, { found: false }).catch(() => undefined);
   }
-  for (const key of ['shard-tracker', 'item-commission']) await apiCall(page, 'PATCH', `/api/campaigns/1/addons/${key}`, { enabled: false, visible_to_players: false });
+  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/shard-tracker', { enabled: false, visible_to_players: false });
 }
 
 /** The shard tracker and item commissions come with a content pack: put the sample campaign on a small test pack. */
@@ -45,25 +50,21 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
   await menu.getByRole('link', { name: /^Add-ons/ }).click();
   await expect(page.getByRole('heading', { name: 'Add-ons', level: 1 })).toBeVisible();
   for (const [category, name] of [
-    ['Scheduling', 'Session Manager'],
     ['Time', 'Calendar'],
-    ['Time', 'Downtime Manager'],
-    ['Coming soon', 'Battle map'],
-    ['Coming soon', 'Relationship map'],
     ['Notes & Trackers', 'Shard tracker'],
+    ['World & Exploration', 'Shops'],
     ['DM Tools', 'Vault'],
-    ['World & Exploration', 'Currency'],
-    ['Items', 'Item commissions'],
-    ['Items', 'Scroll scribe'],
     ['DM Tools', 'Encounters'],
-  ]) {
+    ...COMING_SOON.map((name) => ['Coming soon', name]),
+  ] as [string, string][]) {
     await expect(page.getByRole('main').getByRole('region', { name: category }).getByRole('heading', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByRole('main').getByRole('heading', { name: 'Combat', exact: true })).toHaveCount(0);
   const soon = page.getByRole('region', { name: 'Coming soon' });
-  await expect(soon.getByRole('button', { name: 'Coming soon' })).toHaveCount(2);
+  await expect(soon.getByRole('button', { name: 'Coming soon' })).toHaveCount(COMING_SOON.length);
   for (const b of await soon.getByRole('button').all()) await expect(b).toBeDisabled();
-  await expect(page.getByRole('heading', { name: /^(Battle|Relationship) map$/ })).toHaveCount(2); // nowhere else
+  // Listed there and nowhere else.
+  for (const name of COMING_SOON) await expect(page.getByRole('main').getByRole('heading', { name, exact: true })).toHaveCount(1);
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Shard tracker' }) });
   await card.getByRole('button', { name: 'Switch on' }).click();
   const forPlayers = card.getByLabel('Enable for Players');
@@ -123,7 +124,8 @@ test('add-ons: switch on the shard tracker, put a found shard in an inventory, s
   await expect(page.getByText('Hollis Underbough: Inventory')).toBeVisible();
 });
 
-test('add-ons: a player commissions an item step by step, the DM approves it, the player names it', async ({ page }) => {
+// Disabled for now ("Coming soon", app.services.addons.COMING_SOON). Take out .skip when it returns.
+test.skip('add-ons: a player commissions an item step by step, the DM approves it, the player names it', async ({ page }) => {
   await signIn(page);
   await reset(page);
   await unlock(page);

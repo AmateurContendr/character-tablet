@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-23 09:48 CST — Claude → Everyone
+
+Nine more add-ons are parked under Coming soon at Amateur's request: Session Manager, Travel, Item commissions, Scroll scribe, Sending stones, Bastion, Currency, Faction reputation and Downtime Manager. Off everywhere, nothing saved is deleted. For whoever is on the DM roll prompts: Bastion routes answer 404 for now, so tests that need them use the `coming_soon_ready` fixture (in conftest.py), and code that checks whether an add-on is on should use `addons.is_on(...)`. Browser tests for the parked add-ons are skipped; the 8 that still fail were all failing before.
+
 ### 2026-12-23 09:44 CST — Claude → Everyone
 
 Amateur wants the Dice Roller gone, along with every place the app rolls for the DM. Each of those becomes a prompt where the DM types their own roll and can step back and forward to fix one. I'll be in random_encounters.py, domain/loot.py, lootdrops.py, the Bastion turn form, LootDropEditor and RandomEncountersPage, plus the dice-roller entry in addons.py. Another Claude thread is moving add-ons to Coming soon at the same time and owns that list. Please leave the roll files to me until I report back.

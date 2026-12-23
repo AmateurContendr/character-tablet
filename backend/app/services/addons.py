@@ -300,7 +300,24 @@ KEYS = {a["key"] for a in CATALOG}
 # Add-ons still being worked on (owner, 2026-12-23): listed under "Coming soon" on the Add-ons page and off everywhere,
 # even in campaigns that had switched them on. Those campaigns' rows and data are kept as they were, so taking a key
 # out of this set brings the add-on back exactly as each campaign left it.
-COMING_SOON = {"battle-map", "relationships"}
+COMING_SOON = {
+    "bastion",
+    "battle-map",
+    "currency",
+    "downtime",
+    "factions",
+    "item-commission",
+    "relationships",
+    "scroll-scribe",
+    "sending-stones",
+    "sessions",
+    "travel",
+}
+
+
+def is_on(a: CampaignAddon | None) -> bool:
+    """Switched on in its campaign, and not a "Coming soon" add-on."""
+    return a is not None and a.enabled and a.key not in COMING_SOON
 
 
 def catalog_entry(key: str) -> dict[str, Any]:
@@ -358,7 +375,8 @@ def is_unlocked(db: Session, cid: int, key: str) -> bool:
 
 def list_for_campaign(db: Session, cid: int) -> list[dict[str, Any]]:
     """The Add-ons page. A pack-only add-on is listed when a pack unlocks it, or while it is still switched on from
-    before (a campaign keeps what it has; it can switch it off, not on again)."""
+    before (a campaign keeps what it has; it can switch it off, not on again).
+    "Coming soon" add-ons are always listed."""
     from app.services import packaccess
 
     rows = {a.key: a for a in db.scalars(select(CampaignAddon).where(CampaignAddon.campaign_id == cid))}
@@ -367,7 +385,7 @@ def list_for_campaign(db: Session, cid: int) -> list[dict[str, Any]]:
     for e in CATALOG:
         a = rows.get(e["key"])
         ok = not e.get("needs_pack") or e["key"] in unlocked
-        if ok or (a and a.enabled):
+        if ok or (a and a.enabled) or e["key"] in COMING_SOON:
             out.append(addon_out(e, a, ok))
     return out
 

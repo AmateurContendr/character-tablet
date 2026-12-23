@@ -14,7 +14,8 @@ async function reset(page: import('@playwright/test').Page) {
 
 test.afterEach(async ({ page }) => { await reset(page); });
 
-test('sending stones: pair, hand one to a player, send, and the free reply', async ({ page }) => {
+// Disabled for now ("Coming soon", app.services.addons.COMING_SOON). Take out .skip when it returns.
+test.skip('sending stones: pair, hand one to a player, send, and the free reply', async ({ page }) => {
   await signIn(page);
   await reset(page);
   await apiCall(page, 'PATCH', URL, { enabled: true, visible_to_players: true });

@@ -170,6 +170,7 @@ def test_backup_file_name_and_import(client):
         assert res.json()["campaigns"][0]["imported_at"]
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_tabletpack_import_and_everything_it_adds(client, pack_dir):
     cid = client.post("/api/campaigns", json={"name": "Coast Campaign"}).json()["id"]
     res = import_file(client, tabletpack(), "coast.tabletpack")

@@ -15,7 +15,8 @@ async function reset(page: import('@playwright/test').Page) {
 
 test.afterEach(async ({ page }) => { await reset(page); });
 
-test('scroll scribe: price a scroll from a spell and put it in an inventory, a location and the Vault', async ({ page }, info) => {
+// Disabled for now ("Coming soon", app.services.addons.COMING_SOON). Take out .skip when it returns.
+test.skip('scroll scribe: price a scroll from a spell and put it in an inventory, a location and the Vault', async ({ page }, info) => {
   const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/scrolls-${info.project.name}-${name}.png`, fullPage: true }); };
   await signIn(page);
   await reset(page);

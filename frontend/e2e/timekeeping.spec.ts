@@ -1,26 +1,23 @@
 import { expect, test } from '@playwright/test';
 import { apiCall, openSideMenu, previewPlayer, signIn, stopScrying } from './helpers';
 
-// An invented custom calendar; travel times come from the SRD 5.2.1 Travel Pace table (worked out by the server).
+// An invented custom calendar; Travel's times come from the SRD 5.2.1 Travel Pace table (worked out by the server).
 const SHOTS = process.env.SHOTS_DIR;
 
 async function reset(page: import('@playwright/test').Page) {
-  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/travel', { enabled: true });
-  const t = await apiCall<{ trips: { id: string }[] }>(page, 'GET', '/api/campaigns/1/addons/travel');
-  for (const trip of t.trips) await apiCall(page, 'DELETE', `/api/campaigns/1/addons/travel/trips/${trip.id}`);
-  for (const key of ['calendar', 'travel']) await apiCall(page, 'PATCH', `/api/campaigns/1/addons/${key}`, { enabled: false, visible_to_players: false });
+  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/calendar', { enabled: false, visible_to_players: false });
 }
 
 test.afterEach(async ({ page }) => { await reset(page); });
 
-test('calendar and travel add-ons: a custom calendar, a journey that moves the date on, the player view', async ({ page }, info) => {
+test('calendar add-on: a custom calendar, moving the date on, the player view', async ({ page }, info) => {
   const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/time-${info.project.name}-${name}.png`, fullPage: true }); };
   await signIn(page);
   await reset(page);
-  for (const key of ['calendar', 'travel']) await apiCall(page, 'PATCH', `/api/campaigns/1/addons/${key}`, { enabled: true, visible_to_players: true });
+  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/calendar', { enabled: true, visible_to_players: true });
 
   await page.goto('/#/c/1/dm');
-  let menu = await openSideMenu(page);
+  const menu = await openSideMenu(page);
   await menu.getByRole('link', { name: 'Calendar' }).click();
   await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible();
   // An earlier run may have left a calendar chosen.
@@ -45,7 +42,24 @@ test('calendar and travel add-ons: a custom calendar, a journey that moves the d
   await expect(page.getByText('2 Ebb, 7 AT').first()).toBeVisible();
   await shot('calendar');
 
-  menu = await openSideMenu(page);
+  await previewPlayer(page, 'Hollis Underbough');
+  const pmenu = await openSideMenu(page);
+  await pmenu.getByRole('link', { name: 'Calendar' }).click();
+  await expect(page.getByText('2 Ebb, 7 AT').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next day ▶' })).toHaveCount(0);
+  await shot('player');
+  await stopScrying(page);
+});
+
+// Disabled for now ("Coming soon", app.services.addons.COMING_SOON). Take out .skip when it returns.
+test.skip('travel add-on: a journey that moves the date on', async ({ page }, info) => {
+  const shot = async (name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/time-${info.project.name}-${name}.png`, fullPage: true }); };
+  await signIn(page);
+  for (const key of ['calendar', 'travel']) await apiCall(page, 'PATCH', `/api/campaigns/1/addons/${key}`, { enabled: true, visible_to_players: true });
+  await apiCall(page, 'PUT', '/api/campaigns/1/addons/calendar', { kind: 'custom', name: 'Reckoning of the Tides', year: 7, year_label: 'AT', months: [{ name: 'Ebb', days: 10 }] });
+  await apiCall(page, 'POST', '/api/campaigns/1/addons/calendar/advance', { days: 1 });
+  await page.goto('/#/c/1/dm');
+  const menu = await openSideMenu(page);
   await menu.getByRole('link', { name: 'Travel' }).click();
   await expect(page.getByRole('heading', { name: 'Travel', level: 1 })).toBeVisible();
   await page.getByLabel('From').fill('Saltmere');
@@ -59,12 +73,5 @@ test('calendar and travel add-ons: a custom calendar, a journey that moves the d
   const log = page.getByRole('list', { name: 'Journey log' });
   await expect(log.getByText('Saltmere → Greywatch')).toBeVisible();
   await expect(log.getByText('Set out 2 Ebb, 7 AT · arrived 5 Ebb, 7 AT')).toBeVisible();
-
-  await previewPlayer(page, 'Hollis Underbough');
-  const pmenu = await openSideMenu(page);
-  await pmenu.getByRole('link', { name: 'Calendar' }).click();
-  await expect(page.getByText('5 Ebb, 7 AT').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Next day ▶' })).toHaveCount(0);
-  await shot('player');
-  await stopScrying(page);
+  await apiCall(page, 'PATCH', '/api/campaigns/1/addons/travel', { enabled: false, visible_to_players: false });
 });

@@ -195,5 +195,5 @@
 
 - [x] Journal is horizontal-menu only, in both DM and player views (including phone Menu).
 
-- [x] Add-ons page: Coming soon section with the Battle map and Relationship map, disabled for now (owner, 2026-12-23).
-- [ ] Finish the Battle map and Relationship map, then take them out of `COMING_SOON`.
+- [x] Add-ons page: Coming soon section, disabled for now (owner, 2026-12-23): Battle map, Relationship map, Session Manager, Travel, Item commissions, Scroll scribe, Sending stones, Bastion, Currency, Faction reputation, Downtime Manager.
+- [ ] Finish the Coming soon add-ons, then take each one out of `COMING_SOON`.

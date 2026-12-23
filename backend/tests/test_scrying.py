@@ -2,6 +2,8 @@
 read-only Teammates page that never carries another player's notes, backstory, coins, unshared items or faction
 standing (conditions and concentration are shown: the owner's choice)."""
 
+import pytest
+
 from app.models import CampaignAddon, Membership, Player
 from app.services import scrying
 from tests.conftest import new_client, sign_in
@@ -75,6 +77,7 @@ def test_teammates_need_enable_for_players(db):
     assert pl.get(f"{base}/{wren}").status_code == 404
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_teammate_view_never_carries_private_things(db):
     dm, pl, cid, wren, tam = _setup(db)
     dm.patch(f"/api/campaigns/{cid}/addons/scrying", json={"enabled": True, "visible_to_players": True})

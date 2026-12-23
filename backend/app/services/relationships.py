@@ -52,7 +52,7 @@ class PlaceIn(BaseModel):
 
 def _factions_on(db: Session, cid: int) -> bool:
     a = addons.get_addon(db, cid, "factions")
-    return bool(a and a.enabled)
+    return addons.is_on(a)
 
 
 def ends(db: Session, cid: int) -> dict[str, dict[str, Any]]:

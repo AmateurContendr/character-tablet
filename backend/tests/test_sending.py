@@ -1,5 +1,7 @@
 """Sending stones add-on. Original placeholder names only."""
 
+import pytest
+
 from app.models import Membership
 from app.srd import catalog
 from tests.conftest import new_client, sign_in
@@ -38,6 +40,7 @@ def _texts(c):
     return [n["text"] for n in c.get("/api/notifications").json()["items"]]
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_pairs_links_daily_use_free_reply_and_dawn(db):
     dm, wren_c, oswin_c, cid, wren, oswin = _setup(db)
     url = f"/api/campaigns/{cid}/addons/sending-stones"
@@ -104,6 +107,7 @@ def test_pairs_links_daily_use_free_reply_and_dawn(db):
         _close(dm, wren_c, oswin_c)
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_calendar_day_resets_stones_and_dm_holds_unplaced_stones(db):
     dm, wren_c, oswin_c, cid, wren, oswin = _setup(db)
     url = f"/api/campaigns/{cid}/addons/sending-stones"
@@ -165,6 +169,7 @@ def test_calendar_day_resets_stones_and_dm_holds_unplaced_stones(db):
         _close(dm, wren_c, oswin_c)
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_players_never_reach_dm_routes(db):
     dm, wren_c, oswin_c, cid, wren, oswin = _setup(db)
     url = f"/api/campaigns/{cid}/addons/sending-stones"

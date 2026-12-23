@@ -1,6 +1,8 @@
 """Scroll scribe add-on: SRD scroll tables, consumed-material prices, and making scroll items in each place.
 Original placeholder names only."""
 
+import pytest
+
 from app.models import Item, Transaction
 from app.services import scrolls
 from app.srd import catalog
@@ -63,6 +65,7 @@ def test_scroll_scribe_needs_the_add_on(db):
         dm.__exit__(None, None, None)
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_quote_and_scribe_into_every_place(db):
     dm, cid, wren = _setup()
     base = f"/api/campaigns/{cid}/addons/{KEY}"

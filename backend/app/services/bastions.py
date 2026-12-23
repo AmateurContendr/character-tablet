@@ -253,7 +253,7 @@ def calendar_today(db: Session, cid: int) -> str:
 def anchor_schedule(db: Session, cid: int, cfg: dict[str, Any] | None) -> None:
     """Start a schedule for existing unstarted bastions before time moves."""
     a = addons.get_addon(db, cid, KEY)
-    if not cfg or not a or not a.enabled:
+    if not cfg or not addons.is_on(a):
         return
     for b in bastions(db, cid):
         if not b.last_turn_date and not b.schedule_start_date:

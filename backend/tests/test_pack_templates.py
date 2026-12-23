@@ -5,6 +5,8 @@ import io
 import json
 import zipfile
 
+import pytest
+
 from tests.conftest import new_client, sign_in
 
 BASE = {
@@ -151,6 +153,7 @@ def test_gold_only_keeps_small_change_exactly(client):
     assert client.post(f"/api/campaigns/{cid}/money/transfer", json=bad).status_code == 409
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_currency_addon(client, seeded):
     cid = seeded.id
     from app.models import Player

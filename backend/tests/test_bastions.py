@@ -19,6 +19,7 @@ def test_hireling_wages_come_from_the_srd_table():
     assert rates["Messenger"].per == "mile"
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_bastion_facilities_hirelings_events_and_player_view(db):
     dm, pl = new_client(), new_client()
     dm.__enter__()
@@ -116,6 +117,7 @@ def test_builtin_rules_are_valid_and_app_made():
         R.check({**rules, "special_slots": [{"level": 9, "slots": 2}, {"level": 5, "slots": 1}]})
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_owners_slots_purchase_orders_and_turns(db):
     dm, cid, (ash, bryn) = _campaign(db)
     db.get(Player, ash).level, db.get(Player, bryn).level = 3, 8
@@ -185,6 +187,7 @@ def test_owners_slots_purchase_orders_and_turns(db):
     assert r.status_code == 200 and r.json()["state"] == "building"
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_dm_limits_and_pack_rules_as_defaults(db, pack_dir):
     dm, cid, (ash, _) = _campaign(db)
     db.get(Player, ash).level = 5

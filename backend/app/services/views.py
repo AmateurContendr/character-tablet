@@ -645,7 +645,7 @@ def campaign_summary(db: Session, campaign: Campaign, *, dm: bool) -> dict:
     players = list(db.scalars(select(Player).where(Player.campaign_id == cid).order_by(Player.name)))
     names = {p.id: p.name for p in players}
     addon = addons.get_addon(db, cid, "bastion")
-    enabled = bool(addon and addon.enabled and (dm or addon.visible_to_players))
+    enabled = addons.is_on(addon) and (dm or addon.visible_to_players)
     strongholds = []
     if enabled:
         for b in bastions.bastions(db, cid):

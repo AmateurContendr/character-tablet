@@ -145,24 +145,46 @@ def enable(dm, cid, key, players=True):
 
 
 def test_coming_soon_addons_are_listed_but_off(party, db):
-    """Battle map and Relationship map can't be switched on, and are off in campaigns that already used them; what the
-    campaign had is kept for when they come back."""
-    from app.models import CampaignAddon
+    """Coming soon add-ons can't be switched on, and are off in campaigns that already used them; what the campaign
+    had is kept for when they come back."""
+    from app.models import Bastion, CampaignAddon
+    from app.services import addons
 
     dm, player, cid, pid = party
-    soon = ("battle-map", "relationships")
+    soon = addons.COMING_SOON
+    assert soon == {
+        "bastion",
+        "battle-map",
+        "currency",
+        "downtime",
+        "factions",
+        COMMISSION,
+        "relationships",
+        "scroll-scribe",
+        "sending-stones",
+        "sessions",
+        "travel",
+    }
     for key in soon:
         row = CampaignAddon(campaign_id=cid, key=key, enabled=True, visible_to_players=True, settings={"title": "Ours"})
         db.add(row)
+    db.add(Bastion(campaign_id=cid, name="Gullwatch", visible_to_players=True))
     db.commit()
     listed = {a["key"]: a for a in dm.get(f"/api/campaigns/{cid}/addons").json()}
-    assert {k for k, a in listed.items() if a["coming_soon"]} == set(soon)
+    # Item commissions is listed too, though no pack here unlocks it.
+    assert {k for k, a in listed.items() if a["coming_soon"]} == soon
     assert not any(listed[k]["enabled"] or listed[k]["visible_to_players"] for k in soon)
     mine = f"/api/campaigns/{cid}/as-player/{pid}"
-    assert not {a["key"] for a in player.get(f"{mine}/addons").json()} & set(soon)
-    for path in ("scenes", "addons/relationships"):
-        assert dm.get(f"/api/campaigns/{cid}/{path}").status_code == 404
-        assert player.get(f"{mine}/{path}").status_code == 404
+    assert not {a["key"] for a in player.get(f"{mine}/addons").json()} & soon
+    for key in soon - {"battle-map"}:
+        assert dm.get(f"/api/campaigns/{cid}/addons/{key}").status_code == 404, key
+        if listed[key]["for_players"]:
+            assert player.get(f"{mine}/addons/{key}").status_code == 404, key
+    assert dm.get(f"/api/campaigns/{cid}/scenes").status_code == 404
+    assert player.get(f"{mine}/scenes").status_code == 404
+    assert dm.get(f"/api/campaigns/{cid}/summary").json()["bastions"] is None
+    r = dm.post(f"/api/campaigns/{cid}/currencies", json={"name": "Reed", "abbreviation": "rd", "value_in_copper": 5})
+    assert r.status_code == 409 and "coming soon" in r.json()["detail"]
     for key in soon:
         r = dm.patch(f"/api/campaigns/{cid}/addons/{key}", json={"enabled": True})
         assert r.status_code == 409 and "coming soon" in r.json()["detail"]
@@ -256,6 +278,7 @@ def test_addons_page_and_player_menu(party, db):
     assert dm.patch(f"/api/campaigns/{cid}/addons/nope", json={"enabled": True}).status_code == 404
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_pack_only_addons_need_a_pack(client, seeded, pack_dir):
     cid = seeded.id
     keys = {a["key"] for a in client.get(f"/api/campaigns/{cid}/addons").json()}
@@ -367,6 +390,7 @@ def test_tracker_pack_reader():
         addons.read_tracker_pack(b"not a zip")
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_commission_player_request_approve_charge_and_name(party, db):
     dm, player, cid, pid = party
     enable(dm, cid, COMMISSION)
@@ -427,6 +451,7 @@ def test_commission_player_request_approve_charge_and_name(party, db):
     assert mine[0]["status"] == "completed" and mine[0]["item_name"] == "Kettle Ladle"
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_commission_reject_cancel_and_dm_orders(party):
     dm, player, cid, pid = party
     enable(dm, cid, COMMISSION)
@@ -459,6 +484,7 @@ def test_commission_reject_cancel_and_dm_orders(party):
     )
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_bad_menus(party):
     dm, _, cid, _ = party
     enable(dm, cid, COMMISSION)
@@ -468,6 +494,7 @@ def test_bad_menus(party):
     assert dm.put(url, files={"file": ("m.json", menu_bytes(currency="zz"))}).status_code == 422
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_dm_edits_the_menu(party):
     dm, player, cid, pid = party
     enable(dm, cid, COMMISSION)
@@ -510,6 +537,7 @@ def test_dm_edits_the_menu(party):
     assert d.headers["content-disposition"].endswith('"tinker-s-bench.json"') and d.json()["title"] == "Tinker's Bench"
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_builtin_menu_orders_and_edits(party):
     dm, player, cid, pid = party
     enable(dm, cid, COMMISSION)

@@ -2,6 +2,7 @@
 
 import json
 
+import pytest
 from sqlalchemy import select
 
 from app.models import NPC, Player
@@ -39,6 +40,7 @@ def test_campaign_crud_seeds_srd_coins_and_party_fund(client):
     assert client.get(f"/api/campaigns/{cid}").status_code == 404
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_currency_crud_and_conversion(client):
     cid = _cid(client)
     body = {"name": "Trade bar", "abbreviation": "bar", "value_in_copper": 5000}

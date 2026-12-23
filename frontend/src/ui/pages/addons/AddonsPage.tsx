@@ -76,7 +76,6 @@ export default function AddonsPage() {
                     <p className="font-semibold">{a.summary}</p>
                   </div>
                 </div>
-                <p className="text-ink-soft">{a.description}</p>
                 <div className="mt-auto"><button type="button" className="btn" disabled>Coming soon</button></div>
               </li>
             ))}

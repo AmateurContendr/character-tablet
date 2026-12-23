@@ -135,6 +135,7 @@ def test_pack_calendar_starts_on_its_default_year(db, tmp_path, monkeypatch):
         catalog.reload_packs()
 
 
+@pytest.mark.usefixtures("coming_soon_ready")
 def test_travel_times_log_and_calendar(db):
     dm, pl, cid, wren = _setup(db)
     base = f"/api/campaigns/{cid}/addons"

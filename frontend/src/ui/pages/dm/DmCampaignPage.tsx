@@ -6,6 +6,7 @@ import type { Campaign, CampaignPack, ContainerTree, Currency, Location, MapT, M
 import { useAuth } from '@/ui/auth';
 import { BottomSheet } from '@/ui/components/BottomSheet';
 import { ContainerView, ErrorText, FileButton, HpBar, KeyStats, Loading, Section, TextArea, TransactionList, formatCoins } from '@/ui/components/common';
+import { CURRENCY, type Addon } from '@/ui/pages/addons/api';
 import { BookmarksList } from '@/ui/pages/CompendiumPage';
 import { Markdown } from '@/ui/components/Markdown';
 import { SharedItemList } from '@/ui/components/SharedItemList';
@@ -235,13 +236,15 @@ function PlayerNotesList({ cid }: { cid: number }) {
 
 function CurrencyTab({ cid }: { cid: number }) {
   const list = useQuery<Currency[]>(`/api/campaigns/${cid}/currencies`).data ?? [];
+  const soon = useQuery<Addon[]>(`/api/campaigns/${cid}/addons`).data?.some((a) => a.key === CURRENCY && a.coming_soon);
   const inUse = list.filter((c) => c.active).sort((a, b) => b.value_in_copper - a.value_in_copper);
   return (
     <Section title="Currencies">
       <p>In use: <strong>{inUse.map((c) => `${c.name} (${c.abbreviation})`).join(', ') || '…'}</strong></p>
       <p className="mt-2 text-sm text-ink-soft">
-        To pick which coins the campaign uses, add your own currencies with exchange rates, or convert between them,
-        switch on the <Link className="underline" to={`/c/${cid}/dm/addons`}>Currency add-on</Link>.
+        Picking which coins the campaign uses, adding your own currencies with exchange rates and converting between them
+        {soon ? <> are coming soon, in the Currency <Link className="underline" to={`/c/${cid}/dm/addons`}>add-on</Link>.</>
+          : <> are in the <Link className="underline" to={`/c/${cid}/dm/addons`}>Currency add-on</Link>.</>}
       </p>
     </Section>
   );
