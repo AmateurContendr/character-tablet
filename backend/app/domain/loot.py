@@ -7,18 +7,18 @@ the rarity's value, halved for a consumable item other than a Spell Scroll, plus
 that has a purchase cost in "Equipment" (e.g. the armor of +1 Armor).
 
 How a drop is filled (the weights, the coin share and the coin mix) is this app's own house method; see
-DECISIONS.md. The DM edits the result before saving it. No dice are rolled: picking table entries is like the NPC
-generator's random tables, and the DM can always edit or regenerate.
+DECISIONS.md. The app rolls nothing: every table roll is the DM's own, asked for through app.domain.tablerolls, and
+the DM edits the result before saving it.
 """
 
 from __future__ import annotations
 
 import math
-import random
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.domain.tablerolls import RollStopped, TableRolls
 from app.srd import catalog
 
 RARITY_ORDER = ("Common", "Uncommon", "Rare", "Very Rare", "Legendary")
@@ -161,9 +161,9 @@ def _magic_candidates(spec: dict[str, Any], items: dict[str, dict[str, Any]]) ->
     return out
 
 
-def split_coins(total_cp: int, currencies: Sequence[Currency], rng: random.Random) -> dict[str, int]:
-    """Share coins out over the campaign's coins: mostly gold, some silver and copper, platinum in big hauls and
-    now and then electrum. Exact: the coins add up to total_cp (the smallest coin takes any remainder)."""
+def split_coins(total_cp: int, currencies: Sequence[Currency]) -> dict[str, int]:
+    """Share coins out over the campaign's coins: mostly gold, some silver and copper, and platinum in big
+    hauls. Exact: the coins add up to total_cp (the smallest coin takes any remainder)."""
     if total_cp <= 0 or not currencies:
         return {}
     by = sorted(currencies, key=lambda c: -c.value_in_copper)
@@ -177,11 +177,7 @@ def split_coins(total_cp: int, currencies: Sequence[Currency], rng: random.Rando
         shares = {"gp": 0.7, "sp": 0.2, "cp": 0.1}
     else:
         shares = {"gp": 0.4, "sp": 0.4, "cp": 0.2}
-    if "ep" in abbr and rng.random() < 0.25:
-        shares["ep"] = 0.1
-        shares["gp"] = shares.get("gp", 0) - 0.1
-    # A little variety, so two drops of the same value don't look alike.
-    shares = {k: max(0.0, v * rng.uniform(0.8, 1.2)) for k, v in shares.items() if k in abbr}
+    shares = {k: v for k, v in shares.items() if k in abbr}
     norm = sum(shares.values()) or 1.0
     out: dict[str, int] = {}
     left = total_cp
@@ -212,12 +208,14 @@ def generate(
     factions: Iterable[str] = (),
     value_cp: int,
     currencies: Sequence[Currency],
-    rng: random.Random,
+    rolls: TableRolls,
     extra_items: Sequence[str] = (),
     items: dict[str, dict[str, Any]] | None = None,
 ) -> Drop:
     """Fill a Loot Drop worth about value_cp from the tables that fit. extra_items are more Compendium keys (the
-    DM's content-pack items) mixed in at a low weight."""
+    DM's content-pack items) mixed in at a low weight. Each item takes a roll on the pooled tables, then one for which
+    magic item or how many when that is open; only entries the value still covers are on the table, so no roll is
+    wasted. The DM may stop before any item: what is left becomes coins."""
     items = items if items is not None else catalog.items_catalog()
     chosen = matching_tables(tables, races, classes, factions)
     drop = Drop(tables=[t["name"] for t, _ in chosen])
@@ -238,52 +236,63 @@ def generate(
 
     left = value_cp
     goods_left = int(value_cp * (1 - coin_share))
-    magic_cache: dict[int, list[dict[str, Any]]] = {}
+    magic = {i: _magic_candidates(e["magic"], items) for i, (_, _, e) in enumerate(pool) if "magic" in e}
     by_key: dict[str, Line] = {}
-    for _ in range(60):
-        if len(by_key) >= MAX_LINES or goods_left <= 0:
-            break
-        weights = [w for w, _, _ in pool]
-        if not pool or sum(weights) <= 0:
-            break
-        idx = rng.choices(range(len(pool)), weights=weights)[0]
-        _, tname, e = pool[idx]
+
+    def magic_fits(i: int) -> list[dict[str, Any]]:
+        # Magic may use most of the whole value (not just the goods' share), but not all of it.
+        most = min(left, int(value_cp * 0.75))
+        return [c for c in magic[i] if c["key"] not in by_key and (v := unit_value_cp(c, items)) and v <= most]
+
+    def in_reach(i: int, e: dict[str, Any]) -> bool:
         if "magic" in e:
-            # Magic may use most of the whole value (not just the goods' share), but not all of it.
-            cands = magic_cache.setdefault(idx, _magic_candidates(e["magic"], items))
-            fits = [c for c in cands if (v := unit_value_cp(c, items)) and v <= min(left, int(value_cp * 0.75))]
-            if not fits:
-                continue
-            pick = rng.choice(fits)
-            key, qty, unit = pick["key"], 1, unit_value_cp(pick, items) or 0
-            if key in by_key:
-                continue
-            entry = pick
-        else:
-            key = e["item"]
-            entry = items.get(key)
-            unit = unit_value_cp(entry, items) if entry else None
-            if not entry or not unit or unit > goods_left:
-                continue
-            lo, hi = (e.get("qty") or [1, 1])[:2]
-            qty = max(1, min(rng.randint(int(lo), int(hi)), goods_left // unit))
-        if key in by_key:
-            by_key[key].quantity += qty
-        else:
-            by_key[key] = Line(
-                key=key,
-                name=_name(entry.get("name")),
-                group=group_of(entry),
-                quantity=qty,
-                unit_value_cp=unit,
-                rarity=_name(entry.get("rarity")),
-                user_created=catalog.is_user_created(entry),
-                table=tname,
+            return bool(magic_fits(i))
+        unit = unit_value_cp(items[e["item"]], items) if e["item"] in items else None
+        return bool(unit) and unit <= goods_left and e["item"] not in by_key
+
+    while len(by_key) < MAX_LINES and goods_left > 0:
+        n = len(by_key) + 1
+        table = [(w, (i, tname, e)) for i, (w, tname, e) in enumerate(pool) if in_reach(i, e)]
+        if not table:
+            break
+        try:
+            i, tname, e = rolls.weighted(f"item-{n}", f"Item {n}: roll on the loot tables", table, can_stop=True)
+        except RollStopped:
+            break
+        if "magic" in e:
+            kind = e["magic"].get("category")
+            rolls.outcome(f"A magic item ({kind})" if kind else "A magic item")
+            entry = rolls.pick(
+                f"item-{n}-magic-{i}", "Which magic item is it?", magic_fits(i), lambda c: _name(c["name"])
             )
+            key, qty, unit = entry["key"], 1, unit_value_cp(entry, items) or 0
+        else:
+            key, entry = e["item"], items[e["item"]]
+            name = _name(entry.get("name"))
+            rolls.outcome(name)
+            unit = unit_value_cp(entry, items) or 1
+            lo, hi = (int(x) for x in (e.get("qty") or [1, 1])[:2])
+            hi = max(1, min(hi, goods_left // unit))
+            qty = rolls.pick(
+                f"item-{n}-count-{key}",
+                f"How many? ({name})",
+                range(max(1, min(lo, hi)), hi + 1),
+                lambda q, name=name: f"{q} × {name}",
+            )
+        by_key[key] = Line(
+            key=key,
+            name=_name(entry.get("name")),
+            group=group_of(entry),
+            quantity=qty,
+            unit_value_cp=unit,
+            rarity=_name(entry.get("rarity")),
+            user_created=catalog.is_user_created(entry),
+            table=tname,
+        )
         left -= qty * unit
         goods_left -= qty * unit
     drop.lines = list(by_key.values())
-    drop.coins = split_coins(max(0, left), currencies, rng)
+    drop.coins = split_coins(max(0, left), currencies)
     return drop
 
 

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import functools
 import json
-import random
 import re
 from collections.abc import Collection
 from pathlib import Path
@@ -19,6 +18,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.domain import loot as rules
+from app.domain.tablerolls import TableRolls
 from app.models import NPC, Creature, LootDrop, Player
 from app.services import encounters, money, packaccess
 from app.srd import catalog
@@ -180,9 +180,8 @@ def generate(
     factions: list[str],
     value_gp: float,
     include_pack_items: bool,
-    seed: int | None = None,
+    rolls: TableRolls,
 ) -> dict[str, Any]:
-    rng = random.Random(seed) if seed is not None else random.Random()
     cur = campaign_currencies(db, cid)
     drop = rules.generate(
         tables()["tables"],
@@ -191,7 +190,7 @@ def generate(
         factions=factions,
         value_cp=int(round(value_gp * rules.gp_in_cp())),
         currencies=cur,
-        rng=rng,
+        rolls=rolls,
         extra_items=pack_item_keys(packaccess.of_campaign(db, cid)) if include_pack_items else (),
     )
     lines = [x.as_dict() for x in drop.lines]

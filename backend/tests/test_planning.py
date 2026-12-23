@@ -1,7 +1,7 @@
 import pytest
 
 from app.models import Membership
-from tests.conftest import new_client, sign_in
+from tests.conftest import new_client, roll_all, sign_in
 
 
 def enabled(client, cid, key, shown=True):
@@ -74,23 +74,17 @@ def test_journal_sessions_downtime_and_bastion(client, db):
         assert client.post(f"{downtime}/advance", json=body).json()["players"][0]["exhaustion"] == 15
 
 
-def test_world_dice_and_random_encounters(client):
+def test_random_encounters_use_the_dms_rolls(client):
     cid = client.post("/api/campaigns", json={"name": "Hill Road"}).json()["id"]
     base = f"/api/campaigns/{cid}"
     client.post(f"{base}/players", json={"name": "Wren", "level": 5})
-    assert client.post(f"{base}/addons/dice-roller/roll", json={"sides": 6}).status_code == 404
-    enabled(client, cid, "dice-roller", False)
-    roll = client.post(f"{base}/addons/dice-roller/roll", json={"sides": 6, "count": 4, "modifier": 2}).json()
-    assert len(roll["rolls"]) == 4 and all(1 <= num <= 6 for num in roll["rolls"])
-    assert roll["total"] == sum(roll["rolls"]) + 2
     enabled(client, cid, "random-encounters", False)
     url = f"{base}/addons/random-encounters"
     assert client.get(url).status_code == 200
-    generated = client.post(
-        f"{url}/generate", json={"creature_type": "beast", "difficulty": "moderate", "habitat": "Forest"}
-    )
-    assert generated.status_code == 200, generated.text
-    encounter = generated.json()
+    filters = {"creature_type": "beast", "difficulty": "moderate", "habitat": "Forest"}
+    first = client.post(f"{url}/generate", json=filters).json()
+    assert first["rolls"] == [] and first["result"] is None and first["next"]["low"] == 1
+    encounter = roll_all(client, f"{url}/generate", filters)
     assert encounter["difficulty"] == "moderate" and len(encounter["creatures"]) > 0
     saved = client.post(f"{url}/save", json=encounter)
     assert saved.status_code == 201, saved.text

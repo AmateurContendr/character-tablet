@@ -9,7 +9,7 @@ A rules file holds: facility sizes (squares), build and enlarge costs and days p
 new bastion starts with, the special facility slots by owner level, a basic facility list, order kinds (one may be
 `whole_bastion`: the order that keeps the bastion running and calls for an event), special facilities (level,
 prerequisite, size, hirelings, orders and their options), and an events table that the DM looks up after rolling at
-the table by default; the optional Dice Roller can supply a result.
+the table.
 """
 
 from __future__ import annotations
@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+from app.domain.tablerolls import Prompt, TableRolls, parse_die
 
 SCHEMA = "bastion-rules/1"
 BUILTIN = Path(__file__).resolve().parents[1] / "data" / "addons" / "bastion" / "rules.json"
@@ -249,3 +251,13 @@ def next_slots(rules: dict[str, Any], level: int) -> dict[str, Any] | None:
 
 def event_for(rules: dict[str, Any], roll: int) -> dict[str, Any] | None:
     return next((r for r in rules["events"]["rows"] if r["min"] <= roll <= r["max"]), None)
+
+
+def roll_event(rules: dict[str, Any], rolls: TableRolls) -> dict[str, Any]:
+    """The event the DM's roll means ("event" is None for a number the table leaves out)."""
+    die, rows = rules["events"]["die"], rules["events"]["rows"]
+    low, high = parse_die(die) or (min(r["min"] for r in rows), max(r["max"] for r in rows))
+    roll = rolls.ask(Prompt(f"event:{die}", "Roll for this turn's bastion event", die, low, high))
+    event = event_for(rules, roll)
+    rolls.outcome(event["name"] if event else "No event on this number")
+    return {"roll": roll, "event": event}

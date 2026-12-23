@@ -149,7 +149,7 @@
       attendance, preparation and recaps; a Timeline page in Calendar with the existing events and published recaps.
 - [x] Downtime Manager add-on with daily actions, leisure, overtime, long rests, persistent User-created exhaustion
       and Calendar advancement. Bastion turns become due on calendar week boundaries for DM resolution.
-- [x] Optional DM Dice Roller for world events (Bastion manual rolls remain default) and Random Encounters add-on
+- [x] Roll prompts in place of the Dice Roller (removed 2026-12-23), and Random Encounters add-on
       with campaign-scoped creatures, original habitat suggestions, named NPCs and save to Combat.
 - [x] Content pack names need not be unique; independent internal IDs preserve previous campaigns' data on collision.
 

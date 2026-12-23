@@ -25,8 +25,8 @@ export default function LootDropsPage() {
           Saved “{saved.name}” to the Vault. <Link className="underline" to={`/c/${cid}/dm/vault/loot-drops/${saved.id}`}>Open it</Link>
         </p>
       )}
-      <Section title="Generate a Loot Drop">
-        <p className="mb-3 text-sm text-ink-soft">Choose what the loot should fit and how much it is worth, then Generate. Change anything on the table, then Save.</p>
+      <Section title="Roll a Loot Drop">
+        <p className="mb-3 text-sm text-ink-soft">Choose what the loot should fit and how much it is worth, then roll: the app asks for each die and looks up what it means. Change anything on the table, then Save.</p>
         <LootDropEditor key={round} cid={cid} options={o} attributes={attrs} onAttributes={setAttrs}
           onSaved={(d) => { setSaved(d); setAttrs(emptyAttributes); setRound((r) => r + 1); }} />
       </Section>

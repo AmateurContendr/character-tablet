@@ -45,7 +45,6 @@ const ShopsPage = lazy(() => import('./pages/addons/ShopsPage'));
 const QuestsPage = lazy(() => import('./pages/addons/QuestsPage'));
 const SessionsPage = lazy(() => import('./pages/addons/SessionsPage'));
 const DowntimePage = lazy(() => import('./pages/addons/DowntimePage'));
-const DiceRollerPage = lazy(() => import('./pages/addons/DiceRollerPage'));
 const RandomEncountersPage = lazy(() => import('./pages/addons/RandomEncountersPage'));
 const CalendarPage = lazy(() => import('./pages/addons/CalendarPage'));
 const CurrencyPage = lazy(() => import('./pages/addons/CurrencyPage'));
@@ -151,7 +150,6 @@ const router = createHashRouter([
       { path: 'c/:cid/p/:pid/addons/sessions', element: <SessionsPage /> },
       { path: 'c/:cid/dm/addons/downtime', element: <DowntimePage /> },
       { path: 'c/:cid/p/:pid/addons/downtime', element: <DowntimePage /> },
-      { path: 'c/:cid/dm/addons/dice-roller', element: <DiceRollerPage /> },
       { path: 'c/:cid/dm/addons/random-encounters', element: <RandomEncountersPage /> },
       { path: 'c/:cid/dm/addons/calendar/timeline', element: <CalendarPage timeline /> },
       { path: 'c/:cid/p/:pid/addons/calendar/timeline', element: <CalendarPage timeline /> },

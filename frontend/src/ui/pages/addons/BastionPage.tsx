@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api, del, post, put, useMutation, useQuery } from '@/api/client';
 import { ErrorText, formatCoins, Loading, Section } from '@/ui/components/common';
+import { RollPrompts, type RollStep } from '@/ui/components/RollPrompts';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { addonBase, BASTION, type BastionFacility, type BastionHireling, type BastionInfo, type BastionRules, type BastionView } from './api';
 import { RulesPanel } from './BastionRules';
@@ -14,7 +15,7 @@ const fullRules = (v: BastionView) => ('menu' in v.rules ? v.rules : null);
  * The Bastion add-on: bastions with one or more owners, special facilities (slots from the highest owner's level) and
  * basic facilities (a purchase menu), orders, bastion turns, hirelings and their wages, and events. The numbers come
  * from the bastion rules in use (App-made, a content pack's, or the DM's own limits); the server checks and works out
- * everything. The DM enters event rolls manually by default; the optional Dice Roller can fill the field.
+ * everything. The DM is asked for the event roll when taking a turn.
  */
 export default function BastionPage() {
   const params = useParams();
@@ -94,7 +95,7 @@ function BastionDetail({ cid, pid, b, view, dm, onEdit }: { cid: number; pid: nu
         {dm && b.dm_notes && <p className="mt-2 rounded-lg bg-paper-2 p-2 text-sm whitespace-pre-line"><span className="font-semibold">DM notes: </span>{b.dm_notes}</p>}
         <ErrorText>{error}</ErrorText>
       </Section>
-      {dm && rules && <TurnForm base={base} rules={rules} cid={cid} />}
+      {dm && rules && <TurnForm base={base} rules={rules} />}
       {(['special', 'basic'] as const).map((kind) => (
         <Facilities key={kind} kind={kind} b={b} base={base} orderBase={orderBase} dm={dm} canOrder={dm || !!b.mine} view={view} />
       ))}
@@ -104,38 +105,37 @@ function BastionDetail({ cid, pid, b, view, dm, onEdit }: { cid: number; pid: nu
   );
 }
 
-function TurnForm({ base, rules, cid }: { base: string; rules: BastionRules; cid: number }) {
-  const dice = useQuery<{ enabled: boolean }>(`/api/campaigns/${cid}/addons/dice-roller`);
-  const die = /^(\d*)d(\d+)$/i.exec(rules.events.die);
+type EventRoll = { roll: number; event: { name: string; text: string } | null };
+
+function TurnForm({ base, rules }: { base: string; rules: BastionRules }) {
   const [hold, setHold] = useState(false);
-  const [roll, setRoll] = useState('');
+  const [asking, setAsking] = useState(false);
   const [result, setResult] = useState<{ turn: number; lines: string[]; event: { name: string; text: string } | null } | null>(null);
   const { run, busy, error } = useMutation();
   const hasEvents = rules.events.rows.length > 0;
+  const take = (event_roll: number | null) => {
+    setAsking(false);
+    void run(() => post<NonNullable<typeof result>>(`${base}/turn`, { hold, event_roll })).then((r) => { if (r) { setResult(r); setHold(false); } });
+  };
   return (
     <Section title="Take a bastion turn">
-      <form className="space-y-2" onSubmit={(e) => {
-        e.preventDefault();
-        const body = { hold, event_roll: roll === '' ? null : Number(roll) };
-        void run(() => post<NonNullable<typeof result>>(`${base}/turn`, body)).then((r) => { if (r) { setResult(r); setRoll(''); setHold(false); } });
-      }}>
+      <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (hasEvents) setAsking(true); else take(null); }}>
         <p className="text-sm">Building and orders move on by {rules.turn_days} days. Finished work goes in the event log.</p>
         <div className="flex flex-wrap items-end gap-2">
           {rules.hold_order && (
             <label className="chip min-h-[44px]"><input type="checkbox" checked={hold} onChange={(e) => setHold(e.target.checked)} /> {rules.hold_order} (whole bastion)</label>
           )}
-          {hasEvents && (
-            <div>
-              <label className="label block" htmlFor={`turn-roll-${base}`}>Event roll ({rules.events.die})</label>
-              <input id={`turn-roll-${base}`} className="field mt-1 w-24" inputMode="numeric" value={roll} onChange={(e) => setRoll(e.target.value.replace(/\D/g, ''))} />
-            </div>
-          )}
-          {hasEvents && dice.data?.enabled && die && <button type="button" className="btn" disabled={busy} onClick={() => void run(() => post<{total: number}>(`/api/campaigns/${cid}/addons/dice-roller/roll`, { count: Number(die[1] || 1), sides: Number(die[2]) })).then(r => { if (r) setRoll(String(r.total)); })}>Roll event dice</button>}
           <button className="btn btn-primary" disabled={busy}>Take turn</button>
         </div>
-        {hasEvents && <p className="text-xs text-ink-soft">Roll at the table and type the number; the app looks it up on the events table. Leave it empty for no event.</p>}
+        {hasEvents && <p className="text-xs text-ink-soft">The app asks for your event roll ({rules.events.die}) and looks it up. You can skip the event.</p>}
         <ErrorText>{error}</ErrorText>
       </form>
+      {asking && (
+        <RollPrompts<EventRoll> title="Bastion event" doneLabel="Take turn" skip={{ label: 'No event this turn', onSkip: () => take(null) }}
+          send={(rolls) => post<RollStep<EventRoll>>(`${base}/turn/event`, { rolls })}
+          summary={(r) => (r.event ? <><p className="font-semibold">{r.event.name}</p><p>{r.event.text}</p></> : <p>No event on this number.</p>)}
+          onClose={() => setAsking(false)} onDone={(r) => take(r.event ? r.roll : null)} />
+      )}
       {result && (
         <div role="status" className="mt-2 rounded-lg bg-paper-2 p-2 text-sm">
           <p className="font-semibold">Turn {result.turn} done.</p>

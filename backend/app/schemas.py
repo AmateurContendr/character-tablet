@@ -675,3 +675,10 @@ class HasteIn(BaseModel):
 
     on: bool
     turns: int | None = Field(default=None, ge=1, le=100)
+
+
+class RollIn(BaseModel):
+    """A roll the DM made at the table, for the prompt with this key (app.domain.tablerolls)."""
+
+    key: str = Field(min_length=1, max_length=300)
+    value: int = Field(ge=0, le=1_000_000)

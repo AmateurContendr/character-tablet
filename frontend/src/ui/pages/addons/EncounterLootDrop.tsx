@@ -69,7 +69,7 @@ export function EncounterLootDrop({ cid, roster, encounterName, linked, chosen, 
               </select>
             </div>
           )}
-          <p className="mt-3 text-sm text-ink-soft">Or generate a new one. Race, class and faction type come from the enemies; change anything before you Generate.</p>
+          <p className="mt-3 text-sm text-ink-soft">Or roll a new one. Race, class and faction type come from the enemies; change anything before you roll.</p>
           <div className="mt-2">
             <LootDropEditor cid={cid} options={options.data} attributes={attrs} onAttributes={setAttrs}
               defaultName={encounterName ? `Loot: ${encounterName}` : ''} valueNote={note} saveLabel="Save Loot Drop"

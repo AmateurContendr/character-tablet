@@ -174,6 +174,13 @@ def test_owners_slots_purchase_orders_and_turns(db):
     assert t["turn"] == 1 and any("finished: Barter: Trade run (rope)" in x for x in t["lines"])
     assert "Cellar: 5 days of building left." in t["lines"]
     assert dm.put(url, json={"order_key": "barter", "option": "Trade run"}).status_code == 200
+    # The event roll is asked for first; looking it up changes nothing.
+    ask = dm.post(f"{base}/turn/event", json={}).json()
+    assert ask["result"] is None and (ask["next"]["die"], ask["next"]["low"], ask["next"]["high"]) == ("d20", 1, 20)
+    got = dm.post(f"{base}/turn/event", json={"rolls": [{"key": ask["next"]["key"], "value": 16}]}).json()
+    assert got["result"]["event"]["name"] == "A windfall" and got["rolls"][0]["outcome"] == "A windfall"
+    bad = dm.post(f"{base}/turn/event", json={"rolls": [{"key": ask["next"]["key"], "value": 21}]})
+    assert bad.status_code == 422
     t = dm.post(f"{base}/turn", json={"hold": True, "event_roll": 16}).json()
     assert t["event"]["name"] == "A windfall" and "Cellar is built." in t["lines"]
     one = view()["bastions"][0]

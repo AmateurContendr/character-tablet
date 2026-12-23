@@ -19,7 +19,7 @@ The Add-ons page and side menu group the tools by category. These labels do not 
 | Time | Calendar |
 | World & Exploration | Loot Drops, Shops |
 | Notes & Trackers | Journal (core), Shard tracker |
-| DM Tools | Dice Roller, Encounters, Scrying, Vault |
+| DM Tools | Encounters, Scrying, Vault |
 | Misc. | Future uncategorized add-ons |
 | Coming soon | Session Manager, Downtime Manager, Travel, Bastion, Faction reputation, Currency, Item commissions, Scroll scribe, Sending stones, Battle map, Relationship map |
 
@@ -151,8 +151,9 @@ coins, mostly currency and mundane gear, sometimes potions, magic items, armor o
 - **Faction type** (Military, Church, Village, Criminal, Noble, Arcane, Wilderness), **race** (SRD species, and
   creature types such as Undead or Beast) and **class**. In Create Encounter they are filled in from the enemies.
 
-The generated table is shown first and is not saved. Change quantities, remove lines, add Library items or your own
-(with a value), change the coins, or generate again; the total is worked out by the server. **Save** keeps it in
+**Roll a Loot Drop** asks for each roll on the loot tables: the item, then which magic item or how many (see Roll
+prompts). Stop at any item to turn the rest of the value into coins. The table is shown first and is not saved.
+Change quantities, remove lines, add Library items or your own (with a value), change the coins, or roll again; the total is worked out by the server. **Save** keeps it in
 **Vault › Loot Drops** (shown while the add-on is on), where you can open, edit or delete it. In Create Encounter a
 saved drop (new or picked from "Use a saved Loot Drop") goes into the encounter's loot when you save the encounter,
 ready to hand out from the encounter's preview. The manual loot fields stay available alongside it.
@@ -276,8 +277,8 @@ defenders, and (with the Calendar add-on on) how many turns are due since the la
 - **Orders**: a special facility takes one of its orders, with an option and a note; it runs for the option's days.
   Owners can give orders from their own view.
 - **Take a turn**: building and orders move on by the turn length and what finished goes in the event log. Tick the
-  whole-bastion order to keep things running instead (orders pause). Roll the events die at the table and type the
-  number; the app looks the row up. If enabled, Dice Roller can supply the number.
+  whole-bastion order to keep things running instead (orders pause). **Take turn** then asks for
+  your roll on the events die and shows the event before anything changes; go Back to correct it, or skip the event.
 
 ### Bastion rules
 
@@ -377,9 +378,16 @@ downtime exhaustion, Relax removes 3, and the required long rest removes 1. Unre
 character sheet. Downtime advances a configured Calendar by one day at a time. Bastion turns become due on
 calendar week boundaries, but are resolved manually. The default week is 10 days.
 
-## Dice Roller and Random Encounters
-Both are optional and DM-only. The Dice Roller handles world-management rolls (not combat rolls). If enabled,
-Bastion's turn form offers a roll button next to its still-manual event roll. Random Encounters filters campaign
-creatures by type, creature, CR and environment; the App-made habitat filters are suggestions, not official rules.
-Combat difficulty comes from the existing SRD party XP budget. Preview a generated encounter, edit individual names,
+## Encounters
+Optional and DM-only. It filters campaign creatures by type, creature, CR and environment; the App-made habitat filters are suggestions, not official rules.
+Combat difficulty comes from the existing SRD party XP budget. **Roll for an encounter** asks
+for your rolls (which creature, how many, the situation; see Roll prompts). Preview the encounter, edit individual names,
 and save to the existing Combat list or save noncombat NPCs to the campaign.
+
+## Roll prompts
+The app never rolls dice. Where an add-on needs a roll (Loot Drops, Encounters, Bastion events) it asks the DM for it,
+one step at a time: which die, what it is for, and what the number came to. **Back** and **Next** go through the rolls
+entered, and tapping one in the list jumps to it. Changing a roll keeps the later ones that still answer the same
+question and asks again for the rest. **Change rolls** reopens them for a new Loot Drop or encounter until it is saved.
+Lists use the smallest die that divides evenly, otherwise a d100, or a d1,000 (three d10s) for long lists. This is the
+app's own method, not an SRD rule. Combat's "Enter rolls" for Initiative works as before.

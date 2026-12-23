@@ -3,6 +3,7 @@ import { api, post, put, useMutation, useQuery } from '@/api/client';
 import type { Currency } from '@/api/types';
 import { ErrorText } from '@/ui/components/common';
 import { useCurrencies } from '@/ui/components/money';
+import { RollPrompts, type GivenRoll, type RollStep } from '@/ui/components/RollPrompts';
 import {
   gpText, LOOT, LOOT_GROUPS, type LootAttributes, type LootDraft, type LootDrop, type LootGroup, type LootLine, type LootOptions, type LootTotals,
 } from './loot';
@@ -69,7 +70,7 @@ function lineBody(l: EditLine) {
 }
 
 /**
- * A Loot Drop being made or edited: Generate fills the table from the loot tables (shown first, not saved); every
+ * A Loot Drop being made or edited: the DM rolls on the loot tables to fill the table (shown first, not saved); every
  * line can then be changed, removed or added (Library items and your own), coins too; Save keeps it in the Vault.
  */
 export function LootDropEditor({ cid, options, attributes, onAttributes, existing, defaultName = '', valueNote, onSaved, saveLabel = 'Save', hideAttributes = false }: {
@@ -86,17 +87,18 @@ export function LootDropEditor({ cid, options, attributes, onAttributes, existin
   const setName = setOwnName;
   const [packs, setPacks] = useState(true);
   const [totals, setTotals] = useState<(LootTotals & { lines: LootLine[] }) | null>(null);
-  const gen = useMutation();
   const save = useMutation();
   const nameId = useId();
+  // The DM's rolls: null while not asking, the rolls entered before when reopened.
+  const [asking, setAsking] = useState<GivenRoll[] | null>(null);
+  const [rolls, setRolls] = useState<GivenRoll[]>([]);
 
-  const generate = async () => {
-    const d = await gen.run(() => post<LootDraft>(`/api/campaigns/${cid}/addons/${LOOT}/generate`, { ...attributes, include_pack_items: packs }));
-    if (d) {
-      setLines(d.lines.map(withUid));
-      setCoins(Object.fromEntries(Object.entries(d.coins).map(([k, n]) => [k, String(n)])));
-      setTables(d.tables);
-    }
+  const use = (d: LootDraft, given: GivenRoll[]) => {
+    setLines(d.lines.map(withUid));
+    setCoins(Object.fromEntries(Object.entries(d.coins).map(([k, n]) => [k, String(n)])));
+    setTables(d.tables);
+    setRolls(given);
+    setAsking(null);
   };
 
   const coinBody = Object.fromEntries(Object.entries(coins).filter(([, n]) => Number(n) > 0).map(([k, n]) => [k, Number(n)]));
@@ -122,19 +124,25 @@ export function LootDropEditor({ cid, options, attributes, onAttributes, existin
     <div className="space-y-3">
       {!hideAttributes && <LootAttributesForm options={options} value={attributes} onChange={onAttributes} valueNote={valueNote} />}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={`btn ${lines ? '' : 'btn-primary'}`} disabled={gen.busy || !attributes.value_gp} onClick={() => void generate()}>
-          {lines ? 'Generate again' : 'Generate Loot Drop'}
+        <button type="button" className={`btn ${lines ? '' : 'btn-primary'}`} disabled={!attributes.value_gp} onClick={() => setAsking([])}>
+          {lines ? 'Roll again' : 'Roll a Loot Drop'}
         </button>
+        {lines && rolls.length > 0 && <button type="button" className="btn" disabled={!attributes.value_gp} onClick={() => setAsking(rolls)}>Change rolls</button>}
         {options.pack_items > 0 && (
           <label className="flex min-h-[44px] items-center gap-2">
             <input type="checkbox" className="h-5 w-5" checked={packs} onChange={(e) => setPacks(e.target.checked)} />
             Mix in my content-pack items
           </label>
         )}
-        {!attributes.value_gp && <span className="text-sm text-ink-soft">Set a value in gold to generate.</span>}
+        {!attributes.value_gp && <span className="text-sm text-ink-soft">Set a value in gold to roll.</span>}
       </div>
-      {lines && <p className="text-sm text-ink-soft">This drop is not saved yet. A new Generate replaces the table.</p>}
-      <ErrorText>{gen.error}</ErrorText>
+      {lines && <p className="text-sm text-ink-soft">This drop is not saved yet. New or changed rolls replace the table.</p>}
+      {asking && (
+        <RollPrompts<LootDraft> title="Roll a Loot Drop" initial={asking} doneLabel="Use this loot" stopLabel="No more items, the rest is coins"
+          send={(given, stop) => post<RollStep<LootDraft>>(`/api/campaigns/${cid}/addons/${LOOT}/generate`, { ...attributes, include_pack_items: packs, rolls: given, stop })}
+          summary={(d) => <p><strong>Total {gpText(d.total_cp)}</strong>: {d.lines.length} {d.lines.length === 1 ? 'item' : 'items'}, coins {gpText(d.coins_cp)}</p>}
+          onClose={() => setAsking(null)} onDone={use} />
+      )}
       {lines && (
         <>
           <LootTableEditor cid={cid} lines={lines} onLines={setLines} priced={totals?.lines} currencies={currencies} coins={coins} onCoins={setCoins} />

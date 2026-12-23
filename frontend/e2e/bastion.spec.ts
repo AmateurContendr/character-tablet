@@ -88,6 +88,7 @@ test.skip('bastion: facilities, hirelings with wages, events, and the player vie
 
   // A bastion turn moves building and orders on and logs it.
   await page.getByRole('button', { name: 'Take turn' }).click();
+  await page.getByRole('dialog', { name: 'Bastion event' }).getByRole('button', { name: 'No event this turn' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Turn 1 done.' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Bastion events' }).getByText('Bastion turn 1')).toBeVisible();
 
@@ -136,8 +137,17 @@ test.skip('bastion: rules facilities, paid building, orders and an event roll', 
   await page.getByRole('button', { name: 'Buy facility' }).click();
   await expect(page.getByRole('list', { name: 'Basic facilities' }).getByText('Being built: 15 days')).toBeVisible();
 
-  await page.getByLabel('Event roll (d20)').fill('16');
+  // The event roll is asked for; a wrong number can be corrected before the turn is taken.
   await page.getByRole('button', { name: 'Take turn' }).click();
+  const ask = page.getByRole('dialog', { name: 'Bastion event' });
+  await ask.getByLabel('Roll for this turn\'s bastion event').fill('3');
+  await ask.getByRole('button', { name: 'Next' }).click();
+  await expect(ask.getByText('All rolls are in')).toBeVisible();
+  await ask.getByRole('button', { name: 'Back' }).click();
+  await ask.getByLabel('Roll for this turn\'s bastion event').fill('16');
+  await ask.getByRole('button', { name: 'Next' }).click();
+  await expect(ask.getByRole('status')).toContainText('A windfall');
+  await ask.getByRole('button', { name: 'Take turn' }).click();
   const done = page.getByRole('status').filter({ hasText: 'Turn 1 done.' });
   await expect(done).toContainText('Counting house finished');
   await expect(done).toContainText('Event: A windfall.');

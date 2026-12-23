@@ -217,14 +217,12 @@ def test_addons_page_and_player_menu(party, db):
         "currency",
         "sessions",
         "downtime",
-        "dice-roller",
         "random-encounters",
     }
     assert {a["key"]: a["category"] for a in listed} == {
         "random-encounters": "DM Tools",
         "sessions": "Scheduling",
         "downtime": "Time",
-        "dice-roller": "DM Tools",
         "vault": "DM Tools",
         "shard-tracker": "Notes & Trackers",
         "loot-drops": "World & Exploration",

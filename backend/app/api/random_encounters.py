@@ -1,9 +1,9 @@
-"""DM-only original random encounter generation, with campaign-scoped creature access."""
+"""DM-only original random encounters from the DM's own rolls, with campaign-scoped creature access."""
 
 from __future__ import annotations
 
 import secrets
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
@@ -12,10 +12,13 @@ from sqlalchemy.orm import Session
 
 from app import schemas as S
 from app.api import dm
+from app.api.deps import roll_step
 from app.auth.deps import require_dm
 from app.content import homebrew
 from app.db import get_session
 from app.domain import encounter as difficulty
+from app.domain import tablerolls
+from app.domain.tablerolls import TableRolls
 from app.models import NPC, Location, Membership, Player
 from app.services import addons, creature_art, money, npcgen, packaccess
 from app.srd import catalog
@@ -91,6 +94,7 @@ class GenerateIn(BaseModel):
     difficulty: Literal["low", "moderate", "high"] = "moderate"
     habitat: str = "Any"
     combat: bool = True
+    rolls: list[S.RollIn] = Field(default_factory=list, max_length=tablerolls.MAX_ROLLS)
 
     @model_validator(mode="after")
     def validate_filters(self):
@@ -140,7 +144,13 @@ def options(cid: int, db: Session = DB):
 
 @router.post("/generate")
 def generate(cid: int, body: GenerateIn, db: Session = DB):
+    """One step of rolling up an encounter: the next roll the DM should make, or the finished encounter. The dice
+    choose the creature, how many and the situation; the individuals' names are picked for the DM to edit."""
     addons.enabled_addon(db, cid, "random-encounters")
+    return roll_step(body.rolls, lambda rolls: _generate(db, cid, body, rolls))
+
+
+def _generate(db: Session, cid: int, body: GenerateIn, rolls: TableRolls) -> dict[str, Any]:
     pool = [
         (k, sb)
         for k, sb in available(db, cid).items()
@@ -149,6 +159,7 @@ def generate(cid: int, body: GenerateIn, db: Session = DB):
         and body.cr_min <= catalog.cr_value(sb.get("challenge_rating")) <= body.cr_max
         and matches(sb, body.habitat)
     ]
+    pool.sort(key=lambda x: (x[1]["name"], x[0]))  # the same roll always means the same creature
     if not pool:
         raise HTTPException(422, "No creatures match these filters")
     levels = [p.level or 1 for p in party(db, cid)]
@@ -170,10 +181,10 @@ def generate(cid: int, body: GenerateIn, db: Session = DB):
             raise HTTPException(
                 422, "No encounter at this difficulty matches your filters; choose a different CR or type"
             )
-        key, sb, counts = secrets.choice(fits)
-        count = secrets.choice(counts)
+        key, sb, counts = rolls.pick("creature", "Which creature do they meet?", fits, lambda f: f[1]["name"])
+        count = rolls.pick(f"count-{key}", f"How many? ({sb['name']})", counts, lambda n: f"{n} × {sb['name']}")
     else:
-        key, sb = secrets.choice(pool)
+        key, sb = rolls.pick("creature", "Which creature do they meet?", pool, lambda f: f[1]["name"])
         count = 1
     taken = set(db.scalars(select(NPC.name).where(NPC.campaign_id == cid)))
     names = []
@@ -190,7 +201,9 @@ def generate(cid: int, body: GenerateIn, db: Session = DB):
         taken.add(name)
         names.append({"key": key, "name": name, "creature": sb["name"]})
     setting = body.habitat if body.habitat != "Any" else "road"
-    hook = secrets.choice(
+    hook = rolls.pick(
+        "hook-combat" if body.combat else "hook-social",
+        "What is the situation?",
         (
             "A sudden confrontation blocks the party's route.",
             "The creatures defend a nearby shelter.",
@@ -201,7 +214,8 @@ def generate(cid: int, body: GenerateIn, db: Session = DB):
             "A chance meeting offers the party a lead.",
             "A stranger seeks help with a local problem.",
             "An unusual sight invites the party to investigate.",
-        )
+        ),
+        str,
     )
     rated = difficulty.rate(levels, [catalog.creature_xp(key)] * count) if body.combat else None
     return {

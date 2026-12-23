@@ -14,6 +14,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.db import Base, SessionLocal, engine  # noqa: E402
+from app.domain.tablerolls import RollNeeded, TableRolls  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -95,3 +96,24 @@ def pack_dir(tmp_path, monkeypatch):
     yield tmp_path / "packs"
     monkeypatch.undo()
     catalog.reload_packs()
+
+
+def roll_through(generate, dice):
+    """Answer every prompt of a generator (app.domain.tablerolls) with dice(prompt); returns its result."""
+    given = []
+    while True:
+        try:
+            return generate(TableRolls(given))
+        except RollNeeded as need:
+            given.append((need.prompt.key, dice(need.prompt)))
+
+
+def roll_all(client, url, body, value=lambda prompt: prompt["low"]):
+    """The same over the API: post, answer the next prompt, until the result is in."""
+    rolls = []
+    while True:
+        r = client.post(url, json={**body, "rolls": rolls})
+        assert r.status_code == 200, r.text
+        if r.json()["next"] is None:
+            return r.json()["result"]
+        rolls.append({"key": r.json()["next"]["key"], "value": value(r.json()["next"])})

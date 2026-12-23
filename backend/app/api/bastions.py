@@ -8,10 +8,12 @@ no hireling notes, no secret events).
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import campaign_or_404
+from app import schemas as S
+from app.api.deps import campaign_or_404, roll_step
 from app.auth.deps import require_dm, require_player_view
 from app.db import get_session
 from app.models import Bastion, BastionEvent, BastionFacility, BastionHireling
@@ -211,6 +213,20 @@ def set_order(cid: int, bid: int, oid: int, body: B.OrderIn, db: Session = DB):
         raise _fail(e) from e
     _commit(db)
     return {"ok": True, "days": f.order_days_left}
+
+
+class EventRollIn(BaseModel):
+    rolls: list[S.RollIn] = Field(default_factory=list, max_length=1)
+
+
+@dm_router.post(f"{BASE}/turn/event")
+def event_roll(cid: int, bid: int, body: EventRollIn, db: Session = DB):
+    """The prompt for the DM's event roll, then the event it means. Nothing changes until the turn is taken."""
+    _bastion(db, cid, bid)
+    rules = B.rules_of(db, cid)
+    if not rules["events"]["rows"]:
+        raise HTTPException(422, "These bastion rules have no events table")
+    return roll_step(body.rolls, lambda rolls: R.roll_event(rules, rolls))
 
 
 @dm_router.post(f"{BASE}/turn")

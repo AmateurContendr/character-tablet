@@ -99,7 +99,7 @@ class OrderIn(BaseModel):
 class TurnIn(BaseModel):
     # Use the rules' whole-bastion order (staff keep things running; no facility orders move on this turn).
     hold: bool = False
-    # The event roll is manual by default; the optional Dice Roller can fill it.
+    # The DM's own roll on the events table (asked for by the /turn/event prompt).
     event_roll: int | None = Field(default=None, ge=0, le=10_000)
 
 

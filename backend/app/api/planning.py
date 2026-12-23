@@ -1,8 +1,7 @@
-"""Journal quests and optional session, downtime and DM world dice tools."""
+"""Journal quests and optional session and downtime tools."""
 
 from __future__ import annotations
 
-import secrets
 from datetime import datetime
 from typing import Literal
 
@@ -414,22 +413,3 @@ def end_downtime(cid: int, body: DayIn, db: Session = DB):
     period.ended = True
     db.commit()
     return downtime_view(db, cid)
-
-
-class DiceIn(BaseModel):
-    count: int = Field(default=1, ge=1, le=100)
-    sides: int = Field(ge=2, le=1000)
-    modifier: int = Field(default=0, ge=-10000, le=10000)
-
-
-@dm_router.get("/addons/dice-roller")
-def dice_roller(cid: int, db: Session = DB):
-    addons.enabled_addon(db, cid, "dice-roller")
-    return {"enabled": True}
-
-
-@dm_router.post("/addons/dice-roller/roll")
-def roll(cid: int, body: DiceIn, db: Session = DB):
-    addons.enabled_addon(db, cid, "dice-roller")
-    rolls = [secrets.randbelow(body.sides) + 1 for _ in range(body.count)]
-    return {"rolls": rolls, "modifier": body.modifier, "total": sum(rolls) + body.modifier}

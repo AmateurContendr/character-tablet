@@ -111,3 +111,17 @@ export async function importFile(page: Page, name: string, buffer: Buffer) {
 export function tabletpack(pack: Record<string, unknown>, files: Record<string, Buffer> = {}): Buffer {
   return zip({ 'pack.json': Buffer.from(JSON.stringify(pack)), ...files });
 }
+
+/** Answer every roll prompt with the same number (every die in the app can show a 2), then use the result. */
+export async function enterRolls(page: Page, done: string, roll = 2) {
+  const sheet = page.getByRole('dialog', { name: /^Roll / });
+  const use = sheet.getByRole('button', { name: done });
+  const input = sheet.getByRole('textbox');
+  for (let i = 1; i < 40; i++) {
+    await expect(use.or(sheet.getByText(`Roll ${i}`, { exact: true }))).toBeVisible();
+    if (await use.isVisible()) break;
+    await input.fill(String(roll));
+    await sheet.getByRole('button', { name: 'Next' }).click();
+  }
+  await use.click();
+}

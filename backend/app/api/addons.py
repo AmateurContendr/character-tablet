@@ -20,10 +20,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import schemas as S
-from app.api.deps import campaign_or_404
+from app.api.deps import campaign_or_404, roll_step
 from app.auth.deps import require_dm, require_player_view
 from app.db import get_session
 from app.domain import commission as rules
+from app.domain import tablerolls
 from app.models import CampaignAddon, Commission, Container, Item, LootDrop, Membership, Player
 from app.services import addons, lootdrops, mappack, money, notify, tabletfiles
 
@@ -865,7 +866,9 @@ class LootAttributes(BaseModel):
 
 class LootGenerateIn(LootAttributes):
     include_pack_items: bool = True
-    seed: int | None = None
+    rolls: list[S.RollIn] = Field(default_factory=list, max_length=tablerolls.MAX_ROLLS)
+    # Finish at the next item instead of rolling for it: the rest of the value becomes coins.
+    stop: bool = False
 
 
 class LootLineIn(BaseModel):
@@ -929,17 +932,22 @@ def loot_suggest(cid: int, body: S.EncounterRoster, db: Session = DB):
 
 @dm_router.post(f"/addons/{LOOT}/generate")
 def loot_generate(cid: int, body: LootGenerateIn, db: Session = DB):
-    """A new Loot Drop table, not saved: the DM edits it, then saves it."""
+    """One step of rolling up a Loot Drop: the next roll the DM should make, or the finished table (not saved; the
+    DM edits it, then saves it)."""
     addons.enabled_addon(db, cid, LOOT)
-    return lootdrops.generate(
-        db,
-        cid,
-        races=body.races,
-        classes=body.classes,
-        factions=body.factions,
-        value_gp=body.value_gp,
-        include_pack_items=body.include_pack_items,
-        seed=body.seed,
+    return roll_step(
+        body.rolls,
+        lambda rolls: lootdrops.generate(
+            db,
+            cid,
+            races=body.races,
+            classes=body.classes,
+            factions=body.factions,
+            value_gp=body.value_gp,
+            include_pack_items=body.include_pack_items,
+            rolls=rolls,
+        ),
+        stop=body.stop,
     )
 
 

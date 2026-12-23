@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiCall, signIn } from './helpers';
+import { apiCall, enterRolls, signIn } from './helpers';
 
 // Leave the add-on switched off for the other tests.
 test.afterEach(async ({ page }) => {
@@ -17,7 +17,7 @@ test('Loot Drops: generate from an encounter, edit, save, see it in the Vault', 
   await apiCall(page, 'PATCH', '/api/campaigns/1/addons/loot-drops', { enabled: true });
   await page.goto('/#/c/1/dm/addons');
   await expect(page.getByRole('heading', { name: 'Loot Drops' })).toBeVisible();
-  await expect(page.getByText('For the DM only')).toBeVisible();
+  await expect(page.getByText('For the DM only').first()).toBeVisible();
 
   await page.goto('/#/c/1/dm/combat/new');
   await page.getByLabel('Search the Library').fill('bandit');
@@ -39,7 +39,8 @@ test('Loot Drops: generate from an encounter, edit, save, see it in the Vault', 
   await expect(box.getByLabel('Value in gold')).toHaveValue('15');
   await box.getByLabel('Value in gold').fill('120');
   await expect(box.getByRole('button', { name: 'Use the suggestion' })).toBeVisible();
-  await box.getByRole('button', { name: 'Generate Loot Drop' }).click();
+  await box.getByRole('button', { name: 'Roll a Loot Drop' }).click();
+  await enterRolls(page, 'Use this loot');
 
   // The generated table is shown first, not saved.
   await expect(box.getByText('This drop is not saved yet.')).toBeVisible();
@@ -84,11 +85,12 @@ test('Loot Drops page: generate by faction and race, then save', async ({ page }
   await apiCall(page, 'PATCH', '/api/campaigns/1/addons/loot-drops', { enabled: true });
   await page.goto('/#/c/1/dm/addons/loot-drops');
   await expect(page.getByRole('heading', { level: 1, name: 'Loot Drops' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Generate Loot Drop' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Roll a Loot Drop' })).toBeDisabled();
   await page.getByLabel('Value in gold').fill('40');
   await page.getByRole('button', { name: 'Church' }).click();
   await page.getByRole('button', { name: 'Dwarf' }).click();
-  await page.getByRole('button', { name: 'Generate Loot Drop' }).click();
+  await page.getByRole('button', { name: 'Roll a Loot Drop' }).click();
+  await enterRolls(page, 'Use this loot');
   await expect(page.getByText(/From the loot tables: .*Temple offerings/)).toBeVisible();
   await expect(page.getByText(/^Total 40 gp/)).toBeVisible();
   await page.getByLabel('Name', { exact: true }).fill(drop);

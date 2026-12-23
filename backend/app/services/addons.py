@@ -45,7 +45,8 @@ CATALOG: list[dict[str, Any]] = [
         "category": "DM Tools",
         "name": "Encounters",
         "summary": "Generate combat or social encounters using creature and environment filters.",
-        "description": "Choose a habitat (App-made suggestions), creature, type, CR and party difficulty. "
+        "description": "Choose a habitat (App-made suggestions), creature, type, CR and party difficulty, "
+        "then enter your rolls. "
         "Name the encounter's creatures and save them to the campaign or Combat.",
         "icon": "compass",
         "for_players": False,
@@ -69,15 +70,6 @@ CATALOG: list[dict[str, Any]] = [
         "Days advance the active Calendar and Bastion schedule.",
         "icon": "sun",
         "for_players": True,
-    },
-    {
-        "key": "dice-roller",
-        "category": "DM Tools",
-        "name": "Dice Roller",
-        "summary": "Optional DM rolls for world-management events.",
-        "description": "Roll dice for tedious world events, including Bastion events. Manual rolls remain the default.",
-        "icon": "star",
-        "for_players": False,
     },
     {
         "key": "vault",

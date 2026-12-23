@@ -8,7 +8,7 @@ import pytest
 from app.domain import loot
 from app.services import lootdrops
 from app.srd import catalog
-from tests.conftest import new_client, sign_in
+from tests.conftest import new_client, roll_all, roll_through, sign_in
 
 LOOT = "loot-drops"
 
@@ -56,7 +56,7 @@ def test_matching_tables_by_attributes():
 def test_coins_add_up_exactly():
     cur = [loot.Currency(a, v) for a, v in (("pp", 1000), ("gp", 100), ("ep", 50), ("sp", 10), ("cp", 1))]
     for total in (7, 1234, 98765, 2_500_000):
-        coins = loot.split_coins(total, cur, random.Random(total))
+        coins = loot.split_coins(total, cur)
         assert sum(n * dict((c.abbreviation, c.value_in_copper) for c in cur)[a] for a, n in coins.items()) == total
 
 
@@ -64,12 +64,16 @@ def test_coins_add_up_exactly():
 def test_generated_drop_is_worth_the_value(value_gp):
     cur = [loot.Currency(a, v) for a, v in (("pp", 1000), ("gp", 100), ("ep", 50), ("sp", 10), ("cp", 1))]
     for seed in range(15):
-        d = loot.generate(
-            lootdrops.tables()["tables"],
-            factions=["Military"],
-            value_cp=value_gp * 100,
-            currencies=cur,
-            rng=random.Random(seed),
+        rng = random.Random(seed)
+        d = roll_through(
+            lambda rolls: loot.generate(
+                lootdrops.tables()["tables"],
+                factions=["Military"],
+                value_cp=value_gp * 100,
+                currencies=cur,
+                rolls=rolls,
+            ),
+            lambda p, rng=rng: rng.randint(p.low, p.high),
         )
         lines = [x.as_dict() for x in d.lines]
         assert loot.total_cp(lines, d.coins, cur) == value_gp * 100
@@ -125,10 +129,7 @@ def test_generate_edit_save_and_use_in_an_encounter(db):
         s = dm.post(f"/api/campaigns/{cid}/addons/{LOOT}/suggest", json=roster).json()
         assert s["value_gp"] == loot.suggest_value_gp(xp, 1)
 
-        g = dm.post(
-            f"/api/campaigns/{cid}/addons/{LOOT}/generate",
-            json={"factions": ["Criminal"], "value_gp": 75, "seed": 3},
-        ).json()
+        g = roll_all(dm, f"/api/campaigns/{cid}/addons/{LOOT}/generate", {"factions": ["Criminal"], "value_gp": 75})
         assert g["total_cp"] == 7500 and g["tables"]
         # Edit: drop the generated items, add a Library item and an own item, change the coins.
         lines = [

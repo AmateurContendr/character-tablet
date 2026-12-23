@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app import schemas as S
+from app.domain import tablerolls
+from app.domain.tablerolls import TableRolls
 from app.models import NPC, Campaign, Container, Creature, Encounter, Item, Location, Map, Player
 
 
@@ -83,3 +87,11 @@ def apply_patch(obj, data: dict[str, Any]) -> None:
 
 
 __all__ = ["get_or_404", "campaign_or_404", "check_refs", "apply_patch", "NPC", "Player", "Encounter", "Item", "Map"]
+
+
+def roll_step(given: Sequence[S.RollIn], generate: Callable[[TableRolls], Any], stop: bool = False) -> dict[str, Any]:
+    """Run a generator on the DM's own rolls: the next prompt, or the result once every roll is in."""
+    try:
+        return tablerolls.run(TableRolls([(r.key, r.value) for r in given], stop), generate)
+    except tablerolls.BadRoll as err:
+        raise HTTPException(422, str(err)) from err

@@ -880,3 +880,16 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - Same day, the owner moved nine more there: Session Manager, Travel, Item commissions, Scroll scribe, Sending stones,
   Bastion, Currency, Faction reputation and Downtime Manager. Item commissions is listed even when no pack unlocks it.
   While Currency is there, a campaign keeps the coins it has (custom ones still work in wallets) but can't change them.
+
+## No dice roller: the DM's rolls are asked for (2026-12-23)
+
+- Owner: "Remove the dice roller and any automatic dice roller features. Instead replace any dice roll moment with a
+  prompt shown to the DM so they can enter it. They should be able to click back and forth in case they need to
+  correct a roll." This replaces the 2026-12-19 Dice Roller approval. A campaign that had it on keeps an unused row.
+- Our reading of "dice roll moment": the Dice Roller itself, Bastion event rolls, picks from the loot tables, and an
+  encounter's creature, number and situation. Not dice, so unchanged: the NPC generator, names, shop stock and the
+  shuffle of tied NPCs (the owner's earlier rule).
+- `app/domain/tablerolls.py` replays the rolls entered so far on each request and stores nothing. A roll is kept
+  after a correction only while the same question on the same die still comes up.
+- Loot Drops changes: only entries the remaining value covers are on the table, and each item comes up once, so no
+  roll is wasted; the coin mix is now fixed for a given value (no random variety, no electrum).
