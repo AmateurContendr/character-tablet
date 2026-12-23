@@ -22,7 +22,7 @@
   </div>
   <div class="wrap guide-head">
     <h1>Host your own server</h1>
-    <p>One command installs Dragon Tablet on a Linux machine and keeps it running. Give it a domain and it also connects your server to the internet, open only to the people you invite.</p>
+    <p>One command installs Dragon Tablet on a Linux machine and keeps it running. Give it a domain and a setup wizard connects your server to the internet, open only to the people you invite.</p>
   </div>
 </header>
 <main class="wrap guide">
@@ -33,6 +33,7 @@
     <li><strong>For access from anywhere: a domain on Cloudflare.</strong> Cloudflare’s free plan is enough. If you bought the domain somewhere else, <a href="https://dash.cloudflare.com/">add it to Cloudflare</a> first and wait until it shows as active.</li>
   </ul>
   <p>Only playing at home? Skip the domain. You can add one later.</p>
+  <p>The machine, the domain and the Cloudflare account are yours, and so are any costs. Your server doesn’t go through dragontablet.com, and the project never sees your tokens, campaigns or players.</p>
 </section>
 
 <section id="install">
@@ -56,16 +57,16 @@
 
 <section id="domain">
   <h2>2. Connect your domain</h2>
-  <p>If you typed a domain, the install carries on with these questions. You don’t need to open a port on your router, and your home IP address isn’t published.</p>
+  <p>If you typed a domain, a setup wizard opens next. It works in your own Cloudflare account. You don’t need to open a port on your router, and your home IP address isn’t published.</p>
   <ol>
     <li><strong>Your email.</strong> Use the one you’ll sign in with.</li>
-    <li><strong>A Cloudflare link.</strong> Open it, pick your domain and press Authorize. The script makes the tunnel and DNS record.</li>
-    <li><strong>A Cloudflare token.</strong> Open the second link, press Continue to summary, then Create Token. Copy the token and paste it in the terminal.</li>
+    <li><strong>A Cloudflare link.</strong> Open it, pick your domain and press Authorize. The wizard makes the tunnel and DNS record.</li>
+    <li><strong>A Cloudflare token.</strong> Open the wizard’s second link, press Continue to summary, then Create Token. Copy the token and paste it in the terminal.</li>
     <li><strong>A Gmail address for sign-in emails.</strong> This one is optional. It needs a Google <a href="https://myaccount.google.com/apppasswords">app password</a>, not your normal password.</li>
   </ol>
   <p>It ends with a link that signs you in. The first time, Cloudflare emails you a code before the app opens.</p>
-  <h3 id="token">What the script may change</h3>
-  <p>The permission from the first link covers tunnels and DNS for the domain you pick. It’s deleted from the server when setup ends. The token stays on the server, so that invited players can be let in. It can change your Cloudflare Zero Trust settings, but not your DNS.</p>
+  <h3 id="token">What the wizard may change</h3>
+  <p>The permission from the first link covers tunnels and DNS for the domain you pick. It’s deleted from the server when setup ends. The token stays on your server, so that invited players can be let in. It can change your Cloudflare Zero Trust settings, but not your DNS.</p>
   <h3>Already installed at home?</h3>
   <p>Add a domain any time:</p>
   <div class="command"><code>/opt/dragon-tablet/deploy/linux/go-online.sh tablet.yourdomain.com</code></div>

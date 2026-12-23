@@ -13,7 +13,8 @@ What to know first:
 - At home, the app is also reached through Cloudflare, so it needs the internet to work.
 - The script makes new accounts **invite-only** (`ALLOW_SIGNUPS=false`): anyone can now open the sign-in page.
 
-**The short way:** `go-online.sh` does every step below for you. Run it as root on the server:
+**The short way:** `go-online.sh` is a setup wizard that does every step below for you, in your own
+Cloudflare account. Run it as root on the server:
 
 ```
 /opt/dragon-tablet/deploy/linux/go-online.sh tablet.yourdomain.com

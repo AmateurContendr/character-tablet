@@ -944,7 +944,8 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   use their own domain for now ("streamlined for the user"), with room to hand out name.dragontablet.com later.
 - `install.sh` asks for the server's address on a new install. A handed-out name would be one more answer there; the app
   itself only knows `PUBLIC_URL`, so nothing in it changes.
-- `go-online.sh` (proposed to the owner as the streamlined setup) uses `cloudflared tunnel login` for the tunnel and DNS,
+- `go-online.sh` is a setup wizard (owner: "It should be a setup wizard"). Each host uses their own Cloudflare account,
+  tokens and server; the owner carries none of their tokens, traffic or costs. It uses `cloudflared tunnel login` for the tunnel and DNS,
   because Cloudflare's pre-filled token links have no key for tunnels. That login is deleted when the script ends. A
   second, pre-filled token covers Access and Zero Trust only, and stays in the env file for the invite list. The gate is
   made before the DNS record, so the app is never reachable without it.

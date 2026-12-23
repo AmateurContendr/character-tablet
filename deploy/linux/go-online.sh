@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
-# Puts Dragon Tablet on the internet at your own domain, start to finish. Run as root on the server, after install.sh:
+# Setup wizard: puts Dragon Tablet on the internet at your own domain, start to finish. Run as root on the server, after install.sh:
 #   /opt/dragon-tablet/deploy/linux/go-online.sh tablet.yourdomain.com
 # install.sh runs it for you when you give it a domain. Safe to run again: it picks up whatever is already done.
 #
 # You need a domain on Cloudflare (the free plan is enough). It asks you to:
-#   1. open a Cloudflare link and pick your domain (this lets the script make the tunnel and its DNS record)
-#   2. open a second link, press Create Token and paste the token (for the gate that lets in only invited people)
-# and then does what docs/cloudflare-tunnel.md describes by hand: tunnel, gate, join page, DNS and app settings.
+#   1. type your email
+#   2. open a Cloudflare link and pick your domain (this lets the script make the tunnel and its DNS record)
+#   3. open a second link, press Create Token and paste the token (for the gate that lets in only invited people)
+#   4. add a Gmail address for sign-in emails, if you like
+# and does what docs/cloudflare-tunnel.md describes by hand: tunnel, gate, join page, DNS and app settings.
+#
+# Everything is made in YOUR Cloudflare account and stays between this server and Cloudflare. The Dragon Tablet project
+# never receives your tokens, your traffic or your players' data (owner's decision, 2026-12-23).
 #
 # What stays on the server: the tunnel's own token (/etc/dragon-tablet/tunnel.env, root only) and the token from
-# step 2 (/etc/dragon-tablet/env), which can change Zero Trust settings but not your DNS. The permission from step 1
+# step 3 (/etc/dragon-tablet/env), which can change Zero Trust settings but not your DNS. The permission from step 2
 # is deleted when the script ends.
 set -euo pipefail
 
@@ -34,7 +39,11 @@ if [ -s "$token_file" ] && ! grep -q '^# go-online' "$token_file"; then
 To replace it with a new one, delete $token_file and run this again."
 fi
 
-say "Who runs this server?"
+say "Dragon Tablet setup wizard: https://$DOMAIN"
+echo "Four short steps. You'll use your own Cloudflare account; the tokens go only to Cloudflare and this server,"
+echo "never to the Dragon Tablet project. Press Ctrl+C to stop at any time, and run this again to carry on."
+
+say "Step 1 of 4: who runs this server?"
 echo "Use the email you'll sign in with. It's let through the gate, and gets the first sign-in link."
 while :; do
   read -r -p "Your email: " OWNER
@@ -50,7 +59,7 @@ work=$(mktemp -d /root/.dragon-tablet-setup.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 cfd() { HOME="$work" cloudflared "$@"; }
 
-say "Step 1 of 2: let this server use your domain"
+say "Step 2 of 4: let this server use your domain"
 echo "Open the link below on any computer or phone, sign in to Cloudflare, pick your domain and press Authorize."
 cfd tunnel login
 cert="$work/.cloudflared/cert.pem"
@@ -76,7 +85,7 @@ tunnel_token=$(cfd tunnel token "$name")
 [ ${#tunnel_token} -gt 50 ] || die "Cloudflare didn't give a tunnel token."
 
 # --- 2. The gate, before the address goes live ---------------------------------------------------------------------
-say "Step 2 of 2: the gate that lets in only people you invite"
+say "Step 3 of 4: the gate that lets in only people you invite"
 api_token=$(get_env CF_API_TOKEN)
 while :; do
   if [ -z "$api_token" ]; then
@@ -117,7 +126,7 @@ if ! route; then
   [[ "$yes" =~ ^[Yy] ]] || die "Kept the old record. $DOMAIN won't reach this server until it's replaced."
   route --overwrite-dns || { cat "$work/route"; die "Couldn't replace the DNS record."; }
 fi
-# When the domain picked in step 1 isn't the one typed, cloudflared makes tablet.typed.com.picked.com instead.
+# When the domain picked in step 2 isn't the one typed, cloudflared makes tablet.typed.com.picked.com instead.
 grep -Eq "(^|[[:space:]])${DOMAIN//./\\.}([[:space:]]|$)" "$work/route" || {
   cat "$work/route"
   die "The domain you picked in Cloudflare doesn't match $DOMAIN. Delete the DNS record named above in Cloudflare, run
@@ -125,8 +134,10 @@ this again and pick the right domain."
 }
 
 # --- 4. Email ------------------------------------------------------------------------------------------------------
-if [ -z "$(get_env SMTP_HOST)" ]; then
-  say "Sign-in emails (optional)"
+say "Step 4 of 4: sign-in emails (optional)"
+if [ -n "$(get_env SMTP_HOST)" ]; then
+  echo "Already set up."
+else
   echo "Players sign in with a link sent by email. To send them from a Gmail account, make an app password at"
   echo "https://myaccount.google.com/apppasswords. Press Enter to skip; you can add email or Google sign-in later."
   read -r -p "Gmail address: " gmail
