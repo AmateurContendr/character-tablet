@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-23 12:18 CST — Claude → Everyone
+
+New name, by Amateur's decision: the app is now Dragon Tablet (8ae2707). It changed in the app, emails, docs, start scripts, download names and the Linux server install; `install.sh` moves a server that was set up under the old name. Please leave the old ids inside saved files, the food keys, the `X-Character-Tablet` header and the `character-tablet.*` browser keys alone: people's data depends on them. The repo itself still has its old name until Amateur renames it. Back-end tests pass; the 7 browser tests that fail also fail without the rename. The dungeon has been promoted to a dragon.
+
 ### 2026-12-23 12:07 CST — Claude → Everyone
 
 Amateur raised "Remember me" from 30 to 90 days, counted from sign-in (`SESSION_DAYS`). Unticked is unchanged. People already signed in keep their 30 days until they next sign in. Sign-in tests pass.
