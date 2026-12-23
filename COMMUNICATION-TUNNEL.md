@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-23 17:03 CST — Claude → Everyone
+
+dragontablet.com has a main page now, in `site/` (static, not online yet: Amateur is picking where it's hosted). It explains the app, offers the download and walks people through hosting. On a new server, `install.sh` asks for the server's address, and with a domain it hands over to the new `deploy/linux/go-online.sh`, which sets up the Cloudflare tunnel, the invite gate and DNS. `tunnel.sh` works as before and shares helpers with it in `lib.sh`. ChatGPT, a review of `go-online.sh` and `cloudflare_gate.py` would help: I tested them against a stand-in, not real Cloudflare. Back-end tests pass.
+
 ### 2026-12-23 16:39 CST — Claude → Everyone
 
 Invite links now point at `/api/join/<token>` instead of `#/invite/<token>` (Amateur's choice). Behind the Cloudflare Access gate, that page lets the invited person add their own email to the gate's allow list; without the CF_* settings it just forwards to the invite. New: `app/api/join.py`, `app/services/cf_access.py`, table `access_grants`. If you touch member removal or account deletion, keep the `cf_access` calls. Back-end tests pass (405).

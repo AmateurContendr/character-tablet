@@ -4,6 +4,8 @@
 #   apt-get update && apt-get install -y curl     # a fresh Ubuntu container has no curl
 #   curl -fsSLO https://raw.githubusercontent.com/AmateurContendr/character-tablet/campaign-app/deploy/linux/install.sh
 #   bash install.sh
+# A new install asks which address people will use: Enter for the home network, or your own domain (go-online.sh then
+# connects it through Cloudflare). To answer beforehand: SERVER_ADDRESS=home or SERVER_ADDRESS=tablet.yourdomain.com.
 # Safe to run again: it keeps your settings (/etc/dragon-tablet/env) and data (/var/lib/dragon-tablet).
 #
 # What goes where:
@@ -70,6 +72,35 @@ move_from_old_name() {
   fi
 }
 move_from_old_name
+
+# The server's address. Asked first, so the long part can run by itself. An installed server keeps the one it has.
+# If dragontablet.com ever hands out names, that becomes one more answer here (DECISIONS.md, 2026-12-23).
+SERVER_ADDRESS="${SERVER_ADDRESS:-}"
+clean_address() {
+  local a
+  a=$(printf '%s' "$1" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+  a="${a#http://}"; a="${a#https://}"
+  printf '%s' "${a%/}"
+}
+valid_address() { [ "$1" = home ] || [[ "$1" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]]; }
+if [ -f "$CONF_DIR/env" ]; then
+  SERVER_ADDRESS=""
+elif [ -n "$SERVER_ADDRESS" ]; then
+  SERVER_ADDRESS=$(clean_address "$SERVER_ADDRESS")
+  valid_address "$SERVER_ADDRESS" || { echo "SERVER_ADDRESS must be home or a domain name like tablet.yourdomain.com."; exit 1; }
+elif [ -t 0 ]; then
+  say "Your server's address"
+  echo "Which address will people open?"
+  echo "  - Home network only: just press Enter. You can add a domain later."
+  echo "  - From anywhere: type an address on a domain you own, for example tablet.yourdomain.com."
+  echo "    The domain has to be on Cloudflare (the free plan is enough)."
+  while :; do
+    read -r -p "Address [home network]: " answer
+    SERVER_ADDRESS=$(clean_address "${answer:-home}")
+    valid_address "$SERVER_ADDRESS" && break
+    echo "That doesn't look like a domain name. Example: tablet.yourdomain.com"
+  done
+fi
 
 say "Installing system packages"
 export DEBIAN_FRONTEND=noninteractive
@@ -142,12 +173,17 @@ systemctl enable dragon-tablet
 systemctl restart dragon-tablet
 
 say "Checking that it started"
-# shellcheck disable=SC1091
-port=$(. "$CONF_DIR/env"; echo "${PORT:-8000}")
+port=$(sed -n 's/^PORT=//p' "$CONF_DIR/env" | tail -n 1); port="${port:-8000}"
 for _ in $(seq 1 30); do
   if curl -fs -o /dev/null "http://127.0.0.1:$port/api/health"; then
-    url=$(. "$CONF_DIR/env"; echo "$PUBLIC_URL")
+    url=$(sed -n 's/^PUBLIC_URL=//p' "$CONF_DIR/env" | tail -n 1)
+    if [ -n "$SERVER_ADDRESS" ] && [ "$SERVER_ADDRESS" != home ]; then
+      say "Dragon Tablet is installed. Next: connecting $SERVER_ADDRESS"
+      exec "$APP_DIR/deploy/linux/go-online.sh" "$SERVER_ADDRESS"
+    fi
     say "Dragon Tablet is running. Open $url on a phone or computer on your home network."
+    echo "Sign-in links appear with: $APP_DIR/deploy/linux/sign-in-links.sh   (until you set up email)"
+    echo "Your own domain, any time: $APP_DIR/deploy/linux/go-online.sh tablet.yourdomain.com"
     echo "Settings: nano $CONF_DIR/env, then: systemctl restart dragon-tablet"
     echo "Log:      journalctl -u dragon-tablet -f"
     exit 0

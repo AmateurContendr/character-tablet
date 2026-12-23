@@ -58,7 +58,12 @@ curl -fsSLO https://raw.githubusercontent.com/AmateurContendr/character-tablet/c
 bash install.sh
 ```
 
-It takes a few minutes. It installs what the app needs, downloads the code, builds it, and starts the service. When it
+It first asks which address people will open. Press Enter for the home network, which is what this guide describes. If
+you type a domain of yours instead, it connects the server to the internet at the end
+([cloudflare-tunnel.md](cloudflare-tunnel.md)). To answer beforehand, set `SERVER_ADDRESS=home` or
+`SERVER_ADDRESS=tablet.yourdomain.com`.
+
+The rest takes a few minutes. It installs what the app needs, downloads the code, builds it, and starts the service. When it
 finishes it prints the address to open, for example `http://192.168.1.60:8000`.
 
 What goes where:

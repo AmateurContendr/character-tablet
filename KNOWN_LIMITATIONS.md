@@ -25,6 +25,7 @@
 - **Multiclassing** isn't supported (one class per player).
 
 ## App
+- **`go-online.sh` hasn't run against real Cloudflare yet**, only against a stand-in for its API and `cloudflared`.
 - **Potion prices**: Open5e's `srd-2024` copy lists no price for most magic potions (stored as 0), so the
   Compendium shows none; Potion of Giant Strength and Potions of Healing have no rarity there (it varies by type
   and is given in their tables).

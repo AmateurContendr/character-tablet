@@ -937,3 +937,18 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   Zero Trust email list via the API (`services/cf_access.py`, token with only Zero Trust Edit) and removes only
   emails it added (`access_grants`) when the account is deleted or leaves its last campaign. Without the CF_*
   settings the join page just forwards to `#/invite/<token>`.
+
+## dragontablet.com and independent servers (2026-12-23)
+
+- Owner: the domain leads to a main page, and anyone can download the app and run their own server. Owner chose: hosts
+  use their own domain for now ("streamlined for the user"), with room to hand out name.dragontablet.com later.
+- `install.sh` asks for the server's address on a new install. A handed-out name would be one more answer there; the app
+  itself only knows `PUBLIC_URL`, so nothing in it changes.
+- `go-online.sh` (proposed to the owner as the streamlined setup) uses `cloudflared tunnel login` for the tunnel and DNS,
+  because Cloudflare's pre-filled token links have no key for tunnels. That login is deleted when the script ends. A
+  second, pre-filled token covers Access and Zero Trust only, and stays in the env file for the invite list. The gate is
+  made before the DNS record, so the app is never reachable without it.
+- The tunnel runs from its token with `TUNNEL_URL` in `tunnel.env`, so it needs no route in the dashboard.
+- The scripts read `/etc/dragon-tablet/env` line by line instead of sourcing it: `SMTP_FROM=Name <address>`, as the guide
+  suggests, isn't valid shell and stopped `tunnel.sh` and `https.sh`.
+- `site/` is static and works on any host. Where it's hosted is the owner's choice, still open.

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host your own Dragon Tablet server</title>
+<meta name="description" content="Set up a Dragon Tablet server for your group with one command, at home or on your own domain.">
+<meta name="theme-color" content="#26282b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="chrome">
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="32" height="32">Dragon Tablet</a>
+    <nav aria-label="Main">
+      <a href="index.html#download">Download</a>
+      <a href="host.html" aria-current="page">Host a server</a>
+      <a href="https://github.com/AmateurContendr/character-tablet">Source code</a>
+    </nav>
+  </div>
+  <div class="wrap guide-head">
+    <h1>Host your own server</h1>
+    <p>One command installs Dragon Tablet on a Linux machine and keeps it running. Give it a domain and it also connects your server to the internet, open only to the people you invite.</p>
+  </div>
+</header>
+<main class="wrap guide">
+<section id="need">
+  <h2>What you need</h2>
+  <ul>
+    <li><strong>A Linux machine that stays on</strong>, with Ubuntu 24.04 or Debian 12, 1 GB of memory and 8 GB of disk. A Proxmox container works. So does a rented server.</li>
+    <li><strong>For access from anywhere: a domain on Cloudflare.</strong> Cloudflare’s free plan is enough. If you bought the domain somewhere else, <a href="https://dash.cloudflare.com/">add it to Cloudflare</a> first and wait until it shows as active.</li>
+  </ul>
+  <p>Only playing at home? Skip the domain. You can add one later.</p>
+</section>
+
+<section id="install">
+  <h2>1. Run the install</h2>
+  <p>Open a terminal on the machine as root. An SSH window makes copying links easier than a server’s built-in console.</p>
+  <div class="command"><code>apt-get update &amp;&amp; apt-get install -y curl</code></div>
+  <div class="command"><code>bash &lt;(curl -fsSL https://dragontablet.com/install.sh)</code></div>
+  <p>First it asks which address people will open:</p>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Answer</th><th scope="col">What you get</th></tr></thead>
+    <tbody>
+      <tr><td>Press Enter</td><td>An address like <code>http://192.168.1.60:8000</code> that works on your home network.</td></tr>
+      <tr><td><code>tablet.yourdomain.com</code></td><td><code>https://tablet.yourdomain.com</code>, which works from anywhere.</td></tr>
+    </tbody>
+  </table></div>
+  <p>The rest takes a few minutes and needs nothing from you.</p>
+  <h3>On the home network only</h3>
+  <p>Open the address the install printed and enter your email. Until you set up email, sign-in links go to the server’s log. This shows them:</p>
+  <div class="command"><code>/opt/dragon-tablet/deploy/linux/sign-in-links.sh</code></div>
+</section>
+
+<section id="domain">
+  <h2>2. Connect your domain</h2>
+  <p>If you typed a domain, the install carries on with these questions. You don’t need to open a port on your router, and your home IP address isn’t published.</p>
+  <ol>
+    <li><strong>Your email.</strong> Use the one you’ll sign in with.</li>
+    <li><strong>A Cloudflare link.</strong> Open it, pick your domain and press Authorize. The script makes the tunnel and DNS record.</li>
+    <li><strong>A Cloudflare token.</strong> Open the second link, press Continue to summary, then Create Token. Copy the token and paste it in the terminal.</li>
+    <li><strong>A Gmail address for sign-in emails.</strong> This one is optional. It needs a Google <a href="https://myaccount.google.com/apppasswords">app password</a>, not your normal password.</li>
+  </ol>
+  <p>It ends with a link that signs you in. The first time, Cloudflare emails you a code before the app opens.</p>
+  <h3 id="token">What the script may change</h3>
+  <p>The permission from the first link covers tunnels and DNS for the domain you pick. It’s deleted from the server when setup ends. The token stays on the server, so that invited players can be let in. It can change your Cloudflare Zero Trust settings, but not your DNS.</p>
+  <h3>Already installed at home?</h3>
+  <p>Add a domain any time:</p>
+  <div class="command"><code>/opt/dragon-tablet/deploy/linux/go-online.sh tablet.yourdomain.com</code></div>
+</section>
+
+<section id="invite">
+  <h2>3. Invite your players</h2>
+  <p>In the app, open your campaign, go to <strong>Players</strong> and create an invite link. Send it to your group. Each player enters their email, and the server lets them through.</p>
+  <p>Players need a way to get their sign-in link, so set up email or <a href="https://github.com/AmateurContendr/character-tablet/blob/campaign-app/docs/google-sign-in.md">Google sign-in</a> before you invite them.</p>
+</section>
+
+<section id="care">
+  <h2>Looking after it</h2>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">To</th><th scope="col">Run</th></tr></thead>
+    <tbody>
+      <tr><td>Update</td><td><code>/opt/dragon-tablet/deploy/linux/update.sh</code></td></tr>
+      <tr><td>Back up now</td><td><code>systemctl start dragon-tablet-backup</code></td></tr>
+      <tr><td>Change settings</td><td><code>nano /etc/dragon-tablet/env</code>, then <code>systemctl restart dragon-tablet</code></td></tr>
+      <tr><td>Watch the log</td><td><code>journalctl -u dragon-tablet -f</code></td></tr>
+      <tr><td>Go offline</td><td><code>systemctl disable --now dragon-tablet-tunnel</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>A backup runs every night and the last 14 are kept in <code>/var/lib/dragon-tablet/backups</code>. They’re on the same disk as the app, so copy them somewhere else too.</p>
+</section>
+
+<section id="questions">
+  <h2>Questions</h2>
+  <dl>
+    <dt>Can I have a name on dragontablet.com?</dt>
+    <dd>Not now. Each server uses a domain its host owns.</dd>
+    <dt>Can Cloudflare see our traffic?</dt>
+    <dd>Yes. It passes the traffic along, as it does for any site behind it. A home-network server doesn’t use Cloudflare.</dd>
+    <dt>How many people can join?</dt>
+    <dd>Cloudflare’s free plan covers 50 people at the gate. That limit counts everyone in your Cloudflare account.</dd>
+    <dt>Can I set up Cloudflare myself?</dt>
+    <dd>Yes. The <a href="https://github.com/AmateurContendr/character-tablet/blob/campaign-app/docs/cloudflare-tunnel.md">Cloudflare guide</a> has every step, and the <a href="https://github.com/AmateurContendr/character-tablet/blob/campaign-app/docs/home-server-linux.md">home server guide</a> covers Proxmox and troubleshooting.</dd>
+  </dl>
+</section>
+</main>
+<footer class="chrome">
+  <div class="wrap">
+    <p>Dragon Tablet is an unofficial fan tool. It is not affiliated with, endorsed, sponsored, or approved by Wizards of the Coast LLC. It works with the 2024 SRD rules (SRD 5.2.1).</p>
+    <p>This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
+    <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
+    <p><a href="https://github.com/AmateurContendr/character-tablet">Source code (AGPL-3.0)</a>. This website sets no cookies and has no analytics or trackers.</p>
+  </div>
+</footer>
+<script src="copy.js"></script>
+</body>
+</html>

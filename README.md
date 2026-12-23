@@ -7,6 +7,7 @@ Unofficial fan tool. Not affiliated with Wizards of the Coast.
 ```
 backend/   Python 3.12 + FastAPI + SQLAlchemy (SQLite). All game objects and rules live here.
 frontend/  React + TypeScript + Vite, responsive PWA. Talks to the back end over REST.
+site/      The dragontablet.com main page and hosting guide (plain HTML, separate from the app).
 ```
 
 ## Requirements
@@ -51,7 +52,8 @@ Open `http://<server>:8000` on any phone or computer on the same network. Everyo
 (see below). Set `PUBLIC_URL` and SMTP before exposing it beyond your own network.
 
 Hosting it on a home server (a Linux box or a Proxmox container): [docs/home-server-linux.md](docs/home-server-linux.md)
-walks through it step by step, and `deploy/linux/install.sh` sets it up as a service with nightly backups. See also
+walks through it step by step, and `deploy/linux/install.sh` sets it up as a service with nightly backups. Give it a
+domain of yours and it also puts the server on the internet (`deploy/linux/go-online.sh`). See also
 [docs/self-hosting.md](docs/self-hosting.md) for how data is protected against
 power loss, nightly backups (`uv run python -m app.backup <folder>`), and how much disk it needs.
 

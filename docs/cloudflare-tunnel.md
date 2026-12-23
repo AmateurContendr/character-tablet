@@ -13,6 +13,17 @@ What to know first:
 - At home, the app is also reached through Cloudflare, so it needs the internet to work.
 - The script makes new accounts **invite-only** (`ALLOW_SIGNUPS=false`): anyone can now open the sign-in page.
 
+**The short way:** `go-online.sh` does every step below for you. Run it as root on the server:
+
+```
+/opt/dragon-tablet/deploy/linux/go-online.sh tablet.yourdomain.com
+```
+
+It asks for your email, gives you a Cloudflare link where you pick your domain, and a second link that makes a token
+to paste back. Then it creates the tunnel, the gate, the join page's door and the DNS record, can set up Gmail for
+sign-in emails, and prints your first sign-in link. `install.sh` runs it by itself when you answer its address question
+with a domain. It won't touch a tunnel you set up by hand. The rest of this page is the same setup step by step.
+
 You need: the app installed with `install.sh` (`docs/home-server-linux.md`) and your domain on Cloudflare.
 
 ## 1. Create the tunnel in Cloudflare

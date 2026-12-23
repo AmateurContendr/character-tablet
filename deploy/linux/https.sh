@@ -78,8 +78,7 @@ certbot certonly --keep-until-expiring \
 systemctl enable --now certbot.timer 2>/dev/null || true
 
 say "Setting up Nginx for https://$DOMAIN"
-# shellcheck disable=SC1091
-port=$(. "$CONF_DIR/env"; echo "${PORT:-8000}")
+port=$(sed -n 's/^PORT=//p' "$CONF_DIR/env" | tail -n 1); port="${port:-8000}"
 sed -e "s|__DOMAIN__|$DOMAIN|g" -e "s|__PORT__|$port|g" "$APP_DIR/deploy/linux/nginx-https.conf" \
   > /etc/nginx/sites-available/dragon-tablet
 ln -sf /etc/nginx/sites-available/dragon-tablet /etc/nginx/sites-enabled/dragon-tablet

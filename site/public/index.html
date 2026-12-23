@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dragon Tablet: a campaign manager you run yourself</title>
+<meta name="description" content="Party, NPCs, maps, money and combat for a DM and their players, on phones and computers. Free, open source, and hosted by you. Works with the 2024 SRD rules.">
+<meta name="theme-color" content="#26282b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="chrome">
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="32" height="32">Dragon Tablet</a>
+    <nav aria-label="Main">
+      <a href="index.html#download">Download</a>
+      <a href="host.html">Host a server</a>
+      <a href="https://github.com/AmateurContendr/character-tablet">Source code</a>
+    </nav>
+  </div>
+  <div class="wrap opening">
+    <h1>The whole campaign, on every screen at the table</h1>
+    <p class="lead">Dragon Tablet keeps the party, NPCs, maps, money and combat together. The DM runs it from one screen, and players follow on their phones. It’s free, and it runs on your own computer or server.</p>
+    <p class="actions"><a class="button" href="#download">Get Dragon Tablet</a><a class="button quiet" href="host.html">Host a server</a></p>
+  </div>
+</header>
+<main>
+<div class="stage">
+  <div class="wrap">
+    <img class="desk" src="img/dm-combat.webp" width="1280" height="800" alt="The DM’s combat page: turn order, friendly and enemy combatants, and the stats of whoever is up.">
+    <img class="phone" src="img/player-sheet.webp" width="720" height="2202" alt="A player’s character sheet on a phone, with abilities, armor class and hit points.">
+    <p class="caption">The DM’s combat page, and a player’s sheet on their phone. Both are from the sample campaign that comes with the app.</p>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>One campaign, two views</h2>
+    <div class="views">
+      <div>
+        <h3>The DM sees</h3>
+        <ul>
+          <li>Everyone’s hit points, armor class, passive scores and spell save DC</li>
+          <li>Turn order, conditions and a log of each encounter</li>
+          <li>NPCs with stat blocks, voices, goals and secrets, plus a generator for new ones</li>
+          <li>Notes, lore and loot, revealed when the DM says so</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Each player sees</h3>
+        <ul>
+          <li>Their own character sheet, with the math done</li>
+          <li>Their coins and inventory, and what the party shares</li>
+          <li>The places, people and maps they’ve found</li>
+          <li>None of the DM’s secrets: the server never sends those to a player</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="pair">
+      <div>
+        <h2>Maps with places to find</h2>
+        <p>Add your own map and drop pins on it. Each pin opens a location with its NPCs, points of interest and loot. Choose which maps and pins the players can see.</p>
+      </div>
+      <img src="img/map.webp" width="1280" height="800" loading="lazy" alt="A campaign map with pins for Cragwatch Keep, Fernbridge and the Hollow Well.">
+    </div>
+    <div class="pair flip">
+      <div>
+        <h2>The 2024 rules, built in</h2>
+        <p>Search the creatures, spells, weapons, items, potions and conditions in SRD 5.2.1, then add them to your campaign. You can write homebrew, or load your own private content packs.</p>
+      </div>
+      <img src="img/library.webp" width="1280" height="800" loading="lazy" alt="The Library’s creature list, with search and filters for challenge rating, type and size.">
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Get Dragon Tablet</h2>
+    <p>Every copy runs on its own. Your campaigns are stored on your machine, and there’s no account with us.</p>
+    <div class="ways">
+      <div class="way">
+        <h3>Try it on a Windows PC</h3>
+        <ol>
+          <li>In a terminal, install the two tools it needs:<br><code>winget install astral-sh.uv</code><br><code>winget install OpenJS.NodeJS.LTS</code></li>
+          <li>Download the ZIP and extract it.</li>
+          <li>Double-click <code>start-app.bat</code>. Your browser opens with the sample campaign.</li>
+          <li>Enter any email. The sign-in link shows in the “Back end” window.</li>
+        </ol>
+        <a class="button" href="https://github.com/AmateurContendr/character-tablet/archive/refs/heads/campaign-app.zip">Download the ZIP</a>
+      </div>
+      <div class="way">
+        <h3>Host it for your group</h3>
+        <p>Put it on a Linux machine that stays on, such as an old laptop, a mini PC or a rented server. Run this as root on Ubuntu 24.04 or Debian 12:</p>
+        <div class="command"><code>bash &lt;(curl -fsSL https://dragontablet.com/install.sh)</code></div>
+        <p>It asks for your server’s address. Press Enter to keep it on your home network, or type a domain you own to reach it from anywhere.</p>
+        <a class="button" href="host.html">Read the hosting guide</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="chrome">
+  <div class="wrap">
+    <p>Dragon Tablet is an unofficial fan tool. It is not affiliated with, endorsed, sponsored, or approved by Wizards of the Coast LLC. It works with the 2024 SRD rules (SRD 5.2.1).</p>
+    <p>This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
+    <p>This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
+    <p><a href="https://github.com/AmateurContendr/character-tablet">Source code (AGPL-3.0)</a>. This website sets no cookies and has no analytics or trackers.</p>
+  </div>
+</footer>
+<script src="copy.js"></script>
+</body>
+</html>

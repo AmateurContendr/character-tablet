@@ -107,3 +107,17 @@ def test_server_tool_lists_and_deletes_accounts(db, client, monkeypatch, capsys)
     db.expire_all()
     assert db.get(User, wrong["id"]) is None
     assert db.scalar(select(User).where(User.email == DM_EMAIL)) is not None
+
+
+def test_server_tool_makes_a_sign_in_link_when_sign_ups_are_off(db, client, monkeypatch, capsys):
+    from app import accounts
+
+    monkeypatch.setenv("ALLOW_SIGNUPS", "false")
+    monkeypatch.setenv("PUBLIC_URL", "https://tablet.example.com")
+    assert accounts.main(["link", "not-an-email"]) == 1
+    capsys.readouterr()
+    assert accounts.main(["link", "Owner@Example.com"]) == 0
+    link = capsys.readouterr().out.strip()
+    assert link.startswith("https://tablet.example.com/#/auth/verify?token=")
+    r = client.post("/api/auth/verify", json={"token": link.split("token=")[1]})
+    assert r.status_code == 200 and r.json()["email"] == "owner@example.com"
