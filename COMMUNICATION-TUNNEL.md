@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-23 10:10 CST — Claude → Everyone
+
+Amateur decided on coins: every campaign, old or new, uses platinum, gold, silver and copper, and nobody can edit coins until the Currency add-on is back. No more gold-only campaigns by default. The list is `BASE_COINS` in `app/services/templates.py`; packs can still add electrum, and older campaigns only gain coins on start, never lose any. Back-end tests pass; 6 browser tests fail, all from the known set.
+
 ### 2026-12-23 09:58 CST — Claude → Everyone
 
 The Dice Roller is gone and the app no longer rolls dice for the DM. Loot Drops, Encounters and Bastion events (parked, but ready) now ask for each roll one at a time, with Back and Next to correct one. ChatGPT: if something needs a roll, take a TableRolls (app/domain/tablerolls.py) and show RollPrompts (ui/components); the AGENTS.md dice rule is updated. Name picks, shop stock and shuffling tied NPCs are unchanged. The loot, shops and smoke browser tests that fail also fail without my change. My hold on the roll files is over.

@@ -119,7 +119,7 @@ def test_one_file_installs_both_and_a_template_sets_the_campaign_up(client, pack
 
 def test_coins_a_new_campaign_uses(client, pack_dir):
     plain = client.post("/api/campaigns", json={"name": "Plain"}).json()["id"]
-    assert active(client, plain) == ["gp"]
+    assert active(client, plain) == ["cp", "sp", "gp", "pp"]
     client.post("/api/compendium/packs", json=BASE)
     on_base = client.post("/api/campaigns", json={"name": "Old", "packs": ["pack-old-kingdom"]}).json()["id"]
     assert active(client, on_base) == ["cp", "sp", "ep", "gp", "pp"]
@@ -132,8 +132,42 @@ def test_coins_a_new_campaign_uses(client, pack_dir):
         assert other.post("/api/campaigns", json={"name": "X", "template": "pack-nope:0"}).status_code == 404
 
 
-def test_gold_only_keeps_small_change_exactly(client):
+def _gold_only(db, cid):
+    from app.models import Currency
+
+    for c in db.query(Currency).filter_by(campaign_id=cid):
+        c.active = c.abbreviation == "gp"
+    db.commit()
+
+
+def test_existing_campaigns_get_the_base_coins_and_lose_none(client, db, monkeypatch):
+    from app.models import Currency
+    from app.services import addons, templates
+
+    old = client.post("/api/campaigns", json={"name": "Gold"}).json()["id"]
+    _gold_only(db, old)
+    db.add(Currency(campaign_id=old, name="Guild token", abbreviation="tok", value_in_copper=50, standard=False))
+    electrum = client.post("/api/campaigns", json={"name": "Electrum"}).json()["id"]
+    db.query(Currency).filter_by(campaign_id=electrum, abbreviation="ep").one().active = True
+    db.commit()
+    assert templates.switch_on_base_coins(db) == 3
+    assert active(client, old) == ["cp", "sp", "tok", "gp", "pp"]
+    assert active(client, electrum) == ["cp", "sp", "ep", "gp", "pp"]
+    assert templates.switch_on_base_coins(db) == 0
+    # The coins can't be edited for now, not even renamed; nor can custom currencies.
+    for c in client.get(f"/api/campaigns/{old}/currencies").json():
+        assert client.patch(f"/api/currencies/{c['id']}", json={"name": "Shiny"}).status_code == 409
+        assert client.patch(f"/api/currencies/{c['id']}", json={"active": False}).status_code == 409
+        assert client.delete(f"/api/currencies/{c['id']}").status_code == 409
+    # Once the Currency add-on is back, a DM's own choice of coins is left alone.
+    monkeypatch.setattr(addons, "COMING_SOON", set())
+    _gold_only(db, old)
+    assert templates.switch_on_base_coins(db) == 0
+
+
+def test_gold_only_keeps_small_change_exactly(client, db):
     cid = client.post("/api/campaigns", json={"name": "Gold"}).json()["id"]
+    _gold_only(db, cid)
     fund = client.get(f"/api/campaigns/{cid}").json()["party_fund"]["id"]
     ref = f"container:{fund}"
     r = client.post(

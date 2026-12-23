@@ -152,7 +152,7 @@ def post_campaign(body: S.CampaignNew, request: Request, db: Session = DB):
     db.add(Membership(campaign_id=c.id, user_id=request.state.user.id, role="dm"))
     packaccess.set_campaign_packs(db, c.id, request.state.user, keys)
     db.flush()
-    # Coins: the template's, else the ones the campaign's packs use, else gold only (owner's choice, 2026-12-16).
+    # Coins: the four base coins, plus any others the template or the campaign's packs use (owner, 2026-12-23).
     if body.template:
         templates.apply(db, c.id, body.template)
     else:
@@ -382,11 +382,18 @@ def list_currencies(cid: int, db: Session = DB):
     ]
 
 
-def _currency_addon(db: Session, cid: int) -> None:
+def _currency_parked() -> None:
+    """While the Currency add-on is "Coming soon", a campaign's coins and currencies can't be changed at all."""
     from app.services import addons
 
     if "currency" in addons.COMING_SOON:
         raise HTTPException(409, "The Currency add-on is coming soon: coins and currencies can't be changed yet")
+
+
+def _currency_addon(db: Session, cid: int) -> None:
+    from app.services import addons
+
+    _currency_parked()
     if not addons.is_on(addons.get_addon(db, cid, "currency")):
         raise HTTPException(409, "Switch on the Currency add-on to add currencies or change the coins in use")
 
@@ -435,6 +442,7 @@ def get_currency(id: int, db: Session = DB):
 @router.patch("/currencies/{id}")
 def patch_currency(id: int, body: S.CurrencyPatch, db: Session = DB):
     c = get_or_404(db, Currency, id)
+    _currency_parked()
     data = body.model_dump(exclude_unset=True)
     rate, coin = data.pop("rate", None), data.pop("rate_coin", None)
     if rate is not None:
@@ -463,6 +471,7 @@ def delete_currency(id: int, db: Session = DB):
     c = get_or_404(db, Currency, id)
     if c.standard:
         raise HTTPException(409, "Standard SRD coins can't be deleted")
+    _currency_parked()
     db.delete(c)
     commit(db)
 

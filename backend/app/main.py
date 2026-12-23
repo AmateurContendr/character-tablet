@@ -54,6 +54,7 @@ async def lifespan(_: FastAPI):
     _switch_on_battle_map()
     _switch_on_scrying()
     _switch_on_currency()
+    _switch_on_base_coins()
     _initialize_shards()
     _adopt_unowned_packs()
     _purge_deleted_accounts()
@@ -101,6 +102,14 @@ def _switch_on_currency() -> None:
 
     with SessionLocal() as db:
         addons.switch_on_currency_where_used(db)
+
+
+def _switch_on_base_coins() -> None:
+    """Every campaign uses the four base coins (owner, 2026-12-23), also ones made when new campaigns were gold only."""
+    from app.services import templates
+
+    with SessionLocal() as db:
+        templates.switch_on_base_coins(db)
 
 
 def _initialize_shards() -> None:

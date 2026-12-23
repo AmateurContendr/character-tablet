@@ -277,8 +277,9 @@ CATALOG: list[dict[str, Any]] = [
         "name": "Currency",
         "summary": "Choose the coins in use, add your own currencies with exchange rates, and convert between them.",
         "description": (
-            "Pick which standard coins the campaign uses (a new campaign uses gold only unless its content packs say "
-            "otherwise; coins you don't use but that are smaller than gold still keep small change, shown as 0.5 gp). "
+            "Pick which standard coins the campaign uses (platinum, gold, silver and copper to start with; content "
+            "packs can add electrum; coins you don't use but that are smaller than gold still keep small change, shown "
+            "as 0.5 gp). "
             "Add your own currencies, such as trade bars or a foreign mint, each with an exchange rate against a "
             "standard coin, and mark whether they can be changed into other coins. A converter shows what an amount "
             "is worth in every other currency. Players see the currencies and the converter."

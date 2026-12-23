@@ -16,8 +16,8 @@ def test_campaign_crud_seeds_srd_coins_and_party_fund(client):
     cid = _cid(client)
     c = client.get(f"/api/campaigns/{cid}").json()
     assert [x["abbreviation"] for x in c["currencies"]] == ["cp", "sp", "ep", "gp", "pp"]
-    # A new campaign with no content pack uses gold only; the smaller coins stay to keep change exact.
-    assert [x["abbreviation"] for x in c["currencies"] if x["active"]] == ["gp"]
+    # Every campaign uses the four base coins; electrum comes with a content pack that uses it.
+    assert [x["abbreviation"] for x in c["currencies"] if x["active"]] == ["cp", "sp", "gp", "pp"]
     assert c["party_fund"]["type"] == "party_fund"
     assert client.patch(f"/api/campaigns/{cid}", json={"notes": "hi"}).json()["notes"] == "hi"
     url = f"/api/campaigns/{cid}"

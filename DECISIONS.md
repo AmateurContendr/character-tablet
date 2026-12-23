@@ -628,7 +628,7 @@
   can only be switched on when a campaign pack unlocks them; a campaign that already has one on keeps it until the DM
   switches it off.
 - Campaign templates (`PackFile.templates`) on Create New Campaign: add-ons on, calendar by name, coins, locations.
-- Coins: a new campaign without packs uses gold only (owner). A pack's `coins` sets them. `Currency.active` marks the
+- Coins: a new campaign without packs uses gold only (owner; replaced 2026-12-23, see Coming soon add-ons). A pack's `coins` sets them. `Currency.active` marks the
   coins in use; unused coins smaller than every coin in use still hold small change, shown as decimals (owner chose
   "Show gold with decimals": 2 gp 5 sp reads 2.5 gp). Money forms accept decimals and turn them into smaller coins.
 - Shard tracker (owner): no upload, no custom name. Each shard has a weight (20 to 40 lb, set by the DM, default 30;
@@ -893,3 +893,8 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   after a correction only while the same question on the same die still comes up.
 - Loot Drops changes: only entries the remaining value covers are on the table, and each item comes up once, so no
   roll is wasted; the coin mix is now fixed for a given value (no random variety, no electrum).
+- **Four base coins** (owner, same day): every campaign, new or old, uses platinum, gold, silver and copper
+  (`BASE_COINS` in `app/services/templates.py`; the owner said "the original 4" without naming them). They can't be
+  edited, renamed or switched off while Currency is parked. Packs and templates can still add electrum. On start,
+  older gold-only campaigns get the missing coins; no coin is ever switched off, so electrum and custom currencies in
+  use stay.

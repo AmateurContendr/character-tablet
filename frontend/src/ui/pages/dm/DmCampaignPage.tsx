@@ -242,6 +242,7 @@ function CurrencyTab({ cid }: { cid: number }) {
     <Section title="Currencies">
       <p>In use: <strong>{inUse.map((c) => `${c.name} (${c.abbreviation})`).join(', ') || '…'}</strong></p>
       <p className="mt-2 text-sm text-ink-soft">
+        {soon && 'These are set for now. '}
         Picking which coins the campaign uses, adding your own currencies with exchange rates and converting between them
         {soon ? <> are coming soon, in the Currency <Link className="underline" to={`/c/${cid}/dm/addons`}>add-on</Link>.</>
           : <> are in the <Link className="underline" to={`/c/${cid}/dm/addons`}>Currency add-on</Link>.</>}

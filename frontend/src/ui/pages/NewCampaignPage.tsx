@@ -26,7 +26,7 @@ export default function NewCampaignPage() {
     <div className="space-y-4">
       <PageHeader
         title="Create New Campaign"
-        subtitle="Start a campaign on the content packs you pick (or from a pack’s campaign template), or bring one in from a file. You become its DM. Without a pack it uses gold only."
+        subtitle="Start a campaign on the content packs you pick (or from a pack’s campaign template), or bring one in from a file. You become its DM. It uses platinum, gold, silver and copper coins, plus any your packs add."
         actions={<Link className="btn" to="/campaigns">Back to Campaigns</Link>}
       />
       <section className="card space-y-3 p-4" aria-labelledby="new-h">

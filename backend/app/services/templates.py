@@ -4,8 +4,8 @@ A content pack can offer campaign templates (content.packs.PackTemplate). Create
 the packs on the DM's account. Choosing one makes the campaign run on that pack and the packs it includes, switches
 the template's add-ons on, picks its calendar, sets the coins the campaign uses and adds the pack's locations.
 
-Coins: a new campaign with no pack uses gold only (owner's choice). A pack can name the standard coins its campaigns
-use (content.packs.PackFile.coins); a template can name its own.
+Coins: every campaign uses BASE_COINS (owner's choice, 2026-12-23; it was gold only before). A pack can add standard
+coins for its campaigns (content.packs.PackFile.coins), and so can a template.
 """
 
 from __future__ import annotations
@@ -18,10 +18,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.content import packs
-from app.models import CampaignAddon, Location
+from app.models import CampaignAddon, Currency, Location
 from app.services import addons, money, packaccess
 
-DEFAULT_COINS = ["gp"]
+# The standard coins every campaign uses. Change this list to change them everywhere.
+BASE_COINS = ["pp", "gp", "sp", "cp"]
 
 
 def find(key: str) -> tuple[str, packs.PackTemplate]:
@@ -36,14 +37,32 @@ def find(key: str) -> tuple[str, packs.PackTemplate]:
 
 
 def use_coins(db: Session, cid: int, coins: list[str]) -> None:
-    """Make these standard coins the ones the campaign uses (custom currencies are left as they are)."""
+    """Make BASE_COINS and these standard coins the ones the campaign uses (custom currencies are left as they are)."""
     for abbr, c in money.currencies(db, cid).items():
         if c.standard:
-            c.active = abbr in coins
+            c.active = abbr in BASE_COINS or abbr in coins
 
 
 def default_coins(db: Session, cid: int) -> list[str]:
-    return packaccess.campaign_coins(db, cid) or DEFAULT_COINS
+    return packaccess.campaign_coins(db, cid) or BASE_COINS
+
+
+def switch_on_base_coins(db: Session) -> int:
+    """Campaigns from when a new one used gold only get the rest of BASE_COINS. Only ever switches coins on, so
+    electrum and custom currencies stay as each campaign has them. Runs only while the Currency add-on is parked: once
+    DMs can choose their coins again, their choice stands."""
+    if "currency" not in addons.COMING_SOON:
+        return 0
+    off = db.scalars(
+        select(Currency).where(
+            Currency.standard.is_(True), Currency.abbreviation.in_(BASE_COINS), Currency.active.is_(False)
+        )
+    ).all()
+    for c in off:
+        c.active = True
+    if off:
+        db.commit()
+    return len(off)
 
 
 def add_pack_locations(db: Session, cid: int, pack_key: str) -> int:
