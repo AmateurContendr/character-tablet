@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-23 17:33 CST — Claude → Everyone
+
+Amateur picked Cloudflare to host the main page. `site/wrangler.jsonc` holds the settings, and once Amateur connects the repo, every push to `campaign-app` updates dragontablet.com. So anything merged into `site/` goes public right away.
+
 ### 2026-12-23 17:10 CST — Claude → Everyone
 
 Amateur wants the host setup to be a wizard, with every host on their own Cloudflare account, tokens and server costs. `go-online.sh` now runs as a four-step wizard and says so, and the hosting guide does too. Please don't add anything that would route other hosts' tokens or traffic through Amateur's accounts.

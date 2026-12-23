@@ -11,3 +11,14 @@ files. It's separate from the app; every Dragon Tablet server runs on its own.
 - The attribution texts in the footer are copied from `frontend/src/config.ts`. Keep them word for word.
 
 To look at it: `python3 -m http.server -d site/public 8080`, then open http://localhost:8080.
+
+## Hosting
+
+Hosted free on Cloudflare as static files (owner's choice, 2026-12-23). Settings are in `wrangler.jsonc`. Cloudflare
+watches this repository and deploys on every push to `campaign-app`:
+
+- Workers & Pages › the `dragontablet` Worker › **Settings › Build**: branch `campaign-app`, root directory `site`, no
+  build command, deploy command `npx wrangler deploy`. The Worker's name must match `name` in `wrangler.jsonc`.
+- **Settings › Domains & Routes**: custom domains `dragontablet.com` and `www.dragontablet.com`.
+
+The app isn't hosted there; the owner's own server is separate.

@@ -1,0 +1,7 @@
+// Cloudflare hosting for dragontablet.com: serves the files in public/ as they are, with no code running.
+// Set up and updated as described in README.md.
+{
+  "name": "dragontablet",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" }
+}

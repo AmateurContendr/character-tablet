@@ -952,4 +952,5 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - The tunnel runs from its token with `TUNNEL_URL` in `tunnel.env`, so it needs no route in the dashboard.
 - The scripts read `/etc/dragon-tablet/env` line by line instead of sourcing it: `SMTP_FROM=Name <address>`, as the guide
   suggests, isn't valid shell and stopped `tunnel.sh` and `https.sh`.
-- `site/` is static and works on any host. Where it's hosted is the owner's choice, still open.
+- `site/` is static. Owner chose Cloudflare's free static hosting over GitHub Pages and the home server, so the page and
+  download stay up when a home server is off. Setup is in `site/README.md`.
