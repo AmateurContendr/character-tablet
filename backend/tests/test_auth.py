@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from conftest import DM_EMAIL, new_client, sign_in
+from conftest import DM_EMAIL, make_admin, new_client, sign_in
 from sqlalchemy import select
 
 from app.models import AuthSession, LoginToken, Map, Membership, Pin, Player
@@ -151,7 +151,8 @@ def test_member_management(party, db):
     # A campaign keeps at least one DM.
     dm_row = next(m for m in members if m["role"] == "dm")
     assert dm.delete(f"/api/campaigns/{cid}/members/{dm_row['id']}").status_code == 409
-    # Co-DMs can be added; then the first DM can leave.
+    # Co-DMs can be added (new ones by an Admin); then the first DM can leave.
+    make_admin()
     co = dm.post(f"/api/campaigns/{cid}/members", json={"email": "co@example.com", "role": "dm"}).json()
     assert co["role"] == "dm"
     assert dm.delete(f"/api/campaigns/{cid}/members/{dm_row['id']}").status_code == 204

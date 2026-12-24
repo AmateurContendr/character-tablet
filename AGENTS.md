@@ -88,6 +88,8 @@ done and what is next.
   request 2026-12-17) is a server-side OpenID Connect code flow (state + PKCE + nonce); no Google script in the
   front end, the client secret stays in the server's env. Every campaign route checks membership through the router-level
   dependencies `require_dm` / `require_player_view`; never add a campaign route without one.
+- Only an Admin can add new DMs (owner's rule, 2026-12-24). Anything that creates a campaign or makes someone its DM goes
+  through `app/services/roles.py`; no API may make an Admin (only `app/accounts.py`, run on the server).
 - Never build combat dice rolling or roleplay/AI chat. **The app never rolls dice** (owner's decision, 2026-12-23,
   which removed the Dice Roller add-on): anything that needs a roll asks the DM for it, one prompt at a time, with
   Back and Next to correct one (`app/domain/tablerolls.py`, `frontend/src/ui/components/RollPrompts.tsx`). Random

@@ -17,7 +17,7 @@ from app.auth.deps import check_csrf, current_user, require_dm, signed_in_user
 from app.config import APP_NAME
 from app.db import get_session
 from app.models import Campaign, CampaignRecoveryKey, Creature, Membership, PendingCampaign, Player, User
-from app.services import account_delete, cf_access, demo, mappack, notify, views
+from app.services import account_delete, cf_access, demo, mappack, notify, roles, views
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 members = APIRouter(prefix="/api/campaigns/{cid}/members", tags=["members"], dependencies=[Depends(require_dm)])
@@ -270,7 +270,9 @@ def change_email(body: EmailIn, request: Request, user: User = Depends(current_u
 
 @router.post("/recover-campaign")
 def recover_campaign(body: KeyIn, user: User = Depends(current_user), db: Session = DB):
-    """Enter a campaign's DM recovery key to become one of its DMs (for a DM locked out of their old account)."""
+    """Enter a campaign's DM recovery key to become one of its DMs (for a DM locked out of their old account). The
+    new account has to be a DM first, or the key would be a way around the Admin; a refused key isn't used up."""
+    roles.require_may_dm(user, "Ask an Admin of this server to make this account a DM, then enter the key again.")
     campaign = service.redeem_recovery_key(db, user, body.key)
     if campaign is None or db.get(PendingCampaign, campaign.id):
         raise HTTPException(404, "That recovery key doesn't match any campaign (keys work once).")
@@ -310,6 +312,8 @@ def me_out(db: Session, user: User) -> dict:
         "username": user.username,
         "needs_username": not service.has_account(user),
         "display_name": user.display_name,
+        "is_admin": user.is_admin,
+        "may_dm": roles.may_dm(user),  # may create and import campaigns
         # Changes whenever the picture does, so the app can bust its cache.
         "avatar": user.avatar_file.rsplit("_", 1)[-1].split(".")[0] if user.avatar_file else None,
         "campaigns": campaigns,
@@ -389,6 +393,7 @@ def member_out(db: Session, m: Membership) -> dict:
         "display_name": u.display_name if u else "",
         "user_id": m.user_id,
         "demo": demo.is_demo(u),
+        "may_dm": bool(u and roles.may_dm(u)),
         "role": m.role,
         "player_id": m.player_id,
         "player_name": p.name if p else None,
@@ -467,7 +472,7 @@ def access_link(cid: int, m: Membership) -> str:
 
 
 @members.post("", status_code=201)
-def add_member(cid: int, body: MemberIn, db: Session = DB):
+def add_member(cid: int, body: MemberIn, request: Request, db: Session = DB):
     """Give an email address access: as a DM, or as the player of one player character. They then sign in with
     that address (no password)."""
     if body.role == "player":
@@ -475,6 +480,8 @@ def add_member(cid: int, body: MemberIn, db: Session = DB):
         if p is None or p.campaign_id != cid:
             raise HTTPException(422, "Pick a player character from this campaign")
     user = _member_user(db, body.email)
+    if body.role == "dm":
+        roles.allow_as_dm(request.state.user, user)
     m, changed = grant_access(db, cid, user, body.role, body.player_id)
     if changed:
         camp = db.get(Campaign, cid)
@@ -514,6 +521,8 @@ def update_member(cid: int, mid: int, body: MemberUpdate, request: Request, db: 
         )
         if db.scalar(taken):
             raise HTTPException(409, "That character already has a player.")
+    if body.dm and m.role != "dm":
+        roles.allow_as_dm(request.state.user, db.get(User, m.user_id))
     m.role = "dm" if body.dm else "player"
     m.player_id = body.player_id
     db.commit()

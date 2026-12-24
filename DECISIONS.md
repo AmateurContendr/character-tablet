@@ -367,7 +367,7 @@
   stock is added.
 
 - **Deleting accounts (owner, 2026-12-15; owner chose "both")**: Account settings › Delete my account, and a
-  double-click `delete-accounts.bat` (`python -m app.accounts`) for whoever runs the server. Owner's rule: Delete my
+  double-click `manage-accounts.bat` (first called `delete-accounts.bat`) (`python -m app.accounts`) for whoever runs the server. Owner's rule: Delete my
   account keeps the account for 10 days (signed out everywhere) and signing in again during that time reactivates
   it; after that it is deleted (checked at start-up, on every sign-in request and hourly). The server tool deletes at
   once, since it is for accounts made with a mistyped email nobody can sign in to. Campaigns where the account is
@@ -954,3 +954,17 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   suggests, isn't valid shell and stopped `tunnel.sh` and `https.sh`.
 - `site/` is static. Owner chose Cloudflare's free static hosting over GitHub Pages and the home server, so the page and
   download stay up when a home server is off. Setup is in `site/README.md`.
+
+## Account roles: Admin and DM (2026-12-24)
+
+- Owner: "Make a account role: Admin. Only an Admin can add new DMs. Admins can be added through the server management."
+- Read as: being a DM is a role on the account (`users.is_dm`), given only by an Admin (`users.is_admin`). It is needed to
+  create, import or restore a campaign, install the demo campaign, use a DM recovery key, or become a DM of someone
+  else's campaign. Rules in `services/roles.py`; every path that makes a DM goes through it.
+- A DM who isn't an Admin can still add a co-DM who is a DM already: that isn't a new DM. When an Admin adds someone
+  to a campaign as a DM, that account gets the role. DM invite links are Admin-only, since a link can reach anyone.
+- Admins are made only by the server tool (`app.accounts`: `manage-accounts.bat`, `deploy/linux/accounts.sh`), never over
+  the API. `go-online.sh` makes the owner's email an Admin. Admins see user names and IDs, not emails or campaigns.
+- Updating: accounts that already run a campaign become DMs. Nobody becomes an Admin by themselves. Taking the DM role
+  away leaves the campaigns an account runs with it.
+- Campaigns with no DM (the sample) now go to the first Admin or DM instead of the first person to sign in.

@@ -83,7 +83,7 @@ export function CampaignInvites({ cid, members, players }: { cid: number; member
               {free.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
-        <p className="mt-2 text-sm text-ink-soft">Players can be granted DM access after they join.</p>
+        <p className="mt-2 text-sm text-ink-soft">Players can be granted DM access after they join. Only an Admin can add someone who isn’t a DM on this server yet.</p>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <form className="space-y-2" onSubmit={(e) => {
             e.preventDefault();

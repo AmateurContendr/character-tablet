@@ -226,13 +226,15 @@ def start_session(db: Session, user: User, remember: bool = True) -> str:
             remember=remember,
         )
     )
-    claim_unowned_campaigns(db, user)
+    if user.is_admin or user.is_dm:
+        claim_unowned_campaigns(db, user)
     db.flush()
     return session_token
 
 
 def claim_unowned_campaigns(db: Session, user: User) -> list[int]:
-    """Campaigns made before sign-in existed have no DM. The first person to sign in becomes their DM."""
+    """Campaigns made before sign-in existed have no DM. The first Admin or DM to sign in becomes their DM
+    (or whoever the server tool makes an Admin, app/accounts.py)."""
     owned = select(Membership.campaign_id).where(Membership.role == "dm")
     ids = list(db.scalars(select(Campaign.id).where(Campaign.id.not_in(owned))))
     for cid in ids:
@@ -327,6 +329,8 @@ def move_email(db: Session, user: User, new_email: str) -> None:
                 db.delete(m)
             else:
                 m.user_id = user.id
+        # Roles given to that address before it had an account.
+        user.is_admin, user.is_dm = user.is_admin or other.is_admin, user.is_dm or other.is_dm
         db.flush()
         db.delete(other)
         db.flush()

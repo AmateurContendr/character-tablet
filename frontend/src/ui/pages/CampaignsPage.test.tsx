@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import CampaignsPage from './CampaignsPage';
 
 vi.mock('@/ui/auth', () => ({ useAuth: () => ({
-  refresh: vi.fn(), me: { id: 99, campaigns: [] }, membership: (id: number) => id === 8 ? { id, role: 'dm' } : undefined,
+  refresh: vi.fn(), me: { id: 99, campaigns: [], may_dm: true }, membership: (id: number) => id === 8 ? { id, role: 'dm' } : undefined,
 }) }));
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });

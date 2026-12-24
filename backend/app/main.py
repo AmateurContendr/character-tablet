@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api import (
     account,
     addons,
+    admin,
     auth,
     bastions,
     books,
@@ -171,6 +172,7 @@ app.include_router(characters.router)
 app.include_router(notifications.router)
 app.include_router(notifications.scrying)
 app.include_router(account.router)
+app.include_router(admin.router)
 app.include_router(player.router)
 app.include_router(scrying.player_router)
 app.include_router(addons.player_router)

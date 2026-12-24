@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from app.models import Player, User
 from app.services import account_delete
-from tests.conftest import new_client, sign_in
+from tests.conftest import make_admin, new_client, sign_in
 
 
 def _players(db, cid):
@@ -114,6 +114,7 @@ def test_invite_link_lets_them_choose_a_free_character(client, seeded, db):
 
 
 def test_dm_invite_link_and_cancel(client, seeded):
+    make_admin()
     r = client.post(f"/api/campaigns/{seeded.id}/invites/link", json={"role": "dm"})
     token = r.json()["link"].rsplit("/", 1)[1]
     iid = r.json()["id"]
@@ -129,6 +130,7 @@ def test_dm_invite_link_and_cancel(client, seeded):
 
 
 def test_invite_link_opens_sign_up_when_signups_are_closed(client, seeded, anon, monkeypatch):
+    make_admin()
     monkeypatch.setenv("ALLOW_SIGNUPS", "false")
     assert anon.post("/api/auth/request-link", json={"identifier": "late@example.com"}).status_code == 403
     token = (
@@ -199,6 +201,7 @@ def test_players_cannot_manage_invites(client, seeded, db):
 
 
 def test_group_link_and_dm_status(client, seeded, anon, db):
+    make_admin()
     base = f"/api/campaigns/{seeded.id}"
     create = base + "/invites/link"
     assert client.post(create, json={"role": "dm", "reusable": True}).status_code == 422

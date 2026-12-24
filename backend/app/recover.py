@@ -43,6 +43,7 @@ def main(argv: list[str]) -> int:
             db.add(Membership(campaign_id=campaign.id, user_id=user.id, role="dm"))
         else:
             m.role, m.player_id = "dm", None
+        user.is_dm = True  # the server's owner decides, like an Admin
         db.commit()
         print(f"{user.email} is now a DM of {campaign.name}.")
         return 0

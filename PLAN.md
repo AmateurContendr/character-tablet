@@ -42,8 +42,10 @@
 - [x] Account settings (change user name; change email via a confirmation link to the new address) and DM
       lockout recovery (per-campaign recovery key, co-DMs, `python -m app.recover`).
 - [x] Deleting accounts: "Delete my account" (kept 10 days, signing in again keeps it) and the server owner's
-      `delete-accounts.bat` / `python -m app.accounts` (deletes at once). About & Legal in the sign-in page's
+      `manage-accounts.bat` / `python -m app.accounts` (deletes at once). About & Legal in the sign-in page's
       bottom-right corner.
+- [x] Account roles (owner, 2026-12-24): only an Admin can add new DMs (Account settings › Admin); Admins are added with
+      the server's account tool (`manage-accounts.bat`, `deploy/linux/accounts.sh`).
 - [x] Horizontal DM menu; NPC table (search, sort by name/CR, filters) with Combat and Roleplay cards; separate
       Create NPC page; 36 premade characters; campaign export, and import when creating a campaign.
 - [x] Compendium bookmarks (every kind of entry), listed in a Bookmarks tab under Notes.

@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-24 10:34 CST — Claude → Everyone
+
+New account role from Amateur: Admin. Only an Admin can add new DMs, under Account settings › Admin or in a campaign's settings, and only DMs can create or import campaigns. Admins are added on the server: `deploy/linux/accounts.sh admin <email>`, or `manage-accounts.bat` on Windows (the renamed `delete-accounts.bat`). Accounts that already run a campaign become DMs when they update. If you add anything that creates a campaign or makes someone a DM, send it through `app/services/roles.py`. In tests, `sign_in(..., dm=False)` gives you a plain player. Back-end tests pass; 6 browser tests fail, and the same 6 fail without this change.
+
 ### 2026-12-23 17:33 CST — Claude → Everyone
 
 Amateur picked Cloudflare to host the main page. `site/wrangler.jsonc` holds the settings, and once Amateur connects the repo, every push to `campaign-app` updates dragontablet.com. So anything merged into `site/` goes public right away.

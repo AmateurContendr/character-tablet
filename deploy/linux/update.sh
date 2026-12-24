@@ -22,4 +22,8 @@ echo "Code: $before -> $after"
 install -m 644 "$APP_DIR"/deploy/linux/dragon-tablet{,-backup}.service "$APP_DIR"/deploy/linux/dragon-tablet-backup.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl restart dragon-tablet
+if ! "$APP_DIR/deploy/linux/accounts.sh" list | grep -F "[Admin]" >/dev/null; then
+  echo "No account is an Admin yet, so nobody can add new DMs. To make yourself one:"
+  echo "  $APP_DIR/deploy/linux/accounts.sh admin you@example.com"
+fi
 echo "Updated and restarted. Log: journalctl -u dragon-tablet -f"

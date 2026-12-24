@@ -1,15 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { apiCall, previewPlayer, signIn } from './helpers';
+import { apiCall, makeDm, previewPlayer, signIn } from './helpers';
 
 // Original placeholder pack written for this test.
 const PACK = { name: 'Lantern Lore', spells: [{ name: 'Moth Glow', level: 0 }] };
 
-test('Home: upload a content pack, create a campaign on it, make a character and bring it in', async ({ page }) => {
+test('Home: upload a content pack, create a campaign on it, make a character and bring it in', async ({ page, browser }) => {
   const who = `home-${test.info().project.name}`;
-  // The sample campaign goes to the first account that signs in: let the DM have it, as the other tests expect.
-  await signIn(page);
-  await page.context().clearCookies();
   await signIn(page, `${who}@example.com`);
+  await makeDm(browser, who); // only DMs can create campaigns
+  await page.reload();
   const tiles = page.getByRole('list', { name: 'What would you like to do?' });
   for (const name of [/^Campaigns$/, /^Characters/, /^Library/]) await expect(tiles.getByRole('link', { name })).toBeVisible();
   // Four equal tiles in a 2x2 grid: Campaigns | Characters, Library | Content (owner, 2026-12-17).
@@ -120,8 +119,11 @@ test('illustrated Home, shared characters and quick rules', async ({ page }) => 
 });
 
 
-test('Content imports campaigns and downloads campaign files', async ({ page }) => {
-  await signIn(page, `content-${test.info().project.name}@example.com`);
+test('Content imports campaigns and downloads campaign files', async ({ page, browser }) => {
+  const who = `content-${test.info().project.name}`;
+  await signIn(page, `${who}@example.com`);
+  await makeDm(browser, who);
+  await page.reload();
   await apiCall(page, 'POST', '/api/campaigns', { name: 'Home Table' });
   await page.goto('/#/content-packs'); // old URL still works
   await expect(page).toHaveURL(/#\/content$/);

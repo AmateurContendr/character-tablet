@@ -5,6 +5,7 @@ import type { Me, MyCampaign } from '@/api/types';
 import { Avatar } from '@/ui/components/Notifications';
 import { ErrorText, FileButton, Section, Tabs } from '@/ui/components/common';
 import { download, FILE_TYPES, IMPORT_ACCEPT, importFile, type ImportResult } from '@/ui/components/tabletFiles';
+import { AdminPanel } from './AdminPanel';
 import { FriendsPanel } from './Friends';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { useAuth } from '@/ui/auth';
@@ -13,10 +14,11 @@ import { DELETED_NOTE_KEY } from '@/config';
 import { PALETTES, setMode, setPalette, useTheme } from '@/ui/theme';
 
 /**
- * Your account, in two tabs. Settings: user name, email (changed by confirming a link sent to the new address),
+ * Your account, in tabs. Settings: user name, email (changed by confirming a link sent to the new address),
  * campaign recovery and the rest. Friends: your friends list, friend requests and campaign invites from friends.
+ * Admin (Admins only): who is a DM on this server.
  */
-export default function AccountPage({ tab = 'settings' }: { tab?: 'settings' | 'friends' }) {
+export default function AccountPage({ tab = 'settings' }: { tab?: 'settings' | 'friends' | 'admin' }) {
   const { me, refresh, signOut } = useAuth();
   const [params] = useSearchParams();
   const nav = useNavigate();
@@ -27,9 +29,10 @@ export default function AccountPage({ tab = 'settings' }: { tab?: 'settings' | '
   return (
     <div className="space-y-3">
       <PageHeader title="Account settings" subtitle={`Signed in as ${me.username ?? me.email}`} />
-      <Tabs label="Account" value={tab} onChange={(t) => nav(t === 'friends' ? '/account/friends' : '/account')}
-        tabs={[{ id: 'settings', label: 'Settings' }, { id: 'friends', label: waiting ? `Friends (${waiting})` : 'Friends' }]} />
-      {tab === 'friends' ? <FriendsPanel /> : <>
+      <Tabs label="Account" value={tab} onChange={(t) => nav(t === 'settings' ? '/account' : `/account/${t}`)}
+        tabs={[{ id: 'settings', label: 'Settings' }, { id: 'friends', label: waiting ? `Friends (${waiting})` : 'Friends' },
+          ...(me.is_admin ? [{ id: 'admin' as const, label: 'Admin' }] : [])]} />
+      {tab === 'friends' ? <FriendsPanel /> : tab === 'admin' ? (me.is_admin ? <AdminPanel /> : <p className="card p-4">Only an Admin can open this page.</p>) : <>
       {params.get('reactivated') && (
         <p className="card p-3 font-semibold text-good" role="status">Welcome back: your account is no longer being deleted.</p>
       )}
@@ -199,7 +202,7 @@ function RecoverSection({ onDone }: { onDone: () => Promise<void> }) {
       <p className="text-sm text-ink-soft">
         Locked out of your old account? Sign in with a new one, then enter the campaign’s <strong>DM recovery key</strong>{' '}
         (DMs make one under Account settings). The key works once. You can also ask another DM of the campaign to give
-        your new account access, or ask the person who runs the server.
+        your new account access, or ask the person who runs the server. An Admin has to make the new account a DM first.
       </p>
       <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => {
         e.preventDefault();

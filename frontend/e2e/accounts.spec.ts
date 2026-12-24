@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiCall, DM_EMAIL, openNav, openSideMenu, signIn, signOut } from './helpers';
+import { apiCall, makeDm, DM_EMAIL, openNav, openSideMenu, signIn, signOut } from './helpers';
 
 test('signed-out visitors get the sign-in form, and the link signs them in', async ({ page }) => {
   await page.goto('/#/c/1/dm');
@@ -115,6 +115,7 @@ test('account settings: change email by confirming a link, and recover a campaig
   const p2 = await ctx.newPage();
   const username = `Rescued_${project}`;
   await signIn(p2, `locked-${project}@example.com`, username);
+  await makeDm(browser, username); // the key doesn't get around the Admin
   await p2.goto('/#/account');
   await p2.getByLabel('New email address').fill(`fresh-${project}@example.com`);
   await p2.getByRole('button', { name: 'Change email' }).click();

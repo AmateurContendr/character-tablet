@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, post, useMutation, useQuery } from '@/api/client';
 import type { Campaign, PacksStatus } from '@/api/types';
+import { NotADm } from '@/ui/components/NotADm';
 import { PackChecklist } from '@/ui/components/PackChecklist';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { ErrorText, FileButton } from '@/ui/components/common';
@@ -21,7 +22,15 @@ export default function NewCampaignPage() {
   const chosen = packs ?? mine?.map((p) => p.key) ?? [];
   const m = useMutation();
   const nav = useNavigate();
-  const { refresh } = useAuth();
+  const { me, refresh } = useAuth();
+  if (!me?.may_dm) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Create New Campaign" actions={<Link className="btn" to="/campaigns">Back to Campaigns</Link>} />
+        <NotADm />
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <PageHeader

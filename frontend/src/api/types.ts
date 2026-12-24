@@ -128,7 +128,12 @@ export interface Me {
   needs_username: boolean;
   /** Profile picture version (changes with the picture), or null for initials. */
   avatar: string | null;
+  /** Chooses which accounts are DMs (Account settings › Admin). Only the server's account tool makes Admins. */
+  is_admin: boolean;
+  /** May create and import campaigns: a DM on this server, or an Admin. */
+  may_dm: boolean;
 }
+export interface AdminAccount { user_id: number; username: string; display_name: string; is_admin: boolean; is_dm: boolean }
 /** `google`: the server has Google sign-in set up on an address Google accepts, so the button is shown. */
 export interface AuthConfig {
   delivery: 'email' | 'console'; signups: boolean; google?: boolean;
@@ -142,6 +147,8 @@ export interface Member {
   user_id: number;
   /** A fake demo account (address at demo.invalid). */
   demo: boolean;
+  /** Their account is a DM on this server. If not, only an Admin can make them a DM of the campaign. */
+  may_dm: boolean;
 }
 
 // --- Compendium -------------------------------------------------------------------------------------------------

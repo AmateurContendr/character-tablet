@@ -25,7 +25,7 @@ from app.auth.deps import current_user, require_dm
 from app.config import APP_NAME
 from app.db import get_session
 from app.models import Campaign, CampaignInvite, Friendship, Membership, PendingCampaign, Player, User
-from app.services import demo, notify
+from app.services import demo, notify, roles
 
 DB = Depends(get_session)
 INVITE_DAYS = 14
@@ -253,6 +253,8 @@ def invite_link(base: str, token: str) -> str:
 def create_link(cid: int, body: LinkInviteIn, request: Request, db: Session = DB):
     """A new invite link. The link is shown once (only a hash is kept); with an email address it is also emailed."""
     _check_access(db, cid, body.role, body.player_id)
+    if body.role == "dm" and not request.state.user.is_admin:  # a link can reach anyone, so it could make a new DM
+        raise HTTPException(403, "Only an Admin can make DM invite links. Invite someone who is a DM already instead.")
     base = service.link_base(request.headers.get("origin"))
     if base is None:
         raise HTTPException(
@@ -313,6 +315,8 @@ def invite_friend(cid: int, body: FriendInviteIn, request: Request, db: Session 
     if db.scalar(select(Membership.id).where(Membership.campaign_id == cid, Membership.user_id == friend.id)):
         raise HTTPException(409, f"{_name(friend)} is already in this campaign")
     _check_access(db, cid, body.role, body.player_id)
+    if body.role == "dm" and not roles.can_add_as_dm(me, friend):
+        raise HTTPException(403, f"Only an Admin can add new DMs. Ask an Admin to make {_name(friend)} a DM first.")
     old = db.scalars(
         select(CampaignInvite).where(CampaignInvite.campaign_id == cid, CampaignInvite.invitee_id == friend.id)
     )
@@ -414,6 +418,8 @@ def _accept_invite(db: Session, inv: CampaignInvite, user: User, body: AcceptIn)
         return {"campaign_id": cid, "link": access_link(cid, existing), "already": True}
     if existing is not None:
         raise HTTPException(409, "You're already in this campaign. Ask the DM to change your access.")
+    if inv.role == "dm":  # checked again here: the inviter may have stopped being an Admin since
+        roles.allow_as_dm(db.get(User, inv.invited_by) if inv.invited_by else None, user)
     player_id = inv.player_id
     if inv.role == "player" and player_id is None and not inv.assign_later:
         if body.player_id is None or body.player_id not in {c["id"] for c in free_characters(db, cid)}:

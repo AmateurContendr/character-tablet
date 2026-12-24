@@ -541,6 +541,9 @@ class User(Base):
     # "Sign in with Google": the Google account's permanent ID ("sub"), set the first time it is used. Later Google
     # sign-ins find the account by this even if either email changes. None = never signed in with Google.
     google_sub: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Roles on this server (app/services/roles.py). Admins choose who is a DM; only the server tool makes Admins.
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_dm: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class LoginToken(Base):

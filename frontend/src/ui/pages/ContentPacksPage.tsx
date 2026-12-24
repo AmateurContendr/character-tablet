@@ -71,7 +71,7 @@ export default function ContentPacksPage() {
   const { data, error } = useQuery<Pack[]>(endpoint);
   const campaigns = useQuery<Campaign[]>('/api/campaigns');
   const exportable = campaigns.data?.filter(c => c.role === 'dm') ?? [];
-  const { refresh } = useAuth();
+  const { me, refresh } = useAuth();
   const save = useMutation();
   const [selected, select] = useState<Pack | null>(null);
   const [message, report] = useState('');
@@ -122,11 +122,11 @@ export default function ContentPacksPage() {
         <FileButton label="Upload content pack" accept=".tabletpack,.bookpack,.json,.zip" className="btn btn-primary" disabled={save.busy} onFile={upload}>
           <Icon name="upload" size={18} /> Upload content pack
         </FileButton>
-        <FileButton label="Upload campaign" accept=".tablet,.json,.zip" className="btn btn-primary" disabled={save.busy} onFile={uploadCampaign}>
+        {me?.may_dm && <FileButton label="Upload campaign" accept=".tablet,.json,.zip" className="btn btn-primary" disabled={save.busy} onFile={uploadCampaign}>
           <Icon name="upload" size={18} /> Upload campaign
-        </FileButton>
+        </FileButton>}
       </div>
-      <Section title="Demo campaign pack">
+      {me?.may_dm && <Section title="Demo campaign pack">
         <p className="text-sm text-ink-soft">Explore The Gullwater Reach with three demo players, a map and a ready-to-run encounter. Installing creates a separate campaign.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {demoId ? <Link className="btn btn-primary" to={`/c/${demoId}/dm/settings`}>Open demo campaign</Link> :
@@ -136,7 +136,7 @@ export default function ContentPacksPage() {
               setDemoId(demo.id);
             })}>Install demo campaign</button>}
         </div>
-      </Section>
+      </Section>}
       <ErrorText>{error}</ErrorText>
       <ErrorText>{save.error}</ErrorText>
       {message && <p role="status">{message}</p>}

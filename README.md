@@ -90,13 +90,18 @@ used the app before user names existed is asked to pick one the next time they o
   2. Another DM of the campaign gives your new account access in Campaign settings.
   3. The person running the server: `cd backend && uv run python -m app.recover` lists campaigns and their DMs;
      `uv run python -m app.recover <campaign id> <email>` makes that email a DM.
+  For 1 and 2, an Admin has to make the new account a DM first.
 - **Deleting accounts.** Account settings › **Delete my account** signs the account out everywhere and keeps it for
   10 days; signing in again during that time keeps it, after that it is deleted. The person running the server can
-  delete any account at once: double-click **delete-accounts.bat** (Windows), or `cd backend && uv run python -m
-  app.accounts`. It lists every account and asks which to delete. Either way, campaigns where the account is the only
+  delete any account at once: double-click **manage-accounts.bat** (Windows), or `cd backend && uv run python -m
+  app.accounts`. It lists every account and asks which to change or delete. Either way, campaigns where the account is the only
   DM are deleted with it; campaigns with another DM stay, and its characters stay with their DM.
 - With `ALLOW_SIGNUPS=false`, a valid campaign invitation can still let someone create an account.
-- The first person to sign in becomes DM of existing campaigns that have no DM yet.
+- **Admins and DMs.** Only DMs can create or import campaigns, and only an **Admin** can add new DMs. An Admin switches
+  DMs on and off under Account settings › **Admin**, or makes a player a DM in a campaign's settings. Admins are added
+  only on the server: double-click **manage-accounts.bat** (Windows), or `cd backend && uv run python -m app.accounts
+  admin <email>`. Whoever already ran a campaign when the roles arrived is a DM.
+- Existing campaigns that have no DM yet (such as the sample campaign) go to the first Admin.
 - Under **Campaigns**, **Set Active** changes the campaign used by the menus. **View** opens a read-only
   summary without changing that selection. **Manage** opens the DM settings.
 - Under **Manage → Players**, use **Add player** for an email or friend invitation. **Create invite link**

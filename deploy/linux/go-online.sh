@@ -158,6 +158,7 @@ fi
 # --- 5. The owner's first sign-in ----------------------------------------------------------------------------------
 link=$(cd "$APP_DIR/backend" && runuser -u dragon -- env DRAGON_TABLET_SKIP_DOTENV=1 PUBLIC_URL="https://$DOMAIN" \
   CAMPAIGN_DATA_DIR="$(get_env CAMPAIGN_DATA_DIR)" .venv/bin/python -m app.accounts link "$OWNER") || die "$link"
+"$HERE/accounts.sh" admin "$OWNER"   # whoever sets up the server decides who may be a DM on it
 
 say "Done. Your server is at https://$DOMAIN"
 echo "Open this link to sign in (it works once, for 15 minutes). Cloudflare first emails you a code:"

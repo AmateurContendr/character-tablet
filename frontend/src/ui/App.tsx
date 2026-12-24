@@ -84,6 +84,7 @@ const router = createHashRouter([
       { path: 'auth/google', element: <GoogleDonePage /> },
       { path: 'account', element: <AccountPage /> },
       { path: 'account/friends', element: <AccountPage tab="friends" /> },
+      { path: 'account/admin', element: <AccountPage tab="admin" /> },
       { path: 'friends', element: <Navigate to="/account/friends" replace /> },
       { path: 'invite/:token', element: <InvitePage /> },
       { path: 'notifications', element: <NotificationHistoryPage /> },

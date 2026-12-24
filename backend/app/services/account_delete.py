@@ -3,7 +3,7 @@
 "Delete my account" (Account settings) only schedules it: the account is signed out everywhere and kept for
 GRACE_DAYS days, and signing in again during that time cancels the deletion. After that `purge_due` deletes it (at
 start-up, on sign-in requests and hourly). The person who runs the server can delete an account at once with
-`python -m app.accounts` (delete-accounts.bat on Windows).
+`python -m app.accounts` (manage-accounts.bat on Windows).
 
 What happens to the account's things:
 - Campaigns where it is the only DM are deleted with everything in them (maps and pictures included).

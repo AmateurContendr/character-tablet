@@ -134,8 +134,9 @@ def install_demo_pack(request: Request, db: Session = DB):
     """Install a fresh, independent copy of the bundled sample adventure."""
     from app.models import CampaignAddon
     from app.seed import seed
-    from app.services import demo, scrying
+    from app.services import demo, roles, scrying
 
+    roles.require_may_dm(request.state.user)
     campaign = seed(db)
     campaign.name = f"{campaign.name} (Demo)"
     db.add(Membership(campaign_id=campaign.id, user_id=request.state.user.id, role="dm"))
@@ -147,8 +148,9 @@ def install_demo_pack(request: Request, db: Session = DB):
 
 @router.post("/campaigns", status_code=201)
 def post_campaign(body: S.CampaignNew, request: Request, db: Session = DB):
-    from app.services import packaccess, templates
+    from app.services import packaccess, roles, templates
 
+    roles.require_may_dm(request.state.user)
     keys = list(body.packs)
     if body.template:
         keys.append(templates.find(body.template)[0])

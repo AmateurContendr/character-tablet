@@ -5,7 +5,7 @@ import ContentPacksPage from './ContentPacksPage';
 import { download } from '@/ui/components/tabletFiles';
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn(async () => undefined) }));
-vi.mock('@/ui/auth', () => ({ useAuth: () => ({ refresh }) }));
+vi.mock('@/ui/auth', () => ({ useAuth: () => ({ refresh, me: { may_dm: true } }) }));
 vi.mock('@/ui/components/tabletFiles', async importOriginal => ({
   ...await importOriginal<typeof import('@/ui/components/tabletFiles')>(),
   download: vi.fn(async () => undefined),

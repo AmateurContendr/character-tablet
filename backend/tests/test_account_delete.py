@@ -99,7 +99,7 @@ def test_server_tool_lists_and_deletes_accounts(db, client, monkeypatch, capsys)
 
     with new_client() as c:
         wrong = sign_in(c, "wrong@exampel.com", username="Wrong")
-    answers = iter([str(wrong["id"]), "no", f"#{wrong['id']}", "DELETE", ""])
+    answers = iter([str(wrong["id"]), "X", "no", f"#{wrong['id']}", "x", "DELETE", ""])
     monkeypatch.setattr("builtins.input", lambda _prompt="": next(answers))
     assert accounts.main([]) == 0
     out = capsys.readouterr().out

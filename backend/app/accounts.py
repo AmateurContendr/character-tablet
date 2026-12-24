@@ -1,12 +1,18 @@
-"""List and delete accounts on this server, for the person who runs it (no sign-in needed; it works on the file).
-On Windows, double-click delete-accounts.bat in the main folder, which runs this.
+"""Manage the accounts on this server, for the person who runs it (no sign-in needed; it works on the file). This is
+the only way to make someone an Admin (app/services/roles.py).
+On Windows, double-click manage-accounts.bat in the main folder, which runs this. On a Linux server, use
+deploy/linux/accounts.sh with the same words after it.
 
-    uv run python -m app.accounts            # list every account, then ask which to delete
-    uv run python -m app.accounts list       # just list them
-    uv run python -m app.accounts link <email>   # print a one-time sign-in link for that email, even if sign-ups are
-                                             # off (go-online.sh uses it for the server owner's first sign-in)
+    uv run python -m app.accounts                    # list every account, then pick one to change its role or delete it
+    uv run python -m app.accounts list               # just list them
+    uv run python -m app.accounts admin <email or user name>         # make that account an Admin
+    uv run python -m app.accounts remove-admin <email or user name>  # it stops being an Admin, and stays a DM
+    uv run python -m app.accounts link <email>       # print a one-time sign-in link for that email, even if sign-ups
+                                                     # are off (go-online.sh uses it for the owner's first sign-in)
 
-This deletes at once (no 10-day wait, unlike "Delete my account" in the app). Deleting an account deletes the
+An Admin chooses which accounts are DMs, in the app under Account settings > Admin.
+
+Deleting here is at once (no 10-day wait, unlike "Delete my account" in the app). Deleting an account deletes the
 campaigns where it is the only DM. Campaigns with another DM stay, and its characters in other people's campaigns
 stay with their DM (see app/services/account_delete.py).
 """
@@ -21,13 +27,14 @@ from sqlalchemy import select
 from app.auth import service as auth
 from app.db import SessionLocal, init_db
 from app.models import User
-from app.services import account_delete
+from app.services import account_delete, roles
 
 
 def describe(u: User) -> str:
     name = u.username or "(no user name yet)"
     pending = f"  (deleting itself on {u.delete_after:%Y-%m-%d} unless they sign in)" if u.delete_after else ""
-    return f"#{u.id}  {u.email}  {name}  created {u.created_at:%Y-%m-%d}{pending}"
+    role = "Admin" if u.is_admin else "DM" if u.is_dm else "player"
+    return f"#{u.id}  {u.email}  {name}  [{role}]  created {u.created_at:%Y-%m-%d}{pending}"
 
 
 def list_accounts(db) -> list[User]:
@@ -36,7 +43,25 @@ def list_accounts(db) -> list[User]:
         print("There are no accounts on this server.")
     for u in users:
         print("  " + describe(u))
+    if users and not roles.admins(db):
+        print("No account is an Admin yet, so nobody can add new DMs.")
     return users
+
+
+def find_account(db, who: str) -> User | None:
+    return auth.email_owner(db, who) if "@" in who else auth.find_by_username(db, who)
+
+
+def set_admin(db, user: User, admin: bool) -> None:
+    user.is_admin = admin
+    user.is_dm = True  # an Admin can be a DM, and stays one afterwards
+    if admin:
+        auth.claim_unowned_campaigns(db, user)
+    db.commit()
+    if admin:
+        print(f"{user.email} is now an Admin. They choose who is a DM in the app: Account settings > Admin.")
+    else:
+        print(f"{user.email} is no longer an Admin. They are still a DM.")
 
 
 def show_plan(p: dict) -> None:
@@ -57,12 +82,19 @@ def interactive(db) -> int:
         print("\nAccounts on this server:")
         if not list_accounts(db):
             return 0
-        pick = input("\nType the # number of an account to delete (or press Enter to finish): ").strip().lstrip("#")
+        pick = input("\nType the # number of an account to change it (or press Enter to finish): ").strip().lstrip("#")
         if not pick:
             return 0
         user = db.get(User, int(pick)) if pick.isdigit() else None
         if user is None:
             print(f"There is no account #{pick}.")
+            continue
+        print(f"\n{describe(user)}")
+        swap = "stop being an Admin" if user.is_admin else "make this account an Admin"
+        what = input(f"Type A to {swap}, X to delete the account, or press Enter to go back: ").strip().upper()
+        if what == "A":
+            set_admin(db, user, not user.is_admin)
+        if what != "X":
             continue
         print(f"\nDelete account {describe(user)}?")
         show_plan(account_delete.plan(db, user))
@@ -98,6 +130,13 @@ def main(argv: list[str]) -> int:
             return 0
         if len(argv) == 2 and argv[0] == "link":
             return print_link(db, argv[1])
+        if len(argv) == 2 and argv[0] in ("admin", "remove-admin"):
+            user = find_account(db, argv[1])
+            if user is None:
+                print(f"No account here uses {argv[1]!r}. Sign in with it once first, or check the spelling with: list")
+                return 1
+            set_admin(db, user, argv[0] == "admin")
+            return 0
         if argv:
             print(__doc__)
             return 2

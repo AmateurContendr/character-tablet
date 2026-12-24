@@ -323,8 +323,9 @@ def _switch_on_addons(db: Session, cid: int, rows: list[ImportAddon]) -> None:
 def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool = True) -> Campaign:
     """With commit=False the caller commits (several imports in one transaction)."""
     from app.api.dm import _creature_data, _log_item_arrival, create_campaign
-    from app.services import templates
+    from app.services import roles, templates
 
+    roles.require_may_dm(user)
     _unique([x.name for x in data.locations], "locations")
     _unique([x.name for x in data.players] + [x.name for x in data.npcs], "characters")
 

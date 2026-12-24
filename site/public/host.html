@@ -53,6 +53,8 @@
   <h3>On the home network only</h3>
   <p>Open the address the install printed and enter your email. Until you set up email, sign-in links go to the server’s log. This shows them:</p>
   <div class="command"><code>/opt/dragon-tablet/deploy/linux/sign-in-links.sh</code></div>
+  <p>Then make yourself an Admin, with the email you signed in with. Only Admins can add DMs, and only DMs can create campaigns:</p>
+  <div class="command"><code>/opt/dragon-tablet/deploy/linux/accounts.sh admin you@example.com</code></div>
 </section>
 
 <section id="domain">
@@ -64,7 +66,7 @@
     <li><strong>A Cloudflare token.</strong> Open the wizard’s second link, press Continue to summary, then Create Token. Copy the token and paste it in the terminal.</li>
     <li><strong>A Gmail address for sign-in emails.</strong> This one is optional. It needs a Google <a href="https://myaccount.google.com/apppasswords">app password</a>, not your normal password.</li>
   </ol>
-  <p>It ends with a link that signs you in. The first time, Cloudflare emails you a code before the app opens.</p>
+  <p>It makes you the server’s Admin, who chooses the DMs, and ends with a link that signs you in. The first time, Cloudflare emails you a code before the app opens.</p>
   <h3 id="token">What the wizard may change</h3>
   <p>The permission from the first link covers tunnels and DNS for the domain you pick. It’s deleted from the server when setup ends. The token stays on your server, so that invited players can be let in. It can change your Cloudflare Zero Trust settings, but not your DNS.</p>
   <h3>Already installed at home?</h3>

@@ -96,6 +96,11 @@ def add_missing_columns(engine) -> list[str]:
                 elif isinstance(default, str):
                     ddl += " DEFAULT '" + default.replace("'", "''") + "'"
                 conn.exec_driver_sql(ddl)
+                if (table.name, col.name) == ("users", "is_dm") and insp.has_table("memberships"):
+                    # Accounts from before the DM role existed that already run a campaign keep being DMs.
+                    conn.exec_driver_sql(
+                        "UPDATE users SET is_dm = 1 WHERE id IN (SELECT user_id FROM memberships WHERE role = 'dm')"
+                    )
                 added.append(f"{table.name}.{col.name}")
         # Indexes (such as the unique user name index) on tables that existed before them.
         for table in Base.metadata.sorted_tables:

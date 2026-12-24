@@ -304,8 +304,13 @@ function AccessTab({ cid }: { cid: number }) {
           }}>
             <strong>{editing.username ?? editing.email}</strong>
             <label className="flex min-h-11 items-center gap-2">
-              <input type="checkbox" checked={dm} onChange={e => setDm(e.target.checked)} /> Dungeon Master (DM)
+              <input type="checkbox" checked={dm} disabled={editing.role !== 'dm' && !editing.may_dm && !me?.is_admin}
+                onChange={e => setDm(e.target.checked)} /> Dungeon Master (DM)
             </label>
+            {editing.role !== 'dm' && !editing.may_dm && <p className="text-sm text-ink-soft">
+              {me?.is_admin ? 'This makes their account a DM on this server, so they can create campaigns too.'
+                : 'Only an Admin can add new DMs. Ask an Admin of this server to make this account a DM first.'}
+            </p>}
             <label className="label">Character
               <select className="field mt-1" value={character} onChange={e => setCharacter(e.target.value)}>
                 <option value="">Unassigned</option>

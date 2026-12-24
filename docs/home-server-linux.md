@@ -121,6 +121,16 @@ setup are in [google-sign-in.md](google-sign-in.md). To put the server on HTTPS 
 only), see [https-own-domain.md](https-own-domain.md). To reach it from the internet instead, without
 opening a router port, see [cloudflare-tunnel.md](cloudflare-tunnel.md).
 
+**Make yourself an Admin.** Only DMs can create campaigns, and only an Admin can add DMs. Sign in once to create your
+account, then run this with the email you used:
+
+```bash
+/opt/dragon-tablet/deploy/linux/accounts.sh admin you@example.com
+```
+
+Reload the app. You can now create campaigns, and choose the other DMs under **Account settings › Admin**. Players don't
+need a role. (`go-online.sh` does this step for you.)
+
 ## 4. Phones and tablets
 
 1. Connect the phone to your home Wi-Fi.
@@ -143,6 +153,7 @@ Run these as root in the container.
 | Watch the log | `journalctl -u dragon-tablet -f` |
 | Restart (after changing settings) | `systemctl restart dragon-tablet` |
 | Update to the newest version | `/opt/dragon-tablet/deploy/linux/update.sh` |
+| List accounts, add or remove an Admin, delete an account | `/opt/dragon-tablet/deploy/linux/accounts.sh` |
 | Back up right now | `systemctl start dragon-tablet-backup` |
 | When the next backup runs | `systemctl list-timers dragon-tablet-backup` |
 

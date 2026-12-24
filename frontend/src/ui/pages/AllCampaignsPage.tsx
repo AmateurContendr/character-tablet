@@ -2,17 +2,19 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@/api/client';
 import type { Campaign } from '@/api/types';
 import { ErrorText, Loading, Section } from '@/ui/components/common';
+import { useAuth } from '@/ui/auth';
 import { PageHeader } from '@/ui/components/PageHeader';
 
 const WHEN = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
 /** View All Campaigns (from the Campaign page): every campaign you belong to, as a table. */
 export default function AllCampaignsPage() {
+  const { me } = useAuth();
   const q = useQuery<Campaign[]>('/api/campaigns');
   const rows = [...(q.data ?? [])].sort((a, b) => (b.last_updated ?? '').localeCompare(a.last_updated ?? ''));
   return (
     <div className="space-y-3">
-      <PageHeader title="All Campaigns" subtitle="Every campaign you DM or play in" actions={<Link className="btn btn-primary" to="/campaigns/new">Create New Campaign</Link>} />
+      <PageHeader title="All Campaigns" subtitle="Every campaign you DM or play in" actions={me?.may_dm && <Link className="btn btn-primary" to="/campaigns/new">Create New Campaign</Link>} />
       <Section actions={<Link className="btn" to="/campaigns">View as cards</Link>} title={`Your campaigns${q.data ? ` (${q.data.length})` : ''}`}>
         {q.error && <ErrorText>{q.error}</ErrorText>}
         {!q.data ? <Loading /> : !rows.length ? <p className="text-ink-soft">You aren’t in any campaign yet.</p> : (
