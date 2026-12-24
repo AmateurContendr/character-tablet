@@ -51,6 +51,11 @@ def test_cloudflare(monkeypatch, rules, state, words):
     assert got == state and words in text
 
 
+def test_invisible_characters_in_the_saved_token_are_reported():
+    got, text = ts.check_cloudflare({**CF, "CF_API_TOKEN": "\x16SECRET"})
+    assert got == ts.BAD and "invisible" in text and "SECRET" not in text
+
+
 @pytest.mark.parametrize(
     "error, state",
     [("invalid_client", ts.BAD), ("redirect_uri_mismatch", ts.BAD), ("invalid_grant", ts.OK), ("new_one", ts.UNSURE)],

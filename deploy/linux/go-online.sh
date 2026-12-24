@@ -76,9 +76,10 @@ ask_secret() {
   presses=0
   read -r -s -p "$2" "$1" || stop "Couldn't read your answer (the terminal's input closed). Run this again."
   echo
-  # Spaces, line breaks and the odd invisible character a console adds when pasting are never part of a token.
-  printf -v "$1" '%s' "$(printf '%s' "${!1}" | tr -cd '[:graph:]')"
+  printf -v "$1" '%s' "$(clean_secret "${!1}")"
 }
+# Spaces, line breaks and the invisible characters a console can add around a paste are never part of a token.
+clean_secret() { printf '%s' "$1" | sed $'s/\x1b\\[[0-9;]*[~A-Za-z]//g' | LC_ALL=C tr -cd '[:graph:]'; }
 
 token_file="$CONF_DIR/tunnel.env"
 cfd() { HOME="$work" cloudflared "$@"; }
@@ -333,7 +334,8 @@ tunnel_token=$(cfd tunnel token "$name")
 
 # --- 2. The gate, before the address goes live ---------------------------------------------------------------------
 say "Step 3 of 4: the gate that lets in only people you invite"
-api_token=$(get_env CF_API_TOKEN)
+# Cleaned, because a token put in the settings file by hand can hold characters that make Cloudflare answer 400.
+api_token=$(clean_secret "$(get_env CF_API_TOKEN)")
 while :; do
   if [ -z "$api_token" ]; then
     show_token_link

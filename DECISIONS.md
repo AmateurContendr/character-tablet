@@ -952,6 +952,9 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - First real run (2026-12-24): the wizard vanished at the token question. A Ctrl+C there does exactly that, and it's the
   usual reflex for copying a link. Now one Ctrl+C explains and keeps waiting, a second one stops, and every other exit gives
   a reason. A half-finished setup keeps its Cloudflare login (root only) and accepted token, so a rerun carries on.
+- Real run (2026-12-24): step 3 looped on "Zero Trust isn't switched on" while it was on, because the wizard read every
+  error as "off". Now only a 404 or Cloudflare's `not_enabled` (a 403) means off, a 400 means the token itself is
+  unreadable, and Cloudflare's own words are always shown. Tokens saved by hand are cleaned of invisible characters.
 - Without an address, `go-online.sh` opens a menu (owner's request, 2026-12-24): initial setup, update tokens, token
   status. With one it goes straight to the setup, as before. Status (`token_status.py`) uses each token against its own
   service instead of looking at whether one is saved, and "can't tell" (no answer) is kept apart from "not working".

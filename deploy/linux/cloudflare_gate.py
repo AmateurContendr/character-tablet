@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -22,6 +23,7 @@ import urllib.request
 
 API = os.environ.get("CF_API_BASE", "https://api.cloudflare.com/client/v4")
 LIST_NAME = "Dragon Tablet players"
+NOT_ENABLED = "access.api.error.not_enabled"  # a 403 like a missing permission, but it means Zero Trust is off
 SESSION = "730h"  # one month between checks at the gate
 
 
@@ -30,7 +32,20 @@ class Refused(Exception):
 
 
 class Failed(Exception):
-    pass
+    def __init__(self, why: str, status: int = 0):
+        super().__init__(why)
+        self.status = status
+
+
+def reason(raw: bytes) -> str:
+    """Why Cloudflare said no: its own error messages, or the start of whatever else it answered."""
+    text = raw.decode(errors="replace")
+    try:
+        errors = json.loads(text).get("errors") or []
+        why = "; ".join(f"{x.get('message')} (code {x.get('code')})" if isinstance(x, dict) else str(x) for x in errors)
+    except (ValueError, AttributeError):
+        why = ""
+    return why or " ".join(re.sub(r"<[^>]*>", " ", text).split())[:200] or "an empty answer"
 
 
 def note(text: str) -> None:
@@ -53,14 +68,10 @@ class Cloudflare:
             with urllib.request.urlopen(req, timeout=30) as r:
                 return json.loads(r.read() or b"{}")
         except urllib.error.HTTPError as e:
-            raw = e.read()
-            try:
-                errors = json.loads(raw).get("errors") or []
-                why = "; ".join(str(x.get("message", x)) for x in errors)
-            except (ValueError, AttributeError):
-                why = ""
-            why = f"{method} {path.split('?')[0]}: {e.code} {why or 'no reason given'}"
-            raise (Refused if e.code in (401, 403) else Failed)(why) from e
+            why = f"{method} {path.split('?')[0]}: {e.code} {reason(e.read())}"
+            if e.code in (401, 403) and NOT_ENABLED not in why:
+                raise Refused(why) from e
+            raise Failed(why, e.code) from e
         except (OSError, ValueError) as e:
             raise Failed(f"Couldn't reach Cloudflare: {e}") from e
 
@@ -83,8 +94,11 @@ def ensure_zero_trust(cf: Cloudflare) -> bool:
     try:
         if cf.call("GET", "/access/organizations").get("result"):
             return True
-    except Failed:
-        pass  # answers an error when there is none yet
+    except Failed as e:
+        if e.status == 400:  # nothing in this question can be wrong except the token it's sent with
+            raise Refused(str(e)) from e
+        if e.status != 404 and NOT_ENABLED not in str(e):
+            raise
     try:
         cf.call("POST", "/access/organizations", {"name": "Dragon Tablet"})
         note("Switched on Cloudflare Zero Trust.")

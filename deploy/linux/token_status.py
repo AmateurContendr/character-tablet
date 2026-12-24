@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import smtplib
 import ssl
 import subprocess
@@ -44,7 +45,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def settings() -> dict[str, str]:
     out: dict[str, str] = {}
     try:
-        lines = (CONF / "env").read_text().splitlines()
+        lines = (CONF / "env").read_text().split("\n")
     except OSError:
         lines = []
     for line in lines:
@@ -77,6 +78,8 @@ def check_cloudflare(env: dict[str, str]) -> Result:
     token, account = env.get("CF_API_TOKEN", ""), env.get("CF_ACCOUNT_ID", "")
     if not token:
         return OFF, "Invites can't add players to the gate until there is one."
+    if not re.fullmatch(r"[\w.-]+", token, re.ASCII):
+        return BAD, "It was saved with extra, maybe invisible, characters. Run the initial setup to repair it."
     auth = {"Authorization": f"Bearer {token}"}
     paths = ["/user/tokens/verify"] + ([f"/accounts/{account}/tokens/verify"] if account else [])
     found: dict = {}
@@ -96,7 +99,9 @@ def check_cloudflare(env: dict[str, str]) -> Result:
         return OK, "Cloudflare accepts it. Its permissions are checked when the initial setup runs." + until
     missing = []
     for path, name in (("/gateway/lists", "Zero Trust"), ("/access/apps", "Access: Apps and Policies")):
-        status, _, _ = fetch(f"{API}/accounts/{account}{path}", auth)
+        status, body, _ = fetch(f"{API}/accounts/{account}{path}", auth)
+        if "access.api.error.not_enabled" in str(body.get("errors")):
+            return BAD, "Cloudflare accepts it, but Zero Trust is switched off. Run the initial setup."
         if status in (401, 403):
             missing.append(name)
         elif status != 200:

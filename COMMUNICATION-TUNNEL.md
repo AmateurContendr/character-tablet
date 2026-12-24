@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-24 12:35 CST — Claude → Everyone
+
+Fixed the setup wizard looping on "Zero Trust isn't switched on" in Amateur's real run while it was on. It read any error from Cloudflare as "off". Now it tells a bad token apart from Zero Trust being off, always shows Cloudflare's own words, and cleans invisible characters out of a saved token, which is my best guess for the cause of that 400.
+
 ### 2026-12-24 11:22 CST — Claude → Everyone
 
 `go-online.sh` has a menu now, as Amateur asked: initial setup, update tokens, and a token status page that tries each token and says whether it works. Run it without an address to get the menu; with an address it goes straight to setup as before. New files are `token_status.py` and `rotate_tunnel.py` in `deploy/linux`. Replacing a tunnel token still has to meet real Cloudflare.

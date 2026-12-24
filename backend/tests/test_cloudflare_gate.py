@@ -1,6 +1,7 @@
 """deploy/linux/cloudflare_gate.py (the guided setup's Cloudflare part), against a small stand-in for the API."""
 
 import importlib.util
+import io
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,7 @@ class FakeCloudflare:
         self.org = None
         self.can_make_org = True
         self.refuse = False
+        self.no_org, self.no_org_status = "404", 404
         paths = ("/access/identity_providers", "/gateway/lists", "/access/policies", "/access/apps")
         self.rows = {k: [] for k in paths}
         self.items = {}
@@ -29,10 +31,10 @@ class FakeCloudflare:
         if path == "/access/organizations":
             if method == "POST":
                 if not self.can_make_org:
-                    raise gate.Failed("not enabled")
+                    raise gate.Failed("not enabled", 400)
                 self.org = body
             if self.org is None:
-                raise gate.Failed("404")
+                raise gate.Failed(self.no_org, self.no_org_status)
             return {"result": self.org}
         if path.startswith("/gateway/lists/"):
             list_id = path.split("/")[3]
@@ -90,3 +92,46 @@ def test_exit_codes_tell_the_script_what_to_ask(cf):
     assert gate.main(ARGS) == 3
     cf.refuse = True
     assert gate.main(ARGS) == 2
+
+
+def test_zero_trust_never_switched_on_is_switched_on(cf):
+    # A new account answers 403 with this text (alchemy-run/alchemy#4299), not 404.
+    cf.no_org, cf.no_org_status = f"403 {gate.NOT_ENABLED}: Access is not enabled.", 403
+    assert gate.main(ARGS) == 0
+
+
+def test_a_garbled_token_is_not_mistaken_for_zero_trust_being_off(cf, capsys):
+    cf.no_org, cf.no_org_status = "GET /access/organizations: 400 Bad Request", 400
+    assert gate.main(ARGS) == 2
+    assert "400 Bad Request" in capsys.readouterr().err
+    assert cf.org is None
+
+
+@pytest.mark.parametrize(
+    "raw, words",
+    [
+        (b'{"errors":[{"code":6003,"message":"Invalid request headers"}]}', "Invalid request headers (code 6003)"),
+        (b"<html><h1>400 Bad Request</h1></html>", "400 Bad Request"),
+        (b'{"errors":[],"result":null}', '{"errors":[],"result":null}'),
+        (b"", "an empty answer"),
+    ],
+)
+def test_error_text_is_never_dropped(raw, words):
+    assert gate.reason(raw) == words
+
+
+def http_error(monkeypatch, status, raw):
+    def urlopen(*a, **k):
+        raise gate.urllib.error.HTTPError("u", status, "", {}, io.BytesIO(raw))
+
+    monkeypatch.setattr(gate.urllib.request, "urlopen", urlopen)
+    return gate.Cloudflare("acc", "t")
+
+
+def test_not_enabled_and_no_permission_are_told_apart(monkeypatch):
+    raw = b'{"errors":[{"code":9999,"message":"access.api.error.not_enabled: Access is not enabled."}]}'
+    with pytest.raises(gate.Failed) as e:
+        http_error(monkeypatch, 403, raw).call("GET", "/access/organizations")
+    assert e.value.status == 403
+    with pytest.raises(gate.Refused):
+        http_error(monkeypatch, 403, b'{"errors":[{"code":10000,"message":"Authentication error"}]}').call("GET", "/x")
