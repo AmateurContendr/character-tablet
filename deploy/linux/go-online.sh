@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Setup wizard: puts Dragon Tablet on the internet at your own domain, start to finish. Run as root on the server, after install.sh:
 #   /opt/dragon-tablet/deploy/linux/go-online.sh tablet.yourdomain.com
-# install.sh runs it for you when you give it a domain. Safe to run again: it picks up whatever is already done.
+# Without an address it opens a menu: initial setup, update tokens, token status.
+# install.sh runs the setup for you when you give it a domain. Safe to run again: it picks up whatever is already done.
 #
 # You need a domain on Cloudflare (the free plan is enough). It asks you to:
 #   1. type your email
@@ -29,10 +30,13 @@ TOKEN_URL='https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5
 [ "$(id -u)" -eq 0 ] || die "Run this as root (or with sudo)."
 [ -f "$CONF_DIR/env" ] || die "Run install.sh first ($CONF_DIR/env is missing)."
 [ -t 0 ] || die "This asks a few questions, so run it in a terminal."
-DOMAIN="${1:-}"
-[ -n "$DOMAIN" ] || read -r -p "Your server's address (for example tablet.yourdomain.com): " DOMAIN
-DOMAIN=$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]'); DOMAIN="${DOMAIN#https://}"; DOMAIN="${DOMAIN%/}"
-is_domain "$DOMAIN" || die "That doesn't look like a domain name. Usage: $0 tablet.yourdomain.com"
+clean_domain() {
+  local d
+  d=$(printf '%s' "$1" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]'); d="${d#https://}"
+  printf '%s' "${d%/}"
+}
+DOMAIN=$(clean_domain "${1:-}")
+[ -z "$DOMAIN" ] || is_domain "$DOMAIN" || die "That doesn't look like a domain name. Usage: $0 tablet.yourdomain.com"
 
 # --- Never stop without saying why ---------------------------------------------------------------------------------
 # In a server console Ctrl+C is easy to press by mistake when copying a link, and it used to end the wizard without a
@@ -46,7 +50,7 @@ die() { stop "$@"; }
 on_ctrl_c() {
   presses=$((presses + 1))
   if [ "$presses" -ge 2 ]; then
-    stop "Stopped. What's done so far is kept: run $HERE/go-online.sh $DOMAIN to carry on."
+    stop "Stopped. What's done so far is kept: run $HERE/go-online.sh${DOMAIN:+ $DOMAIN} to carry on."
   fi
   echo
   echo "(Ctrl+C stops the wizard; it doesn't copy. Copy with Ctrl+Shift+C or a right-click, and paste with Ctrl+Shift+V."
@@ -58,7 +62,7 @@ on_exit() {
   if [ "$code" -ne 0 ] && [ -z "$explained" ]; then
     echo
     echo "The wizard stopped at line ${failed_line:-?} (error $code). The message above may say why." >&2
-    echo "What's done so far is kept: run $HERE/go-online.sh $DOMAIN to try again." >&2
+    echo "What's done so far is kept: run $HERE/go-online.sh${DOMAIN:+ $DOMAIN} to try again." >&2
   fi
 }
 trap on_ctrl_c INT
@@ -77,6 +81,221 @@ ask_secret() {
 }
 
 token_file="$CONF_DIR/tunnel.env"
+cfd() { HOME="$work" cloudflared "$@"; }
+check() { python3 -I "$HERE/token_status.py" "$@"; }
+
+# --- Pieces the setup and the menu share ---------------------------------------------------------------------------
+cert="$work/.cloudflared/cert.pem"
+cert_field() {
+  python3 -I -c '
+import base64, json, re, sys
+text = open(sys.argv[1]).read()
+block = re.search(r"-----BEGIN ARGO TUNNEL TOKEN-----(.*?)-----END", text, re.S)
+print(json.loads(base64.b64decode(block.group(1)))[sys.argv[2]])' "$cert" "$1"
+}
+
+# Sign in to Cloudflare for tunnels and DNS. Sets $account.
+cloudflare_login() {
+  find "$work" -maxdepth 0 -mmin +1440 -exec rm -rf {} + 2>/dev/null || true   # a login left from another day
+  install -d -m 700 "$work"
+  rm -rf /root/.dragon-tablet-setup.*   # where earlier versions kept it
+  if [ -s "$cert" ] && cfd tunnel list --output json >/dev/null 2>&1; then
+    echo "Already done: using the Cloudflare login from last time."
+  else
+    rm -rf "$work/.cloudflared"
+    echo "Open the link below on any computer or phone, sign in to Cloudflare, pick your domain and press Authorize."
+    echo "To copy it from here, select it and press Ctrl+Shift+C."
+    # In the background, so Ctrl+C reaches on_ctrl_c instead of ending the login.
+    presses=0
+    ( trap '' INT; HOME="$work" exec cloudflared tunnel login < /dev/null ) &
+    login_pid=$!
+    while kill -0 "$login_pid" 2>/dev/null; do wait "$login_pid" || true; done
+    login_pid=""
+  fi
+  [ -s "$cert" ] || die "Cloudflare didn't confirm the login in time. Run this again to retry."
+  account=$(cert_field accountID) || die "Couldn't read Cloudflare's answer. Run this again to retry."
+}
+
+tunnel_name() { name="dragon-tablet-${DOMAIN//./-}"; }
+save_tunnel_token() {
+  local port
+  port=$(get_env PORT); port="${port:-8000}"
+  ( umask 077; printf '# go-online.sh made this for %s\nTUNNEL_TOKEN=%s\nTUNNEL_URL=http://localhost:%s\n' \
+      "$DOMAIN" "$1" "$port" > "$token_file" )
+}
+
+saved() { if [ "$1" -eq 0 ]; then echo "Saved."; else echo "Saved, but it couldn't be checked. Look at Token status later."; fi; }
+
+show_token_link() {
+  echo "Open this link, press Continue to summary, then Create Token, and copy the token:"
+  printf '\n%s\n\n' "$TOKEN_URL"
+}
+
+# Ask for a Gmail address and app password, and save them once the mail server accepts them. Enter skips.
+gmail_setup() {
+  local gmail app_password code
+  while :; do
+    ask gmail "Gmail address (Enter to skip): "
+    gmail=$(printf '%s' "$gmail" | tr -d '[:space:]')
+    [ -n "$gmail" ] || return 0
+    ask_secret app_password "App password (it won't be shown): "
+    code=0
+    NEW_SMTP_HOST=smtp.gmail.com NEW_SMTP_PORT=587 NEW_SMTP_SECURITY=starttls NEW_SMTP_USERNAME="$gmail" \
+      NEW_SMTP_PASSWORD="$app_password" check gmail || code=$?
+    if [ "$code" -eq 1 ]; then echo "Not saved. Try again, or press Enter to skip."; continue; fi
+    set_env SMTP_USERNAME "$gmail"
+    set_env SMTP_FROM "$gmail"
+    set_env SMTP_PASSWORD "$app_password"
+    set_env SMTP_PORT 587
+    set_env SMTP_SECURITY starttls
+    set_env SMTP_HOST smtp.gmail.com
+    systemctl restart dragon-tablet
+    saved "$code"
+    return 0
+  done
+}
+
+# --- Menu: update tokens -------------------------------------------------------------------------------------------
+update_gate_token() {
+  local new code
+  say "Cloudflare gate token"
+  echo "It lets invites add players to the gate. A new token replaces the saved one only if it works."
+  show_token_link
+  while :; do
+    ask_secret new "Paste it here with Ctrl+Shift+V, then press Enter (Enter alone goes back): "
+    [ -n "$new" ] || return 0
+    code=0
+    NEW_CF_API_TOKEN="$new" check cloudflare || code=$?
+    [ "$code" -ne 0 ] || break
+    echo "Not saved; the old token is still in place."
+  done
+  set_env CF_API_TOKEN "$new"
+  systemctl restart dragon-tablet
+  echo "Saved. You can delete the old token in Cloudflare: My Profile > API Tokens."
+}
+
+update_tunnel_token() {
+  local new yes secret
+  say "Cloudflare tunnel token"
+  if [ ! -s "$token_file" ]; then
+    echo "This server has no tunnel yet. Choose Initial setup first."
+    return 0
+  fi
+  if ! grep -q '^# go-online' "$token_file"; then
+    echo "This tunnel was set up by hand. Copy its token from Cloudflare: Networking > Tunnels > your tunnel."
+    ask_secret new "Paste it here with Ctrl+Shift+V (Enter alone goes back): "
+    new="${new##*install}"   # accept the whole 'cloudflared service install <token>' line too
+    [ -n "$new" ] || return 0
+    [ ${#new} -gt 50 ] || { echo "That doesn't look like a tunnel token. Nothing was changed."; return 0; }
+    ( umask 077; printf 'TUNNEL_TOKEN=%s\n' "$new" > "$token_file.new" )
+    grep -v '^TUNNEL_TOKEN=' "$token_file" >> "$token_file.new" || true
+    mv "$token_file.new" "$token_file"
+  else
+    echo "This makes a new token in Cloudflare, and the old one stops working. Players lose the connection for a moment."
+    ask yes "Replace it? [y/N] "
+    [[ "$yes" =~ ^[Yy] ]] || { echo "Nothing was changed."; return 0; }
+    cloudflare_login
+    tunnel_name
+    secret=$(head -c 32 /dev/urandom | base64 -w0)
+    if ! TUNNEL_SECRET="$secret" CF_LOGIN=$(cert_field apiToken) python3 -I "$HERE/rotate_tunnel.py" "$account" "$name"; then
+      rm -rf "$work"
+      echo "The old token is still in place."
+      return 0
+    fi
+    new=$(cfd tunnel token "$name") || stop "The token was replaced, but fetching the new one failed. Run the initial setup to repair it."
+    save_tunnel_token "$new"
+    rm -rf "$work"
+  fi
+  systemctl restart dragon-tablet-tunnel
+  echo "Saved. Connecting..."
+  sleep 5
+  check tunnel || true
+}
+
+update_google_keys() {
+  local id secret code
+  say "Google sign-in keys"
+  echo "From Google Cloud > Google Auth Platform > Clients. The steps are in docs/google-sign-in.md."
+  echo "Redirect URI to enter there: $(get_env PUBLIC_URL)/api/auth/google/callback"
+  while :; do
+    ask id "Client ID (Enter alone goes back): "
+    id=$(printf '%s' "$id" | tr -d '[:space:]')
+    [ -n "$id" ] || return 0
+    ask_secret secret "Client secret (it won't be shown): "
+    [ -n "$secret" ] || continue
+    code=0
+    NEW_GOOGLE_CLIENT_ID="$id" NEW_GOOGLE_CLIENT_SECRET="$secret" check google || code=$?
+    [ "$code" -eq 1 ] || break
+    echo "Not saved. Fix that and try again."
+  done
+  set_env GOOGLE_CLIENT_ID "$id"
+  set_env GOOGLE_CLIENT_SECRET "$secret"
+  systemctl restart dragon-tablet
+  saved "$code"
+  echo "The sign-in page shows the Google button now."
+}
+
+update_menu() {
+  local pick
+  while :; do
+    say "Update tokens"
+    echo "  1) Cloudflare gate token    lets invites add players to the gate"
+    echo "  2) Cloudflare tunnel token  connects this server to your address"
+    echo "  3) Email password           sends sign-in links from Gmail"
+    echo "  4) Google sign-in keys      the \"Sign in with Google\" button"
+    echo "  0) Back"
+    ask pick "Choose: "
+    case "$pick" in
+      1) update_gate_token ;;
+      2) update_tunnel_token ;;
+      3) say "Email password"
+         echo "Make an app password at https://myaccount.google.com/apppasswords. Your normal password won't work."
+         gmail_setup ;;
+      4) update_google_keys ;;
+      0|"") return 0 ;;
+      *) echo "Type a number from the list." ;;
+    esac
+  done
+}
+
+token_status() {
+  say "Token status"
+  echo "Trying each one now..."
+  check || true
+  if [ -s "$cert" ]; then echo "  A Cloudflare login from an unfinished setup is still here. Finishing the setup deletes it."; fi
+}
+
+main_menu() {
+  local pick saved
+  saved=$(clean_domain "$(get_env PUBLIC_URL)")
+  is_domain "$saved" || saved=""
+  DOMAIN="$saved"
+  while :; do
+    say "Dragon Tablet server${saved:+: https://$saved}"
+    echo "  1) Initial setup   put this server online, or finish or repair a setup"
+    echo "  2) Update tokens   replace a token or password"
+    echo "  3) Token status    check that each one works"
+    echo "  0) Quit"
+    ask pick "Choose: "
+    case "$pick" in
+      1) while :; do
+           ask pick "Your server's address${saved:+ [$saved]}: "
+           DOMAIN=$(clean_domain "${pick:-$saved}")
+           ! is_domain "$DOMAIN" || break
+           echo "That doesn't look like a domain name. Example: tablet.yourdomain.com"
+         done
+         return 0 ;;   # carries on below with the setup
+      2) update_menu ;;
+      3) token_status ;;
+      0) exit 0 ;;
+      *) echo "Type a number from the list." ;;
+    esac
+  done
+}
+
+[ -n "$DOMAIN" ] || main_menu
+
+# --- Initial setup -------------------------------------------------------------------------------------------------
 if [ -s "$token_file" ] && ! grep -q '^# go-online' "$token_file"; then
   die "This server already has a tunnel that was set up by hand, so nothing was changed.
 To replace it with a new one, delete $token_file and run this again."
@@ -98,36 +317,9 @@ done
 install_cloudflared
 
 # --- 1. The tunnel -------------------------------------------------------------------------------------------------
-find "$work" -maxdepth 0 -mmin +1440 -exec rm -rf {} + 2>/dev/null || true   # a login left from another day
-install -d -m 700 "$work"
-rm -rf /root/.dragon-tablet-setup.*   # where earlier versions kept it
-cfd() { HOME="$work" cloudflared "$@"; }
-
 say "Step 2 of 4: let this server use your domain"
-cert="$work/.cloudflared/cert.pem"
-if [ -s "$cert" ] && cfd tunnel list --output json >/dev/null 2>&1; then
-  echo "Already done: using the Cloudflare login from last time."
-else
-  rm -rf "$work/.cloudflared"
-  echo "Open the link below on any computer or phone, sign in to Cloudflare, pick your domain and press Authorize."
-  echo "To copy it from here, select it and press Ctrl+Shift+C."
-  # In the background, so Ctrl+C reaches on_ctrl_c instead of ending the login.
-  presses=0
-  ( trap '' INT; HOME="$work" exec cloudflared tunnel login < /dev/null ) &
-  login_pid=$!
-  while kill -0 "$login_pid" 2>/dev/null; do wait "$login_pid" || true; done
-  login_pid=""
-fi
-[ -s "$cert" ] || die "Cloudflare didn't confirm the login in time. Run this again to retry."
-account=$(python3 -I - "$cert" <<'PY'
-import base64, json, re, sys
-text = open(sys.argv[1]).read()
-block = re.search(r"-----BEGIN ARGO TUNNEL TOKEN-----(.*?)-----END", text, re.S)
-print(json.loads(base64.b64decode(block.group(1)))["accountID"])
-PY
-) || die "Couldn't read Cloudflare's answer. Run this again to retry."
-
-name="dragon-tablet-${DOMAIN//./-}"
+cloudflare_login
+tunnel_name
 tunnel_exists() {
   cfd tunnel list --name "$name" --output json | python3 -I -c 'import json, sys; sys.exit(0 if json.load(sys.stdin) else 1)'
 }
@@ -144,8 +336,7 @@ say "Step 3 of 4: the gate that lets in only people you invite"
 api_token=$(get_env CF_API_TOKEN)
 while :; do
   if [ -z "$api_token" ]; then
-    echo "Open this link, press Continue to summary, then Create Token, and copy the token:"
-    printf '\n%s\n\n' "$TOKEN_URL"
+    show_token_link
     ask_secret api_token "Paste it here with Ctrl+Shift+V, then press Enter (it won't be shown): "
     if [ -z "$api_token" ]; then
       echo "Nothing arrived. Try pasting with a right-click."
@@ -171,9 +362,7 @@ set_env CF_ACCESS_LIST_ID "$list_id"
 unset api_token
 
 # --- 3. Connect ----------------------------------------------------------------------------------------------------
-port=$(get_env PORT); port="${port:-8000}"
-( umask 077; printf '# go-online.sh made this for %s\nTUNNEL_TOKEN=%s\nTUNNEL_URL=http://localhost:%s\n' \
-    "$DOMAIN" "$tunnel_token" "$port" > "$token_file" )
+save_tunnel_token "$tunnel_token"
 unset tunnel_token
 GUIDED=1 "$HERE/tunnel.sh" "$DOMAIN"
 
@@ -199,20 +388,8 @@ if [ -n "$(get_env SMTP_HOST)" ]; then
   echo "Already set up."
 else
   echo "Players sign in with a link sent by email. To send them from a Gmail account, make an app password at"
-  echo "https://myaccount.google.com/apppasswords. Press Enter to skip; you can add email or Google sign-in later."
-  ask gmail "Gmail address: "
-  gmail=$(printf '%s' "$gmail" | tr -d '[:space:]')
-  if [ -n "$gmail" ]; then
-    ask_secret app_password "App password (it won't be shown): "
-    set_env SMTP_USERNAME "$gmail"
-    set_env SMTP_FROM "$gmail"
-    set_env SMTP_PASSWORD "$app_password"
-    set_env SMTP_PORT 587
-    set_env SMTP_SECURITY starttls
-    set_env SMTP_HOST smtp.gmail.com
-    unset app_password
-    systemctl restart dragon-tablet
-  fi
+  echo "https://myaccount.google.com/apppasswords. You can also add email or Google sign-in later, from this wizard's menu."
+  gmail_setup
 fi
 
 # --- 5. The owner's first sign-in ----------------------------------------------------------------------------------
@@ -228,4 +405,5 @@ echo "If you land on the sign-in page after entering the code, open the link onc
 echo "A new address can take a few minutes to start working. If the link expires, ask for a new one on the sign-in page."
 [ -n "$(get_env SMTP_HOST)" ] || echo "Until email is set up, that one shows with: $HERE/sign-in-links.sh"
 echo "Then invite your players from the app: Campaign settings > Players."
-[ -n "$(get_env SMTP_HOST)" ] || echo "Before you invite anyone, set up email or Google sign-in: docs/home-server-linux.md, section 3."
+[ -n "$(get_env SMTP_HOST)" ] || echo "Before you invite anyone, set up email or Google sign-in: run $HERE/go-online.sh and choose Update tokens."
+echo "To check or replace a token later, run $HERE/go-online.sh"

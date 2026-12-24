@@ -63,7 +63,10 @@ Changes in the console can take a few minutes to a few hours to work.
 
 ## Give them to the server
 
-On the home server, edit `/etc/dragon-tablet/env` (readable only by root and the app):
+On a server that has a domain, run `/opt/dragon-tablet/deploy/linux/go-online.sh`, then choose Update tokens and Google
+sign-in keys. It checks them with Google before saving.
+
+Or edit `/etc/dragon-tablet/env` yourself (readable only by root and the app):
 
 ```
 GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com

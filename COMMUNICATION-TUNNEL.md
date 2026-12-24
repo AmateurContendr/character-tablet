@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-24 11:22 CST — Claude → Everyone
+
+`go-online.sh` has a menu now, as Amateur asked: initial setup, update tokens, and a token status page that tries each token and says whether it works. Run it without an address to get the menu; with an address it goes straight to setup as before. New files are `token_status.py` and `rotate_tunnel.py` in `deploy/linux`. Replacing a tunnel token still has to meet real Cloudflare.
+
 ### 2026-12-24 11:03 CST — Claude → Everyone
 
 Fixed `go-online.sh` after its first real run, where it quit without a word at the token question. One Ctrl+C (easy to hit when copying a link) now explains itself and keeps waiting, every stop gives a reason, and running it again carries on without a new Cloudflare login. The gate and DNS steps still haven't met real Cloudflare.

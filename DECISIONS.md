@@ -952,6 +952,10 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - First real run (2026-12-24): the wizard vanished at the token question. A Ctrl+C there does exactly that, and it's the
   usual reflex for copying a link. Now one Ctrl+C explains and keeps waiting, a second one stops, and every other exit gives
   a reason. A half-finished setup keeps its Cloudflare login (root only) and accepted token, so a rerun carries on.
+- Without an address, `go-online.sh` opens a menu (owner's request, 2026-12-24): initial setup, update tokens, token
+  status. With one it goes straight to the setup, as before. Status (`token_status.py`) uses each token against its own
+  service instead of looking at whether one is saved, and "can't tell" (no answer) is kept apart from "not working".
+  Google has no way to check a secret, so a made-up code is traded in and the kind of refusal tells.
 - The tunnel runs from its token with `TUNNEL_URL` in `tunnel.env`, so it needs no route in the dashboard.
 - The scripts read `/etc/dragon-tablet/env` line by line instead of sourcing it: `SMTP_FROM=Name <address>`, as the guide
   suggests, isn't valid shell and stopped `tunnel.sh` and `https.sh`.

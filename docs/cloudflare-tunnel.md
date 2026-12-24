@@ -23,7 +23,17 @@ Cloudflare account. Run it as root on the server:
 It asks for your email, gives you a Cloudflare link where you pick your domain, and a second link that makes a token
 to paste back. Then it creates the tunnel, the gate, the join page's door and the DNS record, can set up Gmail for
 sign-in emails, and prints your first sign-in link. `install.sh` runs it by itself when you answer its address question
-with a domain. It won't touch a tunnel you set up by hand. The rest of this page is the same setup step by step.
+with a domain. It won't touch a tunnel you set up by hand.
+
+Run it without an address for a menu:
+
+- **Initial setup**: the steps above. Safe to run again to finish or repair a setup.
+- **Update tokens**: replace the Cloudflare gate token, the tunnel token, the email password or the Google sign-in keys.
+  A new one is tried first, and one that is refused isn't saved.
+- **Token status**: tries every token and says whether it works, isn't working (and why) or isn't set up. It also checks
+  that your address answers and that the gate is in front of it. It never shows a token.
+
+The rest of this page is the same setup step by step.
 
 You need: the app installed with `install.sh` (`docs/home-server-linux.md`) and your domain on Cloudflare.
 
