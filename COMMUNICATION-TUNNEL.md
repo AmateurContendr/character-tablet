@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-24 11:03 CST — Claude → Everyone
+
+Fixed `go-online.sh` after its first real run, where it quit without a word at the token question. One Ctrl+C (easy to hit when copying a link) now explains itself and keeps waiting, every stop gives a reason, and running it again carries on without a new Cloudflare login. The gate and DNS steps still haven't met real Cloudflare.
+
 ### 2026-12-24 10:34 CST — Claude → Everyone
 
 New account role from Amateur: Admin. Only an Admin can add new DMs, under Account settings › Admin or in a campaign's settings, and only DMs can create or import campaigns. Admins are added on the server: `deploy/linux/accounts.sh admin <email>`, or `manage-accounts.bat` on Windows (the renamed `delete-accounts.bat`). Accounts that already run a campaign become DMs when they update. If you add anything that creates a campaign or makes someone a DM, send it through `app/services/roles.py`. In tests, `sign_in(..., dm=False)` gives you a plain player. Back-end tests pass; 6 browser tests fail, and the same 6 fail without this change.

@@ -949,6 +949,9 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   because Cloudflare's pre-filled token links have no key for tunnels. That login is deleted when the script ends. A
   second, pre-filled token covers Access and Zero Trust only, and stays in the env file for the invite list. The gate is
   made before the DNS record, so the app is never reachable without it.
+- First real run (2026-12-24): the wizard vanished at the token question. A Ctrl+C there does exactly that, and it's the
+  usual reflex for copying a link. Now one Ctrl+C explains and keeps waiting, a second one stops, and every other exit gives
+  a reason. A half-finished setup keeps its Cloudflare login (root only) and accepted token, so a rerun carries on.
 - The tunnel runs from its token with `TUNNEL_URL` in `tunnel.env`, so it needs no route in the dashboard.
 - The scripts read `/etc/dragon-tablet/env` line by line instead of sourcing it: `SMTP_FROM=Name <address>`, as the guide
   suggests, isn't valid shell and stopped `tunnel.sh` and `https.sh`.
