@@ -226,7 +226,7 @@ def start_session(db: Session, user: User, remember: bool = True) -> str:
             remember=remember,
         )
     )
-    if user.is_admin or user.is_dm:
+    if user.is_admin or user.can_create:
         claim_unowned_campaigns(db, user)
     db.flush()
     return session_token
@@ -240,7 +240,7 @@ def claim_unowned_campaigns(db: Session, user: User) -> list[int]:
     for cid in ids:
         existing = db.scalar(select(Membership).where(Membership.campaign_id == cid, Membership.user_id == user.id))
         if existing:
-            existing.role, existing.player_id = "dm", None
+            existing.role, existing.player_id, existing.co_dm = "dm", None, False
         else:
             db.add(Membership(campaign_id=cid, user_id=user.id, role="dm"))
     return ids
@@ -323,14 +323,18 @@ def move_email(db: Session, user: User, new_email: str) -> None:
     if other is not None and other.id != user.id:
         if has_account(other):
             raise SignInRefused("That email now belongs to another account, so the change was cancelled.")
+        from app.services import roles
+
         mine = set(db.scalars(select(Membership.campaign_id).where(Membership.user_id == user.id)))
         for m in db.scalars(select(Membership).where(Membership.user_id == other.id)).all():
             if m.campaign_id in mine:
                 db.delete(m)
+                db.flush()
+                roles.promote_if_needed(db, m.campaign_id)
             else:
                 m.user_id = user.id
         # Roles given to that address before it had an account.
-        user.is_admin, user.is_dm = user.is_admin or other.is_admin, user.is_dm or other.is_dm
+        user.is_admin, user.can_create = user.is_admin or other.is_admin, user.can_create or other.can_create
         db.flush()
         db.delete(other)
         db.flush()
@@ -358,15 +362,13 @@ def _norm_key(key: str) -> str:
 
 
 def redeem_recovery_key(db: Session, user: User, key: str) -> Campaign | None:
-    """Make the user a DM of the campaign the key belongs to. The key is used up."""
+    """Make the user the DM of the campaign the key belongs to (the old DM becomes a Co-DM). The key is used up."""
     row = db.scalar(select(CampaignRecoveryKey).where(CampaignRecoveryKey.key_hash == hash_token(_norm_key(key))))
     if row is None:
         return None
-    m = db.scalar(select(Membership).where(Membership.campaign_id == row.campaign_id, Membership.user_id == user.id))
-    if m is None:
-        db.add(Membership(campaign_id=row.campaign_id, user_id=user.id, role="dm"))
-    else:
-        m.role, m.player_id = "dm", None
+    from app.services import roles
+
+    roles.make_main_dm(db, row.campaign_id, user)
     campaign = db.get(Campaign, row.campaign_id)
     db.delete(row)
     db.flush()

@@ -136,7 +136,7 @@ def install_demo_pack(request: Request, db: Session = DB):
     from app.seed import seed
     from app.services import demo, roles, scrying
 
-    roles.require_may_dm(request.state.user)
+    roles.require_can_create(request.state.user)
     campaign = seed(db)
     campaign.name = f"{campaign.name} (Demo)"
     db.add(Membership(campaign_id=campaign.id, user_id=request.state.user.id, role="dm"))
@@ -150,7 +150,7 @@ def install_demo_pack(request: Request, db: Session = DB):
 def post_campaign(body: S.CampaignNew, request: Request, db: Session = DB):
     from app.services import packaccess, roles, templates
 
-    roles.require_may_dm(request.state.user)
+    roles.require_can_create(request.state.user)
     keys = list(body.packs)
     if body.template:
         keys.append(templates.find(body.template)[0])
@@ -329,7 +329,10 @@ def campaign_shared_items(cid: int, db: Session = DB):
 
 
 @router.delete("/campaigns/{cid}", status_code=204)
-def delete_campaign(cid: int, body: S.CampaignDeletion, db: Session = DB):
+def delete_campaign(cid: int, body: S.CampaignDeletion, request: Request, db: Session = DB):
+    from app.services import roles
+
+    roles.require_main_dm(db, cid, request.state.user, "delete it")
     campaign = campaign_or_404(db, cid)
     if body.name != campaign.name:
         raise HTTPException(422, "Enter the exact campaign name.")
@@ -340,7 +343,7 @@ def delete_campaign(cid: int, body: S.CampaignDeletion, db: Session = DB):
 @router.get("/pending-campaigns")
 def pending_campaigns(request: Request, db: Session = DB):
     rows = db.execute(
-        select(Campaign.id, Campaign.name, PendingCampaign.token)
+        select(Campaign.id, Campaign.name, PendingCampaign.token, Membership.co_dm)
         .join(PendingCampaign, PendingCampaign.campaign_id == Campaign.id)
         .join(Membership, Membership.campaign_id == Campaign.id)
         .where(Membership.user_id == request.state.user.id, Membership.role == "dm")
@@ -366,9 +369,10 @@ def recover_campaign(cid: int, pending_token: str, db: Session = DB):
 
 
 @router.delete("/campaigns/{cid}/pending/{pending_token}", status_code=204)
-def permanently_delete_campaign(cid: int, pending_token: str, db: Session = DB):
-    from app.services import demo
+def permanently_delete_campaign(cid: int, pending_token: str, request: Request, db: Session = DB):
+    from app.services import demo, roles
 
+    roles.require_main_dm(db, cid, request.state.user, "delete it")
     _claim_pending(db, cid, pending_token)
     demo.remove_demo_players(db, cid)
     folder = (mappack.UPLOAD_DIR / f"campaign_{cid}").resolve()

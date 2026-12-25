@@ -251,12 +251,14 @@ function CurrencyTab({ cid }: { cid: number }) {
   );
 }
 
-/** Who can open this campaign: DMs and players, listed by user name, and adding people by invite (the person accepts).
+/** Who can open this campaign: its DM, Co-DMs and players, listed by user name, and adding people by invite (the person accepts).
  * People sign in with a magic link. */
 function AccessTab({ cid }: { cid: number }) {
   const members = useQuery<Member[]>(`/api/campaigns/${cid}/members`);
   const players = useQuery<Player[]>(`/api/campaigns/${cid}/players`).data ?? [];
-  const { me, refresh } = useAuth();
+  const nav = useNavigate();
+  const { me, refresh, membership } = useAuth();
+  const isMain = membership(cid)?.co_dm === false; // only the campaign's DM adds and removes Co-DMs
   const m = useMutation();
   const taken = new Set(members.data?.filter((x) => x.player_id).map((x) => x.player_id));
   const [editing, setEditing] = useState<Member | null>(null);
@@ -268,7 +270,7 @@ function AccessTab({ cid }: { cid: number }) {
         <p className="truncate font-semibold">
           {x.username ?? <span className="italic text-ink-soft">No user name yet</span>}
           {x.id && x.email === me?.email && ' (you)'}
-          {x.role === 'dm' && <span className="ml-2 rounded-full bg-accent px-2 py-1 text-xs text-accent-ink">DM</span>}
+          {x.role === 'dm' && <span className="ml-2 rounded-full bg-accent px-2 py-1 text-xs text-accent-ink">{x.co_dm ? 'Co-DM' : 'DM'}</span>}
           {x.demo && <span className="ml-2 rounded bg-paper-2 px-1.5 text-xs font-bold uppercase tracking-wide text-ink-soft">Demo</span>}
         </p>
         <p className="truncate text-sm text-ink-soft">
@@ -277,40 +279,42 @@ function AccessTab({ cid }: { cid: number }) {
         </p>
       </div>
       <div className="flex flex-wrap gap-1">
-        {!x.demo && x.email !== me?.email && <button className="btn text-sm" onClick={() => {
+        {!x.demo && x.email !== me?.email && (x.role !== 'dm' || isMain) && <button className="btn text-sm" onClick={() => {
           m.clearError(); setEditing(x); setDm(x.role === 'dm'); setCharacter(String(x.player_id ?? ''));
         }}>Modify player</button>}
-      <button className="btn btn-ghost text-sm" disabled={m.busy} aria-label={`Remove ${x.username ?? x.email}`}
-        onClick={() => { if (confirm(`Remove ${x.username ?? x.email} from this campaign?`)) void m.run(() => del(`/api/campaigns/${cid}/members/${x.id}`)).then(refresh); }}>
-        Remove
-      </button>
+      {(x.role !== 'dm' || (x.co_dm && (isMain || x.email === me?.email))) && <button className="btn btn-ghost text-sm" disabled={m.busy} aria-label={x.email === me?.email ? 'Leave this campaign' : `Remove ${x.username ?? x.email}`}
+        onClick={() => {
+          const leaving = x.email === me?.email;
+          if (!confirm(leaving ? 'Leave this campaign? You will lose access to it.' : `Remove ${x.username ?? x.email} from this campaign?`)) return;
+          void m.run(async () => { await del(`/api/campaigns/${cid}/members/${x.id}`); if (leaving) nav('/campaigns'); }).then(refresh);
+        }}>
+        {x.email === me?.email ? 'Leave' : 'Remove'}
+      </button>}
       </div>
     </li>
   );
   return (
     <>
       <Section title="Players">
-        <CampaignInvites key={cid} cid={cid} members={members.data ?? []} players={players} />
+        <CampaignInvites key={cid} cid={cid} members={members.data ?? []} players={players} canAddCoDm={isMain} />
         <ErrorText>{members.error || (!editing ? m.error : '')}</ErrorText>
         {!members.data ? <Loading /> : <ul className="divide-y divide-rule" aria-label="Players">{members.data.map(row)}</ul>}
-        <p className="mt-2 text-sm text-ink-soft">DMs can see and edit everything. At least one DM is required.</p>
+        <p className="mt-2 text-sm text-ink-soft">The DM and Co-DMs can see and edit everything, and add or remove players. Only the DM can add or remove Co-DMs.</p>
         <BottomSheet title="Modify player" open={!!editing} onClose={() => setEditing(null)}>
           {editing && <form className="space-y-3" onSubmit={e => {
             e.preventDefault();
-            if (dm && editing.role !== 'dm' && !confirm(`Grant ${editing.username ?? editing.email} full DM access?`)) return;
+            if (dm && editing.role !== 'dm' && !confirm(`Grant ${editing.username ?? editing.email} Co-DM access? They will see and edit everything in this campaign.`)) return;
             void m.run(() => patch<Member>(`/api/campaigns/${cid}/members/${editing.id}`, {
               dm, player_id: character ? Number(character) : null,
             })).then(result => { if (result) { setEditing(null); void refresh(); } });
           }}>
             <strong>{editing.username ?? editing.email}</strong>
             <label className="flex min-h-11 items-center gap-2">
-              <input type="checkbox" checked={dm} disabled={editing.role !== 'dm' && !editing.may_dm && !me?.is_admin}
-                onChange={e => setDm(e.target.checked)} /> Dungeon Master (DM)
+              <input type="checkbox" checked={dm} disabled={!isMain}
+                onChange={e => setDm(e.target.checked)} /> Co-DM
             </label>
-            {editing.role !== 'dm' && !editing.may_dm && <p className="text-sm text-ink-soft">
-              {me?.is_admin ? 'This makes their account a DM on this server, so they can create campaigns too.'
-                : 'Only an Admin can add new DMs. Ask an Admin of this server to make this account a DM first.'}
-            </p>}
+            <p className="text-sm text-ink-soft">{isMain ? 'Co-DMs run this campaign with you, and can add and remove players.'
+              : 'Only the campaign’s DM can add or remove Co-DMs.'}</p>
             <label className="label">Character
               <select className="field mt-1" value={character} onChange={e => setCharacter(e.target.value)}>
                 <option value="">Unassigned</option>
@@ -529,7 +533,8 @@ function CreateNpcSection({ cid }: { cid: number }) {
 /** Campaign settings: name and description, DMs and players (by user name), currencies. */
 function SettingsSection({ campaign }: { campaign: Campaign }) {
   const { run, error } = useMutation();
-  const { refresh } = useAuth();
+  const { refresh, membership } = useAuth();
+  const isMain = membership(campaign.id)?.co_dm === false;
   const [name, setName] = useState(campaign.name);
   return (
     <div className="space-y-3">
@@ -548,9 +553,9 @@ function SettingsSection({ campaign }: { campaign: Campaign }) {
       <CampaignPacksSection cid={campaign.id} />
       <CurrencyTab cid={campaign.id} />
       <CampaignBackups cid={campaign.id} />
-      <section aria-label="Campaign actions" className="card grid grid-cols-2 divide-x divide-rule">
+      <section aria-label="Campaign actions" className={`card grid divide-x divide-rule ${isMain ? 'grid-cols-2' : ''}`}>
         <ExportSection campaign={campaign} />
-        <DeleteCampaign campaign={campaign} />
+        {isMain && <DeleteCampaign campaign={campaign} />}
       </section>
     </div>
   );
@@ -569,7 +574,7 @@ function DeleteCampaign({ campaign }: { campaign: Campaign }) {
       </button>
       <p className="mt-2 text-center text-xs text-ink-soft">Move to Pending deletion</p>
       <BottomSheet title="Delete campaign?" open={open} onClose={() => setOpen(false)}>
-        <p className="mb-3">Everyone will lose access until a DM recovers this campaign.</p>
+        <p className="mb-3">Everyone will lose access until you or a Co-DM recovers this campaign.</p>
         <label className="label" htmlFor="delete-name">Type <strong className="break-words whitespace-pre-wrap">{campaign.name}</strong> to confirm.</label>
         <input id="delete-name" autoComplete="off" className="field mt-2" value={typed} onChange={e => setTyped(e.target.value)} />
         <ErrorText>{m.error}</ErrorText>

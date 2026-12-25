@@ -3,7 +3,7 @@ import { patch, useMutation, useQuery } from '@/api/client';
 import type { AdminAccount } from '@/api/types';
 import { ErrorText, Loading, Section } from '@/ui/components/common';
 
-/** The Admin tab of Account settings (Admins only): which accounts on this server are DMs. */
+/** The Admin tab of Account settings (Admins only): which accounts on this server can create campaigns. */
 export function AdminPanel() {
   const { data, error } = useQuery<AdminAccount[]>('/api/admin/accounts');
   const m = useMutation();
@@ -14,8 +14,9 @@ export function AdminPanel() {
   return (
     <Section title={data ? `Accounts on this server (${data.length})` : 'Accounts on this server'}>
       <p className="text-sm text-ink-soft">
-        DMs can create and import campaigns, and run other people’s campaigns with them. Only Admins can add new DMs.
-        If you take the DM role away, the account keeps the campaigns it already runs but can’t start new ones.
+        Whoever creates or imports a campaign is its DM, so tick the people who should run their own. Players and Co-DMs
+        don’t need this: a campaign’s DM adds them.
+        If you untick someone, they keep the campaigns they already run but can’t start new ones.
       </p>
       <ErrorText>{error || m.error}</ErrorText>
       {!data ? !error && <Loading /> : <>
@@ -37,10 +38,10 @@ export function AdminPanel() {
               </div>
               {a.is_admin ? <span className="flex min-h-11 shrink-0 items-center font-semibold">Admin</span> : (
                 <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 font-semibold">
-                  <input type="checkbox" role="switch" className="h-6 w-6 accent-[var(--accent)]" checked={a.is_dm} disabled={m.busy}
-                    aria-label={`${a.username} is a DM`}
-                    onChange={(e) => { const dm = e.target.checked; void m.run(() => patch(`/api/admin/accounts/${a.user_id}`, { dm })); }} />
-                  DM
+                  <input type="checkbox" role="switch" className="h-6 w-6 accent-[var(--accent)]" checked={a.can_create} disabled={m.busy}
+                    aria-label={`${a.username} can create campaigns`}
+                    onChange={(e) => { const can_create = e.target.checked; void m.run(() => patch(`/api/admin/accounts/${a.user_id}`, { can_create })); }} />
+                  Can create campaigns
                 </label>
               )}
             </li>

@@ -16,7 +16,7 @@ import { PALETTES, setMode, setPalette, useTheme } from '@/ui/theme';
 /**
  * Your account, in tabs. Settings: user name, email (changed by confirming a link sent to the new address),
  * campaign recovery and the rest. Friends: your friends list, friend requests and campaign invites from friends.
- * Admin (Admins only): who is a DM on this server.
+ * Admin (Admins only): who can create campaigns.
  */
 export default function AccountPage({ tab = 'settings' }: { tab?: 'settings' | 'friends' | 'admin' }) {
   const { me, refresh, signOut } = useAuth();
@@ -44,7 +44,7 @@ export default function AccountPage({ tab = 'settings' }: { tab?: 'settings' | '
       <EmailSection current={me.email} />
       <AppearanceSection />
       <ImportExportSection me={me} onDone={refresh} />
-      <RecoveryKeys campaigns={me.campaigns.filter(c => c.role === 'dm')} />
+      <RecoveryKeys campaigns={me.campaigns.filter(c => c.role === 'dm' && !c.co_dm)} />
       <RecoverSection onDone={refresh} />
       <Section title="Sign out">
         <button type="button" className="btn" onClick={() => void signOut()}><Icon name="back" size={18} /> Sign out</button>
@@ -174,7 +174,8 @@ function RecoveryKeySection({ cid }: { cid: number }) {
     <div className="mt-3">
       <p className="text-sm text-ink-soft">
         If you lose access to your email, sign in with a new account and enter this key under Account settings to become
-        a DM of this campaign again. Keep it somewhere safe and private: anyone with it can become a DM. It works once.
+        the DM of this campaign again. Your old account becomes a Co-DM. Keep the key safe and private: a DM who has it
+        can take over the campaign. It works once.
       </p>
       <p className="mt-2">{!status ? null : status.exists ? `A key exists (made ${new Date(status.created_at ?? '').toLocaleDateString()}).` : 'No key yet.'}</p>
       {key && (
@@ -201,8 +202,8 @@ function RecoverSection({ onDone }: { onDone: () => Promise<void> }) {
     <Section title="Recover a campaign as DM">
       <p className="text-sm text-ink-soft">
         Locked out of your old account? Sign in with a new one, then enter the campaign’s <strong>DM recovery key</strong>{' '}
-        (DMs make one under Account settings). The key works once. You can also ask another DM of the campaign to give
-        your new account access, or ask the person who runs the server. An Admin has to make the new account a DM first.
+        (DMs make one under Account settings). The key works once. You can also ask the person who runs the
+        server. An Admin has to let the new account create campaigns first.
       </p>
       <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => {
         e.preventDefault();
@@ -405,10 +406,10 @@ function DeleteAccountSection({ username, onDeleted }: { username: string; onDel
               <li>You’ll be signed out on every device. After <strong>{plan.grace_days} days</strong> the account is deleted for good. Sign in before then to keep it.</li>
               <li>
                 {plan.campaigns_deleted.length
-                  ? <><strong>Deleted with it</strong> after the {plan.grace_days} days (you are their only DM): {plan.campaigns_deleted.map((c) => c.name).join(', ')}.</>
-                  : <>No campaign is deleted: you are not the only DM of any.</>}
+                  ? <><strong>Deleted with it</strong> after the {plan.grace_days} days (you run them with no Co-DM): {plan.campaigns_deleted.map((c) => c.name).join(', ')}.</>
+                  : <>No campaign is deleted: you run none without a Co-DM.</>}
               </li>
-              {plan.campaigns_left.length > 0 && <li>You leave {plan.campaigns_left.map((c) => c.name).join(', ')}. Its other DM keeps it.</li>}
+              {plan.campaigns_left.length > 0 && <li>You leave {plan.campaigns_left.map((c) => c.name).join(', ')}. A Co-DM stays, and takes over as DM if you were the DM.</li>}
               {plan.characters_kept.length > 0 && (
                 <li>Your characters stay with their DM: {plan.characters_kept.map((c) => `${c.name} (${c.campaign})`).join(', ')}.</li>
               )}

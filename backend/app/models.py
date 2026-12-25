@@ -541,9 +541,10 @@ class User(Base):
     # "Sign in with Google": the Google account's permanent ID ("sub"), set the first time it is used. Later Google
     # sign-ins find the account by this even if either email changes. None = never signed in with Google.
     google_sub: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    # Roles on this server (app/services/roles.py). Admins choose who is a DM; only the server tool makes Admins.
+    # On this server (app/services/roles.py). Admins choose who may create campaigns; only the server tool makes Admins.
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
-    is_dm: Mapped[bool] = mapped_column(Boolean, default=False)
+    # The column kept its first name: DM is a role in a campaign (Membership), not on the account (owner, 2026-12-25).
+    can_create: Mapped[bool] = mapped_column("is_dm", Boolean, default=False)
 
 
 class LoginToken(Base):
@@ -587,7 +588,7 @@ class AuthSession(Base):
 
 
 class Membership(Base):
-    """Who may open a campaign: a DM, or a player tied to one player character."""
+    """Who may open a campaign: its DM, a Co-DM, or a player tied to one player character (app/services/roles.py)."""
 
     __tablename__ = "memberships"
     __table_args__ = (
@@ -598,6 +599,8 @@ class Membership(Base):
     campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     role: Mapped[str] = mapped_column(String(10))
+    # With role "dm": a Co-DM, not the campaign's one DM.
+    co_dm: Mapped[bool] = mapped_column(Boolean, default=False)
     player_id: Mapped[int | None] = mapped_column(ForeignKey("creatures.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 

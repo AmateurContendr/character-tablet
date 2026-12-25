@@ -325,7 +325,7 @@ def import_campaign(db: Session, data: CampaignImport, user: User, commit: bool 
     from app.api.dm import _creature_data, _log_item_arrival, create_campaign
     from app.services import roles, templates
 
-    roles.require_may_dm(user)
+    roles.require_can_create(user)
     _unique([x.name for x in data.locations], "locations")
     _unique([x.name for x in data.players] + [x.name for x in data.npcs], "characters")
 

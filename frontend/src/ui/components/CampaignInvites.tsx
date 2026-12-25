@@ -8,7 +8,9 @@ import { Icon } from '@/ui/components/Icon';
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
-export function CampaignInvites({ cid, members, players }: { cid: number; members: Member[]; players: Player[] }) {
+/** `canAddCoDm`: you are the campaign's DM. Co-DMs invite players only. */
+export function CampaignInvites({ cid, members, players, canAddCoDm }: { cid: number; members: Member[]; players: Player[]; canAddCoDm: boolean }) {
+  const [coDm, setCoDm] = useState(false);
   const [open, setOpen] = useState(false);
   const [group, setGroup] = useState<{ id: number; link: string } | null>(null);
   const [groupCopied, setGroupCopied] = useState(false);
@@ -27,7 +29,7 @@ export function CampaignInvites({ cid, members, players }: { cid: number; member
   const active = invites.data?.find(i => i.reusable);
   const personal = invites.data?.filter(i => !i.reusable) ?? [];
   const later = pc === 'later' || !free.length;
-  const access = { role: 'player', player_id: later || !pc ? null : Number(pc), assign_later: later };
+  const access = coDm ? { role: 'dm' } : { role: 'player', player_id: later || !pc ? null : Number(pc), assign_later: later };
   async function makeGroup() {
     if (active && !confirm('Reset the campaign link? The old link will stop working.')) return;
     const result = await m.run(() => post<{ id: number; link: string }>(`/api/campaigns/${cid}/invites/link`, { role: 'player', reusable: true }));
@@ -51,7 +53,7 @@ export function CampaignInvites({ cid, members, players }: { cid: number; member
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <button type="button" className="btn btn-primary" onClick={() => {
-          setPc(''); setFriend(''); setEmail(''); setMade(null); m.clearError(); setOpen(true);
+          setPc(''); setCoDm(false); setFriend(''); setEmail(''); setMade(null); m.clearError(); setOpen(true);
         }}><Icon name="users" size={18} /> Add player</button>
         <span className="text-sm text-ink-soft">{members.length} {members.length === 1 ? 'member' : 'members'}</span>
       </div>
@@ -75,15 +77,19 @@ export function CampaignInvites({ cid, members, players }: { cid: number; member
       </div>
       <ErrorText>{invites.error || (!open ? m.error : '')}</ErrorText>
       <BottomSheet open={open} title="Add player" onClose={() => setOpen(false)} wide>
-          <div className="mt-3 max-w-sm">
+          {canAddCoDm && <label className="mt-3 flex min-h-11 items-center gap-2">
+            <input type="checkbox" checked={coDm} onChange={(e) => { setCoDm(e.target.checked); setMade(null); }} /> Invite as a Co-DM
+          </label>}
+          {!coDm && <div className="mt-3 max-w-sm">
             <label className="label" htmlFor="invite-pc">Character</label>
             <select id="invite-pc" className="field mt-1" value={free.length ? pc : 'later'} onChange={(e) => { setPc(e.target.value); setMade(null); }}>
               {free.length > 0 && <option value="">They choose a free character</option>}
               <option value="later">Assign after joining</option>
               {free.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
-          </div>
-        <p className="mt-2 text-sm text-ink-soft">Players can be granted DM access after they join. Only an Admin can add someone who isn’t a DM on this server yet.</p>
+          </div>}
+        <p className="mt-2 text-sm text-ink-soft">{coDm ? 'Co-DMs see and edit everything in this campaign, and can add and remove players.'
+          : canAddCoDm ? 'You can also make a player a Co-DM after they join.' : 'Only the campaign’s DM can add Co-DMs.'}</p>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <form className="space-y-2" onSubmit={(e) => {
             e.preventDefault();

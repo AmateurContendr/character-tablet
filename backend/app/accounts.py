@@ -6,15 +6,15 @@ deploy/linux/accounts.sh with the same words after it.
     uv run python -m app.accounts                    # list every account, then pick one to change its role or delete it
     uv run python -m app.accounts list               # just list them
     uv run python -m app.accounts admin <email or user name>         # make that account an Admin
-    uv run python -m app.accounts remove-admin <email or user name>  # it stops being an Admin, and stays a DM
+    uv run python -m app.accounts remove-admin <email or user name>  # it can still create campaigns
     uv run python -m app.accounts link <email>       # print a one-time sign-in link for that email, even if sign-ups
                                                      # are off (go-online.sh uses it for the owner's first sign-in)
 
-An Admin chooses which accounts are DMs, in the app under Account settings > Admin.
+An Admin chooses which accounts can create campaigns, in the app under Account settings > Admin.
 
 Deleting here is at once (no 10-day wait, unlike "Delete my account" in the app). Deleting an account deletes the
-campaigns where it is the only DM. Campaigns with another DM stay, and its characters in other people's campaigns
-stay with their DM (see app/services/account_delete.py).
+campaigns it runs with no Co-DM. Campaigns with a Co-DM stay (the first becomes the DM), and
+its characters in other people's campaigns stay with their DM (see app/services/account_delete.py).
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from app.services import account_delete, roles
 def describe(u: User) -> str:
     name = u.username or "(no user name yet)"
     pending = f"  (deleting itself on {u.delete_after:%Y-%m-%d} unless they sign in)" if u.delete_after else ""
-    role = "Admin" if u.is_admin else "DM" if u.is_dm else "player"
+    role = "Admin" if u.is_admin else "can create campaigns" if u.can_create else "player"
     return f"#{u.id}  {u.email}  {name}  [{role}]  created {u.created_at:%Y-%m-%d}{pending}"
 
 
@@ -44,7 +44,7 @@ def list_accounts(db) -> list[User]:
     for u in users:
         print("  " + describe(u))
     if users and not roles.admins(db):
-        print("No account is an Admin yet, so nobody can add new DMs.")
+        print("No account is an Admin yet, so nobody can let accounts create campaigns.")
     return users
 
 
@@ -54,22 +54,23 @@ def find_account(db, who: str) -> User | None:
 
 def set_admin(db, user: User, admin: bool) -> None:
     user.is_admin = admin
-    user.is_dm = True  # an Admin can be a DM, and stays one afterwards
+    user.can_create = True  # stays after they stop being an Admin
     if admin:
         auth.claim_unowned_campaigns(db, user)
     db.commit()
     if admin:
-        print(f"{user.email} is now an Admin. They choose who is a DM in the app: Account settings > Admin.")
+        print(f"{user.email} is now an Admin.")
+        print("They choose who can create campaigns in the app, under Account settings > Admin.")
     else:
-        print(f"{user.email} is no longer an Admin. They are still a DM.")
+        print(f"{user.email} is no longer an Admin. They can still create campaigns.")
 
 
 def show_plan(p: dict) -> None:
     gone = p["campaigns_deleted"]
-    print("  Campaigns DELETED with it (it is their only DM): " + (", ".join(c["name"] for c in gone) or "none"))
+    print("  Campaigns DELETED with it (it runs them with no Co-DM): " + (", ".join(c["name"] for c in gone) or "none"))
     left = p["campaigns_left"]
     if left:
-        print("  Campaigns it leaves (another DM keeps them): " + ", ".join(c["name"] for c in left))
+        print("  Campaigns it leaves (a Co-DM keeps them): " + ", ".join(c["name"] for c in left))
     kept = p["characters_kept"]
     if kept:
         print("  Characters that stay with their DM: " + ", ".join(f"{c['name']} ({c['campaign']})" for c in kept))

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, post, useMutation, useQuery } from '@/api/client';
 import type { Campaign, PacksStatus } from '@/api/types';
-import { NotADm } from '@/ui/components/NotADm';
+import { CannotCreate } from '@/ui/components/CannotCreate';
 import { PackChecklist } from '@/ui/components/PackChecklist';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { ErrorText, FileButton } from '@/ui/components/common';
@@ -23,11 +23,11 @@ export default function NewCampaignPage() {
   const m = useMutation();
   const nav = useNavigate();
   const { me, refresh } = useAuth();
-  if (!me?.may_dm) {
+  if (!me?.can_create) {
     return (
       <div className="space-y-4">
         <PageHeader title="Create New Campaign" actions={<Link className="btn" to="/campaigns">Back to Campaigns</Link>} />
-        <NotADm />
+        <CannotCreate />
       </div>
     );
   }

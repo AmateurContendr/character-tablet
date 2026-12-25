@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiCall, makeDm, DM_EMAIL, openNav, openSideMenu, signIn, signOut } from './helpers';
+import { apiCall, letCreate, DM_EMAIL, openNav, openSideMenu, signIn, signOut } from './helpers';
 
 test('signed-out visitors get the sign-in form, and the link signs them in', async ({ page }) => {
   await page.goto('/#/c/1/dm');
@@ -10,7 +10,7 @@ test('signed-out visitors get the sign-in form, and the link signs them in', asy
   await expect(page.getByText(/Your (sign-in|create-account) link is in the/)).toBeVisible();
   await signIn(page);
   await page.getByRole('link', { name: 'Campaigns', exact: true }).click();
-  await expect(page.getByText('You are a DM').first()).toBeVisible();
+  await expect(page.getByText('You are the DM').first()).toBeVisible();
   await signOut(page);
   await expect(page.getByRole('heading', { name: /Sign in to/ })).toBeVisible();
 });
@@ -115,7 +115,7 @@ test('account settings: change email by confirming a link, and recover a campaig
   const p2 = await ctx.newPage();
   const username = `Rescued_${project}`;
   await signIn(p2, `locked-${project}@example.com`, username);
-  await makeDm(browser, username); // the key doesn't get around the Admin
+  await letCreate(browser, username); // the key doesn't get around the Admin
   await p2.goto('/#/account');
   await p2.getByLabel('New email address').fill(`fresh-${project}@example.com`);
   await p2.getByRole('button', { name: 'Change email' }).click();
@@ -133,9 +133,11 @@ test('account settings: change email by confirming a link, and recover a campaig
   await p2.getByRole('button', { name: 'Recover campaign' }).click();
   await expect(p2).toHaveURL(/#\/c\/1\/dm$/);
   await expect(p2.getByRole('banner').getByText('DM view', { exact: true })).toBeVisible();
-  await ctx.close();
 
-  // Clean up so the other device project can run the same test.
+  // The rescued account is the campaign's DM now. Hand it back so the other tests can use it.
+  const back = await apiCall<{ key: string }>(p2, 'POST', '/api/campaigns/1/recovery-key');
+  await apiCall(page, 'POST', '/api/auth/recover-campaign', { key: back.key });
+  await ctx.close();
   const members = await apiCall<{ id: number; username: string | null }[]>(page, 'GET', '/api/campaigns/1/members');
   await apiCall(page, 'DELETE', `/api/campaigns/1/members/${members.find((m) => m.username === username)!.id}`);
 });

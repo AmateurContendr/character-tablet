@@ -89,7 +89,7 @@ function CampaignCard({ c, active }: { c: CampaignPreview; active: boolean }) {
           onClick={() => me && setActiveCampaign(me.id, c.id)}>Set Active</button>}
         {active && <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-ink">Active</span>}
       </div>
-      <p className="text-sm text-ink-soft">{isDm ? 'You are a DM' : 'You are a player'}</p>
+      <p className="text-sm text-ink-soft">{!isDm ? 'You are a player' : c.co_dm ? 'You are a Co-DM' : 'You are the DM'}</p>
       <dl className="my-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <div><dt className="text-xs text-ink-soft">Started</dt><dd>{when(c.created_at)}</dd></div>
         <div><dt className="text-xs text-ink-soft">Last activity</dt><dd>{when(c.last_updated, true)}</dd></div>
@@ -105,7 +105,7 @@ function CampaignCard({ c, active }: { c: CampaignPreview; active: boolean }) {
   );
 }
 
-type Pending = { id: number; name: string; token: string };
+type Pending = { id: number; name: string; token: string; co_dm: boolean };
 
 function PendingRow({ campaign }: { campaign: Pending }) {
   const { refresh } = useAuth();
@@ -133,7 +133,7 @@ function PendingRow({ campaign }: { campaign: Pending }) {
       </div>
       {open && <div className="mt-2 flex flex-wrap justify-end gap-2 border-t border-rule pt-2">
         <button className="btn" disabled={m.busy} onClick={() => void act(true)}>Recover</button>
-        <button className="btn btn-danger" disabled={m.busy} onClick={() => void act(false)}>Delete now</button>
+        {!campaign.co_dm && <button className="btn btn-danger" disabled={m.busy} onClick={() => void act(false)}>Delete now</button>}
       </div>}
       <ErrorText>{m.error}</ErrorText>
     </li>
@@ -148,7 +148,7 @@ export default function CampaignsPage() {
   const rows = [...(data ?? [])].sort((a, b) => (b.last_updated ?? '').localeCompare(a.last_updated ?? ''));
   return (
     <div className="space-y-4">
-      <PageHeader title="Campaigns" actions={me?.may_dm && <Link className="btn btn-primary" to="/campaigns/new">Create New Campaign</Link>} />
+      <PageHeader title="Campaigns" actions={me?.can_create && <Link className="btn btn-primary" to="/campaigns/new">Create New Campaign</Link>} />
       <section aria-labelledby="campaigns-h" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="campaigns-h" className="font-display text-xl font-semibold">Your Campaigns{data ? ` (${data.length})` : ''}</h2>
@@ -157,7 +157,7 @@ export default function CampaignsPage() {
         {loading && <Loading what="Loading campaigns" />}
         <ErrorText>{error}</ErrorText>
         <ul className="grid gap-3 md:grid-cols-2">{rows.map((c) => <CampaignCard key={c.id} c={c} active={current.cid === c.id} />)}</ul>
-        {data && !data.length && <p className="text-ink-soft">No campaigns yet. {me?.may_dm ? <>Use <strong>Create New Campaign</strong> to start or import one.</> : 'To run your own, ask an Admin of this server to make your account a DM.'} If a DM invited you, ask them to check they used this email address.</p>}
+        {data && !data.length && <p className="text-ink-soft">No campaigns yet. {me?.can_create ? <>Use <strong>Create New Campaign</strong> to start or import one.</> : 'To run your own, ask an Admin of this server to let you create campaigns.'} If a DM invited you, ask them to check they used this email address.</p>}
       </section>
       <ErrorText>{pending.error}</ErrorText>
       {!!pending.data?.length && <section className="space-y-3" aria-labelledby="pending-heading">

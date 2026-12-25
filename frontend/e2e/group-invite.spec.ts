@@ -17,10 +17,10 @@ test('campaign link, sign-in and DM status', async ({ page, browser }) => {
   await page.reload();
   const row = page.getByRole('list', { name: 'Players', exact: true }).getByRole('listitem').filter({ hasText: username });
   await row.getByRole('button', { name: 'Modify player' }).click();
-  await page.getByLabel('Dungeon Master (DM)').check();
+  await page.getByLabel('Co-DM').check();
   page.once('dialog', d => d.accept());
   await page.getByRole('button', { name: 'Save changes' }).click();
-  await expect(row.getByText('DM', { exact: true })).toBeVisible();
+  await expect(row.getByText('Co-DM', { exact: true })).toBeVisible();
   page.once('dialog', d => d.accept());
   await page.getByRole('button', { name: 'Revoke link' }).click();
   await expect(page.getByRole('button', { name: 'Create invite link' })).toBeVisible();

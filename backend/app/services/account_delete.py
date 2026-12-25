@@ -6,8 +6,8 @@ start-up, on sign-in requests and hourly). The person who runs the server can de
 `python -m app.accounts` (manage-accounts.bat on Windows).
 
 What happens to the account's things:
-- Campaigns where it is the only DM are deleted with everything in them (maps and pictures included).
-- Campaigns that have another DM stay; this account just leaves them.
+- Campaigns it runs with no Co-DM are deleted with everything in them (maps and pictures included).
+- Campaigns that have a Co-DM stay; this account just leaves them. If it was the DM, the first Co-DM becomes the DM.
 - Its characters in other people's campaigns stay with that campaign's DM, without a player account, so the DM can
   give them to someone else. Nothing in another person's campaign is deleted.
 - Its sign-ins, sign-in links, bookmarks, notifications, homebrew, books and profile picture go with it.
@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.content import homebrew
 from app.models import AuthSession, Campaign, Membership, Player, User
-from app.services import mappack
+from app.services import mappack, roles
 
 GRACE_DAYS = 10
 
@@ -100,6 +100,9 @@ def delete_account(db: Session, user: User) -> dict:
 
     cf_access.revoke(db, [user.email])  # off the Cloudflare gate's allow list, if the app put them there
     db.delete(user)  # memberships, sessions, links, notifications, homebrew, books go too (ON DELETE CASCADE)
+    db.flush()
+    for c in done["campaigns_left"]:
+        roles.promote_if_needed(db, c["id"])
     db.commit()
     homebrew.refresh(db)
     books.delete_private_packs(db, pack_keys)

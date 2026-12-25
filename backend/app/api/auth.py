@@ -270,9 +270,12 @@ def change_email(body: EmailIn, request: Request, user: User = Depends(current_u
 
 @router.post("/recover-campaign")
 def recover_campaign(body: KeyIn, user: User = Depends(current_user), db: Session = DB):
-    """Enter a campaign's DM recovery key to become one of its DMs (for a DM locked out of their old account). The
-    new account has to be a DM first, or the key would be a way around the Admin; a refused key isn't used up."""
-    roles.require_may_dm(user, "Ask an Admin of this server to make this account a DM, then enter the key again.")
+    """Enter a campaign's DM recovery key to become its DM (for a DM locked out of their old account). The
+    new account has to be able to create campaigns, or the key would be a way around the Admin. A refused key isn't
+    used up."""
+    roles.require_can_create(
+        user, "Ask an Admin of this server to let this account create campaigns, then enter the key again."
+    )
     campaign = service.redeem_recovery_key(db, user, body.key)
     if campaign is None or db.get(PendingCampaign, campaign.id):
         raise HTTPException(404, "That recovery key doesn't match any campaign (keys work once).")
@@ -302,6 +305,7 @@ def me_out(db: Session, user: User) -> dict:
                 "id": c.id,
                 "name": c.name,
                 "role": m.role,
+                "co_dm": m.co_dm,
                 "player_id": m.player_id,
                 "player_name": player.name if player else None,
             }
@@ -313,7 +317,7 @@ def me_out(db: Session, user: User) -> dict:
         "needs_username": not service.has_account(user),
         "display_name": user.display_name,
         "is_admin": user.is_admin,
-        "may_dm": roles.may_dm(user),  # may create and import campaigns
+        "can_create": roles.can_create(user),  # may create and import campaigns
         # Changes whenever the picture does, so the app can bust its cache.
         "avatar": user.avatar_file.rsplit("_", 1)[-1].split(".")[0] if user.avatar_file else None,
         "campaigns": campaigns,
@@ -393,8 +397,8 @@ def member_out(db: Session, m: Membership) -> dict:
         "display_name": u.display_name if u else "",
         "user_id": m.user_id,
         "demo": demo.is_demo(u),
-        "may_dm": bool(u and roles.may_dm(u)),
         "role": m.role,
+        "co_dm": m.co_dm,
         "player_id": m.player_id,
         "player_name": p.name if p else None,
         "signed_in_before": bool(u and u.last_login_at),
@@ -428,12 +432,8 @@ def _member_user(db: Session, who: str) -> User:
     return user
 
 
-def _dm_count(db: Session, cid: int) -> int:
-    return len(list(db.scalars(select(Membership).where(Membership.campaign_id == cid, Membership.role == "dm"))))
-
-
 def grant_access(db: Session, cid: int, user: User, role: str, player_id: int | None) -> tuple[Membership, bool]:
-    """Make `user` a DM of the campaign, or the player of one of its characters. Returns the membership and whether
+    """Make `user` a Co-DM of the campaign, or the player of one of its characters. Returns the membership and whether
     anything changed. Used by "Give access" and by accepted invites."""
     if db.get(PendingCampaign, cid):
         raise HTTPException(409, "Campaign pending deletion")
@@ -446,13 +446,15 @@ def grant_access(db: Session, cid: int, user: User, role: str, player_id: int | 
         if taken and taken.user_id != user.id:
             raise HTTPException(409, f"{p.name} already belongs to someone else. Remove that access first.")
     m = db.scalar(select(Membership).where(Membership.campaign_id == cid, Membership.user_id == user.id))
-    if m and m.role == "dm" and role != "dm" and _dm_count(db, cid) == 1:
-        raise HTTPException(409, "A campaign needs at least one DM")
+    if roles.is_main_dm(m):
+        if role != "dm":
+            raise HTTPException(409, "Every campaign has a DM, so the DM can't become a player")
+        return m, False
     changed = m is None or m.role != role or (role == "player" and m.player_id != player_id)
     if m is None:
         m = Membership(campaign_id=cid, user_id=user.id, role=role)
         db.add(m)
-    m.role = role
+    m.role, m.co_dm = role, role == "dm"
     m.player_id = player_id if role == "player" else None
     db.flush()
     return m, changed
@@ -460,7 +462,7 @@ def grant_access(db: Session, cid: int, user: User, role: str, player_id: int | 
 
 def access_words(db: Session, role: str, player_id: int | None) -> str:
     if role == "dm":
-        return "as a DM"
+        return "as a Co-DM"
     p = db.get(Player, player_id) if player_id else None
     return f"as the player of {p.name}" if p else "as a player"
 
@@ -473,15 +475,16 @@ def access_link(cid: int, m: Membership) -> str:
 
 @members.post("", status_code=201)
 def add_member(cid: int, body: MemberIn, request: Request, db: Session = DB):
-    """Give an email address access: as a DM, or as the player of one player character. They then sign in with
-    that address (no password)."""
+    """Give an email address access: as a Co-DM (only the DM can), or as the player of one player character.
+    They then sign in with that address (no password)."""
     if body.role == "player":
         p = db.get(Player, body.player_id) if body.player_id else None
         if p is None or p.campaign_id != cid:
             raise HTTPException(422, "Pick a player character from this campaign")
     user = _member_user(db, body.email)
-    if body.role == "dm":
-        roles.allow_as_dm(request.state.user, user)
+    now = db.scalar(select(Membership.role).where(Membership.campaign_id == cid, Membership.user_id == user.id))
+    if "dm" in (body.role, now):
+        roles.require_main_dm(db, cid, request.state.user, "add or remove Co-DMs")
     m, changed = grant_access(db, cid, user, body.role, body.player_id)
     if changed:
         camp = db.get(Campaign, cid)
@@ -510,8 +513,8 @@ def update_member(cid: int, mid: int, body: MemberUpdate, request: Request, db: 
         raise HTTPException(404, "Member not found")
     if m.user_id == request.state.user.id or demo.is_demo(db.get(User, m.user_id)):
         raise HTTPException(409, "Choose another non-demo member.")
-    if m.role == "dm" and not body.dm and _dm_count(db, cid) == 1:
-        raise HTTPException(409, "A campaign needs at least one DM")
+    if body.dm != (m.role == "dm"):
+        roles.require_main_dm(db, cid, request.state.user, "add or remove Co-DMs")
     if body.player_id is not None:
         p = db.get(Player, body.player_id)
         if not p or p.campaign_id != cid:
@@ -521,9 +524,8 @@ def update_member(cid: int, mid: int, body: MemberUpdate, request: Request, db: 
         )
         if db.scalar(taken):
             raise HTTPException(409, "That character already has a player.")
-    if body.dm and m.role != "dm":
-        roles.allow_as_dm(request.state.user, db.get(User, m.user_id))
-    m.role = "dm" if body.dm else "player"
+    if body.dm != (m.role == "dm"):
+        m.role, m.co_dm = "dm" if body.dm else "player", body.dm
     m.player_id = body.player_id
     db.commit()
     return member_out(db, m)
@@ -546,12 +548,14 @@ def remove_demo_members(cid: int, db: Session = DB):
 
 
 @members.delete("/{mid}", status_code=204)
-def remove_member(cid: int, mid: int, db: Session = DB):
+def remove_member(cid: int, mid: int, request: Request, db: Session = DB):
     m = db.get(Membership, mid)
     if m is None or m.campaign_id != cid:
         raise HTTPException(404, "Not found")
-    if m.role == "dm" and _dm_count(db, cid) == 1:
-        raise HTTPException(409, "A campaign needs at least one DM")
+    if roles.is_main_dm(m):
+        raise HTTPException(409, "Every campaign has a DM, so the DM can't be removed")
+    if m.role == "dm" and m.user_id != request.state.user.id:  # a Co-DM may leave by themselves
+        roles.require_main_dm(db, cid, request.state.user, "add or remove Co-DMs")
     user = db.get(User, m.user_id)
     db.delete(m)
     db.flush()
@@ -580,6 +584,7 @@ def campaigns_for(db: Session, user: User) -> list[dict]:
                 "id": c.id, "name": c.name, "description": c.description, "created_at": c.created_at,
             }),
             "role": m.role,
+            "co_dm": m.co_dm,
             "player_id": m.player_id,
             # People with access: DMs and players.
             "member_count": counts.get(c.id, 0),
@@ -596,8 +601,9 @@ def recovery_key_status(cid: int, db: Session = DB):
 
 
 @recovery.post("", status_code=201)
-def make_recovery_key(cid: int, db: Session = DB):
+def make_recovery_key(cid: int, request: Request, db: Session = DB):
     """A new DM recovery key (any older one stops working). Shown once: only its hash is stored."""
+    roles.require_main_dm(db, cid, request.state.user, "make its recovery key")  # the key makes someone the DM
     key = service.new_recovery_key(db, cid)
     db.commit()
     return {"key": key}

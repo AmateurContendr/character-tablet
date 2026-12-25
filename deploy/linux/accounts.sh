@@ -3,7 +3,7 @@
 #   /opt/dragon-tablet/deploy/linux/accounts.sh                             list them, then pick one to change
 #   /opt/dragon-tablet/deploy/linux/accounts.sh admin you@example.com       make that account an Admin
 #   /opt/dragon-tablet/deploy/linux/accounts.sh remove-admin you@example.com
-# Admins choose which accounts are DMs, in the app under Account settings > Admin.
+# Admins choose which accounts can create campaigns, in the app under Account settings > Admin.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"

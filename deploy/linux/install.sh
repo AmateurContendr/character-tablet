@@ -183,7 +183,7 @@ for _ in $(seq 1 30); do
     fi
     say "Dragon Tablet is running. Open $url on a phone or computer on your home network."
     echo "Sign-in links appear with: $APP_DIR/deploy/linux/sign-in-links.sh   (until you set up email)"
-    echo "After your first sign-in, make yourself an Admin (only Admins can add DMs):"
+    echo "After your first sign-in, make yourself an Admin (Admins choose who can create campaigns):"
     echo "  $APP_DIR/deploy/linux/accounts.sh admin you@example.com"
     echo "Your own domain, any time: $APP_DIR/deploy/linux/go-online.sh tablet.yourdomain.com"
     echo "Settings: nano $CONF_DIR/env, then: systemctl restart dragon-tablet"

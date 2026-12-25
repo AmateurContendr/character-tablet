@@ -253,8 +253,8 @@ def invite_link(base: str, token: str) -> str:
 def create_link(cid: int, body: LinkInviteIn, request: Request, db: Session = DB):
     """A new invite link. The link is shown once (only a hash is kept); with an email address it is also emailed."""
     _check_access(db, cid, body.role, body.player_id)
-    if body.role == "dm" and not request.state.user.is_admin:  # a link can reach anyone, so it could make a new DM
-        raise HTTPException(403, "Only an Admin can make DM invite links. Invite someone who is a DM already instead.")
+    if body.role == "dm":
+        roles.require_main_dm(db, cid, request.state.user, "add or remove Co-DMs")
     base = service.link_base(request.headers.get("origin"))
     if base is None:
         raise HTTPException(
@@ -315,11 +315,11 @@ def invite_friend(cid: int, body: FriendInviteIn, request: Request, db: Session 
     if db.scalar(select(Membership.id).where(Membership.campaign_id == cid, Membership.user_id == friend.id)):
         raise HTTPException(409, f"{_name(friend)} is already in this campaign")
     _check_access(db, cid, body.role, body.player_id)
-    if body.role == "dm" and not roles.can_add_as_dm(me, friend):
-        raise HTTPException(403, f"Only an Admin can add new DMs. Ask an Admin to make {_name(friend)} a DM first.")
     old = db.scalars(
         select(CampaignInvite).where(CampaignInvite.campaign_id == cid, CampaignInvite.invitee_id == friend.id)
-    )
+    ).all()
+    if body.role == "dm" or any(o.role == "dm" for o in old):
+        roles.require_main_dm(db, cid, me, "add or remove Co-DMs")
     for o in old:  # a new invite replaces an older one to the same friend
         db.delete(o)
     inv = CampaignInvite(
@@ -346,10 +346,12 @@ def invite_friend(cid: int, body: FriendInviteIn, request: Request, db: Session 
 
 
 @campaign_invites.delete("/{iid}", status_code=204)
-def cancel_invite(cid: int, iid: int, db: Session = DB):
+def cancel_invite(cid: int, iid: int, request: Request, db: Session = DB):
     inv = db.get(CampaignInvite, iid)
     if inv is None or inv.campaign_id != cid:
         raise HTTPException(404, "Not found")
+    if inv.role == "dm":
+        roles.require_main_dm(db, cid, request.state.user, "add or remove Co-DMs")
     db.delete(inv)
     db.commit()
 
@@ -418,8 +420,10 @@ def _accept_invite(db: Session, inv: CampaignInvite, user: User, body: AcceptIn)
         return {"campaign_id": cid, "link": access_link(cid, existing), "already": True}
     if existing is not None:
         raise HTTPException(409, "You're already in this campaign. Ask the DM to change your access.")
-    if inv.role == "dm":  # checked again here: the inviter may have stopped being an Admin since
-        roles.allow_as_dm(db.get(User, inv.invited_by) if inv.invited_by else None, user)
+    if inv.role == "dm":  # checked again here: the campaign may have another DM since
+        dm = roles.main_dm(db, cid)
+        if dm is None or dm.user_id != inv.invited_by:
+            raise HTTPException(403, "This Co-DM invite isn't from the campaign's DM. Ask the DM for a new one.")
     player_id = inv.player_id
     if inv.role == "player" and player_id is None and not inv.assign_later:
         if body.player_id is None or body.player_id not in {c["id"] for c in free_characters(db, cid)}:

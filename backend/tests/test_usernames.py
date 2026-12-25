@@ -1,6 +1,6 @@
 """Accounts are created by choosing a user name; sign-in works with the email or the user name."""
 
-from conftest import make_admin, new_client, sign_in
+from conftest import new_client, sign_in
 
 
 def _link(c, identifier: str):
@@ -59,7 +59,6 @@ def test_members_list_user_names_and_can_be_added_by_user_name(client, seeded):
 
 
 def test_invited_email_still_creates_its_account(client, seeded):
-    make_admin()
     client.post(f"/api/campaigns/{seeded.id}/members", json={"email": "invited@example.com", "role": "dm"})
     with new_client() as c:
         r = _link(c, "invited@example.com")

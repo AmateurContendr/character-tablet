@@ -121,15 +121,15 @@ setup are in [google-sign-in.md](google-sign-in.md). To put the server on HTTPS 
 only), see [https-own-domain.md](https-own-domain.md). To reach it from the internet instead, without
 opening a router port, see [cloudflare-tunnel.md](cloudflare-tunnel.md).
 
-**Make yourself an Admin.** Only DMs can create campaigns, and only an Admin can add DMs. Sign in once to create your
+**Make yourself an Admin.** An Admin chooses which accounts can create campaigns. Sign in once to create your
 account, then run this with the email you used:
 
 ```bash
 /opt/dragon-tablet/deploy/linux/accounts.sh admin you@example.com
 ```
 
-Reload the app. You can now create campaigns, and choose the other DMs under **Account settings › Admin**. Players don't
-need a role. (`go-online.sh` does this step for you.)
+Reload the app. You can now create campaigns, and choose who else can under **Account settings › Admin**. Players and
+Co-DMs don't need it. (`go-online.sh` does this step for you.)
 
 ## 4. Phones and tablets
 

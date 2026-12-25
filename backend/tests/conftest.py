@@ -40,13 +40,13 @@ ORIGIN = "http://localhost:5173"
 HEADERS = {"X-Character-Tablet": "1", "Origin": ORIGIN}
 
 
-def sign_in(c: TestClient, email: str, username: str | None = None, dm: bool = True) -> dict:
+def sign_in(c: TestClient, email: str, username: str | None = None, creator: bool = True) -> dict:
     """Request a magic link (exposed in tests) and redeem it; the session cookie stays on the client. A new
-    account then gets a user name (from the email unless given), which finishes creating it. Accounts are DMs here
-    unless dm=False, so tests about other things can create campaigns (tests/test_roles.py covers the roles)."""
-    if dm:
+    account then gets a user name (from the email unless given), which finishes creating it. Accounts can create
+    campaigns here unless creator=False (tests/test_roles.py covers the roles)."""
+    if creator:
         with SessionLocal() as s:
-            service.get_or_create_user(s, service.normalize_email(email)).is_dm = True
+            service.get_or_create_user(s, service.normalize_email(email)).can_create = True
             s.commit()
     r = c.post("/api/auth/request-link", json={"identifier": email})
     assert r.status_code == 202, r.text
@@ -59,13 +59,6 @@ def sign_in(c: TestClient, email: str, username: str | None = None, dm: bool = T
         assert r.status_code == 200, r.text
         me = r.json()
     return me
-
-
-def make_admin(email: str = DM_EMAIL) -> None:
-    """Make an account an Admin, as the server tool (app/accounts.py) does."""
-    with SessionLocal() as s:
-        service.email_owner(s, email).is_admin = True
-        s.commit()
 
 
 def new_client() -> TestClient:

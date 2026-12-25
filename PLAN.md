@@ -44,8 +44,9 @@
 - [x] Deleting accounts: "Delete my account" (kept 10 days, signing in again keeps it) and the server owner's
       `manage-accounts.bat` / `python -m app.accounts` (deletes at once). About & Legal in the sign-in page's
       bottom-right corner.
-- [x] Account roles (owner, 2026-12-24): only an Admin can add new DMs (Account settings › Admin); Admins are added with
+- [x] Account roles (owner, 2026-12-24): an Admin chooses who can create campaigns (Account settings › Admin); Admins are added with
       the server's account tool (`manage-accounts.bat`, `deploy/linux/accounts.sh`).
+- [x] One DM per campaign, with Co-DMs the DM adds and removes (owner, 2026-12-25).
 - [x] Horizontal DM menu; NPC table (search, sort by name/CR, filters) with Combat and Roleplay cards; separate
       Create NPC page; 36 premade characters; campaign export, and import when creating a campaign.
 - [x] Compendium bookmarks (every kind of entry), listed in a Bookmarks tab under Notes.

@@ -1,7 +1,7 @@
 """Last-resort DM access, for the person who runs the server (no sign-in needed, it works on the database file).
 
     uv run python -m app.recover                      # list campaigns and their DMs
-    uv run python -m app.recover 3 someone@example.com  # make that email a DM of campaign 3
+    uv run python -m app.recover 3 someone@example.com  # make that email the DM of campaign 3
 
 The email gets an account if it has none; its owner signs in with it as usual (and picks a user name if new).
 """
@@ -15,6 +15,7 @@ from sqlalchemy import select
 from app.auth import service
 from app.db import SessionLocal, init_db
 from app.models import Campaign, Membership, User
+from app.services import roles
 
 
 def main(argv: list[str]) -> int:
@@ -38,14 +39,10 @@ def main(argv: list[str]) -> int:
             print(f"No campaign {argv[0]}. Run without arguments to list them.")
             return 1
         user = service.get_or_create_user(db, service.normalize_email(argv[1]))
-        m = db.scalar(select(Membership).where(Membership.campaign_id == campaign.id, Membership.user_id == user.id))
-        if m is None:
-            db.add(Membership(campaign_id=campaign.id, user_id=user.id, role="dm"))
-        else:
-            m.role, m.player_id = "dm", None
-        user.is_dm = True  # the server's owner decides, like an Admin
+        roles.make_main_dm(db, campaign.id, user)
+        user.can_create = True  # the server's owner decides, like an Admin
         db.commit()
-        print(f"{user.email} is now a DM of {campaign.name}.")
+        print(f"{user.email} is now the DM of {campaign.name}. If it had another DM, they are a Co-DM now.")
         return 0
 
 

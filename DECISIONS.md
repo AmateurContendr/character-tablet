@@ -978,3 +978,17 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - Updating: accounts that already run a campaign become DMs. Nobody becomes an Admin by themselves. Taking the DM role
   away leaves the campaigns an account runs with it.
 - Campaigns with no DM (the sample) now go to the first Admin or DM instead of the first person to sign in.
+
+## One DM per campaign, and Co-DMs (2026-12-25)
+
+- Owner: "Every campaign has a DM and they can add or remove Co-DMs and players. Co-DMs can add or remove players and
+  manage campaigns." Then: "Anyone can be made a co DM if the campaigns main dm makes them one. The DM role is specific
+  to campaign."
+- This replaces the account-level DM role of 2026-12-24. What an Admin switches on an account is now "can create
+  campaigns" (creating one makes you its DM). The database column is still called `is_dm`.
+- A Co-DM is a membership with role "dm" and `co_dm` set, so everything a DM may open stays open to Co-DMs. Our choice:
+  deleting the campaign and making its recovery key (which hands the campaign over) stay with the DM.
+- Updating: in a campaign with several DMs, the one who has been in it longest (normally its creator) is the DM and the
+  others become Co-DMs.
+- The DM can't leave or be removed. A recovery key or `python -m app.recover` makes someone else the DM, and the old DM
+  becomes a Co-DM. When the DM's account is deleted, the longest-standing Co-DM becomes the DM.

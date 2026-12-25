@@ -97,9 +97,15 @@ def add_missing_columns(engine) -> list[str]:
                     ddl += " DEFAULT '" + default.replace("'", "''") + "'"
                 conn.exec_driver_sql(ddl)
                 if (table.name, col.name) == ("users", "is_dm") and insp.has_table("memberships"):
-                    # Accounts from before the DM role existed that already run a campaign keep being DMs.
+                    # Accounts that already ran a campaign before this permission existed can still create them.
                     conn.exec_driver_sql(
                         "UPDATE users SET is_dm = 1 WHERE id IN (SELECT user_id FROM memberships WHERE role = 'dm')"
+                    )
+                if (table.name, col.name) == ("memberships", "co_dm"):
+                    # One DM per campaign: the first (its creator) stays the DM, the others become Co-DMs.
+                    conn.exec_driver_sql(
+                        "UPDATE memberships SET co_dm = 1 WHERE role = 'dm' AND id NOT IN "
+                        "(SELECT MIN(id) FROM memberships WHERE role = 'dm' GROUP BY campaign_id)"
                     )
                 added.append(f"{table.name}.{col.name}")
         # Indexes (such as the unique user name index) on tables that existed before them.

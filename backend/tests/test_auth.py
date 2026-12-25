@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from conftest import DM_EMAIL, make_admin, new_client, sign_in
+from conftest import DM_EMAIL, new_client, sign_in
 from sqlalchemy import select
 
 from app.models import AuthSession, LoginToken, Map, Membership, Pin, Player
@@ -97,7 +97,10 @@ def party(client, seeded, db):
     player = new_client()
     me = sign_in(player, "brisa@example.com")
     assert me["campaigns"] == [
-        {"id": seeded.id, "name": seeded.name, "role": "player", "player_id": brisa.id, "player_name": brisa.name}
+        {
+            "id": seeded.id, "name": seeded.name, "role": "player", "co_dm": False,
+            "player_id": brisa.id, "player_name": brisa.name,
+        }
     ]
     return client, player, seeded.id, brisa.id, corvin.id
 
@@ -151,12 +154,12 @@ def test_member_management(party, db):
     # A campaign keeps at least one DM.
     dm_row = next(m for m in members if m["role"] == "dm")
     assert dm.delete(f"/api/campaigns/{cid}/members/{dm_row['id']}").status_code == 409
-    # Co-DMs can be added (new ones by an Admin); then the first DM can leave.
-    make_admin()
+    # The DM can add a Co-DM, and still can't leave: every campaign has a DM.
     co = dm.post(f"/api/campaigns/{cid}/members", json={"email": "co@example.com", "role": "dm"}).json()
-    assert co["role"] == "dm"
-    assert dm.delete(f"/api/campaigns/{cid}/members/{dm_row['id']}").status_code == 204
-    assert db.scalar(select(Membership).where(Membership.id == dm_row["id"])) is None
+    assert co["role"] == "dm" and co["co_dm"] is True and dm_row["co_dm"] is False
+    assert dm.delete(f"/api/campaigns/{cid}/members/{dm_row['id']}").status_code == 409
+    assert dm.delete(f"/api/campaigns/{cid}/members/{co['id']}").status_code == 204
+    assert db.scalar(select(Membership).where(Membership.id == co["id"])) is None
 
 
 def test_new_campaign_makes_creator_dm(client):

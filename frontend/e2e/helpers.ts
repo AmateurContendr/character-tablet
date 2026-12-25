@@ -40,13 +40,13 @@ export async function apiCall<T>(page: Page, method: string, path: string, body?
   }, { method, path, body }) as Promise<T>;
 }
 
-/** Make an account a DM on the server, as its Admin (DM_EMAIL) does under Account settings › Admin. */
-export async function makeDm(browser: Browser, username: string) {
+/** Let an account create campaigns, as the Admin (DM_EMAIL) does under Account settings › Admin. */
+export async function letCreate(browser: Browser, username: string) {
   const context = await browser.newContext();
   const admin = await context.newPage();
   await signIn(admin);
   const accounts = await apiCall<{ user_id: number; username: string }[]>(admin, 'GET', '/api/admin/accounts');
-  await apiCall(admin, 'PATCH', `/api/admin/accounts/${accounts.find((a) => a.username === username)!.user_id}`, { dm: true });
+  await apiCall(admin, 'PATCH', `/api/admin/accounts/${accounts.find((a) => a.username === username)!.user_id}`, { can_create: true });
   await context.close();
 }
 

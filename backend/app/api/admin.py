@@ -1,4 +1,4 @@
-"""The Admin tab of Account settings: which accounts on this server are DMs. Admins only.
+"""The Admin tab of Account settings: which accounts can create campaigns. Admins only.
 
 Making someone an Admin isn't possible here: that takes access to the server itself (app/accounts.py)."""
 
@@ -26,11 +26,11 @@ router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(re
 
 
 class RoleIn(BaseModel):
-    dm: bool
+    can_create: bool
 
 
 def account_out(u: User) -> dict:
-    return {**person_out(u), "is_admin": u.is_admin, "is_dm": u.is_dm}
+    return {**person_out(u), "is_admin": u.is_admin, "can_create": u.can_create}
 
 
 @router.get("/accounts")
@@ -40,17 +40,16 @@ def list_accounts(db: Session = Depends(get_session)):
 
 
 @router.patch("/accounts/{uid}")
-def set_dm(uid: int, body: RoleIn, db: Session = Depends(get_session)):
-    """Make an account a DM, or stop it from starting new campaigns (the ones it runs stay with it)."""
+def set_can_create(uid: int, body: RoleIn, db: Session = Depends(get_session)):
+    """Let an account create campaigns, or stop it from starting new ones (the ones it runs stay with it)."""
     user = db.get(User, uid)
     if not visible(user):
         raise HTTPException(404, "No such account")
     if user.is_admin:
-        raise HTTPException(409, "An Admin can always be a DM")
-    if body.dm and not user.is_dm:
-        notify.to_users(
-            db, [user.id], None, "invited", "An Admin made you a DM. You can create campaigns now.", "/campaigns/new"
-        )
-    user.is_dm = body.dm
+        raise HTTPException(409, "An Admin can always create campaigns")
+    if body.can_create and not user.can_create:
+        text = "An Admin lets you create campaigns now. You are the DM of the ones you create."
+        notify.to_users(db, [user.id], None, "invited", text, "/campaigns/new")
+    user.can_create = body.can_create
     db.commit()
     return account_out(user)

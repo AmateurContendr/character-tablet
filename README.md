@@ -83,24 +83,26 @@ used the app before user names existed is asked to pick one the next time they o
   `http://192.168.1.20:8000`), so links in emails point at the right machine. `backend/.env` is gitignored.
 - **Account settings** (sidebar, under your name): change your user name, or your **email**. A new email takes
   effect only when you open the confirmation link sent to it; the old address gets a note that it changed.
-- **Locked out?** Three ways back into a campaign you ran:
+- **Locked out?** Two ways back into a campaign you ran:
   1. **DM recovery key**: in Account settings, select a campaign and press **Make a recovery key** and keep it somewhere safe (it's shown
      once). If you lose your email, create a new account and enter the key under Account settings › **Recover a
      campaign as DM**. Each key works once; making a new one cancels the old one.
-  2. Another DM of the campaign gives your new account access in Campaign settings.
-  3. The person running the server: `cd backend && uv run python -m app.recover` lists campaigns and their DMs;
-     `uv run python -m app.recover <campaign id> <email>` makes that email a DM.
-  For 1 and 2, an Admin has to make the new account a DM first.
+  2. The person running the server: `cd backend && uv run python -m app.recover` lists campaigns and their DMs;
+     `uv run python -m app.recover <campaign id> <email>` makes that email the DM. Either way, the old DM becomes a Co-DM.
+  For 1, an Admin has to let the new account create campaigns first.
 - **Deleting accounts.** Account settings › **Delete my account** signs the account out everywhere and keeps it for
   10 days; signing in again during that time keeps it, after that it is deleted. The person running the server can
   delete any account at once: double-click **manage-accounts.bat** (Windows), or `cd backend && uv run python -m
-  app.accounts`. It lists every account and asks which to change or delete. Either way, campaigns where the account is the only
-  DM are deleted with it; campaigns with another DM stay, and its characters stay with their DM.
+  app.accounts`. It lists every account and asks which to change or delete. Either way, campaigns it runs with no
+  Co-DM are deleted with it; campaigns with a Co-DM stay, and its characters stay with their DM.
 - With `ALLOW_SIGNUPS=false`, a valid campaign invitation can still let someone create an account.
-- **Admins and DMs.** Only DMs can create or import campaigns, and only an **Admin** can add new DMs. An Admin switches
-  DMs on and off under Account settings › **Admin**, or makes a player a DM in a campaign's settings. Admins are added
-  only on the server: double-click **manage-accounts.bat** (Windows), or `cd backend && uv run python -m app.accounts
-  admin <email>`. Whoever already ran a campaign when the roles arrived is a DM.
+- **Admins.** Whoever creates or imports a campaign is its DM, and an **Admin** chooses which accounts can do that, under
+  Account settings › **Admin**. Admins are added only on the server: double-click **manage-accounts.bat** (Windows), or
+  `cd backend && uv run python -m app.accounts admin <email>`. Accounts that ran a campaign before this existed can
+  create campaigns.
+- **DM and Co-DMs.** Each campaign has one DM, who can make anyone in it a **Co-DM**. Co-DMs manage the campaign with
+  the DM and add or remove players. Only the DM can add or remove Co-DMs, delete the campaign or make its recovery key.
+  If the DM's account is deleted, the Co-DM who joined first becomes the DM.
 - Existing campaigns that have no DM yet (such as the sample campaign) go to the first Admin.
 - Under **Campaigns**, **Set Active** changes the campaign used by the menus. **View** opens a read-only
   summary without changing that selection. **Manage** opens the DM settings.
@@ -108,7 +110,7 @@ used the app before user names existed is asked to pick one the next time they o
   makes a reusable player link for the group. Copy it before leaving the page. It expires after 14 days.
   Resetting or revoking the link stops new joins through that link. Existing members keep their access.
 - Guests sign in or create an account, then confirm the join. Use **Modify player** to assign a character
-  or grant DM access. A DM can see and edit the entire campaign.
+  or make them a Co-DM. The DM and Co-DMs can see and edit the entire campaign.
 - **Content → Demo campaign pack** creates a separate copy of The Gullwater Reach with three demo players.
 
 ## Importing a campaign

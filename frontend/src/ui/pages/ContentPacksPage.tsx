@@ -122,11 +122,11 @@ export default function ContentPacksPage() {
         <FileButton label="Upload content pack" accept=".tabletpack,.bookpack,.json,.zip" className="btn btn-primary" disabled={save.busy} onFile={upload}>
           <Icon name="upload" size={18} /> Upload content pack
         </FileButton>
-        {me?.may_dm && <FileButton label="Upload campaign" accept=".tablet,.json,.zip" className="btn btn-primary" disabled={save.busy} onFile={uploadCampaign}>
+        {me?.can_create && <FileButton label="Upload campaign" accept=".tablet,.json,.zip" className="btn btn-primary" disabled={save.busy} onFile={uploadCampaign}>
           <Icon name="upload" size={18} /> Upload campaign
         </FileButton>}
       </div>
-      {me?.may_dm && <Section title="Demo campaign pack">
+      {me?.can_create && <Section title="Demo campaign pack">
         <p className="text-sm text-ink-soft">Explore The Gullwater Reach with three demo players, a map and a ready-to-run encounter. Installing creates a separate campaign.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {demoId ? <Link className="btn btn-primary" to={`/c/${demoId}/dm/settings`}>Open demo campaign</Link> :

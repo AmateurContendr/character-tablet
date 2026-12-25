@@ -113,13 +113,13 @@ export interface Campaign {
   current_location_id?: number | null;
   party_fund?: ContainerTree; currencies?: Currency[];
   /** Your role in this campaign (only on the campaign list). */
-  role?: 'dm' | 'player'; player_id?: number | null;
+  role?: 'dm' | 'player'; co_dm?: boolean; player_id?: number | null;
   /** Campaign list only: everyone with access (DMs included), and when anything in it last changed. */
   member_count?: number; last_updated?: string;
 }
 
 // --- Accounts -------------------------------------------------------------------------------------------------
-export interface MyCampaign { id: number; name: string; role: 'dm' | 'player'; player_id: number | null; player_name: string | null }
+export interface MyCampaign { id: number; name: string; role: 'dm' | 'player'; co_dm?: boolean; player_id: number | null; player_name: string | null }
 export interface Me {
   id: number; email: string; display_name: string; campaigns: MyCampaign[];
   /** Chosen when the account is created. Sign in with it or the email. */
@@ -128,12 +128,12 @@ export interface Me {
   needs_username: boolean;
   /** Profile picture version (changes with the picture), or null for initials. */
   avatar: string | null;
-  /** Chooses which accounts are DMs (Account settings › Admin). Only the server's account tool makes Admins. */
+  /** Chooses which accounts can create campaigns (Account settings › Admin). Only the server's account tool makes Admins. */
   is_admin: boolean;
-  /** May create and import campaigns: a DM on this server, or an Admin. */
-  may_dm: boolean;
+  /** May create and import campaigns (which makes you their DM): allowed by an Admin, or an Admin. */
+  can_create: boolean;
 }
-export interface AdminAccount { user_id: number; username: string; display_name: string; is_admin: boolean; is_dm: boolean }
+export interface AdminAccount { user_id: number; username: string; display_name: string; is_admin: boolean; can_create: boolean }
 /** `google`: the server has Google sign-in set up on an address Google accepts, so the button is shown. */
 export interface AuthConfig {
   delivery: 'email' | 'console'; signups: boolean; google?: boolean;
@@ -147,8 +147,8 @@ export interface Member {
   user_id: number;
   /** A fake demo account (address at demo.invalid). */
   demo: boolean;
-  /** Their account is a DM on this server. If not, only an Admin can make them a DM of the campaign. */
-  may_dm: boolean;
+  /** With role "dm": a Co-DM, not the campaign's one DM. */
+  co_dm: boolean;
 }
 
 // --- Compendium -------------------------------------------------------------------------------------------------
