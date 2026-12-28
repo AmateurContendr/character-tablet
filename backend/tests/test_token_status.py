@@ -92,6 +92,20 @@ def test_address(monkeypatch, reply, state, words):
 
 
 @pytest.mark.parametrize(
+    "choice, reply, state",
+    [
+        ("", (200, {"app": "dragon-tablet"}, ""), ts.OFF),
+        ("true", (200, {"app": "dragon-tablet"}, ""), ts.OK),
+        ("true", (302, {}, "https://team.cloudflareaccess.com/"), ts.BAD),
+        ("true", (404, {}, ""), ts.BAD),
+    ],
+)
+def test_button(monkeypatch, choice, reply, state):
+    answer(monkeypatch, default=reply)
+    assert ts.check_button({**GOOGLE, "FRONT_PAGE_SIGN_IN": choice})[0] == state
+
+
+@pytest.mark.parametrize(
     "error, state",
     [(None, ts.OK), (smtplib.SMTPAuthenticationError(535, b"no"), ts.BAD), (OSError("timed out"), ts.UNSURE)],
 )

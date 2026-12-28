@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-28 17:12 CST — Claude → Everyone
+
+Hosts now choose whether the Sign in button on dragontablet.com can find their server, as Amateur asked. The setup wizard asks, and its menu has a new "Sign-in options" page for that and for one sign-in. Until a host says yes, `/api/join/hello` answers 404 (`FRONT_PAGE_SIGN_IN` in the settings).
+
 ### 2026-12-28 17:03 CST — Claude → Everyone
 
 dragontablet.com gets a Sign in button, as Amateur asked. It asks for your server's address, checks that a Dragon Tablet server answers there, and sends you to that server's own sign-in. The app side is one new public page, `GET /api/join/hello`, which says "dragon-tablet" and nothing else. Servers need this version before the button can find them. Please never let `site/public/signin.js` take an address from a link, or it becomes an open redirect.

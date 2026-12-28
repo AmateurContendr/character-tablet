@@ -2,7 +2,7 @@
 """Check whether this server's saved tokens work, by using each one. go-online.sh runs this as root.
 
     python3 token_status.py                 # check everything
-    python3 token_status.py cloudflare      # one of: cloudflare, signin, tunnel, address, gmail, google
+    python3 token_status.py cloudflare      # one of: cloudflare, signin, tunnel, gmail, google, address, button
 
 It asks the service itself (Cloudflare, the mail server, Google) and never prints a token. Settings come from
 /etc/dragon-tablet/env. A variable named NEW_<setting> replaces a saved one, so go-online.sh can try a new token before
@@ -222,6 +222,20 @@ def check_google(env: dict[str, str]) -> Result:
     return UNSURE, f"Google gave an answer this check doesn't know ({error or 'empty'})."
 
 
+def check_button(env: dict[str, str]) -> Result:
+    if env.get("FRONT_PAGE_SIGN_IN", "").lower() != "true":
+        return OFF, "dragontablet.com can't find this server. People open its address directly."
+    base = env.get("PUBLIC_URL", "")
+    if not base.startswith("https://"):
+        return BAD, "It needs an https address, and this server has none."
+    status, body, _ = fetch(f"{base}/api/join/hello")
+    if status == 200 and body.get("app") == "dragon-tablet":
+        return OK, f"People can type {base.removeprefix('https://')} on dragontablet.com."
+    if status in (301, 302, 303, 307):
+        return BAD, "The gate stops the question. Run the initial setup to repair the join page's door."
+    return BAD, f"{base} didn't say it's a Dragon Tablet server (answer {status})."
+
+
 CHECKS = {
     "cloudflare": ("Cloudflare gate token", check_cloudflare),
     "signin": ("One sign-in", check_sign_in),
@@ -229,6 +243,7 @@ CHECKS = {
     "gmail": ("Email password", check_gmail),
     "google": ("Google sign-in keys", check_google),
     "address": ("Public address", check_address),
+    "button": ("dragontablet.com button", check_button),
 }
 
 

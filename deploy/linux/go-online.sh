@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Setup wizard: puts Dragon Tablet on the internet at your own domain, start to finish. Run as root on the server, after install.sh:
 #   /opt/dragon-tablet/deploy/linux/go-online.sh tablet.yourdomain.com
-# Without an address it opens a menu: initial setup, update tokens, token status.
+# Without an address it opens a menu: initial setup, update tokens, token status, sign-in options.
 # install.sh runs the setup for you when you give it a domain. Safe to run again: it picks up whatever is already done.
 #
 # You need a domain on Cloudflare (the free plan is enough). It asks you to:
 #   1. type your email
 #   2. open a Cloudflare link and pick your domain (this lets the script make the tunnel and its DNS record)
 #   3. open a second link, press Create Token and paste the token (for the gate that lets in only invited people)
-#   4. add a Gmail address for the app's emails, if you like
+#   4. say whether the Sign in button on dragontablet.com may find this server
+#   5. add a Gmail address for the app's emails, if you like
 # and does what docs/cloudflare-tunnel.md describes by hand: tunnel, gate, join page, DNS and app settings.
 #
 # Everything is made in YOUR Cloudflare account and stays between this server and Cloudflare. The Dragon Tablet project
@@ -271,6 +272,73 @@ token_status() {
   if [ -s "$cert" ]; then echo "  A Cloudflare login from an unfinished setup is still here. Finishing the setup deletes it."; fi
 }
 
+# --- Menu: sign-in options -----------------------------------------------------------------------------------------
+# May the Sign in button on dragontablet.com find this server? Enter keeps the current answer (yes the first time).
+front_page_choice() {
+  local yes now hint='[Y/n]'
+  now=$(get_env FRONT_PAGE_SIGN_IN)
+  [ "$now" != false ] || hint='[y/N]'
+  echo "dragontablet.com has a Sign in button. People type a server's address there and it takes them to that server."
+  echo "If you say yes, your server answers \"I'm a Dragon Tablet server\" to anyone who asks, and nothing else about it."
+  echo "It isn't listed anywhere, and who can get in doesn't change. If you say no, people open your address directly."
+  while :; do
+    ask yes "Let the Sign in button find this server? $hint "
+    case "${yes:-$now}" in
+      [Yy]*|true|"") yes=true; break ;;
+      [Nn]*|false) yes=false; break ;;
+      *) echo "Type y or n." ;;
+    esac
+  done
+  set_env FRONT_PAGE_SIGN_IN "$yes"
+  systemctl restart dragon-tablet
+  if [ "$yes" = true ]; then echo "On."; else echo "Off. Your server doesn't answer that question."; fi
+}
+
+one_sign_in_choice() {
+  local yes
+  if [ -n "$(get_env CF_ACCESS_AUD)" ]; then
+    echo "On now: the code Cloudflare emails is the only sign-in."
+    ask yes "Turn it off, so the app asks people to sign in as well? [y/N] "
+    [[ "$yes" =~ ^[Yy] ]] || { echo "Nothing was changed."; return 0; }
+    "$HERE/one-sign-in.sh" off || true
+  else
+    echo "Off now: people sign in at Cloudflare's gate and then again in the app."
+    ask yes "Make Cloudflare's code the only sign-in? [Y/n] "
+    [[ ! "$yes" =~ ^[Nn] ]] || { echo "Nothing was changed."; return 0; }
+    "$HERE/one-sign-in.sh" || true
+  fi
+}
+
+sign_in_menu() {
+  local pick one front
+  while :; do
+    one=off; [ -z "$(get_env CF_ACCESS_AUD)" ] || one=on
+    front=off; [ "$(get_env FRONT_PAGE_SIGN_IN)" != true ] || front=on
+    say "Sign-in options"
+    echo "  1) One sign-in               Cloudflare's emailed code is the only sign-in (now $one)"
+    echo "  2) dragontablet.com button   people can find this server from there (now $front)"
+    echo "  0) Back"
+    ask pick "Choose: "
+    case "$pick" in
+      1) if [ -z "$(get_env CF_ACCESS_LIST_ID)" ]; then
+           echo "This needs a server with a Cloudflare gate. Choose Initial setup first."
+           continue
+         fi
+         say "One sign-in"
+         one_sign_in_choice ;;
+      2) if [[ "$(get_env PUBLIC_URL)" != https://* ]]; then
+           echo "This needs a server with a domain. Choose Initial setup first."
+           continue
+         fi
+         say "Sign in button on dragontablet.com"
+         front_page_choice
+         if [ "$(get_env FRONT_PAGE_SIGN_IN)" = true ]; then sleep 5; check button || true; fi ;;
+      0|"") return 0 ;;
+      *) echo "Type a number from the list." ;;
+    esac
+  done
+}
+
 main_menu() {
   local pick saved
   saved=$(clean_domain "$(get_env PUBLIC_URL)")
@@ -281,6 +349,7 @@ main_menu() {
     echo "  1) Initial setup   put this server online, or finish or repair a setup"
     echo "  2) Update tokens   replace a token or password"
     echo "  3) Token status    check that each one works"
+    echo "  4) Sign-in options one sign-in, and the Sign in button on dragontablet.com"
     echo "  0) Quit"
     ask pick "Choose: "
     case "$pick" in
@@ -293,6 +362,7 @@ main_menu() {
          return 0 ;;   # carries on below with the setup
       2) update_menu ;;
       3) token_status ;;
+      4) sign_in_menu ;;
       0) exit 0 ;;
       *) echo "Type a number from the list." ;;
     esac
@@ -308,10 +378,10 @@ To replace it with a new one, delete $token_file and run this again."
 fi
 
 say "Dragon Tablet setup wizard: https://$DOMAIN"
-echo "Four short steps. You'll use your own Cloudflare account; the tokens go only to Cloudflare and this server,"
+echo "Five short steps. You'll use your own Cloudflare account; the tokens go only to Cloudflare and this server,"
 echo "never to the Dragon Tablet project. To stop, press Ctrl+C twice. Run this again to carry on."
 
-say "Step 1 of 4: who runs this server?"
+say "Step 1 of 5: who runs this server?"
 echo "Use the email you'll sign in with. It's let through the gate."
 while :; do
   ask OWNER "Your email: "
@@ -323,7 +393,7 @@ done
 install_cloudflared
 
 # --- 1. The tunnel -------------------------------------------------------------------------------------------------
-say "Step 2 of 4: let this server use your domain"
+say "Step 2 of 5: let this server use your domain"
 cloudflare_login
 tunnel_name
 tunnel_exists() {
@@ -338,7 +408,7 @@ tunnel_token=$(cfd tunnel token "$name")
 [ ${#tunnel_token} -gt 50 ] || die "Cloudflare didn't give a tunnel token."
 
 # --- 2. The gate, before the address goes live ---------------------------------------------------------------------
-say "Step 3 of 4: the gate that lets in only people you invite"
+say "Step 3 of 5: the gate that lets in only people you invite"
 # Cleaned, because a token put in the settings file by hand can hold characters that make Cloudflare answer 400.
 api_token=$(clean_secret "$(get_env CF_API_TOKEN)")
 while :; do
@@ -389,12 +459,15 @@ grep -Eq "(^|[[:space:]])${DOMAIN//./\\.}([[:space:]]|$)" "$work/route" || {
 this again and pick the right domain."
 }
 
-# --- 4. Email ------------------------------------------------------------------------------------------------------
+# --- 4. Signing in, and email ------------------------------------------------------------------------------------------------------
 # The code Cloudflare emails is the only sign-in (owner's choice, 2026-12-28). If this fails, the app asks for its own.
 one=""
 if "$HERE/one-sign-in.sh"; then one=1; else echo "The app will ask people to sign in as well. Try again later with $HERE/one-sign-in.sh"; fi
 
-say "Step 4 of 4: the app's own emails (optional)"
+say "Step 4 of 5: the Sign in button on dragontablet.com"
+front_page_choice
+
+say "Step 5 of 5: the app's own emails (optional)"
 if [ -n "$(get_env SMTP_HOST)" ] && { [ -z "$(get_env SMTP_USERNAME)" ] || [ -n "$(get_env SMTP_PASSWORD)" ]; }; then
   echo "Already set up."
 else
@@ -424,7 +497,7 @@ if [ -n "$one" ]; then
   echo "Open it and type $OWNER. Cloudflare emails you a code, and that's the only sign-in."
   echo "A new address can take a few minutes to start working."
   echo "Then invite your players from the app: Campaign settings > Players."
-  echo "To check or replace a token later, run $HERE/go-online.sh"
+  echo "To check on it or change your answers later, run $HERE/go-online.sh"
   exit 0
 fi
 echo "Open this link to sign in (it works once, for 15 minutes). Cloudflare first emails you a code:"
@@ -434,4 +507,4 @@ echo "A new address can take a few minutes to start working. If the link expires
 [ -n "$(get_env SMTP_HOST)" ] || echo "Until email is set up, that one shows with: $HERE/sign-in-links.sh"
 echo "Then invite your players from the app: Campaign settings > Players."
 [ -n "$(get_env SMTP_HOST)" ] || echo "Before you invite anyone, set up email or Google sign-in: run $HERE/go-online.sh and choose Update tokens."
-echo "To check or replace a token later, run $HERE/go-online.sh"
+echo "To check on it or change your answers later, run $HERE/go-online.sh"

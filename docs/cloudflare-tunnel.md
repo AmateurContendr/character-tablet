@@ -32,6 +32,8 @@ Run it without an address for a menu:
   A new one is tried first, and one that is refused isn't saved.
 - **Token status**: tries every token and says whether it works, isn't working (and why) or isn't set up. It also checks
   that your address answers and that the gate is in front of it. It never shows a token.
+- **Sign-in options**: turn one sign-in (section 5) on or off, and choose whether the Sign in button on dragontablet.com
+  can find this server. The setup asks about the button too.
 
 The rest of this page is the same setup step by step.
 
@@ -87,7 +89,7 @@ email off again (only emails it added itself, never ones you typed in).
    **path** `api/join`. Policy: Action **Bypass**, Include **Everyone**. Create. (A more specific path wins, so
    only the join page is outside the gate. It does nothing without a valid, unexpired invite and is
    rate-limited. One page there, `api/join/hello`, tells anyone that this is a Dragon Tablet server and nothing more, so
-   that Sign in on dragontablet.com can find it.)
+   that Sign in on dragontablet.com can find it. It answers only with `FRONT_PAGE_SIGN_IN=true` in the settings.)
 4. **A token for the app.** **My Profile** › **API Tokens** › **Create Token** › **Custom token**: permission
    **Account** › **Zero Trust** › **Edit**, account resources: your account. Create and copy it (shown once).
 5. **Your account ID.** It's the code right after `dash.cloudflare.com/` in the address bar (also on the account

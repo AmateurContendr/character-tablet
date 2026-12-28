@@ -94,7 +94,7 @@
     if (mine !== attempt) return;
     busy(false);
     if (!found) {
-      say(`No Dragon Tablet server answered at ${host}. Check the spelling. If it’s right, the server may be off or need an update, so ask your DM.`, true);
+      say(`No Dragon Tablet server answered at ${host}. Check the spelling. If it’s right, type it in your browser’s address bar instead, or ask your DM. Not every server can be found from here.`, true);
       return;
     }
     remember(host);

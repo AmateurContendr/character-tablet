@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.api.social import _by_token
 from app.auth import access, service
+from app.auth.settings import flag
 from app.config import APP_NAME
 from app.db import get_session
 from app.models import Campaign
@@ -107,7 +108,12 @@ def _invalid() -> HTMLResponse:
 def hello():
     """Says that this is a Dragon Tablet server, and nothing else about it. The Sign in box on dragontablet.com asks
     before it sends anyone here. It lives under /api/join because that's the one path the gate lets through, and any
-    site may read it: the answer is the same for everyone."""
+    site may read it: the answer is the same for everyone.
+
+    Each host chooses (owner's choice, 2026-12-28): it answers only with FRONT_PAGE_SIGN_IN=true, which go-online.sh
+    asks about."""
+    if not flag("FRONT_PAGE_SIGN_IN", False):
+        raise HTTPException(404, "Not found")
     return JSONResponse(
         {"app": "dragon-tablet"}, headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"}
     )

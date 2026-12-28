@@ -42,4 +42,8 @@ if [ -n "$(get_env CF_ACCESS_LIST_ID)" ] && [ -z "$(get_env CF_ACCESS_AUD)" ]; t
   echo "People sign in twice here: at Cloudflare's gate and in the app. To make it one sign-in, run:"
   echo "  $APP_DIR/deploy/linux/one-sign-in.sh"
 fi
+if [[ "$(get_env PUBLIC_URL)" == https://* ]] && [ -z "$(get_env FRONT_PAGE_SIGN_IN)" ]; then
+  echo "New: the Sign in button on dragontablet.com can find this server, if you like. To choose, run this and pick 4:"
+  echo "  $APP_DIR/deploy/linux/go-online.sh"
+fi
 echo "Updated and restarted. Log: journalctl -u dragon-tablet -f"

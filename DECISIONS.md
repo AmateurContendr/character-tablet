@@ -1028,3 +1028,8 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   hosts already leave that path outside their Cloudflare gate, so nobody has to change a setting. It adds no version or name.
 - The address comes only from typing or from this browser's memory, never from a link, so the page can't be used as an
   open redirect. Servers without https (home network) can't be checked from an https page; the box says what to do instead.
+- Each host chooses (owner: "servers have the option to be accessible through the dragon tablet sign in with the address
+  or not"). `go-online.sh` asks during setup, with yes as the suggested answer, and its menu can change it. A server
+  whose host was never asked doesn't answer. No isn't a hiding place: the address itself still works.
+- "I want to eliminate as much manual setup as possible for future server owners": the wizard already turns on one sign-in
+  for new hosts, so a new host runs only the installer. The menu covers both choices for existing servers.

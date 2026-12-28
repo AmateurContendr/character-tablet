@@ -33,7 +33,17 @@ def cloudflare(monkeypatch):
     return calls, listed
 
 
-def test_hello_tells_any_site_it_is_a_server_and_nothing_else(seeded, anon):
+@pytest.mark.parametrize("setting", [None, "", "false"])
+def test_hello_is_silent_unless_the_host_said_yes(anon, monkeypatch, setting):
+    monkeypatch.delenv("FRONT_PAGE_SIGN_IN", raising=False)
+    if setting is not None:
+        monkeypatch.setenv("FRONT_PAGE_SIGN_IN", setting)
+    r = anon.get("/api/join/hello", headers={"Origin": "https://dragontablet.com"})
+    assert r.status_code == 404 and "access-control-allow-origin" not in r.headers
+
+
+def test_hello_tells_any_site_it_is_a_server_and_nothing_else(seeded, anon, monkeypatch):
+    monkeypatch.setenv("FRONT_PAGE_SIGN_IN", "true")
     r = anon.get("/api/join/hello", headers={"Origin": "https://dragontablet.com"})
     assert r.status_code == 200 and r.json() == {"app": "dragon-tablet"}
     assert r.headers["access-control-allow-origin"] == "*"
