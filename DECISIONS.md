@@ -1001,3 +1001,21 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   `RELEASE=v…`). Installs without `RELEASE` still follow `BRANCH`, for development. How to cut one: `site/README.md`.
 - An invite link sent to one email address lets only that address onto the Cloudflare gate's allow list
   (`app/api/join.py`). Links made without an address are for a group and still take any address, up to 5 per link.
+
+## One sign-in behind the Cloudflare gate (2026-12-28)
+
+- Owner: "it requires a cloudflare sign in AND an account sign in which I do not like", then "I only want one sign in and
+  I want to limit risks." So the gate stays, and the app takes the person's identity from it. The alternative, dropping
+  the gate, would keep 90-day sign-ins but let strangers reach the server.
+- `app/auth/access.py` checks Cloudflare's signed token (signature, audience, issuer, expiry) on every request instead of
+  trading it for a session, so signing out, switching email and the gate's expiry can't disagree with a second session.
+  Through the gate, a leftover app session is ignored. A request that didn't pass the gate still gets the app's own
+  sign-in, which keeps home-network servers and other hosts unchanged.
+- Cost: a new code at least once a month (Cloudflare's longest session), so the 90 days don't apply there.
+- New accounts still need an invite when sign-ups are closed, and are only made when the person presses "Create my
+  account" (it shows the email, so a wrong address is noticed). An account waiting to be deleted stays closed until its
+  owner presses "Keep my account".
+- The installed app opens from its saved copy and never meets the gate, so when the gate's sign-in has run out the app
+  sends the browser to `/api/auth/enter`, which does, and which leads back to the same page.
+- PyJWT (with cryptography) checks the signatures. We don't write our own.
+- `one-sign-in.sh` turns it on, `one-sign-in.sh off` undoes it. It's a step the owner runs, not part of an update.

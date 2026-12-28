@@ -2,12 +2,15 @@
 """Set up the Cloudflare Access gate for a Dragon Tablet server. go-online.sh runs this; it needs only Python 3.
 
     CF_API_TOKEN=... python3 cloudflare_gate.py <account id> <domain> <owner's email>
+    CF_API_TOKEN=... python3 cloudflare_gate.py --find <account id> <domain>
 
 It makes what docs/cloudflare-tunnel.md section 3 describes, skipping whatever already exists:
   - the email list "Dragon Tablet players", with the owner on it
   - the gate: an Access application for the domain that lets in the people on that list (one-time PIN by email)
   - the join page's door: api/join outside the gate, so an invited person can add their own email
 Prints the list's ID on standard output, and everything else on standard error.
+--find changes nothing. It prints what the app needs to recognise the gate's signed notes, on two lines: the team
+domain and the gate's audience tag (one-sign-in.sh uses it).
 Exit codes: 0 done, 2 the token was refused, 3 Zero Trust isn't switched on yet, 1 anything else.
 """
 
@@ -161,11 +164,32 @@ def ensure_app(cf: Cloudflare, apps: list[dict], name: str, domain: str, policy:
     note(f"Made the Access application for {domain}.")
 
 
+def find(cf: Cloudflare, domain: str) -> tuple[str, str]:
+    """The team domain and the audience tag of the domain's gate."""
+    team = (cf.call("GET", "/access/organizations").get("result") or {}).get("auth_domain")
+    app = next((a for a in cf.all("/access/apps") if a.get("domain") == domain), None)
+    if app is None:
+        raise Failed(f"Cloudflare has no Access application for {domain}. Run go-online.sh's initial setup first.")
+    if not team or not app.get("aud"):
+        raise Failed("Cloudflare didn't say which team or audience tag the gate has.")
+    return team, app["aud"]
+
+
 def main(argv: list[str]) -> int:
     token = os.environ.get("CF_API_TOKEN", "")
     if len(argv) != 3 or not token:
         note(__doc__ or "")
         return 1
+    if argv[0] == "--find":
+        try:
+            print("\n".join(find(Cloudflare(urllib.parse.quote(argv[1], safe=""), token), argv[2])))
+        except Refused as e:
+            note(f"Cloudflare refused the token ({e}).")
+            return 2
+        except Failed as e:
+            note(str(e))
+            return 1
+        return 0
     account, domain, owner = argv[0], argv[1], argv[2].strip().lower()
     cf = Cloudflare(urllib.parse.quote(account, safe=""), token)
     try:

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { API_BASE } from '@/config';
+import { passGate } from './gate';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -23,6 +24,7 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
   const res = await fetch(API_BASE + path, {
     ...rest,
     credentials: 'same-origin',
+    redirect: 'manual', // the API never redirects; a Cloudflare gate does when its sign-in has run out
     headers: {
       // Required by the back end on every change; other sites can't send it, which blocks cross-site requests.
       'X-Character-Tablet': '1',
@@ -31,6 +33,10 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
     },
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   });
+  if (res.type === 'opaqueredirect') {
+    if (passGate()) return new Promise<T>(() => undefined); // this page is on its way out
+    throw new ApiError(401, 'Your sign-in has run out. Reload the page to sign in again.');
+  }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => null);
   if (res.status === 401 && !path.startsWith('/api/auth/')) signedOutListeners.forEach((fn) => fn());

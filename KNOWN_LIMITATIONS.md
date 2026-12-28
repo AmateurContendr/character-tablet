@@ -107,6 +107,9 @@
 
 ## Cloudflare Access allow list
 
-- If someone changes their account email in the app, the new address isn't added to the gate's list; add it in
-  Cloudflare by hand. Friend invites don't go through the join page (the friend already got past the gate).
+- Friend invites don't go through the join page, so a friend whose email was taken off the gate's list (they left their
+  last campaign) needs an invite link to get back in.
+- Someone taken off the list keeps their gate session until it ends (a month at most). They can open their own account,
+  but no campaign they were removed from.
+- One sign-in has been tried against a stand-in for Cloudflare, not yet on a real gate (2026-12-28).
 - The join page's rate limit is kept in memory, so it resets when the server restarts.

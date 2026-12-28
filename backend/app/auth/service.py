@@ -197,12 +197,15 @@ def issue_login_token(
     return token
 
 
-def redeem_login_token(db: Session, token: str) -> tuple[User, str, str | None, bool]:
+def redeem_login_token(db: Session, token: str, gated: bool = False) -> tuple[User, str | None, str | None, bool]:
     """Use a sign-in token once. Returns the user, a new session token, the old email if this link changed the
-    account's email, and whether to remember this browser."""
+    account's email, and whether to remember this browser. Behind the Cloudflare gate (app/auth/access.py) only
+    email changes work, and no session is made."""
     lt = db.scalar(select(LoginToken).where(LoginToken.token_hash == hash_token(token)))
     if lt is None or lt.used_at is not None or _aware(lt.expires_at) < now():
         raise SignInRefused("This sign-in link is invalid, already used, or expired. Ask for a new one.")
+    if gated and not lt.new_email:
+        raise SignInRefused("You don't need a sign-in link here: the code Cloudflare emails you signs you in.")
     lt.used_at = now()
     user = db.get(User, lt.user_id)
     assert user is not None
@@ -210,13 +213,18 @@ def redeem_login_token(db: Session, token: str) -> tuple[User, str, str | None, 
     if lt.new_email:
         old_email = user.email
         move_email(db, user, lt.new_email)
-    return user, start_session(db, user, lt.remember), old_email, lt.remember
+    return user, None if gated else start_session(db, user, lt.remember), old_email, lt.remember
+
+
+def note_sign_in(db: Session, user: User) -> None:
+    user.last_login_at = now()
+    if user.is_admin or user.can_create:
+        claim_unowned_campaigns(db, user)
 
 
 def start_session(db: Session, user: User, remember: bool = True) -> str:
     """Sign the user in: a new session (its token goes in the cookie). Used by sign-in links and Google sign-in."""
     lasts = timedelta(days=cfg.SESSION_DAYS) if remember else timedelta(hours=cfg.SHORT_SESSION_HOURS)
-    user.last_login_at = now()
     session_token = secrets.token_urlsafe(32)
     db.add(
         AuthSession(
@@ -226,8 +234,7 @@ def start_session(db: Session, user: User, remember: bool = True) -> str:
             remember=remember,
         )
     )
-    if user.is_admin or user.can_create:
-        claim_unowned_campaigns(db, user)
+    note_sign_in(db, user)
     db.flush()
     return session_token
 

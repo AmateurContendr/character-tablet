@@ -50,6 +50,7 @@ export default function AboutPage() {
           <li>To sign in you give an email address. It is stored on that server and used only to send sign-in links (or, if email isn't set up, the link is shown in the server's console).</li>
           <li>If the server has &ldquo;Sign in with Google&rdquo; and you use it, Google tells the server your Google account ID and email address, and Google learns that you signed in to this server. Nothing else is shared with Google, and the app loads nothing from Google.</li>
           <li>One cookie keeps you signed in: for 90 days with &ldquo;Remember me&rdquo;, or until the browser closes (24 hours at most) without it. It is not used for anything else, and signing out deletes the session.</li>
+          <li>If the server uses Cloudflare to let people in, Cloudflare emails you a code, keeps you signed in with its own cookie (a month at most), and tells the server your email address.</li>
           <li>The DM decides who can see a campaign. Players see their own character and what the DM reveals.</li>
           <li>Content packs you add stay on the server you run; they are never uploaded anywhere.</li>
           <li>There are no analytics, trackers, ads, or third-party scripts. Fonts and assets are served by the app itself.</li>

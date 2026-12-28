@@ -7,6 +7,8 @@ deploy/linux/accounts.sh with the same words after it.
     uv run python -m app.accounts list               # just list them
     uv run python -m app.accounts admin <email or user name>         # make that account an Admin
     uv run python -m app.accounts remove-admin <email or user name>  # it can still create campaigns
+    uv run python -m app.accounts add <email>        # make room for that email's account, even if sign-ups are off;
+                                                     # its owner picks a user name on their first visit
     uv run python -m app.accounts link <email>       # print a one-time sign-in link for that email, even if sign-ups
                                                      # are off (go-online.sh uses it for the owner's first sign-in)
 
@@ -28,6 +30,8 @@ from app.auth import service as auth
 from app.db import SessionLocal, init_db
 from app.models import User
 from app.services import account_delete, roles
+
+EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
 def describe(u: User) -> str:
@@ -106,12 +110,21 @@ def interactive(db) -> int:
         print("Deleted.")
 
 
+def add_account(db, email: str) -> int:
+    if not EMAIL_RE.fullmatch(email):
+        print(f"{email!r} doesn't look like an email address.")
+        return 1
+    auth.get_or_create_user(db, auth.normalize_email(email))
+    db.commit()
+    return 0
+
+
 def print_link(db, email: str) -> int:
     base = auth.link_base(None)
     if base is None:
         print("Set PUBLIC_URL first: links have to point at this server's address.")
         return 1
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+    if not EMAIL_RE.fullmatch(email):
         print(f"{email!r} doesn't look like an email address.")
         return 1
     token = auth.issue_login_token(db, email, invited=True)
@@ -129,6 +142,8 @@ def main(argv: list[str]) -> int:
         if argv == ["list"]:
             list_accounts(db)
             return 0
+        if len(argv) == 2 and argv[0] == "add":
+            return add_account(db, argv[1])
         if len(argv) == 2 and argv[0] == "link":
             return print_link(db, argv[1])
         if len(argv) == 2 and argv[0] in ("admin", "remove-admin"):

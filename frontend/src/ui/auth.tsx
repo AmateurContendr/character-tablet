@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, invalidate, onSignedOut, post } from '@/api/client';
+import { leaveGate } from '@/api/gate';
 import type { Me, MyCampaign } from '@/api/types';
 
 interface AuthState {
@@ -31,9 +32,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await post('/api/auth/logout').catch(() => undefined);
     // Map images kept for offline use are the user's own data: don't leave them on a shared device.
     if (typeof caches !== 'undefined') await caches.delete(MAP_IMAGE_CACHE).catch(() => undefined);
+    if (me?.gate) { // or Cloudflare would sign them straight back in
+      leaveGate();
+      return new Promise<void>(() => undefined); // this page is on its way out: nothing after signing out should run
+    }
     setMe(null);
     invalidate();
-  }, []);
+  }, [me]);
   const membership = useCallback((cid: number | null) => me?.campaigns.find((c) => c.id === cid), [me]);
   const isAnyDm = !!me?.campaigns.some((c) => c.role === 'dm');
   return <Ctx.Provider value={{ me, refresh, signOut, membership, isAnyDm }}>{children}</Ctx.Provider>;

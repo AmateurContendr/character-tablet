@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { post, useMutation, useQuery } from '@/api/client';
-import type { InvitePreview } from '@/api/types';
+import type { AuthConfig, InvitePreview } from '@/api/types';
 import { useAuth } from '@/ui/auth';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { ErrorText, Loading } from '@/ui/components/common';
@@ -19,6 +19,7 @@ export default function InvitePage() {
   const { me, refresh } = useAuth();
   const nav = useNavigate();
   const q = useQuery<InvitePreview>(`/api/invites/link/${encodeURIComponent(token)}`);
+  const config = useQuery<AuthConfig>('/api/auth/config').data;
   const m = useMutation();
   const inv = q.data;
 
@@ -39,7 +40,7 @@ export default function InvitePage() {
     return (
       <div className="mx-auto max-w-md space-y-4">
         <PageHeader title="Join campaign" />
-        <div className="card p-4">{what}<p className="mt-1 text-sm text-ink-soft">Sign in to accept, or enter your email to create an account. The link brings you back here.</p></div>
+        <div className="card p-4">{what}<p className="mt-1 text-sm text-ink-soft">{config?.gate ? 'Create your account to accept.' : 'Sign in to accept, or enter your email to create an account. The link brings you back here.'}</p></div>
         <Suspense fallback={<Loading />}><LoginPage invite={token} /></Suspense>
       </div>
     );

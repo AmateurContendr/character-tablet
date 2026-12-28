@@ -21,8 +21,8 @@ Cloudflare account. Run it as root on the server:
 ```
 
 It asks for your email, gives you a Cloudflare link where you pick your domain, and a second link that makes a token
-to paste back. Then it creates the tunnel, the gate, the join page's door and the DNS record, can set up Gmail for
-sign-in emails, and prints your first sign-in link. `install.sh` runs it by itself when you answer its address question
+to paste back. Then it creates the tunnel, the gate, the join page's door and the DNS record, turns on one sign-in
+(section 5) and can set up Gmail for the app's own emails. `install.sh` runs it by itself when you answer its address question
 with a domain. It won't touch a tunnel you set up by hand.
 
 Run it without an address for a menu:
@@ -68,7 +68,7 @@ Set this up **before** adding the route, so the app is protected from the moment
 recommended order).
 
 Access makes Cloudflare check who someone is **before** they reach the app, so strangers and bots never touch your
-server. It's free for small groups. Players then sign in twice the first time: Cloudflare's gate, then the app.
+server. It's free for small groups. Section 5 makes the gate the only sign-in, so nobody signs in twice.
 
 The gate lets in everyone on one **email list**, and the app keeps that list up to date: invite links go to a small
 join page (`/api/join/…`, the only part of the site outside the gate) where the invited person types their email,
@@ -101,9 +101,6 @@ email off again (only emails it added itself, never ones you typed in).
 To let someone in, just send them an invite link from the app. Without these three settings, invite links skip the
 join page and go straight to the invite (then you'd add emails to the list by hand).
 
-Sign-in links from emails and Google sign-in still work behind the gate: someone without a gate session passes the
-gate first, then lands on the link as usual.
-
 ## 4. Add the route
 
 Back in Cloudflare, the tunnel should say **Healthy**. Open it › **Routes** › **Add route** › **Published
@@ -113,7 +110,35 @@ If you already made an `A` record named `tablet` (from the home-network-only HTT
 Cloudflare can't create the route's own record.
 
 Before inviting everyone, test a fresh player invite on your phone with Wi-Fi off: it should pass the Access gate
-(one-time PIN), then the app's invite and sign-in. That checks remote access and the real player experience.
+(one-time PIN), then the app's invite. That checks remote access and the real player experience.
+
+## 5. One sign-in
+
+Cloudflare already checked the person's email at the gate, so the app doesn't need to ask again. Turn that on with:
+
+```
+/opt/dragon-tablet/deploy/linux/one-sign-in.sh
+```
+
+(`go-online.sh` does this for you.) How it works: with every request it lets through, Cloudflare sends the app a signed
+note saying whose email it checked. The app checks the signature with Cloudflare's public keys, that the note was made
+for this server, and that it hasn't expired. Then it opens the account with that email. A note somebody made up fails
+the check. The code is in `backend/app/auth/access.py`.
+
+What changes:
+
+- **New players**: invite link › type their email › Cloudflare's code › **Create my account** › choose a user name.
+- **How long it lasts**: the gate's session, one month at most. "Remember me" (90 days) belongs to the app's own sign-in
+  and isn't used.
+- **Signing out** signs out at Cloudflare too.
+- **The app's own email links and Google button** aren't used behind the gate. Email (SMTP) is optional: the app then
+  sends only invites and email changes. Without it, copy invite links by hand.
+- **Accounts are matched by email**, so use the address your account has. If you change it in the app, the app updates
+  the gate's list, and you sign in once more with the new address.
+
+To go back to the app's own sign-in: `one-sign-in.sh off`. By hand, the settings are `CF_ACCESS_TEAM_DOMAIN`
+(`your-team.cloudflareaccess.com`) and `CF_ACCESS_AUD` (the Application Audience tag of the gate's application, not the
+join page's). If you delete and remake the gate, run the script again.
 
 ## Checking and undoing
 
@@ -123,4 +148,5 @@ Before inviting everyone, test a fresh player invite on your phone with Wi-Fi of
 
 ## Google sign-in
 
+Only without one sign-in (section 5). 
 Use `https://tablet.yourdomain.com/api/auth/google/callback` as the redirect URI (`docs/google-sign-in.md`).

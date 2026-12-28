@@ -2,7 +2,7 @@
 """Check whether this server's saved tokens work, by using each one. go-online.sh runs this as root.
 
     python3 token_status.py                 # check everything
-    python3 token_status.py cloudflare      # one of: cloudflare, tunnel, address, gmail, google
+    python3 token_status.py cloudflare      # one of: cloudflare, signin, tunnel, address, gmail, google
 
 It asks the service itself (Cloudflare, the mail server, Google) and never prints a token. Settings come from
 /etc/dragon-tablet/env. A variable named NEW_<setting> replaces a saved one, so go-online.sh can try a new token before
@@ -115,6 +115,22 @@ def check_cloudflare(env: dict[str, str]) -> Result:
     return OK, "Cloudflare accepts it and it can read the gate's settings." + until
 
 
+def check_sign_in(env: dict[str, str]) -> Result:
+    team, aud = env.get("CF_ACCESS_TEAM_DOMAIN", ""), env.get("CF_ACCESS_AUD", "")
+    if not (team and aud):
+        return OFF, "People sign in at the app itself. Behind a gate that's a second sign-in; one-sign-in.sh ends it."
+    status, body, _ = fetch(f"https://{team}/cdn-cgi/access/certs")
+    if status != 200 or not body.get("keys"):
+        return BAD, f"{team} doesn't give the keys to check sign-ins with. Run one-sign-in.sh again."
+    token, account = env.get("CF_API_TOKEN", ""), env.get("CF_ACCOUNT_ID", "")
+    if token and account:
+        url = f"{API}/accounts/{account}/access/apps?per_page=100"
+        status, body, _ = fetch(url, {"Authorization": f"Bearer {token}"})
+        if status == 200 and not any(a.get("aud") == aud for a in body.get("result") or []):
+            return BAD, "The gate was made again since this was set up. Run one-sign-in.sh again."
+    return OK, "Cloudflare's emailed code signs people in to the app too."
+
+
 def service_active() -> bool:
     return subprocess.run(["systemctl", "is-active", "-q", "dragon-tablet-tunnel"], check=False).returncode == 0
 
@@ -157,7 +173,7 @@ def check_address(env: dict[str, str]) -> Result:
 def check_gmail(env: dict[str, str]) -> Result:
     host = env.get("SMTP_HOST", "")
     if not host:
-        return OFF, "Sign-in links go to the server's log instead of by email."
+        return OFF, "Emails (invites, email changes, sign-in links) go to the server's log instead."
     security, user = env.get("SMTP_SECURITY", "starttls").lower(), env.get("SMTP_USERNAME", "")
     if user and not env.get("SMTP_PASSWORD"):
         return BAD, f"No password is saved for {user}."
@@ -208,6 +224,7 @@ def check_google(env: dict[str, str]) -> Result:
 
 CHECKS = {
     "cloudflare": ("Cloudflare gate token", check_cloudflare),
+    "signin": ("One sign-in", check_sign_in),
     "tunnel": ("Cloudflare tunnel token", check_tunnel),
     "gmail": ("Email password", check_gmail),
     "google": ("Google sign-in keys", check_google),

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, invalidate, post } from '@/api/client';
+import { leaveGate } from '@/api/gate';
 import { useAuth } from '@/ui/auth';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { AFTER_SIGN_IN_KEY } from '@/config';
@@ -20,26 +21,39 @@ export default function VerifyPage() {
   const { refresh } = useAuth();
   const nav = useNavigate();
   const [error, setError] = useState('');
+  const [movedTo, setMovedTo] = useState('');
   const once = useRef(false);
   useEffect(() => {
     if (once.current) return;
     once.current = true;
     const token = params.get('token') ?? '';
-    post<{ email_changed?: boolean; reactivated?: boolean }>('/api/auth/verify', { token })
+    post<{ email: string; gate?: boolean; email_changed?: boolean; reactivated?: boolean }>('/api/auth/verify', { token })
       .then(async (r) => {
+        if (r.email_changed && r.gate) { setMovedTo(r.email); return; }
         await refresh(); invalidate();
         const next = takeNext();
         nav(r.email_changed ? '/account?email=changed' : next ?? (r.reactivated ? '/account?reactivated=1' : '/'), { replace: true });
       })
       .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not reach the back end.'));
   }, [params, refresh, nav]);
+  if (movedTo) {
+    return (
+      <div className="mx-auto max-w-md space-y-4">
+        <PageHeader title="Email changed" />
+        <div className="card space-y-3 p-4" role="status">
+          <p>Your account now uses <strong>{movedTo}</strong>. Sign in once more with that address to carry on.</p>
+          <button type="button" className="btn btn-primary" onClick={() => leaveGate()}>Sign in with the new address</button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="mx-auto max-w-md space-y-4">
       <PageHeader title="Signing you in" />
       {!error ? <p role="status" className="card p-4">Checking your link…</p> : (
         <div className="card space-y-3 p-4" role="alert">
           <p className="font-semibold text-bad">{error}</p>
-          <Link className="btn btn-primary" to="/">Get a new link</Link>
+          <Link className="btn btn-primary" to="/">Back to the app</Link>
         </div>
       )}
     </div>

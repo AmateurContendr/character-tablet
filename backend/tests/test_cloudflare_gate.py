@@ -72,6 +72,17 @@ def test_makes_the_gate_and_leaves_only_the_join_page_open(cf, capsys):
     assert len(rules) == 2
 
 
+def test_find_gives_what_the_app_needs_to_trust_the_gate(cf, capsys):
+    assert gate.main(["--find", "acc", "tablet.example.com"]) == 1  # no gate yet
+    assert gate.main(ARGS) == 0
+    cf.org["auth_domain"] = "team.cloudflareaccess.com"
+    for i, app in enumerate(cf.rows["/access/apps"]):
+        app["aud"] = f"aud{i}"
+    capsys.readouterr()
+    assert gate.main(["--find", "acc", "tablet.example.com"]) == 0
+    assert capsys.readouterr().out == "team.cloudflareaccess.com\naud0\n"
+
+
 def test_running_again_changes_nothing(cf):
     assert gate.main(ARGS) == 0
     before = {k: len(v) for k, v in cf.rows.items()}

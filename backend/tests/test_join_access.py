@@ -49,7 +49,7 @@ def test_join_adds_the_email_then_removal_takes_it_off(client, seeded, anon, db,
     bad = anon.post(f"/api/join/{token}", data={"email": "not-an-email"})
     assert bad.status_code == 422 and not listed
     ok = anon.post(f"/api/join/{token}", data={"email": " Player@Example.com "})
-    assert ok.status_code == 200 and f"#/invite/{token}" in ok.text
+    assert ok.status_code == 200 and f"/api/auth/enter?to=%2Finvite%2F{token}" in ok.text
     assert listed == {"player@example.com"}
     assert db.query(AccessGrant).count() == 1
     # Again (e.g. a second device): no second Cloudflare call.

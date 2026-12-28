@@ -16,7 +16,7 @@ from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import service
+from app.auth import access, service
 from app.auth import settings as cfg
 from app.db import get_session
 from app.models import (
@@ -47,9 +47,9 @@ def check_csrf(request: Request) -> None:
 
 
 def signed_in_user(request: Request, db: Session = Depends(get_session)) -> User:
-    """Anyone with a session, including someone who still has to choose a user name."""
+    """Anyone signed in, including someone who still has to choose a user name."""
     check_csrf(request)
-    user = service.user_for_session(db, request.cookies.get(cfg.COOKIE_NAME))
+    user = access.request_user(db, request)
     if user is None:
         raise HTTPException(401, "Sign in first")
     request.state.user = user

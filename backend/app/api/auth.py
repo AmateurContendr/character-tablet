@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import secrets
 import smtplib
 
@@ -11,7 +12,7 @@ from pydantic import BaseModel, EmailStr, Field, TypeAdapter, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.auth import google, service
+from app.auth import access, google, service
 from app.auth import settings as cfg
 from app.auth.deps import check_csrf, current_user, require_dm, signed_in_user
 from app.config import APP_NAME
@@ -62,14 +63,71 @@ class MemberIn(BaseModel):
     player_id: int | None = None
 
 
+class AccessIn(BaseModel):
+    invite: str | None = Field(default=None, max_length=200)  # as in LinkRequest
+
+
 @router.get("/config")
-def auth_config(request: Request):
+def auth_config(request: Request, db: Session = DB):
     return {
+        "gate": _gate_state(db, access.gate(request)),
         "delivery": "email" if service.smtp_configured() else "console",
         "signups": cfg.flag("ALLOW_SIGNUPS", True),
         "google": google.available(str(request.url)),
         "google_setup": google.setup_state(str(request.url)),
     }
+
+
+# --- One sign-in, by the Cloudflare gate (app/auth/access.py) ---------------------------------------------------
+
+
+def _gate_state(db: Session, g: access.Gate | None) -> dict | None:
+    """For the sign-in page, which someone past the gate only sees when no account opens for them. None: no gate."""
+    if g is None:
+        return None
+    user = service.email_owner(db, g.email) if not g.problem else None
+    if g.problem:
+        state = g.problem
+    elif user is not None and user.delete_after is not None:
+        state = "deleting"
+    else:
+        state = "open" if service.may_sign_in(db, g.email) else "closed"
+    return {
+        "email": g.email,
+        "state": state,
+        "delete_after": service._aware(user.delete_after).isoformat() if state == "deleting" else None,
+    }
+
+
+@router.post("/access")
+def access_account(body: AccessIn, request: Request, db: Session = DB):
+    """Someone past the gate makes an account for the email they proved there, or keeps one that was being deleted.
+    Accounts in use need no call: the gate signs them in."""
+    check_csrf(request)
+    g = access.gate(request)
+    if g is None:
+        raise HTTPException(404, "This server doesn't sign people in through Cloudflare")
+    if g.problem:
+        raise HTTPException(503 if g.problem == access.UNREACHABLE else 401, "Couldn't check your Cloudflare sign-in")
+    account_delete.purge_due(db)
+    from app.api.social import valid_link_token  # social imports this module
+
+    if not valid_link_token(db, body.invite) and not service.may_sign_in(db, g.email):
+        raise HTTPException(403, "New accounts are closed on this server. Ask a DM for an invite link.")
+    user = service.get_or_create_user(db, g.email)
+    reactivated = account_delete.cancel(user)
+    service.note_sign_in(db, user)
+    db.commit()
+    return {**me_out(db, user), "gate": True, "reactivated": reactivated}
+
+
+@router.get("/enter")
+def enter(to: str = "/"):
+    """Into the app at one of its pages. The browser comes here when it has to pass the gate: the app itself opens
+    from the device's saved copy, which never reaches the gate. `to` only ever lands after the #, so on this site."""
+    if not re.fullmatch(r"/[\w/?=&.%~-]*", to, re.ASCII):
+        to = "/"
+    return RedirectResponse(f"/#{to}", status_code=303, headers={"Cache-Control": "no-store"})
 
 
 # --- Sign in with Google (app/auth/google.py) -------------------------------------------------------------------
@@ -143,6 +201,8 @@ def google_callback(
 @router.post("/request-link", status_code=202)
 def request_link(body: LinkRequest, request: Request, db: Session = DB):
     check_csrf(request)
+    if access.gate(request) is not None:
+        raise HTTPException(409, "You don't need a sign-in link here: the code Cloudflare emails you signs you in.")
     account_delete.purge_due(db)  # accounts whose 10 days are over are gone before anyone signs in to them
     base = service.link_base(request.headers.get("origin"))
     if base is None:
@@ -213,15 +273,25 @@ def _set_cookie(response: Response, request: Request, token: str, remember: bool
 @router.post("/verify")
 def verify(body: VerifyRequest, request: Request, response: Response, db: Session = DB):
     check_csrf(request)
+    gated = access.gate(request) is not None
     try:
-        user, session_token, old_email, remember = service.redeem_login_token(db, body.token)
+        user, session_token, old_email, remember = service.redeem_login_token(db, body.token, gated)
     except service.SignInRefused as e:
         db.commit()
         raise HTTPException(400, str(e)) from e
     reactivated = account_delete.cancel(user)  # signing in during the 10 days keeps the account
+    if old_email and cf_access.configured():
+        try:
+            cf_access.allow(db, user.email)  # or the gate would lock them out of their own account
+        except cf_access.AccessListError as e:
+            db.rollback()
+            raise HTTPException(502, "Couldn't add the new address to the guest list. Open the link again.") from e
     db.commit()
-    _set_cookie(response, request, session_token, remember)
+    if session_token:
+        _set_cookie(response, request, session_token, remember)
     if old_email:
+        cf_access.revoke(db, [old_email])
+        db.commit()
         # Tell the old address, so a change nobody asked for doesn't go unnoticed.
         try:
             service.send_message(
@@ -232,7 +302,7 @@ def verify(body: VerifyRequest, request: Request, response: Response, db: Sessio
             )
         except (OSError, smtplib.SMTPException):
             pass
-    return {**me_out(db, user), "email_changed": bool(old_email), "reactivated": reactivated}
+    return {**me_out(db, user), "gate": gated, "email_changed": bool(old_email), "reactivated": reactivated}
 
 
 @router.post("/change-email", status_code=202)
@@ -327,8 +397,9 @@ def me_out(db: Session, user: User) -> dict:
 @router.get("/me")
 def me(request: Request, db: Session = DB):
     """The signed-in user, or null when signed out (200 either way, so the app can check quietly)."""
-    user = service.user_for_session(db, request.cookies.get(cfg.COOKIE_NAME))
-    return me_out(db, user) if user else None
+    user = access.request_user(db, request)
+    # gate: Cloudflare signed them in, so signing out happens there too.
+    return {**me_out(db, user), "gate": access.gate(request) is not None} if user else None
 
 
 @router.post("/username")

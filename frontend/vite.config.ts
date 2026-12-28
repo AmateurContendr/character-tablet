@@ -63,7 +63,8 @@ export default defineConfig({
         // Precache the app shell so it opens offline; campaign data always comes from the API.
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        // /cdn-cgi/ is Cloudflare's own, e.g. signing out at its gate.
+        navigateFallbackDenylist: [/^\/api\//, /^\/cdn-cgi\//],
         cleanupOutdatedCaches: true,
         // Map images (the user's own uploads) are kept for offline play. Their URLs carry a version (?v=), so a
         // cached copy is never stale. Cleared on sign-out (ui/auth.tsx).

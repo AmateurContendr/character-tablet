@@ -51,6 +51,18 @@ def test_cloudflare(monkeypatch, rules, state, words):
     assert got == state and words in text
 
 
+@pytest.mark.parametrize(
+    "keys, aud, state",
+    [([{}], "mine", ts.OK), ([], "mine", ts.BAD), ([{}], "older", ts.BAD)],
+)
+def test_one_sign_in(monkeypatch, keys, aud, state):
+    apps = (200, {"result": [{"aud": "mine"}]}, "")
+    answer(monkeypatch, ("/access/certs", (200, {"keys": keys}, "")), ("?per_page=100", apps))
+    assert ts.check_sign_in(CF)[0] == ts.OFF
+    env = {**CF, "CF_ACCESS_TEAM_DOMAIN": "team.cloudflareaccess.com", "CF_ACCESS_AUD": aud}
+    assert ts.check_sign_in(env)[0] == state
+
+
 def test_invisible_characters_in_the_saved_token_are_reported():
     got, text = ts.check_cloudflare({**CF, "CF_API_TOKEN": "\x16SECRET"})
     assert got == ts.BAD and "invisible" in text and "SECRET" not in text

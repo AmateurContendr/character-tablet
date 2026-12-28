@@ -10,6 +10,8 @@ PUBLIC_URL
 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
     Turn on "Sign in with Google" (app/auth/google.py, docs/google-sign-in.md). Server-side only. The button shows
     only when the app's address is https on a domain name, or localhost.
+CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD
+    Behind a Cloudflare Access gate: use the gate's sign-in instead of the app's own (app/auth/access.py).
 ALLOW_SIGNUPS
     "true" (default): any email address can sign in and create campaigns. "false": only addresses that were
     invited to a campaign (or already have an account) can sign in.

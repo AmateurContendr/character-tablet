@@ -132,10 +132,18 @@ export interface Me {
   is_admin: boolean;
   /** May create and import campaigns (which makes you their DM): allowed by an Admin, or an Admin. */
   can_create: boolean;
+  /** Cloudflare signed them in (api/gate.ts), so signing out happens there too. */
+  gate?: boolean;
 }
 export interface AdminAccount { user_id: number; username: string; display_name: string; is_admin: boolean; can_create: boolean }
 /** `google`: the server has Google sign-in set up on an address Google accepts, so the button is shown. */
+/** What the Cloudflare gate says on a server that uses its sign-in: the proved email and what can happen next. */
+export interface GateState {
+  email: string; state: 'open' | 'closed' | 'deleting' | 'invalid' | 'unreachable'; delete_after: string | null;
+}
 export interface AuthConfig {
+  /** Null when the app's own sign-in is used. */
+  gate?: GateState | null;
   delivery: 'email' | 'console'; signups: boolean; google?: boolean;
   /** "needs_https": the server has Google keys, but this address is one Google refuses (plain http on an IP). */
   google_setup?: 'ready' | 'needs_https' | 'off';

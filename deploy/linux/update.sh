@@ -37,4 +37,9 @@ if ! "$APP_DIR/deploy/linux/accounts.sh" list | grep -F "[Admin]" >/dev/null; th
   echo "No account is an Admin yet, so nobody can let accounts create campaigns. To make yourself one:"
   echo "  $APP_DIR/deploy/linux/accounts.sh admin you@example.com"
 fi
+. "$APP_DIR/deploy/linux/lib.sh"
+if [ -n "$(get_env CF_ACCESS_LIST_ID)" ] && [ -z "$(get_env CF_ACCESS_AUD)" ]; then
+  echo "People sign in twice here: at Cloudflare's gate and in the app. To make it one sign-in, run:"
+  echo "  $APP_DIR/deploy/linux/one-sign-in.sh"
+fi
 echo "Updated and restarted. Log: journalctl -u dragon-tablet -f"

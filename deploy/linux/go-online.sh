@@ -8,7 +8,7 @@
 #   1. type your email
 #   2. open a Cloudflare link and pick your domain (this lets the script make the tunnel and its DNS record)
 #   3. open a second link, press Create Token and paste the token (for the gate that lets in only invited people)
-#   4. add a Gmail address for sign-in emails, if you like
+#   4. add a Gmail address for the app's emails, if you like
 # and does what docs/cloudflare-tunnel.md describes by hand: tunnel, gate, join page, DNS and app settings.
 #
 # Everything is made in YOUR Cloudflare account and stays between this server and Cloudflare. The Dragon Tablet project
@@ -247,8 +247,8 @@ update_menu() {
     say "Update tokens"
     echo "  1) Cloudflare gate token    lets invites add players to the gate"
     echo "  2) Cloudflare tunnel token  connects this server to your address"
-    echo "  3) Email password           sends sign-in links from Gmail"
-    echo "  4) Google sign-in keys      the \"Sign in with Google\" button"
+    echo "  3) Email password           sends the app's emails from Gmail"
+    echo "  4) Google sign-in keys      the \"Sign in with Google\" button (not used with one sign-in)"
     echo "  0) Back"
     ask pick "Choose: "
     case "$pick" in
@@ -312,7 +312,7 @@ echo "Four short steps. You'll use your own Cloudflare account; the tokens go on
 echo "never to the Dragon Tablet project. To stop, press Ctrl+C twice. Run this again to carry on."
 
 say "Step 1 of 4: who runs this server?"
-echo "Use the email you'll sign in with. It's let through the gate, and gets the first sign-in link."
+echo "Use the email you'll sign in with. It's let through the gate."
 while :; do
   ask OWNER "Your email: "
   OWNER=$(printf '%s' "$OWNER" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
@@ -390,22 +390,43 @@ this again and pick the right domain."
 }
 
 # --- 4. Email ------------------------------------------------------------------------------------------------------
-say "Step 4 of 4: sign-in emails (optional)"
+# The code Cloudflare emails is the only sign-in (owner's choice, 2026-12-28). If this fails, the app asks for its own.
+one=""
+if "$HERE/one-sign-in.sh"; then one=1; else echo "The app will ask people to sign in as well. Try again later with $HERE/one-sign-in.sh"; fi
+
+say "Step 4 of 4: the app's own emails (optional)"
 if [ -n "$(get_env SMTP_HOST)" ] && { [ -z "$(get_env SMTP_USERNAME)" ] || [ -n "$(get_env SMTP_PASSWORD)" ]; }; then
   echo "Already set up."
 else
-  echo "Players sign in with a link sent by email. To send them from a Gmail account, make an app password at"
-  echo "https://myaccount.google.com/apppasswords. You can also add email or Google sign-in later, from this wizard's menu."
+  if [ -n "$one" ]; then
+    echo "Cloudflare sends the sign-in codes. The app itself only emails invites and email changes; without this you can"
+    echo "still copy an invite link and send it yourself."
+  else
+    echo "Players sign in with a link sent by email."
+  fi
+  echo "To send them from a Gmail account, make an app password at https://myaccount.google.com/apppasswords."
+  echo "You can also do this later, from this wizard's menu."
   gmail_setup
 fi
 
 # --- 5. The owner's first sign-in ----------------------------------------------------------------------------------
-link=$(cd "$APP_DIR/backend" && runuser -u dragon -- env DRAGON_TABLET_SKIP_DOTENV=1 PUBLIC_URL="https://$DOMAIN" \
-  CAMPAIGN_DATA_DIR="$(get_env CAMPAIGN_DATA_DIR)" .venv/bin/python -m app.accounts link "$OWNER") || die "$link"
+link=""
+if [ -n "$one" ]; then
+  "$HERE/accounts.sh" add "$OWNER"
+else
+  link=$("$HERE/accounts.sh" link "$OWNER") || die "$link"
+fi
 "$HERE/accounts.sh" admin "$OWNER"   # whoever sets up the server decides who may be a DM on it
 rm -rf "$work"   # the permission from step 2 isn't needed any more
 
 say "Done. Your server is at https://$DOMAIN"
+if [ -n "$one" ]; then
+  echo "Open it and type $OWNER. Cloudflare emails you a code, and that's the only sign-in."
+  echo "A new address can take a few minutes to start working."
+  echo "Then invite your players from the app: Campaign settings > Players."
+  echo "To check or replace a token later, run $HERE/go-online.sh"
+  exit 0
+fi
 echo "Open this link to sign in (it works once, for 15 minutes). Cloudflare first emails you a code:"
 printf '\n%s\n\n' "$link"
 echo "If you land on the sign-in page after entering the code, open the link once more."

@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import html
 import time
+import urllib.parse
 from collections import defaultdict, deque
-from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -21,7 +21,7 @@ from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
 
 from app.api.social import _by_token
-from app.auth import service
+from app.auth import access, service
 from app.config import APP_NAME
 from app.db import get_session
 from app.models import Campaign
@@ -121,7 +121,7 @@ def join_submit(token: str, request: Request, email: str = Form(default="", max_
     if not cf_access.configured():
         return RedirectResponse(_invite_url(base, token), status_code=303)
     origin = request.headers.get("origin")
-    if origin and origin != "null" and urlsplit(origin).netloc != urlsplit(base).netloc:
+    if origin and origin != "null" and urllib.parse.urlsplit(origin).netloc != urllib.parse.urlsplit(base).netloc:
         raise HTTPException(403, "Wrong origin")
     client = request.client.host if request.client else "?"
     if _limited(f"ip:{client}", MAX_PER_ADDRESS) or _limited(f"inv:{service.hash_token(token)}", MAX_PER_INVITE):
@@ -154,10 +154,12 @@ def join_submit(token: str, request: Request, email: str = Form(default="", max_
             502,
         )
     db.commit()
-    nxt = html.escape(_invite_url(base, token))
+    # Through a page of the server, not straight to the app: a browser that has the app saved would skip the gate.
+    nxt = html.escape(f"{base}/api/auth/enter?to={urllib.parse.quote(f'/invite/{token}', safe='')}")
+    then = "see the invite" if access.enabled() else "see the invite and can sign in or create your account"
     return _page(
         "You're on the guest list",
         f"<p>Next, the private server's gate asks for your email. Use <strong>{html.escape(address)}</strong>; it "
-        "emails you a code to type in. Then you'll see the invite and can sign in or create your account.</p>"
+        f"emails you a code to type in. Then you'll {then}.</p>"
         f'<a class="btn" href="{nxt}">Continue</a>',
     )

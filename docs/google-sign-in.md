@@ -3,6 +3,8 @@
 Dragon Tablet can show a **Sign in with Google** button next to the email sign-in link. It is off until the server
 has a Google client ID and secret, and it only appears when the app is opened at an address Google accepts.
 
+Behind a Cloudflare gate with one sign-in (`docs/cloudflare-tunnel.md`, section 5) the button isn't used.
+
 How it works: the button is a plain link to the app's own server. The server sends the browser to Google's account
 picker, Google sends it back to `/api/auth/google/callback` with a one-time code, and the server swaps that code with
 Google (using the client secret, which never leaves the server) for the person's Google ID and email. No Google

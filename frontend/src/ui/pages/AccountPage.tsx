@@ -41,7 +41,7 @@ export default function AccountPage({ tab = 'settings' }: { tab?: 'settings' | '
       )}
       <ProfileSection me={me} onDone={refresh} />
       <UsernameSection current={me.username ?? ''} onDone={refresh} />
-      <EmailSection current={me.email} />
+      <EmailSection current={me.email} gate={!!me.gate} />
       <AppearanceSection />
       <ImportExportSection me={me} onDone={refresh} />
       <RecoveryKeys campaigns={me.campaigns.filter(c => c.role === 'dm' && !c.co_dm)} />
@@ -115,13 +115,13 @@ function UsernameSection({ current, onDone }: { current: string; onDone: () => P
   );
 }
 
-function EmailSection({ current }: { current: string }) {
+function EmailSection({ current, gate }: { current: string; gate: boolean }) {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState<{ to: string; delivery: string } | null>(null);
   const m = useMutation();
   return (
     <Section title="Email address">
-      <p>Sign-in links go to <strong>{current}</strong>.</p>
+      <p>{gate ? 'You sign in with' : 'Sign-in links go to'} <strong>{current}</strong>.</p>
       {!sent ? (
         <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => {
           e.preventDefault();

@@ -26,7 +26,7 @@ export default function ChooseUsername() {
         catch (err) { setError(err instanceof ApiError ? err.message : 'Could not reach the back end.'); }
         finally { setBusy(false); }
       }}>
-        <p className="text-sm">Signed in with <strong>{me?.email}</strong>. From now on you can sign in with this email or your user name; the link always goes to this email.</p>
+        <p className="text-sm">Signed in with <strong>{me?.email}</strong>. {me?.gate ? 'You’ll always sign in with this email. Your user name is what others see.' : 'From now on you can sign in with this email or your user name; the link always goes to this email.'}</p>
         <div>
           <label className="label" htmlFor="username">User name</label>
           <input id="username" className="field mt-1" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} required

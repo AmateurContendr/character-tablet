@@ -86,7 +86,9 @@ done and what is next.
 - Sign-in is magic links (`app/auth/`): hashed single-use tokens, HttpOnly session cookie, and the
   `X-Character-Tablet` header on unsafe requests. Optional "Sign in with Google" (`app/auth/google.py`, owner's
   request 2026-12-17) is a server-side OpenID Connect code flow (state + PKCE + nonce); no Google script in the
-  front end, the client secret stays in the server's env. Every campaign route checks membership through the router-level
+  front end, the client secret stays in the server's env. Behind a Cloudflare Access gate the gate can be
+  the only sign-in (`app/auth/access.py`, owner's choice 2026-12-28): the signed token is checked on every request, and no
+  code may trust an email from a header without that check. Every campaign route checks membership through the router-level
   dependencies `require_dm` / `require_player_view`; never add a campaign route without one.
 - Only an Admin can let an account create campaigns (owner's rule, 2026-12-24). DM is a role in one campaign, never on the
   account: each has one DM, who can make anyone a Co-DM (owner's rules, 2026-12-25). Both go through `app/services/roles.py`; no API may make an Admin (only `app/accounts.py`, run on the server).

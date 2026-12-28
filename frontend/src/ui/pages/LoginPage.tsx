@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { ApiError, post, useQuery } from '@/api/client';
 import type { AuthConfig } from '@/api/types';
 import { AFTER_SIGN_IN_KEY, APP_NAME, DELETED_NOTE_KEY } from '@/config';
-import { ErrorText } from '@/ui/components/common';
+import { ErrorText, Loading } from '@/ui/components/common';
+import { GatePanel } from '@/ui/components/GatePanel';
 import { PageHeader } from '@/ui/components/PageHeader';
 
 /**
@@ -12,7 +13,7 @@ import { PageHeader } from '@/ui/components/PageHeader';
  * invite link's token: the sign-in link then returns to the invite (and works even when sign-ups are closed).
  */
 export default function LoginPage({ invite }: { invite?: string } = {}) {
-  const config = useQuery<AuthConfig>('/api/auth/config').data;
+  const { data: config, loading } = useQuery<AuthConfig>('/api/auth/config');
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState<{ email: string; delivery: 'email' | 'console'; newAccount: boolean } | null>(null);
   const [remember, setRemember] = useState(true);
@@ -43,6 +44,15 @@ export default function LoginPage({ invite }: { invite?: string } = {}) {
     }
   }
 
+  if (loading && !config) return <Loading />;
+  if (config?.gate) {
+    return (
+      <div className="mx-auto max-w-md space-y-4">
+        {!invite && <PageHeader title={APP_NAME} />}
+        <GatePanel gate={config.gate} invite={invite} />
+      </div>
+    );
+  }
   return (
     <div className="mx-auto max-w-md space-y-4">
       <PageHeader title={sent?.newAccount ? 'Create your account' : `Sign in to ${APP_NAME}`}
