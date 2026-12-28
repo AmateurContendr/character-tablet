@@ -277,7 +277,7 @@ front_page_choice() {
   now=$(get_env FRONT_PAGE_SIGN_IN)
   [ "$now" != false ] || hint='[y/N]'
   echo "If yes, players can click Sign in there and type your address."
-  echo "Either way, only people you've invited can get in."
+  echo "Your server will remain invite-only."
   echo
   while :; do
     ask yes "Make this server joinable through dragontablet.com? $hint "
