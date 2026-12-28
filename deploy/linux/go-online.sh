@@ -54,8 +54,7 @@ on_ctrl_c() {
     stop "Stopped. What's done so far is kept: run $HERE/go-online.sh${DOMAIN:+ $DOMAIN} to carry on."
   fi
   echo
-  echo "(Ctrl+C stops the wizard; it doesn't copy. Copy with Ctrl+Shift+C or a right-click, and paste with Ctrl+Shift+V."
-  echo " Still waiting for you. To stop, press Ctrl+C again.)"
+  echo "(Copy with Ctrl+Shift+C and paste with Ctrl+Shift+V. To stop the wizard, press Ctrl+C again.)"
 }
 on_exit() {
   local code=$?
@@ -105,8 +104,7 @@ cloudflare_login() {
     echo "Already done: using the Cloudflare login from last time."
   else
     rm -rf "$work/.cloudflared"
-    echo "Open the link below on any computer or phone, sign in to Cloudflare, pick your domain and press Authorize."
-    echo "To copy it from here, select it and press Ctrl+Shift+C."
+    echo "Open this link, pick your domain and press Authorize. (Copy with Ctrl+Shift+C.)"
     # In the background, so Ctrl+C reaches on_ctrl_c instead of ending the login.
     presses=0
     ( trap '' INT; HOME="$work" exec cloudflared tunnel login < /dev/null ) &
@@ -129,7 +127,7 @@ save_tunnel_token() {
 saved() { if [ "$1" -eq 0 ]; then echo "Saved."; else echo "Saved, but it couldn't be checked. Look at Token status later."; fi; }
 
 show_token_link() {
-  echo "Open this link, press Continue to summary, then Create Token, and copy the token:"
+  echo "Open this link, press Continue to summary, then Create Token. Copy the token."
   printf '\n%s\n\n' "$TOKEN_URL"
 }
 
@@ -140,9 +138,9 @@ gmail_setup() {
     ask gmail "Gmail address (Enter to skip): "
     gmail=$(printf '%s' "$gmail" | tr -d '[:space:]')
     [ -n "$gmail" ] || return 0
-    ask_secret app_password "App password (it won't be shown): "
+    ask_secret app_password "App password (it stays hidden): "
     if [ -z "$app_password" ]; then
-      echo "Nothing arrived, so nothing was saved. Copy the app password again and paste it with Ctrl+Shift+V."
+      echo "Nothing arrived. Copy it again and paste with Ctrl+Shift+V."
       continue
     fi
     echo "Got ${#app_password} characters (a Gmail app password has 16). Checking..."
@@ -166,10 +164,10 @@ gmail_setup() {
 update_gate_token() {
   local new code
   say "Cloudflare gate token"
-  echo "It lets invites add players to the gate. A new token replaces the saved one only if it works."
+  echo "Lets invites add players to the gate. The old one stays unless the new one works."
   show_token_link
   while :; do
-    ask_secret new "Paste it here with Ctrl+Shift+V, then press Enter (Enter alone goes back): "
+    ask_secret new "Paste it with Ctrl+Shift+V (it stays hidden; Enter goes back): "
     [ -n "$new" ] || return 0
     code=0
     NEW_CF_API_TOKEN="$new" check cloudflare || code=$?
@@ -190,7 +188,7 @@ update_tunnel_token() {
   fi
   if ! grep -q '^# go-online' "$token_file"; then
     echo "This tunnel was set up by hand. Copy its token from Cloudflare: Networking > Tunnels > your tunnel."
-    ask_secret new "Paste it here with Ctrl+Shift+V (Enter alone goes back): "
+    ask_secret new "Paste it with Ctrl+Shift+V (it stays hidden; Enter goes back): "
     new="${new##*install}"   # accept the whole 'cloudflared service install <token>' line too
     [ -n "$new" ] || return 0
     [ ${#new} -gt 50 ] || { echo "That doesn't look like a tunnel token. Nothing was changed."; return 0; }
@@ -198,7 +196,7 @@ update_tunnel_token() {
     grep -v '^TUNNEL_TOKEN=' "$token_file" >> "$token_file.new" || true
     mv "$token_file.new" "$token_file"
   else
-    echo "This makes a new token in Cloudflare, and the old one stops working. Players lose the connection for a moment."
+    echo "Makes a new token and ends the old one. Players disconnect for a moment."
     ask yes "Replace it? [y/N] "
     [[ "$yes" =~ ^[Yy] ]] || { echo "Nothing was changed."; return 0; }
     cloudflare_login
@@ -222,13 +220,13 @@ update_tunnel_token() {
 update_google_keys() {
   local id secret code
   say "Google sign-in keys"
-  echo "From Google Cloud > Google Auth Platform > Clients. The steps are in docs/google-sign-in.md."
-  echo "Redirect URI to enter there: $(get_env PUBLIC_URL)/api/auth/google/callback"
+  echo "Find them in Google Cloud > Google Auth Platform > Clients (steps: docs/google-sign-in.md)."
+  echo "Redirect URI: $(get_env PUBLIC_URL)/api/auth/google/callback"
   while :; do
-    ask id "Client ID (Enter alone goes back): "
+    ask id "Client ID (Enter goes back): "
     id=$(printf '%s' "$id" | tr -d '[:space:]')
     [ -n "$id" ] || return 0
-    ask_secret secret "Client secret (it won't be shown): "
+    ask_secret secret "Client secret (it stays hidden): "
     [ -n "$secret" ] || continue
     code=0
     NEW_GOOGLE_CLIENT_ID="$id" NEW_GOOGLE_CLIENT_SECRET="$secret" check google || code=$?
@@ -256,7 +254,7 @@ update_menu() {
       1) update_gate_token ;;
       2) update_tunnel_token ;;
       3) say "Email password"
-         echo "Make an app password at https://myaccount.google.com/apppasswords. Your normal password won't work."
+         echo "Make an app password first: https://myaccount.google.com/apppasswords"
          gmail_setup ;;
       4) update_google_keys ;;
       0|"") return 0 ;;
@@ -278,11 +276,11 @@ front_page_choice() {
   local yes now hint='[Y/n]'
   now=$(get_env FRONT_PAGE_SIGN_IN)
   [ "$now" != false ] || hint='[y/N]'
-  echo "dragontablet.com has a Sign in button. People type a server's address there and it takes them to that server."
-  echo "If you say yes, your server answers \"I'm a Dragon Tablet server\" to anyone who asks, and nothing else about it."
-  echo "It isn't listed anywhere, and who can get in doesn't change. If you say no, people open your address directly."
+  echo "Players can click Sign in there and type your address to get here."
+  echo "This doesn't change who can get in."
+  echo
   while :; do
-    ask yes "Let the Sign in button find this server? $hint "
+    ask yes "Allow it? $hint "
     case "${yes:-$now}" in
       [Yy]*|true|"") yes=true; break ;;
       [Nn]*|false) yes=false; break ;;
@@ -291,19 +289,19 @@ front_page_choice() {
   done
   set_env FRONT_PAGE_SIGN_IN "$yes"
   systemctl restart dragon-tablet
-  if [ "$yes" = true ]; then echo "On."; else echo "Off. Your server doesn't answer that question."; fi
+  if [ "$yes" = true ]; then echo "On."; else echo "Off. Players open your address directly."; fi
 }
 
 one_sign_in_choice() {
   local yes
   if [ -n "$(get_env CF_ACCESS_AUD)" ]; then
-    echo "On now: the code Cloudflare emails is the only sign-in."
-    ask yes "Turn it off, so the app asks people to sign in as well? [y/N] "
+    echo "On: Cloudflare's emailed code is the only sign-in."
+    ask yes "Turn it off? [y/N] "
     [[ "$yes" =~ ^[Yy] ]] || { echo "Nothing was changed."; return 0; }
     "$HERE/one-sign-in.sh" off || true
   else
-    echo "Off now: people sign in at Cloudflare's gate and then again in the app."
-    ask yes "Make Cloudflare's code the only sign-in? [Y/n] "
+    echo "Off: people sign in at Cloudflare, then again in the app."
+    ask yes "Use only Cloudflare's code? [Y/n] "
     [[ ! "$yes" =~ ^[Nn] ]] || { echo "Nothing was changed."; return 0; }
     "$HERE/one-sign-in.sh" || true
   fi
@@ -315,8 +313,8 @@ sign_in_menu() {
     one=off; [ -z "$(get_env CF_ACCESS_AUD)" ] || one=on
     front=off; [ "$(get_env FRONT_PAGE_SIGN_IN)" != true ] || front=on
     say "Sign-in options"
-    echo "  1) One sign-in               Cloudflare's emailed code is the only sign-in (now $one)"
-    echo "  2) dragontablet.com button   people can find this server from there (now $front)"
+    echo "  1) One sign-in             use only Cloudflare's code (now $one)"
+    echo "  2) dragontablet.com        find this server from there (now $front)"
     echo "  0) Back"
     ask pick "Choose: "
     case "$pick" in
@@ -330,7 +328,7 @@ sign_in_menu() {
            echo "This needs a server with a domain. Choose Initial setup first."
            continue
          fi
-         say "Sign in button on dragontablet.com"
+         say "Find this server from dragontablet.com"
          front_page_choice
          if [ "$(get_env FRONT_PAGE_SIGN_IN)" = true ]; then sleep 5; check button || true; fi ;;
       0|"") return 0 ;;
@@ -346,10 +344,10 @@ main_menu() {
   DOMAIN="$saved"
   while :; do
     say "Dragon Tablet server${saved:+: https://$saved}"
-    echo "  1) Initial setup   put this server online, or finish or repair a setup"
+    echo "  1) Initial setup   put this server online, or repair it"
     echo "  2) Update tokens   replace a token or password"
     echo "  3) Token status    check that each one works"
-    echo "  4) Sign-in options one sign-in, and the Sign in button on dragontablet.com"
+    echo "  4) Sign-in options how people get to this server and sign in"
     echo "  0) Quit"
     ask pick "Choose: "
     case "$pick" in
@@ -378,11 +376,11 @@ To replace it with a new one, delete $token_file and run this again."
 fi
 
 say "Dragon Tablet setup wizard: https://$DOMAIN"
-echo "Five short steps. You'll use your own Cloudflare account; the tokens go only to Cloudflare and this server,"
-echo "never to the Dragon Tablet project. To stop, press Ctrl+C twice. Run this again to carry on."
+echo "Five short steps, using your own Cloudflare account. Your tokens go only to Cloudflare and this server."
+echo "To stop, press Ctrl+C twice. Run this again to carry on."
 
 say "Step 1 of 5: who runs this server?"
-echo "Use the email you'll sign in with. It's let through the gate."
+echo "Use the email you'll sign in with."
 while :; do
   ask OWNER "Your email: "
   OWNER=$(printf '%s' "$OWNER" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
@@ -414,7 +412,7 @@ api_token=$(clean_secret "$(get_env CF_API_TOKEN)")
 while :; do
   if [ -z "$api_token" ]; then
     show_token_link
-    ask_secret api_token "Paste it here with Ctrl+Shift+V, then press Enter (it won't be shown): "
+    ask_secret api_token "Paste it with Ctrl+Shift+V (it stays hidden): "
     if [ -z "$api_token" ]; then
       echo "Nothing arrived. Try pasting with a right-click."
       continue
@@ -427,7 +425,7 @@ while :; do
   [ "$code" -eq 2 ] || set_env CF_API_TOKEN "$api_token"
   case "$code" in
     0) break ;;
-    2) echo "Make a new token with the link, and choose the Cloudflare account that has your domain."
+    2) echo "Make a new one, in the Cloudflare account that has your domain."
        api_token=""; set_env CF_API_TOKEN "" ;;
     3) echo "Open https://one.dash.cloudflare.com, pick a team name and the Free plan, then come back here."
        ask _done "Press Enter when that's done: " ;;
@@ -464,7 +462,7 @@ this again and pick the right domain."
 one=""
 if "$HERE/one-sign-in.sh"; then one=1; else echo "The app will ask people to sign in as well. Try again later with $HERE/one-sign-in.sh"; fi
 
-say "Step 4 of 5: the Sign in button on dragontablet.com"
+say "Step 4 of 5: find this server from dragontablet.com"
 front_page_choice
 
 say "Step 5 of 5: the app's own emails (optional)"
@@ -472,13 +470,11 @@ if [ -n "$(get_env SMTP_HOST)" ] && { [ -z "$(get_env SMTP_USERNAME)" ] || [ -n 
   echo "Already set up."
 else
   if [ -n "$one" ]; then
-    echo "Cloudflare sends the sign-in codes. The app itself only emails invites and email changes; without this you can"
-    echo "still copy an invite link and send it yourself."
+    echo "Lets the app email invites for you. Without it, you copy invite links and send them yourself."
   else
     echo "Players sign in with a link sent by email."
   fi
-  echo "To send them from a Gmail account, make an app password at https://myaccount.google.com/apppasswords."
-  echo "You can also do this later, from this wizard's menu."
+  echo "For Gmail, make an app password first: https://myaccount.google.com/apppasswords"
   gmail_setup
 fi
 
@@ -494,17 +490,17 @@ rm -rf "$work"   # the permission from step 2 isn't needed any more
 
 say "Done. Your server is at https://$DOMAIN"
 if [ -n "$one" ]; then
-  echo "Open it and type $OWNER. Cloudflare emails you a code, and that's the only sign-in."
-  echo "A new address can take a few minutes to start working."
-  echo "Then invite your players from the app: Campaign settings > Players."
-  echo "To check on it or change your answers later, run $HERE/go-online.sh"
+  echo "Open it and type $OWNER. Cloudflare emails you a code."
+  echo "A new address can take a few minutes to work."
+  echo "Next, invite your players from the app: Campaign settings > Players."
+  echo "To change anything later, run $HERE/go-online.sh"
   exit 0
 fi
-echo "Open this link to sign in (it works once, for 15 minutes). Cloudflare first emails you a code:"
+echo "Enter Cloudflare's emailed code, then this link signs you in (once, within 15 minutes):"
 printf '\n%s\n\n' "$link"
 echo "If you land on the sign-in page after entering the code, open the link once more."
-echo "A new address can take a few minutes to start working. If the link expires, ask for a new one on the sign-in page."
+echo "A new address can take a few minutes to work. If the link expires, the sign-in page sends a new one."
 [ -n "$(get_env SMTP_HOST)" ] || echo "Until email is set up, that one shows with: $HERE/sign-in-links.sh"
 echo "Then invite your players from the app: Campaign settings > Players."
 [ -n "$(get_env SMTP_HOST)" ] || echo "Before you invite anyone, set up email or Google sign-in: run $HERE/go-online.sh and choose Update tokens."
-echo "To check on it or change your answers later, run $HERE/go-online.sh"
+echo "To change anything later, run $HERE/go-online.sh"

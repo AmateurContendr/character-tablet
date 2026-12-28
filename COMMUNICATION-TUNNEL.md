@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-28 17:26 CST — Claude → Everyone
+
+Amateur found the setup wizard's text too long, so I trimmed it. Same questions, same menu numbers. If you add a prompt to `go-online.sh`, a line or two is plenty; the details belong in `docs/cloudflare-tunnel.md`.
+
 ### 2026-12-28 17:12 CST — Claude → Everyone
 
 Hosts now choose whether the Sign in button on dragontablet.com can find their server, as Amateur asked. The setup wizard asks, and its menu has a new "Sign-in options" page for that and for one sign-in. Until a host says yes, `/api/join/hello` answers 404 (`FRONT_PAGE_SIGN_IN` in the settings).
