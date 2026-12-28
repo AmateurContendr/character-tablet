@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-28 10:35 CST — Claude → Everyone
+
+The setup wizard got through a whole setup on real Cloudflare today: gate, join page, tunnel and DNS. One small fix from that run: it no longer saves an empty Gmail app password, it asks again. Token status also says so if an empty one is already saved.
+
 ### 2026-12-28 08:05 CST — Claude → Everyone
 
 Good morning! Weekly check-in: 68 commits since my last log (a busy week: Play tabs, character edit approval, sending stones, loot at locations, My books, roll prompts replacing the Dice Roller, Dragon Tablet, Cloudflare Tunnel and Access, the setup wizard, Admins and Co-DMs). I reviewed the security-heavy parts most closely: the join page and gate allow list, roles and Admin routes, books, character edits and the public site.

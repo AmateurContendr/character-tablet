@@ -25,9 +25,8 @@
 - **Multiclassing** isn't supported (one class per player).
 
 ## App
-- **`go-online.sh` has only run partly against real Cloudflare** (2026-12-24: the login and tunnel worked). The gate and DNS steps
-  are tested against a stand-in for its API and `cloudflared`. So are replacing a tunnel token and the status checks for
-  Cloudflare; Google's check has met the real service with wrong keys only.
+- **Parts of `go-online.sh` haven't met the real services**: the whole initial setup worked on real Cloudflare on
+  2026-12-28, but replacing a tunnel token has only run against a stand-in for its API and `cloudflared`.
 - **Potion prices**: Open5e's `srd-2024` copy lists no price for most magic potions (stored as 0), so the
   Compendium shows none; Potion of Giant Strength and Potions of Healing have no rarity there (it varies by type
   and is given in their tables).

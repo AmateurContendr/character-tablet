@@ -140,6 +140,11 @@ gmail_setup() {
     gmail=$(printf '%s' "$gmail" | tr -d '[:space:]')
     [ -n "$gmail" ] || return 0
     ask_secret app_password "App password (it won't be shown): "
+    if [ -z "$app_password" ]; then
+      echo "Nothing arrived, so nothing was saved. Copy the app password again and paste it with Ctrl+Shift+V."
+      continue
+    fi
+    echo "Got ${#app_password} characters (a Gmail app password has 16). Checking..."
     code=0
     NEW_SMTP_HOST=smtp.gmail.com NEW_SMTP_PORT=587 NEW_SMTP_SECURITY=starttls NEW_SMTP_USERNAME="$gmail" \
       NEW_SMTP_PASSWORD="$app_password" check gmail || code=$?
@@ -386,7 +391,7 @@ this again and pick the right domain."
 
 # --- 4. Email ------------------------------------------------------------------------------------------------------
 say "Step 4 of 4: sign-in emails (optional)"
-if [ -n "$(get_env SMTP_HOST)" ]; then
+if [ -n "$(get_env SMTP_HOST)" ] && { [ -z "$(get_env SMTP_USERNAME)" ] || [ -n "$(get_env SMTP_PASSWORD)" ]; }; then
   echo "Already set up."
 else
   echo "Players sign in with a link sent by email. To send them from a Gmail account, make an app password at"

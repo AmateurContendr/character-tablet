@@ -99,6 +99,11 @@ def test_gmail(monkeypatch, error, state):
     assert ts.check_gmail(GMAIL)[0] == state
 
 
+def test_gmail_without_a_password_is_broken():
+    got, text = ts.check_gmail({**GMAIL, "SMTP_PASSWORD": ""})
+    assert got == ts.BAD and "No password" in text
+
+
 def test_tunnel(monkeypatch, tmp_path):
     monkeypatch.setattr(ts, "CONF", tmp_path)
     assert ts.check_tunnel({})[0] == ts.OFF

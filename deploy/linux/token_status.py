@@ -159,6 +159,8 @@ def check_gmail(env: dict[str, str]) -> Result:
     if not host:
         return OFF, "Sign-in links go to the server's log instead of by email."
     security, user = env.get("SMTP_SECURITY", "starttls").lower(), env.get("SMTP_USERNAME", "")
+    if user and not env.get("SMTP_PASSWORD"):
+        return BAD, f"No password is saved for {user}."
     context = ssl.create_default_context()
     try:
         port = int(env.get("SMTP_PORT") or 587)
