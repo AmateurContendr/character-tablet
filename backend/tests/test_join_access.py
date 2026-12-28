@@ -92,3 +92,17 @@ def test_cloudflare_failure_shows_a_retry_page(client, seeded, anon, cloudflare,
     token = _link(client, seeded.id).rsplit("/", 1)[1]
     r = anon.post(f"/api/join/{token}", data={"email": "a@example.com"})
     assert r.status_code == 502 and "Try again" in r.text
+
+
+def test_one_person_invite_lets_only_its_own_email_through(client, seeded, anon, cloudflare):
+    _, listed = cloudflare
+    r = client.post(
+        f"/api/campaigns/{seeded.id}/invites/link",
+        json={"role": "player", "assign_later": True, "email": "Invited@Example.com"},
+    )
+    assert r.status_code == 201, r.text
+    token = r.json()["link"].rsplit("/", 1)[1]
+    other = anon.post(f"/api/join/{token}", data={"email": "someone-else@example.com"})
+    assert other.status_code == 403 and "another email address" in other.text and not listed
+    ok = anon.post(f"/api/join/{token}", data={"email": "invited@example.com"})
+    assert ok.status_code == 200 and listed == {"invited@example.com"}

@@ -7,6 +7,8 @@
 # A new install asks which address people will use: Enter for the home network, or your own domain (go-online.sh then
 # connects it through Cloudflare). To answer beforehand: SERVER_ADDRESS=home or SERVER_ADDRESS=tablet.yourdomain.com.
 # Safe to run again: it keeps your settings (/etc/dragon-tablet/env) and data (/var/lib/dragon-tablet).
+# RELEASE=v2026.12.28 installs that release (a git tag; the dragontablet.com installer always sets it, so new hosts
+# get tested code and not whatever was pushed last). Without it you get the newest code on BRANCH, for development.
 #
 # What goes where:
 #   /opt/dragon-tablet          the code (a git checkout) plus its Python venv and built web pages
@@ -17,6 +19,7 @@ set -euo pipefail
 
 REPO_URL="${REPO_URL:-https://github.com/AmateurContendr/character-tablet.git}"
 BRANCH="${BRANCH:-campaign-app}"
+RELEASE="${RELEASE:-}"
 APP_DIR=/opt/dragon-tablet
 CONF_DIR=/etc/dragon-tablet
 DATA_ROOT=/var/lib/dragon-tablet
@@ -139,14 +142,28 @@ if [ "$need_node" -eq 1 ]; then
 fi
 /opt/node/bin/node --version
 
-say "Getting the code ($BRANCH)"
-if [ -d "$APP_DIR/.git" ]; then
-  runuser -u "$APP_USER" -- env HOME="$DATA_ROOT" git -C "$APP_DIR" remote set-url origin "$REPO_URL"
-  runuser -u "$APP_USER" -- env HOME="$DATA_ROOT" git -C "$APP_DIR" fetch --depth 1 origin "$BRANCH"
-  runuser -u "$APP_USER" -- env HOME="$DATA_ROOT" git -C "$APP_DIR" checkout -q -B "$BRANCH" FETCH_HEAD
+git_as_app() { runuser -u "$APP_USER" -- env HOME="$DATA_ROOT" git "$@"; }
+if [ -n "$RELEASE" ]; then
+  say "Getting the code (release $RELEASE)"
+  if [ ! -d "$APP_DIR/.git" ]; then
+    install -d -o "$APP_USER" -g "$APP_USER" "$APP_DIR"
+    git_as_app init -q "$APP_DIR"
+    git_as_app -C "$APP_DIR" remote add origin "$REPO_URL"
+  fi
+  git_as_app -C "$APP_DIR" remote set-url origin "$REPO_URL"
+  # A release is a tag: the checkout is "detached" there, which is how update.sh knows to move to the next release.
+  git_as_app -C "$APP_DIR" fetch -q --depth 1 origin "refs/tags/$RELEASE:refs/tags/$RELEASE"
+  git_as_app -C "$APP_DIR" checkout -q --detach "refs/tags/$RELEASE"
 else
-  install -d -o "$APP_USER" -g "$APP_USER" "$APP_DIR"
-  runuser -u "$APP_USER" -- env HOME="$DATA_ROOT" git clone -q --depth 1 --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
+  say "Getting the code ($BRANCH)"
+  if [ -d "$APP_DIR/.git" ]; then
+    git_as_app -C "$APP_DIR" remote set-url origin "$REPO_URL"
+    git_as_app -C "$APP_DIR" fetch --depth 1 origin "$BRANCH"
+    git_as_app -C "$APP_DIR" checkout -q -B "$BRANCH" FETCH_HEAD
+  else
+    install -d -o "$APP_USER" -g "$APP_USER" "$APP_DIR"
+    git_as_app clone -q --depth 1 --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
+  fi
 fi
 
 say "Settings"

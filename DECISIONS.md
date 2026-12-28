@@ -992,3 +992,12 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   others become Co-DMs.
 - The DM can't leave or be removed. A recovery key or `python -m app.recover` makes someone else the DM, and the old DM
   becomes a Co-DM. When the DM's account is deleted, the longest-standing Co-DM becomes the DM.
+
+## Releases for new hosts, and one-person invites (owner, 2026-12-28)
+
+- The dragontablet.com installer installs a **release**, a git tag named `vYYYY.MM.DD` (`.N` for a second one that
+  day), not the newest commit on `campaign-app`. So a push isn't on new hosts until someone tags a release. A host
+  installed from a release is checked out at that tag, and `update.sh` moves it to the newest release (or
+  `RELEASE=v…`). Installs without `RELEASE` still follow `BRANCH`, for development. How to cut one: `site/README.md`.
+- An invite link sent to one email address lets only that address onto the Cloudflare gate's allow list
+  (`app/api/join.py`). Links made without an address are for a group and still take any address, up to 5 per link.

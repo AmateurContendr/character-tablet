@@ -136,6 +136,14 @@ def join_submit(token: str, request: Request, email: str = Form(default="", max_
         address = service.normalize_email(_EMAIL.validate_python(email.strip()))
     except ValidationError:
         return _page("Join the campaign", _form(token, name, email, "That doesn't look like an email address."), 422)
+    # A link sent to one person lets only that address through the gate (owner's choice, 2026-12-28). Links without an
+    # address are shared with a group, so any address goes, within the limits above.
+    if inv.email and address != service.normalize_email(inv.email):
+        return _page(
+            "Join the campaign",
+            _form(token, name, address, "This invite was sent to another email address. Use that one, or ask your DM."),
+            403,
+        )
     try:
         cf_access.allow(db, address)
     except cf_access.AccessListError:

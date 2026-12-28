@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Updates Dragon Tablet to the newest code on its branch. Run as root on the server:
+# Updates Dragon Tablet. Run as root on the server:
 #   /opt/dragon-tablet/deploy/linux/update.sh
+# Installed from a release (dragontablet.com's installer): moves to the newest release, or RELEASE=v... for one.
+# Installed from a branch: pulls the newest code on that branch.
 # It takes a backup first, then pulls, rebuilds and restarts. Settings and data are kept.
 set -euo pipefail
 APP_DIR=/opt/dragon-tablet
@@ -12,8 +14,17 @@ before=$(git_app rev-parse --short HEAD)
 echo "Backing up first..."
 systemctl start dragon-tablet-backup
 
-git_app fetch -q --depth 1 origin "$branch"
-git_app reset -q --hard FETCH_HEAD
+if [ "$branch" = HEAD ]; then
+  # Release tags are named vYYYY.MM.DD (or vYYYY.MM.DD.N); the newest sorts last.
+  release="${RELEASE:-$(git_app ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/##' | sort -V | tail -1)}"
+  [ -n "$release" ] || { echo "Couldn't find a release to update to."; exit 1; }
+  echo "Release: $release"
+  git_app fetch -q --depth 1 origin "refs/tags/$release:refs/tags/$release"
+  git_app checkout -q --detach "refs/tags/$release"
+else
+  git_app fetch -q --depth 1 origin "$branch"
+  git_app reset -q --hard FETCH_HEAD
+fi
 after=$(git_app rev-parse --short HEAD)
 echo "Code: $before -> $after"
 
