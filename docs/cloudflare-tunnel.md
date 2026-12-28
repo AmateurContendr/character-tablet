@@ -32,8 +32,8 @@ Run it without an address for a menu:
   A new one is tried first, and one that is refused isn't saved.
 - **Token status**: tries every token and says whether it works, isn't working (and why) or isn't set up. It also checks
   that your address answers and that the gate is in front of it. It never shows a token.
-- **Sign-in options**: turn one sign-in (section 5) on or off, and choose whether the Sign in button on dragontablet.com
-  can find this server. The setup asks about the button too.
+- **Sign-in options**: turn one sign-in (section 5) on or off, and choose whether this server is joinable through
+  dragontablet.com (its Sign in button finds it by address). The setup asks about that too.
 
 The rest of this page is the same setup step by step.
 

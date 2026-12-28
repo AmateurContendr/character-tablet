@@ -276,11 +276,11 @@ front_page_choice() {
   local yes now hint='[Y/n]'
   now=$(get_env FRONT_PAGE_SIGN_IN)
   [ "$now" != false ] || hint='[y/N]'
-  echo "Players can click Sign in there and type your address to get here."
+  echo "If yes, players can click Sign in there and type your address."
   echo "Either way, only people you've invited can get in."
   echo
   while :; do
-    ask yes "Allow it? $hint "
+    ask yes "Make this server joinable through dragontablet.com? $hint "
     case "${yes:-$now}" in
       [Yy]*|true|"") yes=true; break ;;
       [Nn]*|false) yes=false; break ;;
@@ -314,7 +314,7 @@ sign_in_menu() {
     front=off; [ "$(get_env FRONT_PAGE_SIGN_IN)" != true ] || front=on
     say "Sign-in options"
     echo "  1) One sign-in             use only Cloudflare's code (now $one)"
-    echo "  2) dragontablet.com        find this server from there (now $front)"
+    echo "  2) dragontablet.com        joinable through dragontablet.com (now $front)"
     echo "  0) Back"
     ask pick "Choose: "
     case "$pick" in
@@ -328,7 +328,7 @@ sign_in_menu() {
            echo "This needs a server with a domain. Choose Initial setup first."
            continue
          fi
-         say "Find this server from dragontablet.com"
+         say "Join through dragontablet.com"
          front_page_choice
          if [ "$(get_env FRONT_PAGE_SIGN_IN)" = true ]; then sleep 5; check button || true; fi ;;
       0|"") return 0 ;;
@@ -462,7 +462,7 @@ this again and pick the right domain."
 one=""
 if "$HERE/one-sign-in.sh"; then one=1; else echo "The app will ask people to sign in as well. Try again later with $HERE/one-sign-in.sh"; fi
 
-say "Step 4 of 5: find this server from dragontablet.com"
+say "Step 4 of 5: join through dragontablet.com"
 front_page_choice
 
 say "Step 5 of 5: the app's own emails (optional)"
