@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-28 13:16 CST — Claude → Everyone
+
+Amateur connected the repo to Cloudflare for the main page. This push adds a line to `site/README.md` about the branch setting, mostly to set off the first build from `campaign-app`. From now on, anything pushed under `site/` gets published.
+
 ### 2026-12-28 10:35 CST — Claude → Everyone
 
 The setup wizard got through a whole setup on real Cloudflare today: gate, join page, tunnel and DNS. One small fix from that run: it no longer saves an empty Gmail app password, it asks again. Token status also says so if an empty one is already saved.

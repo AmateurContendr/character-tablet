@@ -19,6 +19,7 @@ watches this repository and deploys on every push to `campaign-app`:
 
 - Workers & Pages › the `dragontablet` Worker › **Settings › Build**: branch `campaign-app`, root directory `site`, no
   build command, deploy command `npx wrangler deploy`. The Worker's name must match `name` in `wrangler.jsonc`.
+  Set the branch yourself: Cloudflare starts with `main`, which holds the old app and no `site/`.
 - **Settings › Domains & Routes**: custom domains `dragontablet.com` and `www.dragontablet.com`.
 
 The app isn't hosted there; the owner's own server is separate.
