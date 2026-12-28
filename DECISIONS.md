@@ -1019,3 +1019,12 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   sends the browser to `/api/auth/enter`, which does, and which leads back to the same page.
 - PyJWT (with cryptography) checks the signatures. We don't write our own.
 - `one-sign-in.sh` turns it on, `one-sign-in.sh off` undoes it. It's a step the owner runs, not part of an update.
+
+## Sign in from dragontablet.com (2026-12-28)
+
+- Owner: "a sign in button that asks for the server address and it connects them to that server's login page if a valid
+  server is found." The front page keeps no accounts and no list of servers, and doesn't show the owner's own server.
+- The check is `GET /api/join/hello`, which answers `{"app": "dragon-tablet"}` to anyone. It's under `/api/join` because
+  hosts already leave that path outside their Cloudflare gate, so nobody has to change a setting. It adds no version or name.
+- The address comes only from typing or from this browser's memory, never from a link, so the page can't be used as an
+  open redirect. Servers without https (home network) can't be checked from an https page; the box says what to do instead.

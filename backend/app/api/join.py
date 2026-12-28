@@ -16,7 +16,7 @@ import urllib.parse
 from collections import defaultdict, deque
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
 
@@ -100,6 +100,16 @@ def _invalid() -> HTMLResponse:
         "This invite link doesn't work",
         "<p>It has expired, was already used, or was cancelled. Ask your DM for a new one.</p>",
         404,
+    )
+
+
+@router.get("/hello")
+def hello():
+    """Says that this is a Dragon Tablet server, and nothing else about it. The Sign in box on dragontablet.com asks
+    before it sends anyone here. It lives under /api/join because that's the one path the gate lets through, and any
+    site may read it: the answer is the same for everyone."""
+    return JSONResponse(
+        {"app": "dragon-tablet"}, headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"}
     )
 
 

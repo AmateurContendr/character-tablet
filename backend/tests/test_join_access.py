@@ -33,6 +33,16 @@ def cloudflare(monkeypatch):
     return calls, listed
 
 
+def test_hello_tells_any_site_it_is_a_server_and_nothing_else(seeded, anon):
+    r = anon.get("/api/join/hello", headers={"Origin": "https://dragontablet.com"})
+    assert r.status_code == 200 and r.json() == {"app": "dragon-tablet"}
+    assert r.headers["access-control-allow-origin"] == "*"
+    assert "access-control-allow-credentials" not in r.headers and "set-cookie" not in r.headers
+    # Only this page: an invite can't be read from another site.
+    other = anon.get("/api/join/nope", headers={"Origin": "https://dragontablet.com"})
+    assert "access-control-allow-origin" not in other.headers
+
+
 def test_without_cloudflare_the_link_goes_to_the_invite_page(client, seeded, anon):
     link = _link(client, seeded.id)
     assert "/api/join/" in link

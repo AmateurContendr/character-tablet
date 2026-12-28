@@ -1,11 +1,12 @@
 """Request guards: who is signed in, and what they may open.
 
-- Every API route except /api/health, /api/auth/* and /api/srd/meta needs a signed-in user.
+- Every API route except /api/health, /api/auth/*, /api/join/* and /api/srd/meta needs a signed-in user.
 - DM routes need a DM membership in the campaign the URL points at (found from `cid`, or from the object `id`).
 - Player routes (/api/campaigns/{cid}/as-player/{pid}) need that player's membership, or DM of the campaign
   (so the DM can preview what a player sees).
 - Requests that change data must carry the X-Character-Tablet header. Browsers won't send a custom header
-  cross-site without CORS permission (which the app never grants), so other sites can't submit forms here.
+  cross-site without CORS permission (which the app never grants; other sites may only read /api/join/hello), so
+  other sites can't submit forms here.
 """
 
 from __future__ import annotations

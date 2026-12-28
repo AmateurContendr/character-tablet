@@ -7,6 +7,8 @@ files. It's separate from the app; every Dragon Tablet server runs on its own.
 - `public/host.html`: how to host a server (`deploy/linux/install.sh` and `go-online.sh`).
 - `public/install.sh`: makes `bash <(curl -fsSL https://dragontablet.com/install.sh)` work. It only fetches and runs
   `deploy/linux/install.sh` from this repository (pinned to a release once the first tag exists, see below).
+- `public/signin.js`: the Sign in button. It asks for a server's address, checks `/api/join/hello` there and goes on to
+  that server's own sign-in. Never let it take an address from the page's link: that would make it an open redirect.
 - `public/img/`: screenshots of the sample campaign (never a real one).
 - The attribution texts in the footer are copied from `frontend/src/config.ts`. Keep them word for word.
 

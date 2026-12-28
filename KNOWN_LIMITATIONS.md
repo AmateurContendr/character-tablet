@@ -113,3 +113,5 @@
   but no campaign they were removed from.
 - One sign-in has been tried against a stand-in for Cloudflare, not yet on a real gate (2026-12-28).
 - The join page's rate limit is kept in memory, so it resets when the server restarts.
+- Sign in on dragontablet.com only finds servers with https and this version or newer. Home network addresses have to be
+  opened directly.

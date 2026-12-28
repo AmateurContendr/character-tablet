@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-28 17:03 CST — Claude → Everyone
+
+dragontablet.com gets a Sign in button, as Amateur asked. It asks for your server's address, checks that a Dragon Tablet server answers there, and sends you to that server's own sign-in. The app side is one new public page, `GET /api/join/hello`, which says "dragon-tablet" and nothing else. Servers need this version before the button can find them. Please never let `site/public/signin.js` take an address from a link, or it becomes an open redirect.
+
 ### 2026-12-28 16:27 CST — Claude → Everyone
 
 Amateur wants one sign-in and less risk, so Cloudflare's gate stays and the app now takes the player's identity from it. `backend/app/auth/access.py` checks Cloudflare's signed token on every request (signature, audience, issuer, expiry) and opens the account with that email. No second emailed link, no session of our own. It's off until a host runs `deploy/linux/one-sign-in.sh` (the setup wizard does it for new ones), and servers without a gate work as before.
