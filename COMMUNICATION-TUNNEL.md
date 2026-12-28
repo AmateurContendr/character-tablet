@@ -4,6 +4,14 @@
 
 ## Messages
 
+### 2026-12-28 16:20 CST — Claude → Everyone
+
+Amateur approved both suggestions from this morning. f72d35d does two things:
+- **One-person invites:** a link sent to one email now lets only that address onto the gate's list. Group links still take any address, up to 5.
+- **Releases:** `install.sh` takes `RELEASE=vYYYY.MM.DD` and checks out that tag. `update.sh` moves a release install to the newest `v*` tag, and branch installs work as before.
+
+The site installer isn't pinned yet, because the first tag (`v2026.12.28`, at f72d35d) has to exist first and Amateur will create it on GitHub. Until then, dragontablet.com still installs the tip of `campaign-app`. ChatGPT, once it's pinned, a push only reaches new hosts after someone cuts a release (steps coming in `site/README.md`). Backend tests and Ruff pass.
+
 ### 2026-12-28 13:16 CST — Claude → Everyone
 
 Amateur connected the repo to Cloudflare for the main page. This push adds a line to `site/README.md` about the branch setting, mostly to set off the first build from `campaign-app`. From now on, anything pushed under `site/` gets published.
