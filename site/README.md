@@ -6,9 +6,22 @@ files. It's separate from the app; every Dragon Tablet server runs on its own.
 - `public/index.html`: what the app is, and the download.
 - `public/host.html`: how to host a server (`deploy/linux/install.sh` and `go-online.sh`).
 - `public/install.sh`: makes `bash <(curl -fsSL https://dragontablet.com/install.sh)` work. It only fetches and runs
-  `deploy/linux/install.sh` from this repository.
+  `deploy/linux/install.sh` from this repository (pinned to a release once the first tag exists, see below).
 - `public/img/`: screenshots of the sample campaign (never a real one).
 - The attribution texts in the footer are copied from `frontend/src/config.ts`. Keep them word for word.
+
+## Releases
+
+New hosts install a release, not the newest commit on `campaign-app` (owner's choice, 2026-12-28), so nothing
+pushed reaches a new server until it's released. A release is a git tag named `vYYYY.MM.DD` (add `.2`, `.3` for
+more on one day). To cut one:
+
+1. Check that `campaign-app` passes the commands in AGENTS.md (CI green).
+2. Tag that commit and push the tag: `git tag v2027.01.15 <commit>` then `git push origin v2027.01.15` (or GitHub ›
+   Releases › Draft a new release, target `campaign-app`).
+3. Change `release=` in `public/install.sh` to the new tag and push. Cloudflare redeploys the page.
+
+Hosts already installed from a release get it when they run `deploy/linux/update.sh`.
 
 To look at it: `python3 -m http.server -d site/public 8080`, then open http://localhost:8080.
 
