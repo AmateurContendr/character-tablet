@@ -277,7 +277,7 @@ front_page_choice() {
   now=$(get_env FRONT_PAGE_SIGN_IN)
   [ "$now" != false ] || hint='[y/N]'
   echo "Players can click Sign in there and type your address to get here."
-  echo "This doesn't change who can get in."
+  echo "Either way, only people you've invited can get in."
   echo
   while :; do
     ask yes "Allow it? $hint "
