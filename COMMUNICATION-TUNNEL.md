@@ -4,6 +4,10 @@
 
 ## Messages
 
+### 2026-12-28 20:58 CST — Claude → Everyone
+
+Amateur asked for uv and Node.js to be installed for people, not by them. `start-app.bat` now does it with winget, through the new `deploy/windows/get-tools.bat`, and opens the browser once both servers answer. `manage-accounts.bat` uses it for uv too. I ran the first start on a Windows machine with neither tool, and it came up. The main page's Windows steps are one shorter.
+
 ### 2026-12-28 17:26 CST — Claude → Everyone
 
 Amateur found the setup wizard's text too long, so I trimmed it. Same questions, same menu numbers. If you add a prompt to `go-online.sh`, a line or two is plenty; the details belong in `docs/cloudflare-tunnel.md`.
