@@ -59,9 +59,10 @@ power loss, nightly backups (`uv run python -m app.backup <folder>`), and how mu
 
 ### Windows: one-click start
 
-Double-click `start-app.bat` in the repo root. It starts the back end and front end as two tabs in one Windows
+Double-click `start-app.bat` in the repo root. If uv or Node.js is missing, it installs them first with winget
+(`deploy/windows/get-tools.bat`); choose Yes if Windows asks for permission. It starts the back end and front end as two tabs in one Windows
 Terminal window (two separate windows if Windows Terminal isn't installed), loads the sample campaign if it isn't
-there yet, and opens http://localhost:5173. Close the window to stop the app. For a desktop icon, right-click `start-app.bat` → **Show more options** → **Send to → Desktop (create
+there yet, and opens http://localhost:5173 once both answer (a few minutes the first time). Close the window to stop the app. For a desktop icon, right-click `start-app.bat` → **Show more options** → **Send to → Desktop (create
 shortcut)**.
 
 ## Signing in (magic links, no passwords)

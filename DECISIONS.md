@@ -1033,3 +1033,11 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
   whose host was never asked doesn't answer. No isn't a hiding place: the address itself still works.
 - "I want to eliminate as much manual setup as possible for future server owners": the wizard already turns on one sign-in
   for new hosts, so a new host runs only the installer. The menu covers both choices for existing servers.
+
+## Windows installs its own tools (2026-12-29)
+
+- Owner: installing uv and Node.js "should be done in the windows installer". There is no separate installer program;
+  `start-app.bat` is what people open, so it does the job through `deploy/windows/get-tools.bat` (also used by
+  `manage-accounts.bat`, for uv only). It installs only what's missing, with winget, from winget's own source.
+- winget's exit code is ignored on purpose (it reports an error for "already installed"); the script checks for the tool.
+- The browser opens when both servers answer, not after a fixed 8 seconds, because a first start downloads packages.

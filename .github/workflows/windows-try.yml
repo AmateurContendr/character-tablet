@@ -1,0 +1,48 @@
+name: Windows setup try-out
+on: { push: { branches: [test/windows-setup] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove Node and uv, then run start-app.bat as a new PC would
+        shell: powershell
+        run: |
+          winget --version
+          $p = Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\* | ? DisplayName -like 'Node.js*'
+          $p | % { $_.DisplayName; Start-Process msiexec -ArgumentList "/x $($_.PSChildName) /qn /norestart" -Wait }
+          Remove-Item 'C:\Program Files\nodejs' -Recurse -Force -ErrorAction SilentlyContinue
+          foreach ($s in 'Machine','User') {
+            $v = ([Environment]::GetEnvironmentVariable('Path',$s) -split ';' | ? { $_ -and $_ -notmatch 'node|\\npm' }) -join ';'
+            [Environment]::SetEnvironmentVariable('Path',$v,$s) }
+          $env:Path = ($env:Path -split ';' | ? { $_ -notmatch 'node|\\npm' }) -join ';'
+          foreach ($t in 'uv','npm') { if (Get-Command $t -ErrorAction SilentlyContinue) { "STILL THERE: $t"; exit 1 } else { "$t is absent" } }
+          cmd /c "start-app.bat < nul"
+          "start-app exit code: $LASTEXITCODE"
+          curl.exe -s -o NUL -w "front %{http_code}`n" http://localhost:5173/
+          curl.exe -s -o NUL -w "back %{http_code}`n" http://127.0.0.1:8000/api/health
+      - name: Second run finds the tools
+        if: always()
+        shell: cmd
+        run: |
+          call deploy\windows\get-tools.bat uv npm
+          echo exit %errorlevel% just-installed=[%TOOLS_JUST_INSTALLED%]
+          where uv npm node
+          uv --version
+          call npm --version
+      - name: Failure messages
+        if: always()
+        shell: cmd
+        run: |
+          mkdir empty
+          copy deploy\windows\get-tools.bat empty\
+          powershell -Command "(gc empty\get-tools.bat) -replace 'astral-sh.uv','no.such.app' -replace 'need uv','need nosuchtool' | sc empty\get-tools.bat"
+          call empty\get-tools.bat uv
+          echo bad id exit %errorlevel%
+          set "PATH=C:\Windows\System32"
+          powershell -Command 1 2>nul
+          call empty\get-tools.bat uv
+          echo no winget exit %errorlevel%
+          exit /b 0
