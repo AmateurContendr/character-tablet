@@ -44,6 +44,7 @@ def test_hello_is_silent_unless_the_host_said_yes(anon, monkeypatch, setting):
 
 def test_hello_tells_any_site_it_is_a_server_and_nothing_else(seeded, anon, monkeypatch):
     monkeypatch.setenv("FRONT_PAGE_SIGN_IN", "true")
+    monkeypatch.delenv("FRONT_PAGE_NAME", raising=False)
     r = anon.get("/api/join/hello", headers={"Origin": "https://dragontablet.com"})
     assert r.status_code == 200 and r.json() == {"app": "dragon-tablet"}
     assert r.headers["access-control-allow-origin"] == "*"
@@ -51,6 +52,22 @@ def test_hello_tells_any_site_it_is_a_server_and_nothing_else(seeded, anon, monk
     # Only this page: an invite can't be read from another site.
     other = anon.get("/api/join/nope", headers={"Origin": "https://dragontablet.com"})
     assert "access-control-allow-origin" not in other.headers
+
+
+@pytest.mark.parametrize("name, said", [("grik", "grik"), ("", None), ("Not A Name", None), ("<b>x</b>", None)])
+def test_hello_says_the_name_the_host_picked(anon, monkeypatch, name, said):
+    monkeypatch.setenv("FRONT_PAGE_SIGN_IN", "true")
+    monkeypatch.setenv("FRONT_PAGE_NAME", name)
+    assert anon.get("/api/join/hello").json().get("name") == said
+
+
+def test_new_players_are_told_the_name(client, seeded, anon, cloudflare, monkeypatch):
+    token = _link(client, seeded.id).rsplit("/", 1)[1]
+    email = {"email": "player@example.com"}
+    assert "dragontablet.com" not in anon.post(f"/api/join/{token}", data=email).text
+    monkeypatch.setenv("FRONT_PAGE_SIGN_IN", "true")
+    monkeypatch.setenv("FRONT_PAGE_NAME", "grik")
+    assert "type <strong>grik</strong>" in anon.post(f"/api/join/{token}", data=email).text
 
 
 def test_without_cloudflare_the_link_goes_to_the_invite_page(client, seeded, anon):

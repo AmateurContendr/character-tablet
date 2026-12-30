@@ -11,6 +11,7 @@ A plain server-made page, so it works before the person can load the app. No scr
 from __future__ import annotations
 
 import html
+import re
 import time
 import urllib.parse
 from collections import defaultdict, deque
@@ -22,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.api.social import _by_token
 from app.auth import access, service
-from app.auth.settings import flag
+from app.auth.settings import env, flag
 from app.config import APP_NAME
 from app.db import get_session
 from app.models import Campaign
@@ -104,19 +105,27 @@ def _invalid() -> HTMLResponse:
     )
 
 
+def front_page_name() -> str:
+    """The short name players type on dragontablet.com, or "" when the host picked none (or a malformed one)."""
+    name = env("FRONT_PAGE_NAME")
+    return name if flag("FRONT_PAGE_SIGN_IN", False) and re.fullmatch(r"[a-z0-9-]{3,30}", name) else ""
+
+
 @router.get("/hello")
 def hello():
-    """Says that this is a Dragon Tablet server, and nothing else about it. The Sign in box on dragontablet.com asks
-    before it sends anyone here. It lives under /api/join because that's the one path the gate lets through, and any
-    site may read it: the answer is the same for everyone.
+    """Says that this is a Dragon Tablet server and which short name its host picked, and nothing else. The Sign in box
+    on dragontablet.com asks before it sends anyone here. It lives under /api/join because that's the one path the gate
+    lets through, and any site may read it: the answer is the same for everyone.
 
     Each host chooses (owner's choice, 2026-12-28): it answers only with FRONT_PAGE_SIGN_IN=true, which go-online.sh
-    asks about."""
+    asks about. dragontablet.com keeps its list of names by asking servers here (site/worker/index.js), so a name can't
+    be pointed at a server that didn't pick it."""
     if not flag("FRONT_PAGE_SIGN_IN", False):
         raise HTTPException(404, "Not found")
-    return JSONResponse(
-        {"app": "dragon-tablet"}, headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"}
-    )
+    said = {"app": "dragon-tablet"}
+    if name := front_page_name():
+        said["name"] = name
+    return JSONResponse(said, headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"})
 
 
 @router.get("/{token}")
@@ -173,9 +182,11 @@ def join_submit(token: str, request: Request, email: str = Form(default="", max_
     # Through a page of the server, not straight to the app: a browser that has the app saved would skip the gate.
     nxt = html.escape(f"{base}/api/auth/enter?to={urllib.parse.quote(f'/invite/{token}', safe='')}")
     then = "see the invite" if access.enabled() else "see the invite and can sign in or create your account"
+    name = front_page_name()
+    later = f"<p>Next time, go to dragontablet.com, press Sign in and type <strong>{name}</strong>.</p>" if name else ""
     return _page(
         "You're on the guest list",
         f"<p>Next, the private server's gate asks for your email. Use <strong>{html.escape(address)}</strong>; it "
         f"emails you a code to type in. Then you'll {then}.</p>"
-        f'<a class="btn" href="{nxt}">Continue</a>',
+        f'<a class="btn" href="{nxt}">Continue</a>{later}',
     )

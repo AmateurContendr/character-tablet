@@ -106,6 +106,20 @@ def test_button(monkeypatch, choice, reply, state):
 
 
 @pytest.mark.parametrize(
+    "reply, state",
+    [
+        ((200, {"address": "t.example.com"}, ""), ts.OK),
+        ((200, {"address": "other.example.com"}, ""), ts.BAD),
+        ((404, {"error": "unknown"}, ""), ts.BAD),
+        ((500, {}, ""), ts.UNSURE),
+    ],
+)
+def test_button_checks_the_name(monkeypatch, reply, state):
+    answer(monkeypatch, ("/api/names/grik", reply), default=(200, {"app": "dragon-tablet"}, ""))
+    assert ts.check_button({**GOOGLE, "FRONT_PAGE_SIGN_IN": "true", "FRONT_PAGE_NAME": "grik"})[0] == state
+
+
+@pytest.mark.parametrize(
     "error, state",
     [(None, ts.OK), (smtplib.SMTPAuthenticationError(535, b"no"), ts.BAD), (OSError("timed out"), ts.UNSURE)],
 )

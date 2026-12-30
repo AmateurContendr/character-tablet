@@ -273,10 +273,11 @@ token_status() {
 # --- Menu: sign-in options -----------------------------------------------------------------------------------------
 # May the Sign in button on dragontablet.com find this server? Enter keeps the current answer (yes the first time).
 front_page_choice() {
-  local yes now hint='[Y/n]'
+  local yes now name="" saved_name code hint='[Y/n]'
+  saved_name=$(get_env FRONT_PAGE_NAME)
   now=$(get_env FRONT_PAGE_SIGN_IN)
   [ "$now" != false ] || hint='[y/N]'
-  echo "If yes, players can click Sign in there and type your address."
+  echo "If yes, players can click Sign in there and type your server's name."
   echo "Your server will remain invite-only."
   echo
   while :; do
@@ -287,9 +288,51 @@ front_page_choice() {
       *) echo "Type y or n." ;;
     esac
   done
+  [ "$yes" = false ] || pick_server_name
   set_env FRONT_PAGE_SIGN_IN "$yes"
+  set_env FRONT_PAGE_NAME "$name"
   systemctl restart dragon-tablet
-  if [ "$yes" = true ]; then echo "On."; else echo "Off. Players open your address directly."; fi
+  if [ "$yes" = false ]; then
+    [ -z "$saved_name" ] || server_name register "$(server_address)" 3 >/dev/null || true   # frees the name
+    echo "Off. Players open your address directly."
+  elif [ -n "$name$saved_name" ]; then
+    echo "Telling dragontablet.com. This can take a minute..."
+    code=0
+    server_name register "$(server_address)" || code=$?
+    case "$code" in
+      0) if [ -n "$name" ]; then echo "On. Players type: $name"; else echo "On, without a name. Players type your address."; fi ;;
+      1) echo "The name wasn't registered. Players can still type your address."
+         set_env FRONT_PAGE_NAME "$saved_name"
+         systemctl restart dragon-tablet ;;
+      *) echo "On, but dragontablet.com couldn't confirm the name yet. In a few minutes, run $HERE/go-online.sh and"
+         echo "choose Sign-in options again." ;;
+    esac
+  else
+    echo "On, without a name. Players type your address."
+  fi
+}
+
+server_name() { python3 -I "$HERE/server_name.py" "$@"; }
+server_address() { clean_domain "$(get_env PUBLIC_URL)"; }
+
+# Sets $name. Enter keeps the saved one, or goes on without one.
+pick_server_name() {
+  local typed code
+  echo
+  echo "Pick a short name. dragontablet.com lists it with your address."
+  while :; do
+    if [ -n "$saved_name" ]; then
+      ask typed "Server name (Enter keeps $saved_name, - removes it): "
+    else
+      ask typed "Server name (Enter to skip): "
+    fi
+    [ -n "$typed" ] || { name="$saved_name"; return 0; }
+    [ "$typed" != - ] || { name=""; return 0; }
+    name=$(server_name clean "$typed") || { echo "Use 3 to 30 letters or numbers."; continue; }
+    code=0
+    server_name free "$name" "$(server_address)" || code=$?
+    [ "$code" -eq 1 ] || return 0
+  done
 }
 
 one_sign_in_choice() {
@@ -312,9 +355,10 @@ sign_in_menu() {
   while :; do
     one=off; [ -z "$(get_env CF_ACCESS_AUD)" ] || one=on
     front=off; [ "$(get_env FRONT_PAGE_SIGN_IN)" != true ] || front=on
+    [ "$front" = off ] || [ -z "$(get_env FRONT_PAGE_NAME)" ] || front="on, $(get_env FRONT_PAGE_NAME)"
     say "Sign-in options"
     echo "  1) One sign-in             use only Cloudflare's code (now $one)"
-    echo "  2) dragontablet.com        joinable through dragontablet.com (now $front)"
+    echo "  2) dragontablet.com        joinable through dragontablet.com, and its name (now $front)"
     echo "  0) Back"
     ask pick "Choose: "
     case "$pick" in
@@ -330,7 +374,7 @@ sign_in_menu() {
          fi
          say "Join through dragontablet.com"
          front_page_choice
-         if [ "$(get_env FRONT_PAGE_SIGN_IN)" = true ]; then sleep 5; check button || true; fi ;;
+         if [ "$(get_env FRONT_PAGE_SIGN_IN)" = true ]; then sleep 3; check button || true; fi ;;
       0|"") return 0 ;;
       *) echo "Type a number from the list." ;;
     esac

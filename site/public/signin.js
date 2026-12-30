@@ -1,20 +1,46 @@
-// "Sign in": asks for a Dragon Tablet server's address, checks that one answers there, and goes to its own sign-in.
-// This page never sees an email, a password or an account. The address comes only from what the person types or from
+// "Sign in": asks for a Dragon Tablet server's name or address, checks that one answers there, and goes to its own
+// sign-in. Names are looked up in this site's own list (worker/index.js).
+// This page never sees an email, a password or an account. What it opens comes only from what the person types or from
 // this browser's memory, never from a link to this page, so nobody can use it to send people to a site of their choice.
 (() => {
   const KEY = 'dragon-tablet-server';
   const opener = document.getElementById('sign-in');
   if (!opener || !window.HTMLDialogElement) return;
 
-  const recall = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
-  const remember = (host) => {
-    try { if (host) localStorage.setItem(KEY, host); else localStorage.removeItem(KEY); } catch { /* private window */ }
+  // The last server that worked: { label: what the person typed, host: where it is }.
+  const recall = () => {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(KEY);
+      const known = JSON.parse(saved);
+      if (known?.label && known?.host) return known;
+    } catch { /* private window, or saved before servers had names */ }
+    return saved && !saved.startsWith('{') ? { label: saved, host: saved } : null;
+  };
+  const remember = (known) => {
+    try { if (known) localStorage.setItem(KEY, JSON.stringify(known)); else localStorage.removeItem(KEY); } catch { /* private window */ }
   };
 
-  // What was typed -> { host } or { error }. Always https, and only the host is kept: no path, no user name.
+  // What was typed -> { label, host } or { error }. Without a dot, colon or slash it's a name.
+  async function resolve(typed) {
+    const text = typed.trim();
+    if (!text) return { error: 'Type your server’s name first.' };
+    if (/[.:/@]/.test(text)) {
+      const { host, error } = read(text);
+      return error ? { error } : { label: host, host };
+    }
+    try {
+      const reply = await fetch(`/api/names/${encodeURIComponent(text)}`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+      if (reply.status === 404) return { error: `There’s no server named “${text}”. Check the spelling, or ask your DM.` };
+      const { name, address } = await reply.json();
+      if (reply.ok && name && address) return { label: name, host: address };
+    } catch { /* offline, or the list is down */ }
+    return { error: 'Couldn’t look up that name just now. Try again, or type your server’s full address.' };
+  }
+
+  // A typed address -> { host } or { error }. Always https, and only the host is kept: no path, no user name.
   function read(typed) {
     const text = typed.trim();
-    if (!text) return { error: 'Type your server’s address first.' };
     if (/\/api\/join\/|#\/invite\//.test(text)) {
       return { error: 'That’s an invite link. Open it in your browser to join, then use Sign in next time.' };
     }
@@ -50,12 +76,12 @@
       <h2 id="signin-title">Sign in to your server</h2>
       <div class="known" hidden>
         <button type="button" class="button go"></button>
-        <button type="button" class="link forget">Forget this address</button>
+        <button type="button" class="link forget">Forget this server</button>
       </div>
-      <label for="server">Enter your server’s address</label>
-      <input id="server" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false"
-        placeholder="tablet.example.com" aria-describedby="server-note server-status">
-      <p class="note" id="server-note">Your DM gave you this in your invite. You sign in on that server, not here.</p>
+      <label for="server">Enter your server’s name</label>
+      <input id="server" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+        placeholder="my-server" aria-describedby="server-note server-status">
+      <p class="note" id="server-note">Ask your DM for it. The server’s full address works too.</p>
       <p class="status" id="server-status" role="status"></p>
       <div class="actions">
         <button type="submit" class="button">Continue</button>
@@ -78,28 +104,32 @@
   }
   function stop() { attempt += 1; busy(false); }
   function showKnown() {
-    const host = recall();
-    find('.known').hidden = !host;
-    find('.go').textContent = `Continue to ${host}`;
-    find('label').textContent = host ? 'Or enter another server’s address' : 'Enter your server’s address';
+    const known = recall();
+    find('.known').hidden = !known;
+    find('.go').textContent = known ? `Continue to ${known.label}` : '';
+    find('label').textContent = known ? 'Or enter another server’s name' : 'Enter your server’s name';
   }
 
-  async function connect(typed) {
-    const { host, error } = read(typed);
-    if (error) { say(error, true); input.focus(); return; }
+  async function connect(typed, known = null) {
     const mine = ++attempt;
     busy(true);
-    say(`Looking for ${host}…`);
-    const found = await isServer(host);
+    say(`Looking for ${known ? known.label : typed.trim() || 'your server'}…`);
+    let target = known ?? await resolve(typed);
+    let found = !target.error && await isServer(target.host);
+    if (known && !found && known.label !== known.host) { // the name may have moved to a new address
+      target = await resolve(known.label);
+      found = !target.error && await isServer(target.host);
+    }
     if (mine !== attempt) return;
     busy(false);
+    if (target.error) { say(target.error, true); input.focus(); return; }
     if (!found) {
-      say(`No Dragon Tablet server answered at ${host}. Check the spelling. If it’s right, type it in your browser’s address bar instead, or ask your DM. Not every server can be found from here.`, true);
+      say(`No Dragon Tablet server answered at ${target.host}. It may be off. Check the spelling, or ask your DM.`, true);
       return;
     }
-    remember(host);
-    say(`Found it. Opening ${host}…`);
-    location.assign(`https://${host}/api/auth/enter`);
+    remember(target);
+    say(`Found it. Opening ${target.host}…`);
+    location.assign(`https://${target.host}/api/auth/enter`);
   }
 
   opener.addEventListener('click', () => {
@@ -111,7 +141,7 @@
     (recall() ? find('.go') : input).focus();
   });
   find('form').addEventListener('submit', (event) => { event.preventDefault(); connect(input.value); });
-  find('.go').addEventListener('click', () => connect(recall()));
+  find('.go').addEventListener('click', () => connect('', recall()));
   find('.forget').addEventListener('click', () => { stop(); remember(''); showKnown(); say('Forgotten.'); input.focus(); });
   find('.close').addEventListener('click', () => dialog.close());
   input.addEventListener('input', () => { stop(); say(''); });

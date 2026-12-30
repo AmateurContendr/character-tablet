@@ -1,7 +1,12 @@
-// Cloudflare hosting for dragontablet.com: serves the files in public/ as they are, with no code running.
-// Set up and updated as described in README.md.
+// Cloudflare hosting for dragontablet.com: serves the files in public/ as they are. The only code that runs is
+// worker/index.js, for /api/names: the list of short server names. Set up and updated as described in README.md.
 {
   "name": "dragontablet",
+  "main": "./worker/index.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public" }
+  // Ask servers under dragontablet.com the way any visitor would, through their own gate.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "NAMES", "class_name": "Names" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Names"] }]
 }

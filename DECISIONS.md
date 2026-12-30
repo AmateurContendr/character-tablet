@@ -1034,6 +1034,16 @@ options are laid out in `docs/google-sign-in.md` for the owner to choose.
 - "I want to eliminate as much manual setup as possible for future server owners": the wizard already turns on one sign-in
   for new hosts, so a new host runs only the installer. The menu covers both choices for existing servers.
 
+### Short server names (2026-12-30)
+
+- Owner: "I need a server name that I can choose and that is easy to enter." Of three options they chose "Any host picks
+  one in the wizard". So dragontablet.com now does keep a list, of names and addresses only. This replaces "no list of
+  servers" and "no name" above.
+- No accounts or passwords for names. The server itself says which name it wants (`/api/join/hello`), and the list only
+  repeats what a server says about itself. The rules are in `site/README.md`.
+- The owner settles disputes over names, with `BLOCKED` in `site/worker/rules.js`. Game traffic never passes through.
+- It runs on the owner's free Cloudflare plan, which stops at its limits instead of billing.
+
 ## Windows installs its own tools (2026-12-29)
 
 - Owner: installing uv and Node.js "should be done in the windows installer". There is no separate installer program;

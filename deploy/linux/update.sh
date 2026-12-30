@@ -45,5 +45,8 @@ fi
 if [[ "$(get_env PUBLIC_URL)" == https://* ]] && [ -z "$(get_env FRONT_PAGE_SIGN_IN)" ]; then
   echo "New: you can make this server joinable through dragontablet.com. Run this and choose 4:"
   echo "  $APP_DIR/deploy/linux/go-online.sh"
+elif [ "$(get_env FRONT_PAGE_SIGN_IN)" = true ] && [ -z "$(get_env FRONT_PAGE_NAME)" ]; then
+  echo "New: pick a short name for players to type on dragontablet.com. Run this and choose 4:"
+  echo "  $APP_DIR/deploy/linux/go-online.sh"
 fi
 echo "Updated and restarted. Log: journalctl -u dragon-tablet -f"

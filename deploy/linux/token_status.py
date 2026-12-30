@@ -25,6 +25,7 @@ from pathlib import Path
 
 CONF = Path(os.environ.get("DRAGON_TABLET_CONF", "/etc/dragon-tablet"))
 API = os.environ.get("CF_API_BASE", "https://api.cloudflare.com/client/v4")
+LIST = os.environ.get("DRAGON_TABLET_LIST", "https://dragontablet.com") + "/api/names"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 METRICS_PORTS = range(20241, 20246)  # where cloudflared reports its state, first free one wins
 
@@ -230,7 +231,15 @@ def check_button(env: dict[str, str]) -> Result:
         return BAD, "It needs an https address, and this server has none."
     status, body, _ = fetch(f"{base}/api/join/hello")
     if status == 200 and body.get("app") == "dragon-tablet":
-        return OK, f"Joinable through dragontablet.com, by typing {base.removeprefix('https://')} there."
+        address, name = base.removeprefix("https://").rstrip("/"), env.get("FRONT_PAGE_NAME", "")
+        if not name:
+            return OK, f"Joinable through dragontablet.com, by typing {address} there."
+        status, listed, _ = fetch(f"{LIST}/{name}")
+        if status == 200 and listed.get("address") == address:
+            return OK, f"Joinable through dragontablet.com, by typing {name} there."
+        if status in (200, 404):
+            return BAD, f"The name {name} isn't registered for this server. Pick it again under Sign-in options."
+        return UNSURE, f"Joinable by typing {address}, but the name {name} couldn't be checked."
     if status in (301, 302, 303, 307):
         return BAD, "The gate stops the question. Run the initial setup to repair the join page's door."
     return BAD, f"{base} didn't say it's a Dragon Tablet server (answer {status})."

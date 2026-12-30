@@ -115,3 +115,5 @@
 - The join page's rate limit is kept in memory, so it resets when the server restarts.
 - Sign in on dragontablet.com only finds servers with https whose host allowed it (`FRONT_PAGE_SIGN_IN`). Home network addresses have to be
   opened directly.
+- Server names on dragontablet.com are first come, first served, and anyone who guesses a name can see the address behind
+  it. A name is only re-checked when its server or someone who wants the name asks, so one can outlive its server.

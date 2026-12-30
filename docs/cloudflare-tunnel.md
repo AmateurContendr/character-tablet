@@ -33,7 +33,8 @@ Run it without an address for a menu:
 - **Token status**: tries every token and says whether it works, isn't working (and why) or isn't set up. It also checks
   that your address answers and that the gate is in front of it. It never shows a token.
 - **Sign-in options**: turn one sign-in (section 5) on or off, and choose whether this server is joinable through
-  dragontablet.com (its Sign in button finds it by address). The setup asks about that too.
+  dragontablet.com (its Sign in button finds it by address, or by a short
+  name you pick; dragontablet.com lists that name with your address). The setup asks about that too.
 
 The rest of this page is the same setup step by step.
 
@@ -88,7 +89,7 @@ email off again (only emails it added itself, never ones you typed in).
 3. **The join page's door.** Create a second application the same way, for `tablet` . `yourdomain.com` with
    **path** `api/join`. Policy: Action **Bypass**, Include **Everyone**. Create. (A more specific path wins, so
    only the join page is outside the gate. It does nothing without a valid, unexpired invite and is
-   rate-limited. One page there, `api/join/hello`, tells anyone that this is a Dragon Tablet server and nothing more, so
+   rate-limited. One page there, `api/join/hello`, tells anyone that this is a Dragon Tablet server, and its short name if it has one, so
    that Sign in on dragontablet.com can find it. It answers only with `FRONT_PAGE_SIGN_IN=true` in the settings.)
 4. **A token for the app.** **My Profile** › **API Tokens** › **Create Token** › **Custom token**: permission
    **Account** › **Zero Trust** › **Edit**, account resources: your account. Create and copy it (shown once).
